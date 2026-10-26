@@ -47,7 +47,8 @@ const Toolbar = connect(
       createCharacter: SceneObjectCreators.createCharacter,
       createLight: SceneObjectCreators.createLight,
       createVolume: SceneObjectCreators.createVolume,
-      createImage: SceneObjectCreators.createImage
+      createImage: SceneObjectCreators.createImage,
+      createArrow: SceneObjectCreators.createArrow
     }
 )(
   React.memo(({
@@ -67,6 +68,7 @@ const Toolbar = connect(
     createLight,
     createVolume,
     createImage,
+    createArrow,
 
     // props
     ipcRenderer,
@@ -185,6 +187,15 @@ const Toolbar = connect(
       initializeImage(id)
     }
 
+    const onCreateArrowClick = () => {
+      let id = THREE.Math.generateUUID()
+      initCamera()
+      undoGroupStart()
+      createArrow(id, camera.current, room.visible && roomObject3d)
+      selectObject(id)
+      undoGroupEnd()
+    }
+
 
 
     const onSaveToBoardClick = () => {
@@ -240,6 +251,10 @@ const Toolbar = connect(
     const lightTooltipEvents = useTooltip(t("shot-generator.toolbar.light.tooltip.title"), t("shot-generator.toolbar.light.tooltip.description"), null, "bottom center")
     const volumeTooltipEvents = useTooltip(t("shot-generator.toolbar.volume.tooltip.title"), t("shot-generator.toolbar.volume.tooltip.description"), null, "bottom center")
     const imageTooltipEvents = useTooltip(t("shot-generator.toolbar.image.tooltip.title"), t("shot-generator.toolbar.image.tooltip.description"), null, "bottom center")
+    const arrowTooltipEvents = useTooltip(
+      t("shot-generator.toolbar.arrow.tooltip.title", "Add Arrow"),
+      t("shot-generator.toolbar.arrow.tooltip.description", "Movement arrow for characters or the camera. Drawn as a 3D ribbon in the scene, so perspective is always correct. Use the Inspector to change width and how much it turns toward the camera."),
+      null, "bottom center")
 
     const vrTooltipEvents = useTooltip(t("shot-generator.toolbar.open-in-vr.tooltip.title"), t("shot-generator.toolbar.open-in-vr.tooltip.description"), null, "bottom center")
 
@@ -284,6 +299,13 @@ const Toolbar = connect(
              {...imageTooltipEvents}>
             <Icon src="icon-toolbar-image"/>
             <span>{t("shot-generator.toolbar.image.title")}</span>
+          </a>
+          <a href="#"
+             id="toolbar-add-arrow"
+             onClick={preventDefault(onCreateArrowClick)}
+             {...arrowTooltipEvents}>
+            <Icon src="icon-toolbar-object"/>
+            <span>{t("shot-generator.toolbar.arrow.title", "Arrow")}</span>
           </a>
         </div>
         <div className="toolbar__board-actions row">

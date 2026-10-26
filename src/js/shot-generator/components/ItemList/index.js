@@ -15,7 +15,7 @@ import deepEqualSelector from './../../../utils/deepEqualSelector'
 import Item from './Item'
 import clampElementToView from '../../../utils/clampElementToView'
 
-const sortPriority = ['camera', 'character', 'object', 'image', 'light', 'volume', 'group']
+const sortPriority = ['camera', 'character', 'object', 'image', 'arrow', 'light', 'volume', 'group']
 
 const getSortedItems = (sceneObjectsArray) => {
   const headItems = sceneObjectsArray

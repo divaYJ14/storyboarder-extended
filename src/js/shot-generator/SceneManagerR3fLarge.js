@@ -33,6 +33,7 @@ import Attachable from './components/Three/Attachable'
 import Light from './components/Three/Light'
 import Volume from './components/Three/Volume'
 import Image from './components/Three/Image'
+import Arrow from './components/Three/Arrow'
 import InteractionManager from './components/Three/InteractionManager'
 import SGIkHelper from '../shared/IK/SGIkHelper'
 import SimpleErrorBoundary from './components/SimpleErrorBoundary'
@@ -157,7 +158,11 @@ const SceneManagerR3fLarge = connect(
 
     const groupIds = useMemo(() => {
       return Object.values(sceneObjects).filter(o => o.type === 'group').map(o => o.id)
-    }, [sceneObjectLength]) 
+    }, [sceneObjectLength])
+
+    const arrowIds = useMemo(() => {
+      return Object.values(sceneObjects).filter(o => o.type === 'arrow').map(o => o.id)
+    }, [sceneObjectLength])
 
     useEffect(() => {
       let sgIkHelper = SGIkHelper.getInstance()
@@ -455,6 +460,19 @@ const SceneManagerR3fLarge = connect(
             return <SimpleErrorBoundary key={ id }>
               <Image
                 imagesPaths={getFilePathForImages(sceneObject, storyboarderFilePath)}
+                sceneObject={ sceneObject }
+                isSelected={ selections.includes(id) }
+                updateObject={ updateObject }
+                objectRotationControl={ objectRotationControl.current }
+                />
+              </SimpleErrorBoundary>
+        })
+    }
+    {
+        arrowIds.map(id => {
+            let sceneObject = sceneObjects[id]
+            return <SimpleErrorBoundary key={ id }>
+              <Arrow
                 sceneObject={ sceneObject }
                 isSelected={ selections.includes(id) }
                 updateObject={ updateObject }

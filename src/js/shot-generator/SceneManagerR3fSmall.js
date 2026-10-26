@@ -14,6 +14,7 @@ import CameraIcon from './components/Three/Icons/CameraIcon'
 import useFontLoader from './hooks/use-font-loader'
 import path from 'path'
 import ModelObject from './components/Three/ModelObject'
+import Arrow from './components/Three/Arrow'
 import ModelLoader from '../services/model-loader'
 import { useDraggingManager } from './hooks/use-dragging-manager'
 import useShadingEffect from './hooks/use-shading-effect'
@@ -71,6 +72,10 @@ const SceneManagerR3fSmall = connect(
     const camerasIds = useMemo(() => {
       return Object.values(sceneObjects).filter(o => o.type === 'camera').map(o => o.id)
     }, [sceneObjectLength]) 
+
+    const arrowIds = useMemo(() => {
+      return Object.values(sceneObjects).filter(o => o.type === 'arrow').map(o => o.id)
+    }, [sceneObjectLength])
 
     const iconIds = useMemo(() => {
       return Object.values(sceneObjects).filter(o => o.type === 'light' || o.type === 'character' || o.type === 'volume' || o.type === 'image').map(o => o.id)
@@ -327,6 +332,16 @@ const SceneManagerR3fSmall = connect(
         })
     }
 
+    {
+        arrowIds.map(id => {
+          let sceneObject = sceneObjects[id]
+          return <Arrow
+              key={ id }
+              sceneObject={ sceneObject }
+              isIcon={ true }
+              isSelected={ selections.includes(id) }/>
+        })
+    }
     {
         fontMesh && iconIds.map((object, index) => {
           let sceneObject = sceneObjects[object]

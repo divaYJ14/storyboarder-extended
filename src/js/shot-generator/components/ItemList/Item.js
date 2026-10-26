@@ -83,7 +83,8 @@ const Item = React.memo((props) => {
     'object': <Icon src='icon-item-object'/>,
     'light': <Icon src='icon-item-light'/>,
     'volume': <Icon src='icon-item-volume'/>,
-    'image': <Icon src='icon-item-image'/>
+    'image': <Icon src='icon-item-image'/>,
+    'arrow': <Icon src='icon-item-object'/>
   }
   
   if (props.id === null) {

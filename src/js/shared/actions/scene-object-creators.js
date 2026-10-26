@@ -178,7 +178,37 @@ const createImage = (id, camera, room, imagePath = 'placeholder') => {
   })
 }
 
+// Bewegungspfeil (Bandpfeil). points sind lokal zum Pfeil, Redux-Koordinaten (y = Tiefe, z = Hoehe)
+const createArrow = (id, camera, room) => {
+  let { x, y, rotation } = generatePositionAndRotation(camera, room)
+
+  return createObject({
+    id,
+    type: 'arrow',
+    kind: 'figure',
+
+    x, y, z: 0,
+    rotation: { x: 0, y: rotation, z: 0 },
+
+    points: [
+      { x: -1.0, y: 0.3, z: 0.02 },
+      { x: -0.3, y: -0.3, z: 0.02 },
+      { x: 0.4, y: 0.2, z: 0.02 },
+      { x: 1.0, y: -0.2, z: 0.02 }
+    ],
+    width: 0.3,
+    headLength: 0.5,
+    facing: 0,
+    color: '#f4f1e8',
+    outlineColor: '#1a1a1a',
+
+    visible: true,
+    visibleToCam: true
+  })
+}
+
 module.exports = {
+  createArrow,
   createCamera,
   createModelObject,
   createCharacter,

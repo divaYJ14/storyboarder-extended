@@ -148,6 +148,10 @@ const store = configureStore({
     }
   },
 })
+
+// Nur Entwicklung: Store fuer automatisierte Pruefungen erreichbar machen (.claude/pruefung, Skill storyboarder-pruefen)
+if (process.env.NODE_ENV === 'development') window.__sgStore = store
+
 const preloadData = async () => {
   const { storyboarderFilePath } = await service.getStoryboarderFileData()
 
