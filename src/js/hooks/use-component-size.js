@@ -1,36 +1,32 @@
 // via https://github.com/rehooks/component-size/blob/master/index.js
+// Misst das Element hinter `ref` selbst (frueher: #main minus #aside – #aside gibt es seit dem 3-Spalten-Layout nicht mehr).
+// ResizeObserver statt window-resize, damit auch Panel-Resizes (rechtes Panel) erkannt werden.
 
-let { useState, useLayoutEffect, useRef } = require('react')
+let { useState, useLayoutEffect } = require('react')
 
-function getSize(mainElement, asideElement) {
-  if (!mainElement || !asideElement) {
+function getSize(element) {
+  if (!element) {
     return {}
   }
 
   return {
-    width: mainElement.offsetWidth - asideElement.offsetWidth,
-    height: mainElement.offsetHeight
+    width: element.offsetWidth,
+    height: element.offsetHeight
   }
 }
 
 function useComponentSize(ref) {
   let [ComponentSize, setComponentSize] = useState(getSize(ref.current))
-  let mainElement = useRef()
-  let asideElement = useRef()
-  const handleResize = () => {
-    if (ref && ref.current) {
-      setComponentSize(getSize(mainElement.current, asideElement.current))
-    }
-  }
 
   useLayoutEffect(() => {
-    mainElement.current = document.getElementById("main")
-    asideElement.current = document.getElementById("aside")
+    if (!ref || !ref.current) return
+    const handleResize = () => setComponentSize(getSize(ref.current))
     handleResize()
-    window.addEventListener('resize', handleResize)
-    
+    const observer = new ResizeObserver(handleResize)
+    observer.observe(ref.current)
+
     return () => {
-      window.removeEventListener('resize', handleResize) 
+      observer.disconnect()
     }
   }, [ref.current])
 
