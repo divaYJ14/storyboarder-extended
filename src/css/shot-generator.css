@@ -132,7 +132,7 @@ kbd {
   background: #333639;
   height: 50px;
   display: flex;
-  padding-left: 300px;
+  padding-left: 12px;
   padding-top: 6px;
   padding-bottom: 6px;
   justify-content: space-between;
@@ -2148,4 +2148,440 @@ a.button,
   height: 100%;
   background-color: #333639;
   border-radius: 50%;
+}
+
+/* ═══════════════════════════════════════════════════════
+   REDESIGN: 3-Column Layout
+   ═══════════════════════════════════════════════════════ */
+
+/* Left panel - Scene Tree */
+#panel-left {
+  display: flex;
+  flex-direction: column;
+  width: 220px;
+  min-width: 180px;
+  height: 100%;
+  background: #1e1e22;
+  border-right: 1px solid #333338;
+  flex-shrink: 0;
+}
+
+#panel-left #elements {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+  position: relative;
+  background-color: #1e1e22;
+}
+
+/* Viewport area */
+#viewport-area {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Top-down overlay in viewport */
+#topdown-overlay {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: 200px;
+  height: 200px;
+  z-index: 10;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid #333338;
+  background: #111114;
+  opacity: 0.9;
+  transition: opacity 0.15s;
+}
+#topdown-overlay:hover {
+  opacity: 1;
+}
+#topdown-overlay .topdown__controls {
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+}
+
+/* Right panel - Properties */
+#panel-right {
+  display: flex;
+  flex-direction: row;
+  height: 100%;
+  background: #222226;
+  border-left: 1px solid #333338;
+  flex-shrink: 0;
+  position: relative;
+  min-width: 200px;
+  max-width: 600px;
+}
+
+.panel-resize-handle {
+  width: 4px;
+  cursor: col-resize;
+  background: transparent;
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 20;
+  transition: background 0.15s;
+}
+.panel-resize-handle:hover {
+  background: #7c6aef;
+}
+
+.panel-right-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0;
+  min-width: 0;
+}
+
+.panel-right-content .camera-inspector {
+  flex-direction: column;
+  padding: 12px;
+}
+
+.panel-right-section {
+  padding: 12px;
+  border-top: 1px solid #333338;
+}
+
+/* ─── Bottom Bar (Scrubber) ─── */
+#bottom-bar {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  height: 40px;
+  background: #141417;
+  border-top: 1px solid #333338;
+  padding: 0 8px;
+  flex-shrink: 0;
+  width: 100%;
+  gap: 0;
+}
+
+.bottom-bar-content {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  gap: 8px;
+}
+
+/* Camera switcher buttons */
+.bb-cameras {
+  display: flex;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.bb-cam-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  border: 1px solid #444;
+  background: #222226;
+  color: #888;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: all 0.1s;
+}
+
+.bb-cam-btn:hover {
+  border-color: #666;
+  color: #ccc;
+}
+
+.bb-cam-btn.active {
+  background: #7c6aef;
+  border-color: #7c6aef;
+  color: #fff;
+}
+
+/* Divider */
+.bb-divider {
+  width: 1px;
+  height: 20px;
+  background: #333338;
+  flex-shrink: 0;
+}
+
+/* Shot name */
+.bb-shot-name {
+  font-size: 11px;
+  color: #aaa;
+  white-space: nowrap;
+  flex-shrink: 0;
+  min-width: 50px;
+}
+
+/* Scrubber */
+.bb-scrubber {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  padding: 0 4px;
+  cursor: pointer;
+}
+
+.bb-scrubber-track {
+  position: relative;
+  width: 100%;
+  height: 4px;
+  background: #2a2a2e;
+  border-radius: 2px;
+}
+
+.bb-scrubber-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  background: #7c6aef;
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+.bb-playhead {
+  position: absolute;
+  top: 50%;
+  width: 2px;
+  height: 14px;
+  background: #fff;
+  border-radius: 1px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  box-shadow: 0 0 4px rgba(0,0,0,0.5);
+}
+
+/* Time display */
+.bb-time {
+  font-size: 11px;
+  color: #666;
+  font-family: monospace;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Hide old inspectors bar (replaced by right panel + bottom bar) */
+.inspectors {
+  display: none !important;
+}
+
+/* Hide old #aside (replaced by #panel-left) */
+#aside {
+  display: none !important;
+}
+
+/* Hide old #topdown (replaced by #topdown-overlay) */
+#topdown {
+  display: none !important;
+}
+
+/* Inspector in right panel */
+.panel-right-inspector {
+  padding: 8px 0;
+  border-bottom: 1px solid #333338;
+  overflow-y: auto;
+  flex-shrink: 0;
+  max-height: 50vh;
+}
+
+.panel-right-inspector #inspector {
+  padding: 0 8px;
+}
+
+.panel-right-divider {
+  height: 1px;
+  background: #333338;
+  flex-shrink: 0;
+}
+
+/* Scrollable right panel */
+.panel-right-content {
+  scrollbar-width: thin;
+  scrollbar-color: #444 #222226;
+}
+.panel-right-content::-webkit-scrollbar {
+  width: 6px;
+}
+.panel-right-content::-webkit-scrollbar-track {
+  background: #222226;
+}
+.panel-right-content::-webkit-scrollbar-thumb {
+  background: #444;
+  border-radius: 3px;
+}
+
+/* ═══════════════════════════════════════════════════════
+   REDESIGN: Camera Inspector v2 — Numeric Inputs
+   ═══════════════════════════════════════════════════════ */
+
+.camera-inspector-v2 {
+  padding: 8px 12px;
+  font-size: 12px;
+  color: #d4d4d8;
+}
+
+/* Sections */
+.cam-section {
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #333338;
+}
+.cam-section:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+}
+
+.cam-section-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: #8e8e96;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cam-section-value {
+  font-weight: 500;
+  color: #d4d4d8;
+  font-size: 12px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* Property rows */
+.cam-prop-row {
+  display: flex;
+  align-items: center;
+  height: 26px;
+  gap: 6px;
+}
+
+.cam-prop-label {
+  width: 32px;
+  font-size: 11px;
+  font-weight: 600;
+  flex-shrink: 0;
+  text-align: right;
+  padding-right: 4px;
+}
+
+.cam-prop-value {
+  flex: 1;
+  min-width: 0;
+}
+
+.cam-prop-display {
+  background: #18181c;
+  border: 1px solid #333338;
+  border-radius: 4px;
+  padding: 3px 8px;
+  font-size: 12px;
+  color: #d4d4d8;
+  cursor: text;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+.cam-prop-display:hover {
+  border-color: #4a4a52;
+}
+
+.cam-prop-input {
+  width: 100%;
+  background: #18181c;
+  border: 1px solid #7c6aef;
+  border-radius: 4px;
+  padding: 3px 8px;
+  font-size: 12px;
+  color: #f0f0f2;
+  outline: none;
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+/* Keyframe diamond */
+.cam-keyframe-diamond {
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  opacity: 0.4;
+  transition: opacity 0.12s;
+}
+.cam-keyframe-diamond:hover {
+  opacity: 1;
+}
+.cam-keyframe-diamond .diamond {
+  font-size: 14px;
+  color: #fbbf24;
+  line-height: 1;
+}
+.cam-keyframe-diamond.active .diamond {
+  opacity: 1;
+}
+
+/* Lens chips */
+.lens-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.lens-chip {
+  padding: 3px 8px;
+  background: #2a2a2f;
+  border: 1px solid #333338;
+  border-radius: 4px;
+  font-size: 11px;
+  color: #8e8e96;
+  cursor: pointer;
+  transition: all 0.12s;
+  font-variant-numeric: tabular-nums;
+}
+.lens-chip:hover {
+  background: #35353b;
+  color: #d4d4d8;
+}
+.lens-chip--active {
+  background: #4a3d6a;
+  border-color: #7c6aef;
+  color: #f0f0f2;
+}
+
+/* Shot info */
+.cam-shot-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: #8e8e96;
+}
+.cam-shot-divider {
+  opacity: 0.4;
 }

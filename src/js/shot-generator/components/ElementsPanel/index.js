@@ -1,10 +1,8 @@
-import Inspector from './Inspector'
 import { connect } from 'react-redux'
 import React from 'react'
 
 import ItemList from '../ItemList'
 import {
-
     selectObject,
     selectObjectToggle,
   
@@ -30,7 +28,6 @@ import {
   } from '../../../shared/reducers/shot-generator'
 
 const ElementsPanel = connect(
-  // what changes should we watch for to re-render?
   state => ({
     world: getWorld(state),
     sceneObjects: getSceneObjects(state),
@@ -38,10 +35,8 @@ const ElementsPanel = connect(
     selectedBone: getSelectedBone(state),
     models: state.models,
     activeCamera: getActiveCamera(state),
-
     storyboarderFilePath: state.meta.storyboarderFilePath
   }),
-  // what actions can we dispatch?
   {
     selectObject,
     selectObjectToggle,
@@ -59,37 +54,11 @@ const ElementsPanel = connect(
   }
 )(
   React.memo(({ world, sceneObjects, models, selections, selectObject, selectObjectToggle, updateObject, deleteObjects, selectedBone, activeCamera, setActiveCamera, selectBone, updateCharacterSkeleton, updateWorld, updateWorldRoom, updateWorldEnvironment, updateWorldFog, storyboarderFilePath }) => {
-    let kind = sceneObjects[selections[0]] && sceneObjects[selections[0]].type
-    let data = sceneObjects[selections[0]]
-    
     return (
-        <div style = {{flex: 1, display: "flex", flexDirection: "column"}} >
-          <div id="listing">
+        <div style={{flex: 1, display: "flex", flexDirection: "column"}}>
+          <div id="listing" style={{flex: 1, overflow: "auto"}}>
             <ItemList/>
           </div>
-          <Inspector
-              {...{
-                world,
-
-                kind,
-                data,
-
-                models, updateObject,
-
-                selectedBone, selectBone,
-
-                updateCharacterSkeleton,
-
-                updateWorld,
-                updateWorldRoom,
-                updateWorldEnvironment,
-                updateWorldFog,
-
-                storyboarderFilePath,
-
-                selections
-              }}
-          />
         </div>
     )
   }

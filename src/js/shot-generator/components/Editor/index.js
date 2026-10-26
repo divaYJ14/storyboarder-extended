@@ -24,13 +24,18 @@ import {
   getWorld,
   selectObject,
   setMainViewCamera,
-  getIsSceneDirty
+  getIsSceneDirty,
+  getSceneObjects,
+  getSelections
 } from './../../../shared/reducers/shot-generator'
 
 import notifications from './../../../window/notifications'
 import Icon from '../Icon'
 import MenuManager from '../MenuManager'
 import ElementsPanel from '../ElementsPanel'
+import InspectedWorld from '../InspectedWorld'
+import InspectedElement from '../InspectedElement'
+import MultiSelectionInspector from '../MultiSelectionInspector'
 import BoardInspector from '../BoardInspector'
 import GuidesInspector from '../GuidesInspector'
 import GuidesView from '../GuidesView'
@@ -50,6 +55,7 @@ import useUIScale from '../../hooks/use-ui-scale'
 const getUserPresetPath = createUserPresetPathResolver(remote.app.getPath('userData'))
 
 const Editor = React.memo(({
+  sceneObjects, selections,
   mainViewCamera, aspectRatio, board, world, storyboarderFilePath,
   setMainViewCamera, withState, store, onBeforeUnload,
 }) => {
@@ -64,6 +70,32 @@ const Editor = React.memo(({
   const largeCanvasSize = useComponentSize(mainViewContainerRef)
   const [largeCanvasInfo, setLargeCanvasInfo] = useState({width: 0, height: 0})
   const { setScale, scaleBy, resizeScale } = useUIScale()
+
+  // Right panel resize state
+  const [rightPanelWidth, setRightPanelWidth] = useState(320)
+  const rightPanelResizing = useRef(false)
+
+  const onRightPanelResizeStart = useCallback((e) => {
+    e.preventDefault()
+    rightPanelResizing.current = true
+    const startX = e.clientX
+    const startWidth = rightPanelWidth
+
+    const onMouseMove = (e) => {
+      if (!rightPanelResizing.current) return
+      const delta = startX - e.clientX
+      const newWidth = Math.min(600, Math.max(200, startWidth + delta))
+      setRightPanelWidth(newWidth)
+    }
+    const onMouseUp = () => {
+      rightPanelResizing.current = false
+      document.removeEventListener('mousemove', onMouseMove)
+      document.removeEventListener('mouseup', onMouseUp)
+    }
+    document.addEventListener('mousemove', onMouseMove)
+    document.addEventListener('mouseup', onMouseUp)
+  }, [rightPanelWidth])
+
   const toggleStats = (event, value) => {
     if (!stats) {
       let newStats
@@ -194,76 +226,111 @@ const Editor = React.memo(({
             notifications={notifications}
           />
           <div id="sg-main">
-            <div id="aside">
 
-              <div id="topdown">
-              <Canvas
-                  key="top-down-canvas"
-                  id="top-down-canvas"
-                  tabIndex={0}
-                  gl2={true}
-                  orthographic={ true }
-                  updateDefaultCamera={ false }
-                  noEvents={ true }>
-                  <Provider store={ store }>
-                    <SceneManagerR3fSmall
-                      renderData={ mainViewCamera === "live" ? null : largeCanvasData.current }
-                      mainRenderData={ mainViewCamera === "live" ? largeCanvasData.current : smallCanvasData.current }
-                      setSmallCanvasData={ setSmallCanvasData }
-                      mainViewCamera={mainViewCamera}
-                      />
-                  </Provider>
-                </Canvas>
-                <div className="topdown__controls">
-                  <div className="row"/>
-                  <div className="row">
-                    <a href="#" onClick={onSwapCameraViewsClick}>
-                      <Icon src="icon-camera-view-expand"/>
-                    </a>
-                  </div>
-                </div>
-              </div>
-
+            {/* ─── LEFT PANEL: Scene Tree ─── */}
+            <div id="panel-left">
               <div id="elements">
                 <ElementsPanel/>
               </div>
             </div>
 
+            {/* ─── CENTER: Viewport(s) ─── */}
             <div className="column fill">
-              <div id="camera-view" ref={ mainViewContainerRef }>
-                <div id="camera-view-view" style={{ width: largeCanvasInfo.width, height: largeCanvasInfo.height }}>
-                    <Canvas
-                    tabIndex={ 1 }
-                    key="camera-canvas"
-                    id="camera-canvas"
+              <div id="viewport-area">
+                {/* Top-down mini view (overlay) */}
+                <div id="topdown-overlay">
+                  <Canvas
+                    key="top-down-canvas"
+                    id="top-down-canvas"
+                    tabIndex={0}
                     gl2={true}
-                    updateDefaultCamera={ true }
+                    orthographic={ true }
+                    updateDefaultCamera={ false }
                     noEvents={ true }>
-                      <Provider store={ store }>
-                        <FilepathsContext.Provider value={filepathsState}>
-                          <SceneManagerR3fLarge
-                            renderData={ mainViewCamera === "live" ? null : smallCanvasData.current }
-                            setLargeCanvasData= { setLargeCanvasData }
-                            mainViewCamera={mainViewCamera}
-                            stats={stats}
-                            />
-                        </FilepathsContext.Provider>
-                      </Provider>
-                    </Canvas>
-                    <GuidesView
-                      dimensions={guidesDimensions}
-                    />
+                    <Provider store={ store }>
+                      <SceneManagerR3fSmall
+                        renderData={ mainViewCamera === "live" ? null : largeCanvasData.current }
+                        mainRenderData={ mainViewCamera === "live" ? largeCanvasData.current : smallCanvasData.current }
+                        setSmallCanvasData={ setSmallCanvasData }
+                        mainViewCamera={mainViewCamera}
+                        />
+                    </Provider>
+                  </Canvas>
+                  <div className="topdown__controls">
+                    <div className="row"/>
+                    <div className="row">
+                      <a href="#" onClick={onSwapCameraViewsClick}>
+                        <Icon src="icon-camera-view-expand"/>
+                      </a>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Main camera view */}
+                <div id="camera-view" ref={ mainViewContainerRef }>
+                  <div id="camera-view-view" style={{ width: largeCanvasInfo.width, height: largeCanvasInfo.height }}>
+                      <Canvas
+                      tabIndex={ 1 }
+                      key="camera-canvas"
+                      id="camera-canvas"
+                      gl2={true}
+                      updateDefaultCamera={ true }
+                      noEvents={ true }>
+                        <Provider store={ store }>
+                          <FilepathsContext.Provider value={filepathsState}>
+                            <SceneManagerR3fLarge
+                              renderData={ mainViewCamera === "live" ? null : smallCanvasData.current }
+                              setLargeCanvasData= { setLargeCanvasData }
+                              mainViewCamera={mainViewCamera}
+                              stats={stats}
+                              />
+                          </FilepathsContext.Provider>
+                        </Provider>
+                      </Canvas>
+                      <GuidesView
+                        dimensions={guidesDimensions}
+                      />
+                  </div>
                 </div>
               </div>
-              <div className="inspectors">
-                <CameraPanelInspector/>
+
+              {/* ─── BOTTOM BAR: Scrubber ─── */}
+              <div id="bottom-bar">
                 <BoardInspector/>
-                <div style={{ flex: "1 1 auto" }}>
+              </div>
+            </div>
+
+            {/* ─── RIGHT PANEL: Properties ─── */}
+            <div id="panel-right" style={{ width: rightPanelWidth }}>
+              <div
+                className="panel-resize-handle"
+                onMouseDown={onRightPanelResizeStart}
+              />
+              <div className="panel-right-content">
+                <div className="panel-right-inspector">
+                  {(() => {
+                    const selected = selections[0]
+                    const sceneObject = selected ? sceneObjects[selected] : null
+                    const kind = sceneObject ? sceneObject.type : null
+                    const isGroup = sceneObject && sceneObject.type === 'group'
+                    const selectedCount = isGroup ? (sceneObject.children || []).length + 1 : selections.length
+                    if (selectedCount > 1) return <MultiSelectionInspector/>
+                    if (kind === 'camera') return null // handled by CameraPanelInspector
+                    if (kind && sceneObject) return <InspectedElement/>
+                    return <InspectedWorld/>
+                  })()}
+                </div>
+                <div className="panel-right-divider"/>
+                <div className="panel-right-section">
+                  <CameraPanelInspector/>
+                </div>
+                <div className="panel-right-section">
                   <CamerasInspector/>
                   <GuidesInspector/>
                 </div>
               </div>
             </div>
+
           </div>
         </div>
         <KeyHandler/>
@@ -285,7 +352,9 @@ export default connect(
     aspectRatio: state.aspectRatio,
     board: state.board,
     world: getWorld(state),
-    storyboarderFilePath: state.meta.storyboarderFilePath
+    storyboarderFilePath: state.meta.storyboarderFilePath,
+    sceneObjects: getSceneObjects(state),
+    selections: getSelections(state)
   }),
   {
     withState,

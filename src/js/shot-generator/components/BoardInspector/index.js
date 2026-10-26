@@ -1,23 +1,75 @@
-import React from 'react'
+import React, { useState, useCallback, useEffect } from 'react'
 import { connect } from 'react-redux'
-import { useTranslation } from 'react-i18next'
+import classNames from 'classnames'
+import {
+  selectObject,
+  setActiveCamera,
+  getActiveCamera,
+  getSceneObjects,
+  undoGroupStart,
+  undoGroupEnd
+} from '../../../shared/reducers/shot-generator'
+
 const BoardInspector = connect(
   state => ({
-    board: state.board
-  })
+    board: state.board,
+    activeCamera: getActiveCamera(state),
+    sceneObjects: getSceneObjects(state)
+  }),
+  {
+    selectObject,
+    setActiveCamera,
+    undoGroupStart,
+    undoGroupEnd
+  }
 )(
-({ board }) => {
-  const present = value => value && value.length > 1
-  const { t } = useTranslation()
-  return <div className="column.board-inspector">
-      {present(board.shot)
-        ? <div className="board-inspector__shot">{ 'Shot ' + board.shot }</div>
-        : <div className="board-inspector__shot">Loading …</div>}
+({ board, activeCamera, sceneObjects, selectObject, setActiveCamera, undoGroupStart, undoGroupEnd }) => {
 
-      { present(board.dialogue) && <p className="board-inspector__dialogue">{ t('shot-generator.board-inspector.dialogue') + ': ' + board.dialogue }</p> }
-      { present(board.action) && <p className="board-inspector__action">{ t('shot-generator.board-inspector.action') + ': ' + board.action }</p> }
-      { present(board.notes) && <p className="board-inspector__notes">{ t('shot-generator.board-inspector.notes') + ': ' + board.notes }</p> }
-    </div> 
+  const cameras = Object.values(sceneObjects).filter(o => o.type === 'camera')
+  const present = value => value && value.length > 1
+  const shotLabel = present(board.shot) ? board.shot : '—'
+
+  const onCameraClick = useCallback((camId, e) => {
+    e.preventDefault()
+    undoGroupStart()
+    selectObject(camId)
+    setActiveCamera(camId)
+    undoGroupEnd()
+  }, [])
+
+  return (
+    <div className="bottom-bar-content">
+      {/* Camera Switcher */}
+      <div className="bb-cameras">
+        {cameras.map((cam, i) => (
+          <button
+            key={cam.id}
+            className={classNames('bb-cam-btn', { active: activeCamera === cam.id })}
+            onClick={(e) => onCameraClick(cam.id, e)}
+          >
+            {i + 1}
+          </button>
+        ))}
+      </div>
+
+      {/* Divider */}
+      <div className="bb-divider"/>
+
+      {/* Shot name */}
+      <div className="bb-shot-name">{shotLabel}</div>
+
+      {/* Scrubber track */}
+      <div className="bb-scrubber">
+        <div className="bb-scrubber-track">
+          <div className="bb-scrubber-fill" style={{ width: '0%' }}/>
+          <div className="bb-playhead" style={{ left: '0%' }}/>
+        </div>
+      </div>
+
+      {/* Time display (placeholder) */}
+      <div className="bb-time">00:00</div>
+    </div>
+  )
 })
 
 export default BoardInspector
