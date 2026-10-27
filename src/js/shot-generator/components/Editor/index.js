@@ -39,6 +39,7 @@ import MultiSelectionInspector from '../MultiSelectionInspector'
 import BoardInspector from '../BoardInspector'
 import GuidesInspector from '../GuidesInspector'
 import GuidesView from '../GuidesView'
+import FreeView from '../FreeView'
 import { useAsset } from '../../hooks/use-assets-manager'
 
 import { useTranslation } from 'react-i18next';
@@ -74,6 +75,29 @@ const Editor = React.memo(({
   // Right panel resize state
   const [rightPanelWidth, setRightPanelWidth] = useState(320)
   const rightPanelResizing = useRef(false)
+
+  // Freier Blick: zweiter Viewport rechts neben der Shot-Kamera (Anteil an der Viewport-Breite)
+  const readPref = (key, fallback) => { try { const v = localStorage.getItem(key); return v === null ? fallback : JSON.parse(v) } catch (e) { return fallback } }
+  const [freeViewOpen, setFreeViewOpen] = useState(() => readPref('sg.freeView.open', true))
+  const [freeViewShare, setFreeViewShare] = useState(() => readPref('sg.freeView.share', 0.45))
+  const viewportAreaRef = useRef(null)
+  useEffect(() => { try { localStorage.setItem('sg.freeView.open', JSON.stringify(freeViewOpen)) } catch (e) {} }, [freeViewOpen])
+  useEffect(() => { try { localStorage.setItem('sg.freeView.share', JSON.stringify(freeViewShare)) } catch (e) {} }, [freeViewShare])
+
+  const onFreeViewResizeStart = useCallback((e) => {
+    e.preventDefault()
+    const rect = viewportAreaRef.current.getBoundingClientRect()
+    const onMouseMove = (e) => {
+      const share = (rect.right - e.clientX) / rect.width
+      setFreeViewShare(Math.min(0.75, Math.max(0.2, share)))
+    }
+    const onMouseUp = () => {
+      document.removeEventListener('mousemove', onMouseMove)
+      document.removeEventListener('mouseup', onMouseUp)
+    }
+    document.addEventListener('mousemove', onMouseMove)
+    document.addEventListener('mouseup', onMouseUp)
+  }, [])
 
   const onRightPanelResizeStart = useCallback((e) => {
     e.preventDefault()
@@ -236,7 +260,7 @@ const Editor = React.memo(({
 
             {/* ─── CENTER: Viewport(s) ─── */}
             <div className="column fill">
-              <div id="viewport-area">
+              <div id="viewport-area" ref={ viewportAreaRef }>
                 {/* Top-down mini view (overlay) */}
                 <div id="topdown-overlay">
                   <Canvas
@@ -291,7 +315,17 @@ const Editor = React.memo(({
                         dimensions={guidesDimensions}
                       />
                   </div>
+                  <a href="#" className={ 'free-view-toggle' + (freeViewOpen ? ' active' : '') }
+                     title={ t("shot-generator.free-view.toggle", "Free view: look around without moving the shot camera") }
+                     onClick={ e => { e.preventDefault(); setFreeViewOpen(!freeViewOpen) } }>
+                    { t("shot-generator.free-view.title", "Free view") }
+                  </a>
                 </div>
+
+                { freeViewOpen && <div className="free-view-resize-handle" onMouseDown={ onFreeViewResizeStart }/> }
+                { freeViewOpen && <div className="free-view-wrap" style={{ flexBasis: (freeViewShare * 100) + '%' }}>
+                  <FreeView store={ store } sourceData={ largeCanvasData }/>
+                </div> }
               </div>
 
               {/* ─── BOTTOM BAR: Scrubber ─── */}

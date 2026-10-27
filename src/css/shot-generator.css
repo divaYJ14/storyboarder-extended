@@ -2612,3 +2612,33 @@ a.button,
 .arrow-inspector__hint { color: #6c6c76; font-size: 11px; line-height: 1.4; }
 
 .arrow-edit-pill { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 20; height: 24px; padding: 0 10px; border-radius: 12px; background: rgba(20,20,23,.88); color: #fff; font-size: 11px; line-height: 24px; white-space: nowrap; pointer-events: none; box-shadow: inset 0 0 0 1px #7c6aef; }
+
+/* ─── Freier Blick (zweiter Viewport, Arbeitskamera) ─── */
+#viewport-area { flex-direction: row; }
+.free-view-wrap { flex: 0 0 45%; min-width: 0; display: flex; }
+.free-view-resize-handle { flex: none; width: 5px; cursor: col-resize; background: #1a1a1e; }
+.free-view-resize-handle:hover { background: #7c6aef; }
+#free-view { position: relative; flex: 1; min-width: 0; overflow: hidden; background: #111114; cursor: grab; }
+#free-view:active { cursor: grabbing; }
+#free-view-canvas { position: absolute; }
+#free-view-canvas:focus { outline: none; }
+.free-view__label {
+  position: absolute; top: 8px; left: 8px; padding: 3px 8px; border-radius: 4px;
+  background: rgba(20, 20, 23, 0.82); color: #e6e6ea; font-size: 11px; pointer-events: none;
+}
+.free-view__bar {
+  position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex; gap: 6px; align-items: center;
+  cursor: default;
+}
+.free-view__hint {
+  flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  color: #a3a3ad; font-size: 11px; padding: 3px 8px; border-radius: 12px; background: rgba(20, 20, 23, 0.8);
+}
+.free-view__bar a, .free-view-toggle {
+  flex: none; height: 24px; line-height: 24px; padding: 0 10px; border-radius: 12px; font-size: 11px;
+  background: #25252a; color: #e6e6ea; box-shadow: inset 0 0 0 1px #34343b; text-decoration: none; white-space: nowrap;
+}
+.free-view__bar a:hover, .free-view-toggle:hover { box-shadow: inset 0 0 0 1px #7c6aef; }
+.free-view__bar a.primary { background: #7c6aef; color: #fff; box-shadow: none; }
+.free-view-toggle { position: absolute; top: 8px; right: 8px; z-index: 10; color: #a3a3ad; }
+.free-view-toggle.active { color: #e6e6ea; box-shadow: inset 0 0 0 1px #7c6aef; }
