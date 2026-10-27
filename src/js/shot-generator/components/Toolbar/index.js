@@ -1,5 +1,5 @@
 import { connect } from 'react-redux'
-import React, { useMemo, useRef, useCallback, useEffect }  from 'react'
+import React, { useMemo, useRef, useCallback, useEffect, useState }  from 'react'
 import {
   // action creators
   selectObject,
@@ -14,6 +14,7 @@ import {
 } from '../../../shared/reducers/shot-generator'
 
 import SceneObjectCreators from '../../../shared/actions/scene-object-creators'
+import { ARROW_PRESETS } from '../../utils/arrowPresets'
 
 import Icon from '../Icon'
 import useTooltip from '../../../hooks/use-tooltip'
@@ -187,13 +188,30 @@ const Toolbar = connect(
       initializeImage(id)
     }
 
-    const onCreateArrowClick = () => {
+    const [arrowMenuOpen, setArrowMenuOpen] = useState(false)
+    useEffect(() => {
+      if (!arrowMenuOpen) return
+      const close = () => setArrowMenuOpen(false)
+      window.addEventListener('pointerdown', close)
+      return () => window.removeEventListener('pointerdown', close)
+    }, [arrowMenuOpen])
+
+    const onCreateArrowClick = (presetKey) => {
       let id = THREE.Math.generateUUID()
+      let anchor = null
       initCamera()
+      // Figurenpfeile an der ausgewaehlten Figur ansetzen
+      withState((dispatch, state) => {
+        const sceneObjects = getSceneObjects(state)
+        const selected = (state.undoable.present.selections || []).map(sid => sceneObjects[sid]).filter(Boolean)
+        const character = selected.find(o => o.type === 'character')
+        if (character) anchor = { x: character.x, y: character.y }
+      })
       undoGroupStart()
-      createArrow(id, camera.current, room.visible && roomObject3d)
+      createArrow(id, camera.current, room.visible && roomObject3d, presetKey, anchor)
       selectObject(id)
       undoGroupEnd()
+      setArrowMenuOpen(false)
     }
 
 
@@ -300,13 +318,34 @@ const Toolbar = connect(
             <Icon src="icon-toolbar-image"/>
             <span>{t("shot-generator.toolbar.image.title")}</span>
           </a>
-          <a href="#"
-             id="toolbar-add-arrow"
-             onClick={preventDefault(onCreateArrowClick)}
-             {...arrowTooltipEvents}>
-            <Icon src="icon-toolbar-object"/>
-            <span>{t("shot-generator.toolbar.arrow.title", "Arrow")}</span>
-          </a>
+          <span className="toolbar-arrow-wrap">
+            <a href="#"
+               id="toolbar-add-arrow"
+               className={arrowMenuOpen ? 'active' : null}
+               onClick={preventDefault(() => setArrowMenuOpen(!arrowMenuOpen))}
+               {...arrowTooltipEvents}>
+              <Icon src="icon-toolbar-object"/>
+              <span>{t("shot-generator.toolbar.arrow.title", "Arrow")} ▾</span>
+            </a>
+            {arrowMenuOpen && (
+              <div className="arrow-menu" onPointerDown={e => e.stopPropagation()}>
+                {['figure', 'camera'].map(kind => (
+                  <React.Fragment key={kind}>
+                    <div className="arrow-menu__heading">
+                      {kind === 'figure' ? t("shot-generator.toolbar.arrow.figure", "Character moves") : t("shot-generator.toolbar.arrow.camera", "Camera moves")}
+                    </div>
+                    {Object.entries(ARROW_PRESETS).filter(([, p]) => p.kind === kind).map(([key, p]) => (
+                      <a href="#" key={key} className="arrow-menu__item" data-preset={key}
+                         onClick={preventDefault(() => onCreateArrowClick(key))}>
+                        <span className="arrow-menu__swatch" style={{ background: p.color }}/>
+                        <span>{p.label}<small>{p.description}</small></span>
+                      </a>
+                    ))}
+                  </React.Fragment>
+                ))}
+              </div>
+            )}
+          </span>
         </div>
         <div className="toolbar__board-actions row">
           <a href="#"

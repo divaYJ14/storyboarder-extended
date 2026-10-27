@@ -6,13 +6,25 @@ import { axis } from "../../../shared/IK/utils/TransformControls"
 import { createBandpfeilGeometries } from '../../utils/bandpfeil'
 
 const SELECTED_COLOR = 0x7c6aef
+const PICK_RADIUS = 18      // px – Punkt muss nicht exakt getroffen werden
+const MAX_DEPTH_STEP = 15   // m – begrenzt Tiefenspruenge bei flachem Blickwinkel
+const MIN_HEIGHT = 0.02     // m – Punkte nie unter den Boden
 
 // Punkte sind lokal zum Pfeil gespeichert, in Redux-Koordinaten (y = Tiefe, z = Hoehe)
 const toVectors = points => points.map(p => new THREE.Vector3(p.x, p.z, p.y))
+const toRedux = v => ({ x: v.x, y: v.z, z: v.y })
 
-const Arrow = React.memo(({ sceneObject, isSelected, isIcon, ...props }) => {
+const handleGeometry = new THREE.SphereGeometry(1, 16, 12)
+const handleMaterial = new THREE.MeshBasicMaterial({ color: SELECTED_COLOR, depthTest: false })
+const handleActiveMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false })
+
+const HINT_IDLE = 'Arrow: drag a point = left/right/up/down · hold Shift = forward/back'
+const HINT_SCREEN = '✥ Left / right / up / down (hold Shift = forward/back)'
+const HINT_DEPTH = '↕ Forward / back (release Shift = left/right/up/down)'
+
+const Arrow = React.memo(({ sceneObject, isSelected, isIcon, editable, ...props }) => {
   const ref = useRef()
-  const { camera } = useThree()
+  const { camera, gl } = useThree()
 
   const fillMaterial = useMemo(() => new THREE.MeshBasicMaterial({
     side: THREE.DoubleSide,
@@ -29,21 +41,28 @@ const Arrow = React.memo(({ sceneObject, isSelected, isIcon, ...props }) => {
     mesh.renderOrder = 1
     return mesh
   }, [])
+  const handles = useMemo(() => new THREE.Group(), [])
 
   const { x, y, z, visible, rotation, locked, blocked, points, width, headLength, facing, color, outlineColor } = sceneObject
   // In der Draufsicht immer flach, sonst dreht sich das Band zur Kamera dieser Ansicht
   const effectiveFacing = isIcon ? 0 : facing
+  const canEdit = !isIcon && editable && isSelected && !locked
+
+  // Arbeitskopie der Punkte: waehrend des Ziehens wird nur sie geaendert, Redux erst beim Loslassen
+  const livePoints = useRef(toVectors(points))
+  const drag = useRef(null)
 
   const lastCameraMatrix = useRef(new THREE.Matrix4())
   const rebuild = () => {
-    if (!ref.current || !points || points.length < 2) return
+    const pts = livePoints.current
+    if (!ref.current || pts.length < 2) return
     let cameraPosition = null
     if (effectiveFacing > 0) {
       ref.current.updateMatrixWorld(true)
       cameraPosition = ref.current.worldToLocal(camera.getWorldPosition(new THREE.Vector3()))
     }
     const { fill, outline } = createBandpfeilGeometries({
-      points: toVectors(points), width, headLength, facing: effectiveFacing, cameraPosition
+      points: pts, width, headLength, facing: effectiveFacing, cameraPosition
     })
     fillMesh.geometry.dispose()
     fillMesh.geometry = fill
@@ -52,11 +71,38 @@ const Arrow = React.memo(({ sceneObject, isSelected, isIcon, ...props }) => {
     lastCameraMatrix.current.copy(camera.matrixWorld)
   }
 
-  useEffect(rebuild, [points, width, headLength, effectiveFacing, x, y, z, rotation.y])
+  const rebuildHandles = () => {
+    while (handles.children.length) handles.remove(handles.children[0])
+    livePoints.current.forEach((p, i) => {
+      const h = new THREE.Mesh(handleGeometry, handleMaterial)
+      h.position.copy(p)
+      h.renderOrder = 10
+      h.userData.handleIndex = i
+      handles.add(h)
+    })
+  }
 
-  // Kamera-zugewandte Pfeile neu bauen, wenn sich die (Shot-)Kamera bewegt
+  useEffect(() => {
+    if (drag.current) return
+    livePoints.current = toVectors(points)
+    rebuild()
+    rebuildHandles()
+  }, [points])
+
+  useEffect(rebuild, [width, headLength, effectiveFacing, x, y, z, rotation.y])
+
+  const worldPos = new THREE.Vector3()
   useFrame(() => {
-    if (effectiveFacing > 0 && !camera.matrixWorld.equals(lastCameraMatrix.current)) rebuild()
+    // Kamera-zugewandte Pfeile neu bauen, wenn sich die (Shot-)Kamera bewegt
+    if (effectiveFacing > 0 && !drag.current && !camera.matrixWorld.equals(lastCameraMatrix.current)) rebuild()
+    // Griffe in konstanter Bildschirmgroesse
+    if (handles.visible) {
+      handles.children.forEach(h => {
+        h.getWorldPosition(worldPos)
+        const s = worldPos.distanceTo(camera.position) * (h.userData.hover ? 0.014 : 0.009)
+        h.scale.setScalar(s)
+      })
+    }
   })
 
   useEffect(() => {
@@ -68,7 +114,9 @@ const Arrow = React.memo(({ sceneObject, isSelected, isIcon, ...props }) => {
     if (isIcon) return
     if (sceneObject.visibleToCam) ref.current.traverse(child => child.layers.enable(SHOT_LAYERS))
     else ref.current.traverse(child => child.layers.disable(SHOT_LAYERS))
-  }, [ref.current, sceneObject.visibleToCam])
+    // Griffe nie im Board-Bild
+    handles.traverse(child => child.layers.disable(SHOT_LAYERS))
+  }, [ref.current, sceneObject.visibleToCam, points.length])
 
   useEffect(() => {
     return () => {
@@ -97,6 +145,146 @@ const Arrow = React.memo(({ sceneObject, isSelected, isIcon, ...props }) => {
     }
   }, [isSelected])
 
+  // ---------- Punkte bearbeiten ----------
+  // Listener sitzen auf dem Eltern-Element der Canvas in der Capture-Phase: Klicks auf Griffe
+  // werden abgefangen, bevor InteractionManager (Auswahl/Objekt ziehen) und Kamerasteuerung sie sehen.
+  useEffect(() => {
+    handles.visible = canEdit
+    if (!canEdit) return
+    const canvas = gl.domElement
+    const host = canvas.parentElement
+    const raycaster = new THREE.Raycaster()
+
+    const pill = document.createElement('div')
+    pill.className = 'arrow-edit-pill'
+    pill.textContent = HINT_IDLE
+    host.appendChild(pill)
+
+    let hover = -1
+    let lastEvent = null
+
+    const ndc = e => {
+      const r = canvas.getBoundingClientRect()
+      return new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1)
+    }
+    const worldOf = i => ref.current.localToWorld(livePoints.current[i].clone())
+    const pick = e => {
+      const r = canvas.getBoundingClientRect()
+      const mx = e.clientX - r.left, my = e.clientY - r.top
+      let best = -1, bestD = PICK_RADIUS
+      livePoints.current.forEach((p, i) => {
+        const n = worldOf(i).project(camera)
+        if (n.z > 1) return
+        const sx = (n.x + 1) / 2 * r.width, sy = (1 - n.y) / 2 * r.height
+        const d = Math.hypot(sx - mx, sy - my)
+        if (d < bestD) { bestD = d; best = i }
+      })
+      return best
+    }
+    const setHover = i => {
+      if (i === hover) return
+      hover = i
+      handles.children.forEach((h, k) => { h.userData.hover = k === hover })
+      canvas.style.cursor = hover >= 0 ? 'grab' : ''
+    }
+    // 'screen': Ebene senkrecht zur Blickrichtung (Tiefe bleibt) · 'depth': waagerechte Ebene (Hoehe bleibt)
+    const startMode = (mode, e) => {
+      const d = drag.current
+      const p = worldOf(d.i)
+      const normal = mode === 'depth' ? new THREE.Vector3(0, 1, 0) : camera.getWorldDirection(new THREE.Vector3())
+      d.mode = mode
+      d.plane = new THREE.Plane().setFromNormalAndCoplanarPoint(normal, p)
+      raycaster.setFromCamera(ndc(e), camera)
+      const q = raycaster.ray.intersectPlane(d.plane, new THREE.Vector3())
+      d.offset = q ? p.clone().sub(q) : new THREE.Vector3() // kein Springen beim Greifen/Moduswechsel
+      d.start = p.clone()
+      pill.textContent = mode === 'depth' ? HINT_DEPTH : HINT_SCREEN
+    }
+    const applyDrag = e => {
+      const d = drag.current
+      raycaster.setFromCamera(ndc(e), camera)
+      const q = raycaster.ray.intersectPlane(d.plane, new THREE.Vector3())
+      if (!q) return
+      q.add(d.offset)
+      if (d.mode === 'depth') {
+        const step = q.clone().sub(d.start)
+        if (step.length() > MAX_DEPTH_STEP) step.setLength(MAX_DEPTH_STEP)
+        q.copy(d.start).add(step)
+        q.y = d.start.y
+      }
+      q.y = Math.max(MIN_HEIGHT, q.y)
+      const local = ref.current.worldToLocal(q)
+      livePoints.current[d.i].copy(local)
+      handles.children[d.i].position.copy(local)
+      rebuild()
+    }
+
+    const onDown = e => {
+      if (e.button !== 0) return
+      const i = pick(e)
+      if (i < 0) return
+      e.stopPropagation()
+      e.preventDefault()
+      drag.current = { i }
+      startMode(e.shiftKey ? 'depth' : 'screen', e)
+      handles.children[i].material = handleActiveMaterial
+      canvas.style.cursor = 'grabbing'
+    }
+    const onMove = e => {
+      lastEvent = e
+      if (!drag.current) { setHover(pick(e)); return }
+      e.stopPropagation()
+      const want = e.shiftKey ? 'depth' : 'screen'
+      if (want !== drag.current.mode) startMode(want, e)
+      applyDrag(e)
+    }
+    const onUp = e => {
+      if (!drag.current) return
+      e.stopPropagation()
+      const i = drag.current.i
+      drag.current = null
+      handles.children[i].material = handleMaterial
+      canvas.style.cursor = hover >= 0 ? 'grab' : ''
+      pill.textContent = HINT_IDLE
+      // Ein einziger Redux-Eintrag pro Zug (ein Undo-Schritt)
+      props.updateObject(sceneObject.id, { points: livePoints.current.map(toRedux) })
+    }
+    // Shift waehrend des Ziehens wechselt den Modus sofort
+    const onKey = e => {
+      if (!drag.current || e.key !== 'Shift' || !lastEvent) return
+      const want = e.type === 'keydown' ? 'depth' : 'screen'
+      if (want !== drag.current.mode) startMode(want, lastEvent)
+    }
+
+    // Nur Entwicklung: Testzugang fuer .claude/pruefung (Bildschirmposition der Punkte)
+    if (process.env.NODE_ENV === 'development') {
+      window.__arrowEdit = {
+        id: sceneObject.id,
+        screenOf: i => {
+          const r = canvas.getBoundingClientRect(), n = worldOf(i).project(camera)
+          return { x: r.left + (n.x + 1) / 2 * r.width, y: r.top + (1 - n.y) / 2 * r.height }
+        },
+        count: () => livePoints.current.length
+      }
+    }
+
+    host.addEventListener('pointerdown', onDown, true)
+    host.addEventListener('pointermove', onMove, true)
+    window.addEventListener('pointerup', onUp, true)
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('keyup', onKey)
+    return () => {
+      host.removeEventListener('pointerdown', onDown, true)
+      host.removeEventListener('pointermove', onMove, true)
+      window.removeEventListener('pointerup', onUp, true)
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('keyup', onKey)
+      pill.remove()
+      canvas.style.cursor = ''
+      drag.current = null
+    }
+  }, [canEdit, camera, sceneObject.id, width, headLength, effectiveFacing])
+
   return (
     <group
       ref={ ref }
@@ -113,6 +301,7 @@ const Arrow = React.memo(({ sceneObject, isSelected, isIcon, ...props }) => {
     >
       <primitive object={ outlineMesh }/>
       <primitive object={ fillMesh }/>
+      <primitive object={ handles }/>
     </group>
   )
 })

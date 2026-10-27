@@ -474,6 +474,7 @@ const SceneManagerR3fLarge = connect(
             return <SimpleErrorBoundary key={ id }>
               <Arrow
                 sceneObject={ sceneObject }
+                editable={ !renderData }
                 isSelected={ selections.includes(id) }
                 updateObject={ updateObject }
                 objectRotationControl={ objectRotationControl.current }
