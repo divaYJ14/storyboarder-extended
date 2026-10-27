@@ -3,7 +3,7 @@
 // die Shot-Kameras bleiben dabei unberuehrt. Shot-Kameras werden als Kegel eingezeichnet.
 import * as THREE from 'three'
 import React, { useEffect, useRef, useCallback } from 'react'
-import { connect, Provider } from 'react-redux'
+import { connect, Provider, batch } from 'react-redux'
 import { Canvas, useThree, useFrame } from 'react-three-fiber'
 import { useTranslation } from 'react-i18next'
 
@@ -12,13 +12,21 @@ import {
   getSceneObjects,
   getActiveCamera,
   getSelections,
+  getSelectedBone,
   getWorld,
-  updateObject
+  updateObject,
+  selectObject,
+  selectObjectToggle,
+  selectBone,
+  undoGroupStart,
+  undoGroupEnd
 } from '../../../shared/reducers/shot-generator'
 
 const ACTIVE_COLOR = 0x7c6aef
 const CAMERA_COLOR = 0xe07a7a
 const FRUSTUM_LENGTH = 1.2 // m
+const CLICK_TOLERANCE = 4  // px – darunter ist es ein Klick, kein Ziehen
+const MOVABLE = ['character', 'object', 'light', 'image', 'volume', 'arrow', 'camera']
 
 // Blickpunkt ueberlebt Neu-Rendern und Ein-/Ausblenden des Panels
 const view = { target: null, yaw: 0, pitch: -0.45, distance: 6 }
@@ -47,6 +55,7 @@ const buildFrustum = (c, aspectRatio, active) => {
   const lines = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: active ? ACTIVE_COLOR : CAMERA_COLOR, depthTest: false }))
   const body = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.22), new THREE.MeshBasicMaterial({ color: active ? ACTIVE_COLOR : CAMERA_COLOR, depthTest: false }))
   body.position.z = 0.11
+  body.userData.id = c.id // anklickbar
   const g = cameraObject3D(c)
   g.add(lines, body)
   g.renderOrder = 10
@@ -127,6 +136,29 @@ const FreeViewScene = connect(
         view.yaw = Math.atan2(-dir.x, -dir.z)
         view.pitch = Math.asin(THREE.Math.clamp(dir.y, -1, 1))
       },
+      camera: () => camera.current,
+      // Objekt unter dem Mauszeiger: zuerst Kamera-Kegel, dann Szenenobjekte (scene.__interaction)
+      pick: (ndc) => {
+        const src = sourceData.current
+        const ray = new THREE.Raycaster()
+        ray.setFromCamera(ndc, camera.current)
+        ray.layers.mask = camera.current.layers.mask
+        const camHit = ray.intersectObjects(helpers.current.children, true).find(h => h.object.userData.id)
+        if (camHit) return { id: camHit.object.userData.id, point: camHit.point }
+        const list = (src && src.scene && src.scene.__interaction) || []
+        for (const h of ray.intersectObjects(list, true)) {
+          for (let o = h.object; o; o = o.parent) {
+            const so = o.userData && sceneObjects[o.userData.id]
+            if (so && MOVABLE.includes(so.type)) return { id: so.id, point: h.point }
+          }
+        }
+        return null
+      },
+      ray: (ndc) => {
+        const ray = new THREE.Raycaster()
+        ray.setFromCamera(ndc, camera.current)
+        return ray.ray
+      },
       // Pose der Arbeitskamera als Redux-Werte fuer die aktive Shot-Kamera (Brennweite bleibt)
       shotFromView: () => {
         const cam = camera.current
@@ -163,18 +195,97 @@ const FreeViewScene = connect(
 }))
 
 const FreeView = ({ store, sourceData, updateObject }) => {
+  const dispatch = store.dispatch
   const { t } = useTranslation()
   const containerRef = useRef()
   const apiRef = useRef({})
+  if (process.env.NODE_ENV === 'development') window.__freeView = apiRef // Pruef-Zugriff
   const hover = useRef(false)
 
-  // Maus: links ziehen = drehen, rechts/Mitte/Shift = verschieben, Rad = naeher/weiter
+  const ndc = (e) => {
+    const r = containerRef.current.getBoundingClientRect()
+    return { x: (e.clientX - r.left) / r.width * 2 - 1, y: -(e.clientY - r.top) / r.height * 2 + 1 }
+  }
+
+  // Objekt ziehen: links = auf dem Boden (Ebene durch den Treffpunkt), Shift = Hoehe
+  const startObjectDrag = (e, hit) => {
+    const el = containerRef.current
+    const state = store.getState()
+    const objects = getSceneObjects(state)
+    const selections = getSelections(state)
+    const target = objects[hit.id]
+
+    if (e.ctrlKey || e.metaKey) { dispatch(selectObjectToggle(hit.id)); return }
+    let ids
+    if (selections.includes(hit.id)) {
+      ids = selections
+    } else {
+      ids = target.group ? [target.group, ...objects[target.group].children] : [hit.id]
+      dispatch(selectObject(ids.length > 1 ? ids : hit.id))
+      if (getSelectedBone(state)) dispatch(selectBone(null)) // sonst unnoetiger Undo-Schritt
+    }
+    ids = ids.filter(id => objects[id] && !objects[id].locked && MOVABLE.includes(objects[id].type))
+    if (!ids.length) return
+
+    const vertical = e.shiftKey
+    const cam = apiRef.current.camera()
+    const normal = vertical
+      ? cam.getWorldDirection(new THREE.Vector3()).setY(0).normalize()
+      : new THREE.Vector3(0, 1, 0)
+    const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(normal, hit.point)
+    // UPDATE_OBJECTS verschluckt Nullwerte (value.x ? …) – daher einzelne updateObject
+    const starts = Object.fromEntries(ids.map(id => [id, { x: objects[id].x, y: objects[id].y, z: objects[id].z }]))
+    const sx = e.clientX, sy = e.clientY
+    let dragging = false, frame = null, last = null
+
+    const apply = () => {
+      frame = null
+      const p = apiRef.current.ray(last).intersectPlane(plane, new THREE.Vector3())
+      if (!p) return
+      const d = p.sub(hit.point)
+      batch(() => ids.forEach(id => {
+        const s = starts[id]
+        dispatch(updateObject(id, vertical
+          ? { z: Math.max(0, s.z + d.y) }
+          : { x: s.x + d.x, y: s.y + d.z }))
+      }))
+    }
+    const move = ev => {
+      if (!dragging) {
+        if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < CLICK_TOLERANCE) return
+        dragging = true
+        dispatch(undoGroupStart())
+        el.classList.add('is-dragging-object')
+      }
+      last = ndc(ev)
+      if (!frame) frame = requestAnimationFrame(apply)
+    }
+    const up = () => {
+      el.removeEventListener('pointermove', move)
+      el.removeEventListener('pointerup', up)
+      if (dragging) {
+        if (frame) { cancelAnimationFrame(frame); apply() }
+        dispatch(undoGroupEnd())
+        el.classList.remove('is-dragging-object')
+      }
+    }
+    el.addEventListener('pointermove', move)
+    el.addEventListener('pointerup', up)
+  }
+
+  // Maus: links auf Objekt = auswaehlen/verschieben, links ins Leere = drehen,
+  // rechts/Mitte/Shift im Leeren = Ansicht verschieben, Rad = naeher/weiter
   const onPointerDown = useCallback(e => {
     if (e.target.closest('.free-view__bar')) return
     e.preventDefault()
     const el = containerRef.current
     el.setPointerCapture(e.pointerId)
+    const hit = e.button === 0 ? apiRef.current.pick(ndc(e)) : null
+    if (hit) return startObjectDrag(e, hit)
+    // Werte sofort sichern: React 16 leert das (gepoolte) Event nach dem Handler
+    const plainClick = e.button === 0 && !e.shiftKey
     const pan = e.button !== 0 || e.shiftKey
+    const sx = e.clientX, sy = e.clientY
     let lx = e.clientX, ly = e.clientY
     const move = ev => {
       const dx = ev.clientX - lx, dy = ev.clientY - ly
@@ -189,12 +300,27 @@ const FreeView = ({ store, sourceData, updateObject }) => {
         view.pitch = THREE.Math.clamp(view.pitch - dy * 0.006, -1.5, 1.5)
       }
     }
-    const up = () => {
+    const up = ev => {
       el.removeEventListener('pointermove', move)
       el.removeEventListener('pointerup', up)
+      // Klick ins Leere hebt die Auswahl auf
+      if (plainClick && Math.hypot(ev.clientX - sx, ev.clientY - sy) < CLICK_TOLERANCE) {
+        const state = store.getState()
+        if (getSelections(state).length) dispatch(selectObject(null))
+        if (getSelectedBone(state)) dispatch(selectBone(null))
+      }
     }
     el.addEventListener('pointermove', move)
     el.addEventListener('pointerup', up)
+  }, [])
+
+  // Mauszeiger zeigt, ob etwas greifbar ist
+  const lastHover = useRef(0)
+  const onHoverMove = useCallback(e => {
+    if (e.buttons || e.timeStamp - lastHover.current < 50) return
+    lastHover.current = e.timeStamp
+    const over = !e.target.closest('.free-view__bar') && apiRef.current.pick && apiRef.current.pick(ndc(e))
+    containerRef.current.classList.toggle('is-over-object', !!over)
   }, [])
 
   useEffect(() => {
@@ -231,6 +357,7 @@ const FreeView = ({ store, sourceData, updateObject }) => {
       id="free-view"
       ref={containerRef}
       onPointerDown={onPointerDown}
+      onPointerMove={onHoverMove}
       onContextMenu={e => e.preventDefault()}
       onMouseEnter={() => { hover.current = true }}
       onMouseLeave={() => { hover.current = false }}>
@@ -246,7 +373,7 @@ const FreeView = ({ store, sourceData, updateObject }) => {
       </Canvas>
       <div className="free-view__label">{t("shot-generator.free-view.title", "Free view")}</div>
       <div className="free-view__bar">
-        <span className="free-view__hint">{t("shot-generator.free-view.hint", "Drag: orbit · Right drag / Shift: pan · Wheel: zoom · F: focus selection")}</span>
+        <span className="free-view__hint">{t("shot-generator.free-view.hint", "Click: select · Drag object: move (Shift: height) · Drag empty: orbit · Right drag: pan · Wheel: zoom · F: focus")}</span>
         <a href="#" onClick={onToShot}>{t("shot-generator.free-view.to-shot", "Go to shot camera")}</a>
         <a href="#" className="primary" onClick={onCameraHere}>{t("shot-generator.free-view.camera-here", "Move shot camera here")}</a>
       </div>

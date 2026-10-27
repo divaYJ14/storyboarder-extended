@@ -2642,3 +2642,5 @@ a.button,
 .free-view__bar a.primary { background: #7c6aef; color: #fff; box-shadow: none; }
 .free-view-toggle { position: absolute; top: 8px; right: 8px; z-index: 10; color: #a3a3ad; }
 .free-view-toggle.active { color: #e6e6ea; box-shadow: inset 0 0 0 1px #7c6aef; }
+#free-view.is-over-object { cursor: pointer; }
+#free-view.is-dragging-object { cursor: move; }
