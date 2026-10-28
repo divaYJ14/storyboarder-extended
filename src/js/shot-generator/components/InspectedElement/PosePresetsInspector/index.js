@@ -27,7 +27,7 @@ import Modal from '../../Modal'
 import { filepathFor } from '../../../utils/filepathFor'
 import deepEqualSelector from './../../../../utils/deepEqualSelector'
 import PosePresetInspectorItem from './PosePresetInspectorItem'
-import SearchList from '../../SearchList/index.js'
+import { ALL_CATEGORIES, categoryOf, matchesQuery } from '../../../utils/poseLibrary'
 import Grid from '../../Grid'
 import Scrollable from '../../Scrollable';
 import { useAsset } from '../../../hooks/use-assets-manager'
@@ -74,23 +74,40 @@ React.memo(({
   const sortedAttachament = useRef([])
   const {asset: attachment} = useAsset(characterPath)
   
-  const [results, setResult] = useState([])
   const [isModalShown, showModal] = useState(false)
+  // Suche + Kategorie; Auswahl der Kategorie und Groesse bleiben fuer die Sitzung erhalten
+  const readPref = (key, fallback) => { try { const v = localStorage.getItem(key); return v === null ? fallback : JSON.parse(v) } catch (e) { return fallback } }
+  const [query, setQuery] = useState('')
+  const [category, setCategory] = useState(() => readPref('sg.poses.category', null))
+  const [isLarge, setLarge] = useState(false)
+  const chooseCategory = key => {
+    const next = category === key ? null : key
+    setCategory(next)
+    try { localStorage.setItem('sg.poses.category', JSON.stringify(next)) } catch (e) {}
+  }
   const newPresetName = useRef('')
   const newGeneratedId = useRef()
 
+  // Posen mit Kategorie (eigene Posen = nicht in den mitgelieferten)
   const presets = useMemo(() => {
-    if(!posePresets) return
-    let sortedPoses = Object.values(posePresets).sort(comparePresetNames).sort(comparePresetPriority)
-    sortedAttachament.current = sortedPoses.map((preset, index) => {
-      return {
-        value: preset.name + "|" + preset.keywords,
-        id: index
-      }
-    })
-    setResult(sortedPoses)
-    return sortedPoses
+    if(!posePresets) return []
+    return Object.values(posePresets).sort(comparePresetNames).sort(comparePresetPriority)
+      .map(preset => ({ preset, category: categoryOf(preset, !defaultPosePresets[preset.id]) }))
   }, [posePresets])
+
+  const matching = useMemo(
+    () => presets.filter(p => matchesQuery(p.preset, p.category.label, query)),
+    [presets, query]
+  )
+  const counts = useMemo(() => {
+    const c = {}
+    matching.forEach(p => { c[p.category.key] = (c[p.category.key] || 0) + 1 })
+    return c
+  }, [matching])
+  const results = useMemo(
+    () => matching.filter(p => !category || p.category.key === category).map(p => p.preset),
+    [matching, category]
+  )
 
   const getPosePresetId = () => {
     let posePresetId
@@ -99,14 +116,6 @@ React.memo(({
     })
     return posePresetId
   }
-
-  const saveFilteredPresets = useCallback(filteredPreset => {
-    let objects = []
-    for(let i = 0; i < filteredPreset.length; i++) {
-      objects.push(presets[filteredPreset[i].id])
-    }
-    setResult(objects)
-  }, [presets])
 
   const onCreatePosePreset = event => {
     event.preventDefault()
@@ -272,21 +281,52 @@ React.memo(({
         </button>
       </div>
    </Modal>
-   <div className="thumbnail-search column">
+   <div className={ 'thumbnail-search column pose-library' + (isLarge ? ' pose-library--large' : '') }>
+      { isLarge && <div className="pose-library__title">
+        <span>{t("shot-generator.inspector.pose-preset.library", "Pose library")}</span>
+        <a href="#" onClick={ e => { e.preventDefault(); setLarge(false) } }>✕</a>
+      </div> }
       <div className="row" style={{ padding: "6px 0" } }> 
-        <SearchList label={t("shot-generator.inspector.pose-preset.search-pose")} list={ sortedAttachament.current } onSearch={ saveFilteredPresets }/>
+        <div className="column" style={{ flex: 1 }}>
+          <input
+            className="pose-library__search"
+            value={ query }
+            placeholder={t("shot-generator.inspector.pose-preset.search-pose-de", "Search poses (e.g. sit, sitzen, aim gun)")}
+            onChange={ e => setQuery(e.currentTarget.value) }
+            onKeyDown={ e => { e.stopPropagation(); if (e.key === 'Escape') setQuery('') } }/>
+        </div>
         <div className="column" style={{ marginLeft: 5 }}> 
           <a className="button_add" href="#"
             style={{ width: 30, height: 34 }}
+            title={t("shot-generator.inspector.pose-preset.add", "Save current pose as preset")}
             onPointerDown={ onCreatePosePreset }
           >+</a>
         </div>
       </div> 
-      <div className="mirror_button__wrapper">
-        <div className="mirror_button" onPointerDown={ mirrorSkeleton }>{t('shot-generator.inspector.pose-preset.mirror-pose')}</div>
+      <div className="pose-library__chips">
+        <a href="#" className={ 'pose-library__chip' + (!category ? ' active' : '') }
+           onClick={ e => { e.preventDefault(); chooseCategory(null) } }>
+          {t("shot-generator.inspector.pose-preset.all", "All")} <i>{ matching.length }</i>
+        </a>
+        { ALL_CATEGORIES.filter(c => counts[c.key] || category === c.key).map(c => (
+          <a href="#" key={ c.key } className={ 'pose-library__chip' + (category === c.key ? ' active' : '') }
+             onClick={ e => { e.preventDefault(); chooseCategory(c.key) } }>
+            { c.label } <i>{ counts[c.key] || 0 }</i>
+          </a>
+        )) }
       </div>
+      <div className="pose-library__tools">
+        <div className="mirror_button" onPointerDown={ mirrorSkeleton }>{t('shot-generator.inspector.pose-preset.mirror-pose')}</div>
+        <a href="#" className="pose-library__size" onClick={ e => { e.preventDefault(); setLarge(!isLarge) } }>
+          { isLarge ? t("shot-generator.inspector.pose-preset.smaller", "Smaller") : t("shot-generator.inspector.pose-preset.larger", "⤢ Large view") }
+        </a>
+      </div>
+      { results.length === 0 && <div className="pose-library__empty">
+        {t("shot-generator.inspector.pose-preset.none", "No pose found. Try another word – German or English works.")}
+      </div> }
       <Scrollable>
        <Grid
+          key={ `${isLarge}-${category}-${query}` /* neu aufbauen, damit genug Vorschaubilder geladen werden */ }
           itemData={{
             presets: results,
 
@@ -303,7 +343,8 @@ React.memo(({
           }}
           Component={PosePresetInspectorItem}
           elements={results}
-          numCols={NUM_COLS}
+          numCols={ isLarge ? 8 : NUM_COLS }
+          initialCount={ isLarge ? 96 : 32 }
           itemHeight={ITEM_HEIGHT}
        />
       </Scrollable>

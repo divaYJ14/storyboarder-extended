@@ -36,7 +36,8 @@ const Grid = React.memo(({
    itemData,
    numCols,
    itemHeight,
-   itemWidth = '100%'
+   itemWidth = '100%',
+   initialCount = 0 // so viele Elemente sofort laden (z. B. grosse Ansicht ohne Scrollen)
 }) => {
   const elementStyle = {
     height: itemHeight,
@@ -44,7 +45,7 @@ const Grid = React.memo(({
   }
 
   const containerRef = useRef(null)
-  const [currentIndex, setCurrentIndex] = useState(getIndices())
+  const [currentIndex, setCurrentIndex] = useState(Math.max(getIndices(), initialCount))
 
   const onParentScroll = useCallback(throttle((e) => {
     const index = getIndices(e.target, itemHeight, numCols)
