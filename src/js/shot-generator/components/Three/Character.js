@@ -408,6 +408,8 @@ const Character = React.memo(({ path, sceneObject, modelSettings, isSelected, se
       boneRotationControl.current.setCharacterId(ref.current.uuid)
       boneRotationControl.current.control.canSwitch = false
       boneRotationControl.current.isEnabled = true
+      // fuer den freien Blick: Gelenk-Gizmo dort an Kamera/Canvas haengen koennen
+      ref.current.__boneRotationControl = boneRotationControl.current
       boneRotationControl.current.setUpdateCharacter((name, rotation) => { 
         updateCharacterSkeleton({
           id: sceneObject.id,

@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next'
 import useShadingEffect from '../../hooks/use-shading-effect'
 import { registerEditView } from '../../utils/editViews'
 import SGIkHelper from '../../../shared/IK/SGIkHelper'
+import BonesHelper from '../../../xr/src/three/BonesHelper'
 import {
   getSceneObjects,
   getActiveCamera,
@@ -87,12 +88,18 @@ const bindGizmos = (scene, dom, cam) => {
   }
   const orc = scene && scene.userData.objectRotationControl
   if (orc && orc.control) { orc.setCamera(cam); rebindControl(orc.control, dom, cam) }
+  // Gelenk-Gizmos der Figuren
+  ;((scene && scene.__interaction) || []).forEach(o => {
+    const brc = o.__boneRotationControl
+    if (brc && brc.control) { brc.setCamera(cam); rebindControl(brc.control, dom, cam) }
+  })
 }
 const gizmoBusy = scene => {
   const ik = SGIkHelper.getInstance()
   const controls = (ik.targetControls || []).map(tc => tc.control)
   const orc = scene && scene.userData.objectRotationControl
   if (orc && orc.control) controls.push(orc.control)
+  ;((scene && scene.__interaction) || []).forEach(o => { if (o.__boneRotationControl && o.__boneRotationControl.control) controls.push(o.__boneRotationControl.control) })
   return controls.some(c => c && c.parent && (c.dragging || c.axis))
 }
 
@@ -211,6 +218,19 @@ const FreeViewScene = connect(
         }
         return null
       },
+      // Gelenkpunkt der gewaehlten Figur (BonesHelper) unter dem Mauszeiger
+      pickBone: (ndc) => {
+        // BonesHelper erst anfassen, wenn eine Figur gewaehlt ist – getInstance() ohne geladenes
+        // Gelenkmodell wuerde ihn kaputt anlegen
+        const sel = selections[0] && sceneObjects[selections[0]]
+        if (!sel || sel.type !== 'character') return null
+        const bh = BonesHelper.getInstance()
+        if (!bh || !bh.parent) return null
+        const ray = new THREE.Raycaster()
+        ray.setFromCamera(ndc, camera.current)
+        const hits = ray.intersectObject(bh)
+        return hits.length && hits[0].bone ? hits[0].bone.uuid : null
+      },
       bindHere: () => bindGizmos(sourceData.current && sourceData.current.scene, gl.domElement, camera.current),
       ray: (ndc) => {
         const ray = new THREE.Raycaster()
@@ -257,7 +277,7 @@ const FreeView = ({ store, sourceData, updateObject }) => {
   const { t } = useTranslation()
   const containerRef = useRef()
   const apiRef = useRef({})
-  if (process.env.NODE_ENV === 'development') { window.__freeView = apiRef; window.__ik = SGIkHelper.getInstance(); Object.defineProperty(window, '__orc', { configurable: true, get: () => sourceData.current && sourceData.current.scene && sourceData.current.scene.userData.objectRotationControl }) } // Pruef-Zugriff
+  if (process.env.NODE_ENV === 'development') { window.__freeView = apiRef; window.__ik = SGIkHelper.getInstance(); Object.defineProperty(window, '__bones', { configurable: true, get: () => BonesHelper.getInstance() }); Object.defineProperty(window, '__orc', { configurable: true, get: () => sourceData.current && sourceData.current.scene && sourceData.current.scene.userData.objectRotationControl }) } // Pruef-Zugriff
   const hover = useRef(false)
 
   const ndc = (e) => {
@@ -345,6 +365,13 @@ const FreeView = ({ store, sourceData, updateObject }) => {
       if (ikUuid) ik.selectControlPoint(ikUuid, e.nativeEvent)
       const release = ev => { window.removeEventListener('pointerup', release, true); ik.deselectControlPoint(ev) }
       window.addEventListener('pointerup', release, true)
+      return
+    }
+    // Gelenk anklicken (gewaehlte Figur): Gelenk waehlen, dann dreht der Gizmo
+    const boneUuid = e.button === 0 ? apiRef.current.pickBone(ndc(e)) : null
+    if (boneUuid) {
+      dispatch(selectBone(boneUuid))
+      setTimeout(() => apiRef.current.bindHere(), 50)
       return
     }
     el.setPointerCapture(e.pointerId)
