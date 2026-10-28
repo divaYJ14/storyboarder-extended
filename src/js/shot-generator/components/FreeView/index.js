@@ -8,6 +8,7 @@ import { Canvas, useThree, useFrame } from 'react-three-fiber'
 import { useTranslation } from 'react-i18next'
 
 import useShadingEffect from '../../hooks/use-shading-effect'
+import { registerEditView } from '../../utils/editViews'
 import {
   getSceneObjects,
   getActiveCamera,
@@ -97,6 +98,13 @@ const FreeViewScene = connect(
     view.yaw = Math.atan2(-dir.x, -dir.z)
     view.distance = 7
   }
+
+  // Als Bearbeitungsansicht anmelden: Pfeilpunkte usw. lassen sich auch hier ziehen
+  useEffect(() => registerEditView({
+    canvas: gl.domElement,
+    host: gl.domElement.closest('#free-view'),
+    camera: camera.current
+  }), [])
 
   useEffect(() => {
     camera.current.aspect = size.width / Math.max(1, size.height)

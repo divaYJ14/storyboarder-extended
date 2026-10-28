@@ -1,9 +1,10 @@
 import * as THREE from 'three'
-import React, { useEffect, useMemo, useRef } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useThree, useFrame } from 'react-three-fiber'
 import { SHOT_LAYERS } from '../../utils/ShotLayers'
 import { axis } from "../../../shared/IK/utils/TransformControls"
 import { createBandpfeilGeometries } from '../../utils/bandpfeil'
+import { getEditViews, onEditViewsChange } from '../../utils/editViews'
 
 const SELECTED_COLOR = 0x7c6aef
 const PICK_RADIUS = 18      // px – Punkt muss nicht exakt getroffen werden
@@ -17,6 +18,8 @@ const toRedux = v => ({ x: v.x, y: v.z, z: v.y })
 const handleGeometry = new THREE.SphereGeometry(1, 16, 12)
 const handleMaterial = new THREE.MeshBasicMaterial({ color: SELECTED_COLOR, depthTest: false })
 const handleActiveMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false })
+const worldPos = new THREE.Vector3()
+const camPos = new THREE.Vector3()
 
 const HINT_IDLE = 'Arrow: drag a point = left/right/up/down · hold Shift = forward/back'
 const HINT_SCREEN = '✥ Left / right / up / down (hold Shift = forward/back)'
@@ -78,6 +81,11 @@ const Arrow = React.memo(({ sceneObject, isSelected, isIcon, editable, ...props 
       h.position.copy(p)
       h.renderOrder = 10
       h.userData.handleIndex = i
+      h.onBeforeRender = (renderer, scene, cam) => {
+        h.getWorldPosition(worldPos)
+        h.scale.setScalar(worldPos.distanceTo(cam.getWorldPosition(camPos)) * (h.userData.hover ? 0.014 : 0.009))
+        h.updateMatrixWorld()
+      }
       handles.add(h)
     })
   }
@@ -91,19 +99,14 @@ const Arrow = React.memo(({ sceneObject, isSelected, isIcon, editable, ...props 
 
   useEffect(rebuild, [width, headLength, effectiveFacing, x, y, z, rotation.y])
 
-  const worldPos = new THREE.Vector3()
   useFrame(() => {
     // Kamera-zugewandte Pfeile neu bauen, wenn sich die (Shot-)Kamera bewegt
     if (effectiveFacing > 0 && !drag.current && !camera.matrixWorld.equals(lastCameraMatrix.current)) rebuild()
-    // Griffe in konstanter Bildschirmgroesse
-    if (handles.visible) {
-      handles.children.forEach(h => {
-        h.getWorldPosition(worldPos)
-        const s = worldPos.distanceTo(camera.position) * (h.userData.hover ? 0.014 : 0.009)
-        h.scale.setScalar(s)
-      })
-    }
   })
+
+  // weitere Ansichten (freier Blick) koennen dazukommen oder verschwinden
+  const [viewsVersion, setViewsVersion] = useState(0)
+  useEffect(() => onEditViewsChange(() => setViewsVersion(v => v + 1)), [])
 
   useEffect(() => {
     fillMaterial.color.set(color)
@@ -148,11 +151,16 @@ const Arrow = React.memo(({ sceneObject, isSelected, isIcon, editable, ...props 
   // ---------- Punkte bearbeiten ----------
   // Listener sitzen auf dem Eltern-Element der Canvas in der Capture-Phase: Klicks auf Griffe
   // werden abgefangen, bevor InteractionManager (Auswahl/Objekt ziehen) und Kamerasteuerung sie sehen.
+  // Gilt fuer jede Ansicht: Shot-Bild und alle registrierten (freier Blick), jeweils mit deren Kamera.
   useEffect(() => {
     handles.visible = canEdit
     if (!canEdit) return
-    const canvas = gl.domElement
-    const host = canvas.parentElement
+    const views = [{ canvas: gl.domElement, host: gl.domElement.parentElement, camera, main: true }, ...getEditViews()]
+    const cleanups = views.map(view => attachEditing(view))
+    return () => cleanups.forEach(fn => fn())
+  }, [canEdit, camera, sceneObject.id, width, headLength, effectiveFacing, viewsVersion])
+
+  function attachEditing ({ canvas, host, camera, main }) {
     const raycaster = new THREE.Raycaster()
 
     const pill = document.createElement('div')
@@ -225,7 +233,7 @@ const Arrow = React.memo(({ sceneObject, isSelected, isIcon, editable, ...props 
       if (i < 0) return
       e.stopPropagation()
       e.preventDefault()
-      drag.current = { i }
+      drag.current = { i, view: canvas } // Zug gehoert zu dieser Ansicht
       startMode(e.shiftKey ? 'depth' : 'screen', e)
       handles.children[i].material = handleActiveMaterial
       canvas.style.cursor = 'grabbing'
@@ -233,13 +241,14 @@ const Arrow = React.memo(({ sceneObject, isSelected, isIcon, editable, ...props 
     const onMove = e => {
       lastEvent = e
       if (!drag.current) { setHover(pick(e)); return }
+      if (drag.current.view !== canvas) return
       e.stopPropagation()
       const want = e.shiftKey ? 'depth' : 'screen'
       if (want !== drag.current.mode) startMode(want, e)
       applyDrag(e)
     }
     const onUp = e => {
-      if (!drag.current) return
+      if (!drag.current || drag.current.view !== canvas) return
       e.stopPropagation()
       const i = drag.current.i
       drag.current = null
@@ -251,14 +260,15 @@ const Arrow = React.memo(({ sceneObject, isSelected, isIcon, editable, ...props 
     }
     // Shift waehrend des Ziehens wechselt den Modus sofort
     const onKey = e => {
-      if (!drag.current || e.key !== 'Shift' || !lastEvent) return
+      if (!drag.current || drag.current.view !== canvas || e.key !== 'Shift' || !lastEvent) return
       const want = e.type === 'keydown' ? 'depth' : 'screen'
       if (want !== drag.current.mode) startMode(want, lastEvent)
     }
 
     // Nur Entwicklung: Testzugang fuer .claude/pruefung (Bildschirmposition der Punkte)
     if (process.env.NODE_ENV === 'development') {
-      window.__arrowEdit = {
+      window.__arrowEdit = window.__arrowEdit && window.__arrowEdit.id === sceneObject.id ? window.__arrowEdit : {}
+      window.__arrowEdit[main ? 'main' : 'free'] = {
         id: sceneObject.id,
         screenOf: i => {
           const r = canvas.getBoundingClientRect(), n = worldOf(i).project(camera)
@@ -266,6 +276,8 @@ const Arrow = React.memo(({ sceneObject, isSelected, isIcon, editable, ...props 
         },
         count: () => livePoints.current.length
       }
+      window.__arrowEdit.id = sceneObject.id
+      if (main) Object.assign(window.__arrowEdit, window.__arrowEdit.main)
     }
 
     host.addEventListener('pointerdown', onDown, true)
@@ -283,7 +295,7 @@ const Arrow = React.memo(({ sceneObject, isSelected, isIcon, editable, ...props 
       canvas.style.cursor = ''
       drag.current = null
     }
-  }, [canEdit, camera, sceneObject.id, width, headLength, effectiveFacing])
+  }
 
   return (
     <group

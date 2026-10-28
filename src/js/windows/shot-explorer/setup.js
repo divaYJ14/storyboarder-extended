@@ -67,8 +67,15 @@ const createWindow = async ( onComplete, aspectRatio) => {
       win.hide()
     })
 
+    // X am Fenster versteckt nur – sonst ist das Fenster weg, gilt aber weiter als geladen,
+    // und Strg+J tut nichts mehr. (Beim Schliessen des Shot Generators wird es per destroy() beendet.)
+    win.on('close', event => {
+      event.preventDefault()
+      win.hide()
+    })
     win.once('closed', () => {
       win = null
+      loaded = false
     })
     win.loadURL(url.format({
       pathname: path.join(__dirname, '..', 'shot-explorer.html'),

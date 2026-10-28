@@ -354,10 +354,13 @@ const Editor = React.memo(({
                     return <InspectedWorld/>
                   })()}
                 </div>
-                <div className="panel-right-divider"/>
-                <div className="panel-right-section">
-                  <CameraPanelInspector/>
-                </div>
+                {/* Kamera-Einstellungen (Brennweite usw.) nur, wenn eine Kamera gewaehlt ist – sonst verwirrend */}
+                { selections.length === 1 && sceneObjects[selections[0]] && sceneObjects[selections[0]].type === 'camera' && <React.Fragment>
+                  <div className="panel-right-divider"/>
+                  <div className="panel-right-section">
+                    <CameraPanelInspector/>
+                  </div>
+                </React.Fragment> }
                 <div className="panel-right-section">
                   <CamerasInspector/>
                   <GuidesInspector/>

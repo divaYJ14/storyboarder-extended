@@ -264,7 +264,16 @@ ipcRenderer.on('shot-generator:edit:redo', () => {
 })
 
 ipcRenderer.on('shot-generator:show:shot-explorer', () => {
-
+  // Fenster fehlt (z. B. abgestuerzt): neu anlegen und nach dem Laden zeigen
+  if (!shotExplorer.getWindow()) {
+    showShotExplorerOnRead = true
+    shotExplorer.createWindow(() => {
+      shotExplorer.getWindow().webContents.send('shot-generator:open:shot-explorer')
+      shotExplorer.reveal()
+      shotExplorer.getWindow().webContents.send('shot-explorer:show')
+    }, store.getState().aspectRatio)
+    return
+  }
   if(!shotExplorer.isLoaded()) {
     showShotExplorerOnRead = true
     return

@@ -2644,3 +2644,4 @@ a.button,
 .free-view-toggle.active { color: #e6e6ea; box-shadow: inset 0 0 0 1px #7c6aef; }
 #free-view.is-over-object { cursor: pointer; }
 #free-view.is-dragging-object { cursor: move; }
+#free-view .arrow-edit-pill { top: 36px; max-width: calc(100% - 16px); overflow: hidden; text-overflow: ellipsis; }
