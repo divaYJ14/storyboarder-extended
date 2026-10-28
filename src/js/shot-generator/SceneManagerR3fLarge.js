@@ -207,6 +207,8 @@ const SceneManagerR3fLarge = connect(
       objectRotationControl.current = new ObjectRotationControl(scene.children[0], camera, gl.domElement)
       objectRotationControl.current.control.canSwitch = false
       objectRotationControl.current.isEnabled = true
+      // fuer den freien Blick: Drehgizmo dort an Kamera/Canvas haengen koennen
+      scene.userData.objectRotationControl = objectRotationControl.current
       //#endregion
       return () => {
         if(objectRotationControl.current) {

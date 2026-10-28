@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next'
 
 import useShadingEffect from '../../hooks/use-shading-effect'
 import { registerEditView } from '../../utils/editViews'
+import SGIkHelper from '../../../shared/IK/SGIkHelper'
 import {
   getSceneObjects,
   getActiveCamera,
@@ -61,6 +62,38 @@ const buildFrustum = (c, aspectRatio, active) => {
   g.add(lines, body)
   g.renderOrder = 10
   return g
+}
+
+// Gizmos (IK-Punkte, Drehring) haengen an genau einer Ansicht (Canvas + Kamera).
+// Sie wandern mit der Maus: ueber dem freien Blick dorthin, ueber dem Shot-Bild zurueck.
+const rebindControl = (control, dom, cam) => {
+  if (!control) return
+  if (cam && control.changeCamera) control.changeCamera(cam)
+  if (!dom || control.domElement === dom) return
+  const active = !!control.parent // im Szenengraph = Listener sind aktiv
+  control.dispose()
+  control.domElement = dom
+  if (active) control.addToScene()
+}
+const bindGizmos = (scene, dom, cam) => {
+  const ik = SGIkHelper.getInstance()
+  if (ik.ragDoll) {
+    if (ik.ragDoll.controlTargetSelection.domElement !== dom) {
+      ik.changeDomElement(dom)
+      // bereits sichtbare Gizmos wieder ansprechbar machen
+      ik.targetControls.forEach(tc => { if (tc.isControlPointSelected) { tc.control.addToScene(); tc.addEventsToControlTarget() } })
+    }
+    ik.setCamera(cam)
+  }
+  const orc = scene && scene.userData.objectRotationControl
+  if (orc && orc.control) { orc.setCamera(cam); rebindControl(orc.control, dom, cam) }
+}
+const gizmoBusy = scene => {
+  const ik = SGIkHelper.getInstance()
+  const controls = (ik.targetControls || []).map(tc => tc.control)
+  const orc = scene && scene.userData.objectRotationControl
+  if (orc && orc.control) controls.push(orc.control)
+  return controls.some(c => c && c.parent && (c.dragging || c.axis))
 }
 
 const placeCamera = (camera) => {
@@ -162,6 +195,23 @@ const FreeViewScene = connect(
         }
         return null
       },
+      // IK-Punkt bzw. dessen Gizmo unter dem Mauszeiger (wie InteractionManager.getIntersectionTarget)
+      pickIk: (ndc) => {
+        const ik = SGIkHelper.getInstance()
+        if (!ik.ragDoll || !ik.parent) return null
+        const ray = new THREE.Raycaster()
+        ray.setFromCamera(ndc, camera.current)
+        for (const h of ray.intersectObject(ik, true)) {
+          if (h.object.type === 'gizmo') {
+            const owner = h.object.parent && h.object.parent.parent && h.object.parent.parent.parent
+            if (owner && owner.object) return owner.object.uuid
+          } else if (h.object.userData.type === 'controlPoint' || h.object.userData.type === 'poleTarget') {
+            return h.object.uuid
+          }
+        }
+        return null
+      },
+      bindHere: () => bindGizmos(sourceData.current && sourceData.current.scene, gl.domElement, camera.current),
       ray: (ndc) => {
         const ray = new THREE.Raycaster()
         ray.setFromCamera(ndc, camera.current)
@@ -207,7 +257,7 @@ const FreeView = ({ store, sourceData, updateObject }) => {
   const { t } = useTranslation()
   const containerRef = useRef()
   const apiRef = useRef({})
-  if (process.env.NODE_ENV === 'development') window.__freeView = apiRef // Pruef-Zugriff
+  if (process.env.NODE_ENV === 'development') { window.__freeView = apiRef; window.__ik = SGIkHelper.getInstance(); Object.defineProperty(window, '__orc', { configurable: true, get: () => sourceData.current && sourceData.current.scene && sourceData.current.scene.userData.objectRotationControl }) } // Pruef-Zugriff
   const hover = useRef(false)
 
   const ndc = (e) => {
@@ -287,6 +337,16 @@ const FreeView = ({ store, sourceData, updateObject }) => {
     if (e.target.closest('.free-view__bar')) return
     e.preventDefault()
     const el = containerRef.current
+    // Figuren-IK: Klick auf IK-Punkt/Gizmo -> wie im Shot-Bild (Gizmo zieht selbst, IK rechnet mit)
+    const scene = sourceData.current && sourceData.current.scene
+    const ikUuid = e.button === 0 ? apiRef.current.pickIk(ndc(e)) : null
+    if (ikUuid || gizmoBusy(scene)) {
+      const ik = SGIkHelper.getInstance()
+      if (ikUuid) ik.selectControlPoint(ikUuid, e.nativeEvent)
+      const release = ev => { window.removeEventListener('pointerup', release, true); ik.deselectControlPoint(ev) }
+      window.addEventListener('pointerup', release, true)
+      return
+    }
     el.setPointerCapture(e.pointerId)
     const hit = e.button === 0 ? apiRef.current.pick(ndc(e)) : null
     if (hit) return startObjectDrag(e, hit)
@@ -327,6 +387,7 @@ const FreeView = ({ store, sourceData, updateObject }) => {
   const onHoverMove = useCallback(e => {
     if (e.buttons || e.timeStamp - lastHover.current < 50) return
     lastHover.current = e.timeStamp
+    if (apiRef.current.bindHere) apiRef.current.bindHere() // Gizmos hierher (guenstig, wenn schon gebunden)
     const over = !e.target.closest('.free-view__bar') && apiRef.current.pick && apiRef.current.pick(ndc(e))
     containerRef.current.classList.toggle('is-over-object', !!over)
   }, [])
@@ -343,9 +404,19 @@ const FreeView = ({ store, sourceData, updateObject }) => {
     }
     el.addEventListener('wheel', onWheel, { passive: false })
     window.addEventListener('keydown', onKey)
+    // Maus kommt ins Shot-Bild: Gizmos dorthin zurueck (Canvas existiert evtl. erst spaeter -> am Dokument lauschen)
+    const backToMain = e => {
+      const src = sourceData.current
+      if (e.buttons || !src || !src.gl || e.target !== src.gl.domElement) return
+      bindGizmos(src.scene, src.gl.domElement, src.camera)
+    }
+    document.addEventListener('pointerover', backToMain)
     return () => {
       el.removeEventListener('wheel', onWheel)
       window.removeEventListener('keydown', onKey)
+      document.removeEventListener('pointerover', backToMain)
+      const src = sourceData.current
+      if (src && src.gl) bindGizmos(src.scene, src.gl.domElement, src.camera) // Panel zu: alles zurueck
     }
   }, [])
 
