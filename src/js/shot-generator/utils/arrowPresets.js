@@ -1,6 +1,6 @@
 // Pfeilarten (Presets). Punkte lokal zum Pfeil in Redux-Koordinaten:
 // x = rechts (aus Sicht der Kamera beim Anlegen), y = Richtung Kamera, z = Hoehe.
-// Abgestimmt in der Spielwiese (Storyboard Projects/prototyp/pfeil-spielwiese.html).
+// Abgestimmt in der Spielwiese (Storyboarder-Extended/planung/prototyp/pfeil-spielwiese.html).
 
 const spiral = () => {
   const p = []
