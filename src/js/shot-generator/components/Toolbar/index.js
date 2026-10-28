@@ -349,6 +349,13 @@ const Toolbar = connect(
         </div>
         <div className="toolbar__board-actions row">
           <a href="#"
+            id="toolbar-shot-explorer"
+            className="toolbar-shot-explorer"
+            title={t("shot-generator.toolbar.shot-explorer.tooltip", "Shot suggestions for the active camera (Ctrl+J)")}
+            onClick={ e => { e.preventDefault(); window.dispatchEvent(new Event('sg:toggle-shot-explorer')) } }>
+            <span>◎ {t("shot-generator.toolbar.shot-explorer.title", "Shot Explorer")}</span>
+          </a>
+          <a href="#"
             className={VRStatusClassname}
             onClick={ onVRClick }
             {...vrTooltipEvents}>

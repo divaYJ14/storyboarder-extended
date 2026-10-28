@@ -40,6 +40,7 @@ import BoardInspector from '../BoardInspector'
 import GuidesInspector from '../GuidesInspector'
 import GuidesView from '../GuidesView'
 import FreeView from '../FreeView'
+import ShotExplorerPanel from '../ShotExplorerPanel'
 import { useAsset } from '../../hooks/use-assets-manager'
 
 import { useTranslation } from 'react-i18next';
@@ -81,6 +82,17 @@ const Editor = React.memo(({
   const [freeViewOpen, setFreeViewOpen] = useState(() => readPref('sg.freeView.open', true))
   const [freeViewShare, setFreeViewShare] = useState(() => readPref('sg.freeView.share', 0.45))
   const viewportAreaRef = useRef(null)
+  // Shot Explorer als Panel unter den Viewports (Toolbar, Kamera-Bereich, Strg+J)
+  const [shotExplorerOpen, setShotExplorerOpen] = useState(false)
+  useEffect(() => {
+    const toggle = () => setShotExplorerOpen(open => !open)
+    window.addEventListener('sg:toggle-shot-explorer', toggle)
+    return () => window.removeEventListener('sg:toggle-shot-explorer', toggle)
+  }, [])
+  useEffect(() => {
+    const el = document.getElementById('toolbar-shot-explorer')
+    if (el) el.classList.toggle('active', shotExplorerOpen)
+  }, [shotExplorerOpen])
   useEffect(() => { try { localStorage.setItem('sg.freeView.open', JSON.stringify(freeViewOpen)) } catch (e) {} }, [freeViewOpen])
   useEffect(() => { try { localStorage.setItem('sg.freeView.share', JSON.stringify(freeViewShare)) } catch (e) {} }, [freeViewShare])
 
@@ -328,6 +340,8 @@ const Editor = React.memo(({
                 </div> }
               </div>
 
+              { shotExplorerOpen && <ShotExplorerPanel sourceData={ largeCanvasData } onClose={ () => setShotExplorerOpen(false) }/> }
+
               {/* ─── BOTTOM BAR: Scrubber ─── */}
               <div id="bottom-bar">
                 <BoardInspector/>
@@ -362,6 +376,10 @@ const Editor = React.memo(({
                   </div>
                 </React.Fragment> }
                 <div className="panel-right-section">
+                  <a href="#" className={ 'shot-explorer-open' + (shotExplorerOpen ? ' active' : '') }
+                     onClick={ e => { e.preventDefault(); setShotExplorerOpen(!shotExplorerOpen) } }>
+                    ◎ { t("shot-generator.shot-explorer.open", "Shot Explorer – shot suggestions") }
+                  </a>
                   <CamerasInspector/>
                   <GuidesInspector/>
                 </div>

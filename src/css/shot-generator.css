@@ -2677,3 +2677,40 @@ a.button,
 }
 .pose-library--large .pose-library__title a { color: #a3a3ad; text-decoration: none; font-size: 14px; padding: 0 6px; }
 .pose-library--large .scrollable { flex: 1; min-height: 0; }
+
+/* ─── Shot Explorer als Panel ─── */
+.toolbar-shot-explorer.active, .shot-explorer-open.active { color: #fff; box-shadow: inset 0 0 0 1px #7c6aef; border-radius: 4px; }
+.shot-explorer-open {
+  display: block; margin: 6px 8px; padding: 6px 10px; border-radius: 6px; text-decoration: none; font-size: 12px;
+  background: rgba(124,106,239,.14); color: #d6d1ff; box-shadow: inset 0 0 0 1px rgba(124,106,239,.5);
+}
+.shot-explorer-open:hover { background: rgba(124,106,239,.26); color: #fff; }
+.shot-explorer-panel { flex: none; height: 232px; display: flex; flex-direction: column; background: #1c1c20; border-top: 1px solid #34343b; min-width: 0; }
+.shot-explorer-panel__head { display: flex; align-items: center; gap: 10px; padding: 6px 10px; }
+.shot-explorer-panel__head b { color: #e6e6ea; white-space: nowrap; }
+.shot-explorer-panel__search { flex: 1 1 320px; min-width: 160px; max-width: 520px; }
+.shot-explorer-panel__hint { flex: 1 1 auto; min-width: 0; color: #6c6c76; font-size: 11px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.shot-explorer-panel__btn { flex: none; color: #c4c4cc; text-decoration: none; padding: 2px 8px; border-radius: 4px; background: #2a2a30; }
+.shot-explorer-panel__btn:hover { color: #fff; }
+.shot-explorer-panel__filters { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 0 10px 6px; }
+.shot-explorer-panel__group { display: flex; align-items: center; gap: 4px; }
+.shot-explorer-panel__group > span { color: #6c6c76; font-size: 11px; margin-right: 2px; }
+.shot-explorer-panel__shots { flex: 1; min-height: 0; display: flex; gap: 10px; overflow-x: auto; overflow-y: hidden; padding: 4px 10px 8px; align-items: flex-start; }
+.shot-explorer-panel__shot { flex: none; cursor: pointer; border-radius: 4px; padding: 3px; }
+.shot-explorer-panel__shot:hover { background: #2a2a30; }
+.shot-explorer-panel__shot.active { background: rgba(124,106,239,.18); box-shadow: inset 0 0 0 1px #7c6aef; }
+.shot-explorer-panel__img { position: relative; height: 101px; background: #2a2a30 center / cover no-repeat; border-radius: 3px; }
+.shot-explorer-panel__add {
+  position: absolute; right: 4px; top: 4px; width: 22px; height: 22px; line-height: 22px; text-align: center; border-radius: 11px;
+  background: rgba(20,20,23,.85); color: #fff; text-decoration: none; font-size: 15px; opacity: 0; transition: opacity .1s;
+}
+.shot-explorer-panel__shot:hover .shot-explorer-panel__add { opacity: 1; }
+.shot-explorer-panel__add:hover { background: #7c6aef; }
+.shot-explorer-panel__label { font-size: 11px; color: #e6e6ea; margin-top: 4px; white-space: nowrap; }
+.shot-explorer-panel__sub { font-size: 10px; color: #8a8a94; white-space: nowrap; }
+.shot-explorer-panel__more { flex: none; align-self: center; color: #a3a3ad; text-decoration: none; padding: 8px 12px; border: 1px dashed #3a3a42; border-radius: 6px; }
+.shot-explorer-panel__message { color: #a3a3ad; padding: 20px; }
+/* Mittelspalte darf schrumpfen (sonst schieben breite Panels den Inspector bzw. die Board-Leiste aus dem Bild) */
+#sg-main > .column.fill { min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+#viewport-area { min-height: 0; }
+#bottom-bar { flex: none; }

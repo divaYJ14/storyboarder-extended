@@ -264,6 +264,12 @@ ipcRenderer.on('shot-generator:edit:redo', () => {
 })
 
 ipcRenderer.on('shot-generator:show:shot-explorer', () => {
+  // Strg+J / Menue: Shot Explorer ist jetzt ein Panel im Shot Generator
+  window.dispatchEvent(new Event('sg:toggle-shot-explorer'))
+})
+
+// altes Explorer-Fenster (nicht mehr verwendet, bleibt fuer den Fall eines Rueckbaus)
+ipcRenderer.on('shot-generator:show:shot-explorer-window', () => {
   // Fenster fehlt (z. B. abgestuerzt): neu anlegen und nach dem Laden zeigen
   if (!shotExplorer.getWindow()) {
     showShotExplorerOnRead = true
