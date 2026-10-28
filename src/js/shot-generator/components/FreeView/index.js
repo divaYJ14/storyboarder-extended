@@ -22,8 +22,10 @@ import {
   selectObjectToggle,
   selectBone,
   undoGroupStart,
-  undoGroupEnd
+  undoGroupEnd,
+  setActiveCamera
 } from '../../../shared/reducers/shot-generator'
+import { SHOT_LAYERS } from '../../utils/ShotLayers'
 
 const ACTIVE_COLOR = 0x7c6aef
 const CAMERA_COLOR = 0xe07a7a
@@ -103,6 +105,28 @@ const gizmoBusy = scene => {
   return controls.some(c => c && c.parent && (c.dragging || c.axis))
 }
 
+// "Alle Kameras": Kacheln im Seitenverhaeltnis des Boards, Spaltenzahl so, dass die Kacheln am groessten sind
+const LABEL_SPACE = 22
+const TOP_SPACE = 34 // Platz fuer den Umschalter oben links
+const tileLayout = (n, W, fullH, aspect) => {
+  const H = fullH - TOP_SPACE - 32 // unten: Hinweiszeile
+  if (!n || !W || H <= 0) return []
+  let best = null
+  for (let cols = 1; cols <= n; cols++) {
+    const rows = Math.ceil(n / cols)
+    const cellW = W / cols, cellH = H / rows
+    const w = Math.max(10, Math.min(cellW - 8, (cellH - LABEL_SPACE - 8) * aspect))
+    if (!best || w > best.w) best = { cols, rows, cellW, cellH, w }
+  }
+  const { cols, cellW, cellH, w } = best
+  const h = w / aspect
+  return Array.from({ length: n }, (_, i) => {
+    const col = i % cols, row = Math.floor(i / cols)
+    return { x: col * cellW + (cellW - w) / 2, y: TOP_SPACE + row * cellH + (cellH - h - LABEL_SPACE) / 2 + LABEL_SPACE, w, h }
+  })
+}
+const lensMm = (fov, aspect) => Math.round(17.5 / Math.max(aspect, 1) / Math.tan(THREE.Math.DEG2RAD * fov / 2))
+
 const placeCamera = (camera) => {
   const t = view.target
   const cp = Math.cos(view.pitch)
@@ -122,7 +146,7 @@ const FreeViewScene = connect(
     world: getWorld(state),
     aspectRatio: state.aspectRatio
   })
-)(React.memo(({ sourceData, sceneObjects, activeCamera, selections, world, aspectRatio, apiRef }) => {
+)(React.memo(({ sourceData, sceneObjects, activeCamera, selections, world, aspectRatio, apiRef, mode }) => {
   const { gl, size } = useThree()
   const camera = useRef(new THREE.PerspectiveCamera(50, 1, 0.05, 1000))
   const helpers = useRef(new THREE.Scene())
@@ -140,11 +164,12 @@ const FreeViewScene = connect(
   }
 
   // Als Bearbeitungsansicht anmelden: Pfeilpunkte usw. lassen sich auch hier ziehen
-  useEffect(() => registerEditView({
+  useEffect(() => mode === 'free' ? registerEditView({
     canvas: gl.domElement,
     host: gl.domElement.closest('#free-view'),
     camera: camera.current
-  }), [])
+  }) : undefined, [mode])
+  const tileCams = useRef([])
 
   useEffect(() => {
     camera.current.aspect = size.width / Math.max(1, size.height)
@@ -258,6 +283,35 @@ const FreeViewScene = connect(
   useFrame(() => {
     const src = sourceData.current
     if (!src || !src.scene) return
+    if (mode === 'cameras') {
+      // alle Shot-Kameras nebeneinander, jede mit ihrem Board-Bild (nur Board-Ebene)
+      const cams = Object.values(sceneObjects).filter(o => o.type === 'camera')
+      const tiles = tileLayout(cams.length, size.width, size.height, aspectRatio)
+      gl.setScissorTest(false)
+      gl.setViewport(0, 0, size.width, size.height)
+      gl.clear()
+      tiles.forEach((tile, i) => {
+        const c = cams[i]
+        const pc = tileCams.current[i] = tileCams.current[i] || new THREE.PerspectiveCamera()
+        const o = cameraObject3D(c)
+        pc.position.copy(o.position)
+        pc.quaternion.copy(o.quaternion)
+        pc.fov = c.fov
+        pc.aspect = aspectRatio
+        if (src.camera) { pc.near = src.camera.near; pc.far = src.camera.far }
+        pc.layers.set(SHOT_LAYERS)
+        pc.updateProjectionMatrix()
+        pc.updateMatrixWorld(true)
+        const y = size.height - tile.y - tile.h
+        gl.setViewport(tile.x, y, tile.w, tile.h)
+        gl.setScissor(tile.x, y, tile.w, tile.h)
+        gl.setScissorTest(true)
+        renderer.current.render(src.scene, pc)
+      })
+      gl.setScissorTest(false)
+      gl.setViewport(0, 0, size.width, size.height)
+      return
+    }
     const cam = camera.current
     if (src.camera) cam.layers.mask = src.camera.layers.mask
     placeCamera(cam)
@@ -272,13 +326,26 @@ const FreeViewScene = connect(
   return null
 }))
 
-const FreeView = ({ store, sourceData, updateObject }) => {
+const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera, aspectRatio }) => {
   const dispatch = store.dispatch
+  // Ansicht: 'free' = freier Blick, 'cameras' = alle Shot-Kameras nebeneinander
+  const [mode, setModeState] = React.useState(() => { try { return localStorage.getItem('sg.freeView.mode') || 'free' } catch (e) { return 'free' } })
+  const setMode = m => { setModeState(m); try { localStorage.setItem('sg.freeView.mode', m) } catch (e) {} }
+  const modeRef = useRef(mode)
+  modeRef.current = mode
+  const [box, setBox] = React.useState({ w: 0, h: 0 })
+  const cameraList = Object.values(sceneObjects || {}).filter(o => o.type === 'camera')
+  const tiles = mode === 'cameras' ? tileLayout(cameraList.length, box.w, box.h, aspectRatio) : []
   const { t } = useTranslation()
   const containerRef = useRef()
   const apiRef = useRef({})
   if (process.env.NODE_ENV === 'development') { window.__freeView = apiRef; window.__ik = SGIkHelper.getInstance(); Object.defineProperty(window, '__bones', { configurable: true, get: () => BonesHelper.getInstance() }); Object.defineProperty(window, '__orc', { configurable: true, get: () => sourceData.current && sourceData.current.scene && sourceData.current.scene.userData.objectRotationControl }) } // Pruef-Zugriff
   const hover = useRef(false)
+  useEffect(() => {
+    const ro = new ResizeObserver(([e]) => setBox({ w: e.contentRect.width, h: e.contentRect.height }))
+    ro.observe(containerRef.current)
+    return () => ro.disconnect()
+  }, [])
 
   const ndc = (e) => {
     const r = containerRef.current.getBoundingClientRect()
@@ -354,7 +421,8 @@ const FreeView = ({ store, sourceData, updateObject }) => {
   // Maus: links auf Objekt = auswaehlen/verschieben, links ins Leere = drehen,
   // rechts/Mitte/Shift im Leeren = Ansicht verschieben, Rad = naeher/weiter
   const onPointerDown = useCallback(e => {
-    if (e.target.closest('.free-view__bar')) return
+    if (e.target.closest('.free-view__bar') || e.target.closest('.free-view__modes')) return
+    if (modeRef.current === 'cameras') return // Kacheln haben eigene Klicks
     e.preventDefault()
     const el = containerRef.current
     // Figuren-IK: Klick auf IK-Punkt/Gizmo -> wie im Shot-Bild (Gizmo zieht selbst, IK rechnet mit)
@@ -412,7 +480,7 @@ const FreeView = ({ store, sourceData, updateObject }) => {
   // Mauszeiger zeigt, ob etwas greifbar ist
   const lastHover = useRef(0)
   const onHoverMove = useCallback(e => {
-    if (e.buttons || e.timeStamp - lastHover.current < 50) return
+    if (e.buttons || e.timeStamp - lastHover.current < 50 || modeRef.current !== 'free') return
     lastHover.current = e.timeStamp
     if (apiRef.current.bindHere) apiRef.current.bindHere() // Gizmos hierher (guenstig, wenn schon gebunden)
     const over = !e.target.closest('.free-view__bar') && apiRef.current.pick && apiRef.current.pick(ndc(e))
@@ -474,17 +542,40 @@ const FreeView = ({ store, sourceData, updateObject }) => {
         updateDefaultCamera={false}
         noEvents={true}>
         <Provider store={store}>
-          <FreeViewScene sourceData={sourceData} apiRef={apiRef}/>
+          <FreeViewScene sourceData={sourceData} apiRef={apiRef} mode={mode}/>
         </Provider>
       </Canvas>
-      <div className="free-view__label">{t("shot-generator.free-view.title", "Free view")}</div>
-      <div className="free-view__bar">
+      <div className="free-view__modes">
+        <a href="#" className={ mode === 'free' ? 'active' : '' } onClick={ e => { e.preventDefault(); setMode('free') } }>
+          {t("shot-generator.free-view.title", "Free view")}
+        </a>
+        <a href="#" className={ mode === 'cameras' ? 'active' : '' } onClick={ e => { e.preventDefault(); setMode('cameras') } }>
+          {t("shot-generator.free-view.all-cameras", "All cameras")} ({ cameraList.length })
+        </a>
+      </div>
+      { mode === 'cameras' && tiles.map((tile, i) => {
+        const c = cameraList[i]
+        return (
+          <div key={ c.id } className={ 'free-view__tile' + (c.id === activeCamera ? ' active' : '') }
+               style={{ left: tile.x, top: tile.y - LABEL_SPACE, width: tile.w, height: tile.h + LABEL_SPACE }}
+               onClick={ () => dispatch(setActiveCamera(c.id)) }>
+            <span>{ c.name || `Camera ${i + 1}` } · { lensMm(c.fov, aspectRatio) } mm{ c.id === activeCamera ? ' · active' : '' }</span>
+          </div>
+        )
+      }) }
+      { mode === 'cameras' && <div className="free-view__bar">
+        <span className="free-view__hint">{t("shot-generator.free-view.cameras-hint", "Click a camera to make it the active shot camera")}</span>
+      </div> }
+      { mode === 'free' && <div className="free-view__bar">
         <span className="free-view__hint">{t("shot-generator.free-view.hint", "Click: select · Drag object: move (Shift: height) · Drag empty: orbit · Right drag: pan · Wheel: zoom · F: focus")}</span>
         <a href="#" onClick={onToShot}>{t("shot-generator.free-view.to-shot", "Go to shot camera")}</a>
         <a href="#" className="primary" onClick={onCameraHere}>{t("shot-generator.free-view.camera-here", "Move shot camera here")}</a>
-      </div>
+      </div> }
     </div>
   )
 }
 
-export default connect(null, { updateObject })(FreeView)
+export default connect(
+  state => ({ sceneObjects: getSceneObjects(state), activeCamera: getActiveCamera(state), aspectRatio: state.aspectRatio }),
+  { updateObject }
+)(FreeView)

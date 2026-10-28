@@ -330,7 +330,7 @@ const Editor = React.memo(({
                   <a href="#" className={ 'free-view-toggle' + (freeViewOpen ? ' active' : '') }
                      title={ t("shot-generator.free-view.toggle", "Free view: look around without moving the shot camera") }
                      onClick={ e => { e.preventDefault(); setFreeViewOpen(!freeViewOpen) } }>
-                    { t("shot-generator.free-view.title", "Free view") }
+                    { freeViewOpen ? t("shot-generator.free-view.hide", "Hide side view ✕") : t("shot-generator.free-view.show", "◧ Free view / all cameras") }
                   </a>
                 </div>
 
