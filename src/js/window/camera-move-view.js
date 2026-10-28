@@ -1,0 +1,246 @@
+// Kamerapfeile im Hauptfenster: eigene Ebene ueber dem Board (SVG), Auswahl in der Board-Leiste,
+// Verbindung zweier Boards in der Thumbnail-Leiste. Geometrie: shared/camera-move.js
+const CameraMove = require('../shared/camera-move')
+
+const NS = 'http://www.w3.org/2000/svg'
+const SHOW_KEY = 'sb.cameraMove.show'
+
+const ICONS = {
+  'static': `<rect x="7" y="4" width="20" height="14" fill="none" stroke="#777"/>`,
+  'zoom-in': `<rect x="2" y="2" width="30" height="18" fill="none" stroke="#777"/><rect x="12" y="7" width="12" height="7" fill="none" stroke="currentColor"/><path d="M3 3 L11 7 M31 3 L24 7 M31 19 L24 14 M3 19 L12 14" stroke="currentColor"/>`,
+  'zoom-out': `<rect x="2" y="2" width="30" height="18" fill="none" stroke="#777"/><rect x="12" y="7" width="12" height="7" fill="none" stroke="currentColor"/><path d="M11 7 L3 3 M24 7 L31 3 M24 14 L31 19 M12 14 L3 19" stroke="currentColor"/>`,
+  'push-in': `<rect x="7" y="5" width="20" height="12" fill="none" stroke="#777"/><path d="M1 1 L9 7 M33 1 L25 7 M33 21 L25 15 M1 21 L9 15" stroke="currentColor" stroke-width="3"/>`,
+  'pull-out': `<rect x="7" y="5" width="20" height="12" fill="none" stroke="#777"/><path d="M9 7 L1 1 M25 7 L33 1 M25 15 L33 21 M9 15 L1 21" stroke="currentColor" stroke-width="3"/>`,
+  'track-right': `<rect x="2" y="4" width="22" height="14" fill="none" stroke="#777"/><path d="M16 11 L32 11 M27 6 L32 11 L27 16" stroke="currentColor" stroke-width="3" fill="none"/>`,
+  'track-left': `<rect x="10" y="4" width="22" height="14" fill="none" stroke="#777"/><path d="M18 11 L2 11 M7 6 L2 11 L7 16" stroke="currentColor" stroke-width="3" fill="none"/>`,
+  'pan': `<rect x="1" y="5" width="16" height="11" fill="none" stroke="#777"/><rect x="17" y="5" width="16" height="11" fill="none" stroke="#777"/><path d="M16 3 L32 3 M3 18 L17 18" stroke="currentColor"/>`,
+  'tilt': `<rect x="9" y="1" width="16" height="10" fill="none" stroke="#777"/><rect x="9" y="11" width="16" height="10" fill="none" stroke="#777"/><path d="M7 20 L7 2 M27 20 L27 2" stroke="currentColor"/>`,
+  'pan-next': `<rect x="1" y="5" width="14" height="11" fill="#555"/><rect x="19" y="5" width="14" height="11" fill="#555"/><path d="M14 3 L32 3 M2 18 L19 18" stroke="currentColor"/>`
+}
+const icon = key => `<svg viewBox="0 0 34 22">${ICONS[key] || ''}</svg>`
+
+const readShow = () => { try { return localStorage.getItem(SHOW_KEY) !== '0' } catch (e) { return true } }
+const writeShow = v => { try { localStorage.setItem(SHOW_KEY, v ? '1' : '0') } catch (e) {} }
+
+class CameraMoveView {
+  // opts: { paneEl, panelAnchorEl, sketchPane, getBoard, getNextBoard, getImageSrc, canEdit, beforeChange, afterChange }
+  constructor (opts) {
+    this.opts = opts
+    this.show = readShow()
+    this.frameKey = ''
+    this.drag = null
+
+    this.svg = document.createElementNS(NS, 'svg')
+    this.svg.classList.add('camera-move-layer')
+    opts.paneEl.appendChild(this.svg)
+    this.svg.addEventListener('pointerdown', this.onPointerDown.bind(this))
+    window.addEventListener('pointermove', this.onPointerMove.bind(this))
+    window.addEventListener('pointerup', this.onPointerUp.bind(this))
+
+    this.buildPanel()
+
+    const tick = () => {
+      // Rahmen folgt Zoom/Verschieben/Groesse des Zeichenbretts
+      const f = this.frame()
+      const key = f ? [f.x, f.y, f.w, f.h].map(Math.round).join(',') : ''
+      if (key !== this.frameKey) { this.frameKey = key; this.renderLayer() }
+      this.raf = requestAnimationFrame(tick)
+    }
+    this.raf = requestAnimationFrame(tick)
+  }
+
+  board () { return this.opts.getBoard() }
+  move () { const b = this.board(); return b && b.cameraMove }
+
+  // Board-Rechteck in Koordinaten des Pane-Elements
+  frame () {
+    const sp = this.opts.sketchPane.sketchPane
+    if (!sp || !sp.sketchPaneContainer || !sp.app) return null
+    const c = sp.sketchPaneContainer
+    const view = sp.app.view
+    const s = view.clientWidth / (sp.app.renderer.width || 1)
+    const a = c.toGlobal({ x: 0, y: 0 }), b = c.toGlobal({ x: sp.width, y: sp.height })
+    const vr = view.getBoundingClientRect(), pr = this.opts.paneEl.getBoundingClientRect()
+    const ox = vr.left - pr.left, oy = vr.top - pr.top
+    return { x: ox + a.x * s, y: oy + a.y * s, w: (b.x - a.x) * s, h: (b.y - a.y) * s }
+  }
+
+  /* ---------- Ebene ueber dem Board ---------- */
+  renderLayer () {
+    const svg = this.svg
+    const mv = this.move()
+    const f = this.frame()
+    if (!this.show || !mv || !f || f.w < 10) { svg.innerHTML = ''; return }
+    const { prims, handles, secondRect } = CameraMove.layout(mv, f)
+    let html = ''
+    if (mv.type === 'pan-next' && secondRect) {
+      // naechstes Board als zweiter Rahmen
+      const next = this.opts.getNextBoard()
+      const src = next && this.opts.getImageSrc(next)
+      if (src) html += `<image href="${src}" x="${secondRect.x}" y="${secondRect.y}" width="${secondRect.w}" height="${secondRect.h}" preserveAspectRatio="none" opacity="0.92"/>`
+      html += `<rect x="${secondRect.x}" y="${secondRect.y}" width="${secondRect.w}" height="${secondRect.h}" fill="none" stroke="#000" stroke-width="2"/>`
+      if (next) html += `<text x="${secondRect.x + 6}" y="${secondRect.y + secondRect.h + 18}" class="camera-move-layer__label">→ ${next.shot}</text>`
+    }
+    html += CameraMove.toSVG(prims)
+    // Griffe nur, wenn bearbeitbar; Fuellung bleibt frei, damit man im Zielrahmen weiterzeichnen kann
+    if (this.opts.canEdit()) {
+      for (const h of handles) {
+        if (h.kind === 'corner') html += `<circle cx="${h.x}" cy="${h.y}" r="8" class="camera-move-layer__corner" data-drag="corner"/>`
+        else html += `<rect x="${h.x}" y="${h.y}" width="${h.w}" height="${h.h}" class="camera-move-layer__handle" data-drag="${h.kind}"/>`
+      }
+    }
+    svg.innerHTML = html
+  }
+
+  onPointerDown (e) {
+    const kind = e.target.getAttribute && e.target.getAttribute('data-drag')
+    if (!kind) return
+    e.preventDefault()
+    e.stopPropagation()
+    const mv = this.move()
+    this.opts.beforeChange()
+    this.drag = { kind, x: e.clientX, y: e.clientY, f: this.frame(), t: { ...CameraMove.defaults(mv.type).target, ...mv.target }, s: CameraMove.secondOffset(mv) }
+  }
+
+  onPointerMove (e) {
+    const d = this.drag
+    if (!d) return
+    const mv = this.move()
+    if (!mv) return
+    const dx = (e.clientX - d.x) / d.f.w, dy = (e.clientY - d.y) / d.f.h
+    const { clamp } = CameraMove
+    if (d.kind === 'target') mv.target = { ...d.t, cx: clamp(d.t.cx + dx, 0.1, 0.9), cy: clamp(d.t.cy + dy, 0.1, 0.9) }
+    if (d.kind === 'corner') mv.target = { ...d.t, w: clamp(d.t.w + dx * 2, 0.12, 0.9) }
+    if (d.kind === 'second') {
+      mv.second = mv.type === 'tilt'
+        ? { dx: 0, dy: clamp(d.s.dy + dy, -1, 1) }
+        : { dx: clamp(d.s.dx + dx, -1.1, 1.1), dy: 0 }
+    }
+    this.renderLayer()
+  }
+
+  onPointerUp () {
+    if (!this.drag) return
+    this.drag = null
+    this.opts.afterChange()
+  }
+
+  /* ---------- Leiste rechts (Board-Metadaten) ---------- */
+  buildPanel () {
+    const el = document.createElement('div')
+    el.className = 'row camera-move-panel'
+    const groups = []
+    let last = null
+    for (const m of CameraMove.MOVES) {
+      if (m.group !== last) { groups.push({ name: m.group, moves: [] }); last = m.group }
+      groups[groups.length - 1].moves.push(m)
+    }
+    el.innerHTML = `
+      <div class="camera-move-panel__title">Camera move
+        <a href="#" class="camera-move-panel__show${this.show ? ' on' : ''}" data-show title="Show or hide the camera-arrow layer (also in the PDF export)">Arrows ${this.show ? 'on' : 'off'}</a>
+      </div>
+      <div class="camera-move-panel__moves">
+        <a href="#" data-move="static" title="Static – no camera move">${icon('static')}<span>Static</span></a>
+        ${groups.map(g => g.moves.map(m => `<a href="#" data-move="${m.key}" title="${m.text}">${icon(m.key)}<span>${m.label}</span></a>`).join('')).join('')}
+      </div>
+      <div class="camera-move-panel__colors">
+        ${Object.keys(CameraMove.COLORS).map(k => `<a href="#" data-color="${k}" style="background:${CameraMove.COLORS[k].fill}" title="${k}"></a>`).join('')}
+      </div>
+      <div class="camera-move-panel__text"></div>`
+    el.addEventListener('click', e => {
+      const a = e.target.closest('a')
+      if (!a) return
+      e.preventDefault()
+      if (a.dataset.show != null) {
+        this.show = !this.show
+        writeShow(this.show)
+        a.classList.toggle('on', this.show)
+        a.textContent = `Arrows ${this.show ? 'on' : 'off'}`
+        this.renderLayer()
+        return
+      }
+      if (!this.opts.canEdit()) return
+      if (a.dataset.move) this.setType(a.dataset.move)
+      if (a.dataset.color) this.setColor(a.dataset.color)
+    })
+    this.opts.panelAnchorEl.parentNode.insertBefore(el, this.opts.panelAnchorEl.nextSibling)
+    const rule = document.createElement('div')
+    rule.className = 'hardrule'
+    el.parentNode.insertBefore(rule, el.nextSibling)
+    this.panel = el
+  }
+
+  setType (type) {
+    const board = this.board()
+    if (!board) return
+    this.opts.beforeChange()
+    if (type === 'static') delete board.cameraMove
+    else {
+      const prev = board.cameraMove
+      board.cameraMove = { ...CameraMove.defaults(type), ...(prev ? { color: prev.color, target: prev.target } : {}), type }
+      if (prev && prev.second && type === 'pan' && prev.type === 'pan') board.cameraMove.second = prev.second
+    }
+    this.opts.afterChange()
+    this.fitIfNeeded()
+  }
+
+  setColor (color) {
+    const board = this.board()
+    if (!board || !board.cameraMove) return
+    this.opts.beforeChange()
+    board.cameraMove.color = color
+    this.opts.afterChange()
+  }
+
+  // Pfeile ragen ueber den Bildrand hinaus: Zeichenbrett beim Waehlen passend verkleinern,
+  // bei Pan/Tilt zusaetzlich so verschieben, dass Start- und Endrahmen zusammen mittig liegen
+  fitIfNeeded () {
+    const mv = this.move()
+    const sp = this.opts.sketchPane
+    if (!mv || !this.show) return
+    const two = CameraMove.TWO_FRAMES.includes(mv.type)
+    const d = two ? CameraMove.secondOffset(mv) : { dx: 0, dy: 0 }
+    const span = 1 + Math.max(Math.abs(d.dx), Math.abs(d.dy))
+    const zoom = two ? Math.max(0.35, 0.92 / span) : 0.8
+    // zoomCenter setzt auch die Position zurueck, sonst wuerde die Verschiebung sich aufaddieren
+    if (two || sp.sketchPane.zoom > zoom) sp.zoomCenter(Math.min(sp.sketchPane.zoom, zoom))
+    if (two) {
+      const c = sp.sketchPane.sketchPaneContainer
+      c.position.x -= sp.sketchPane.width * c.scale.x * d.dx / 2
+      c.position.y -= sp.sketchPane.height * c.scale.y * d.dy / 2
+    }
+  }
+
+  // Wird bei jedem Boardwechsel/Neuzeichnen der Metadaten aufgerufen
+  render () {
+    const mv = this.move()
+    const type = mv ? mv.type : 'static'
+    const editable = this.opts.canEdit()
+    this.panel.classList.toggle('disabled', !editable)
+    this.panel.querySelectorAll('[data-move]').forEach(a => a.classList.toggle('active', a.dataset.move === type))
+    this.panel.querySelectorAll('[data-color]').forEach(a => a.classList.toggle('active', !!mv && a.dataset.color === (mv.color || 'white')))
+    this.panel.querySelector('.camera-move-panel__colors').style.display = mv ? '' : 'none'
+    this.panel.querySelector('.camera-move-panel__text').textContent = CameraMove.moveText(mv)
+    this.renderLayer()
+  }
+}
+
+CameraMoveView.defaultsFor = type => CameraMove.defaults(type)
+
+// Verbindungs-Knopf zwischen zwei Thumbnails (HTML fuer renderThumbnailDrawer)
+CameraMoveView.linkHtml = (board, index, isLast) => {
+  if (isLast) return ''
+  const on = !!(board.cameraMove && board.cameraMove.type === 'pan-next')
+  const title = on ? 'Connected: the camera pans into the next board without a cut (click to cut)' : 'Cut. Click to connect: camera pans into the next board'
+  return `<div class="camera-move-link${on ? ' on' : ''}" data-link="${index}" title="${title}"><svg viewBox="0 0 22 12"><path d="M2 6 L16 6" stroke-width="2.4"${on ? '' : ' stroke-dasharray="3 3"'}/><path d="M14 2 L20 6 L14 10" class="head"/></svg></div>`
+}
+
+// Thumbnail-Badge, welche Kamerabewegung ein Board hat
+CameraMoveView.badgeHtml = board => {
+  const mv = board.cameraMove
+  if (!mv || !mv.type || mv.type === 'pan-next') return ''
+  const m = CameraMove.MOVES.find(m => m.key === mv.type)
+  return m ? `<div class="camera-move-badge" title="${m.text}">${m.label}</div>` : ''
+}
+
+module.exports = CameraMoveView

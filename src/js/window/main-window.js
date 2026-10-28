@@ -41,6 +41,7 @@ const Guides = require('./guides')
 const OnionSkin = require('./onion-skin')
 const Sonifier = require('./sonifier/index')
 const LayersEditor = require('./layers-editor')
+const CameraMoveView = require('./camera-move-view')
 const DiagnosticsView = require('./diagnostics-view')
 const sfx = require('../wonderunit-sound')
 const keytracker = require('../utils/keytracker')
@@ -291,6 +292,7 @@ let textInputAllowAdvance = false
 let viewMode = 0
 
 let selections = new Set()
+let cameraMoveView
 
 let thumbnailCursor = {
   visible: false,
@@ -937,6 +939,49 @@ const loadBoardUI = async () => {
     window.close()
   }
   await storyboarderSketchPane.load()
+
+  // Kamerapfeile am Bildrand: eigene Ebene ueber dem Board + Auswahl in der Board-Leiste
+  cameraMoveView = new CameraMoveView({
+    paneEl: document.getElementById('storyboarder-sketch-pane'),
+    panelAnchorEl: document.getElementById('shot-generator-container').nextElementSibling,
+    sketchPane: storyboarderSketchPane,
+    getBoard: () => boardData && boardData.boards[currentBoard],
+    getNextBoard: () => boardData && boardData.boards[currentBoard + 1],
+    getImageSrc: board => {
+      let filepath = path.join(boardPath, 'images', boardModel.boardFilenameForPosterFrame(board))
+      if (!fs.existsSync(filepath)) filepath = path.join(boardPath, 'images', boardModel.boardFilenameForThumbnail(board))
+      return fs.existsSync(filepath) ? filepath + '?' + getEtag(filepath) : null
+    },
+    canEdit: () => selections.size <= 1,
+    beforeChange: () => storeUndoStateForScene(true),
+    afterChange: () => {
+      storeUndoStateForScene(false)
+      markBoardFileDirty()
+      renderThumbnailDrawer()
+      cameraMoveView.render()
+    }
+  })
+  window.__cameraMove = cameraMoveView
+  // Verbindung zweier Boards (Pan ohne Schnitt) direkt in der Thumbnail-Leiste
+  document.querySelector('#thumbnail-drawer').addEventListener('pointerdown', e => {
+    let link = e.target.closest && e.target.closest('.camera-move-link')
+    if (!link) return
+    e.stopPropagation()
+    e.preventDefault()
+    let index = Number(link.dataset.link)
+    let board = boardData.boards[index]
+    storeUndoStateForScene(true)
+    if (board.cameraMove && board.cameraMove.type === 'pan-next') {
+      delete board.cameraMove
+    } else {
+      board.cameraMove = Object.assign(CameraMoveView.defaultsFor('pan-next'), board.cameraMove ? { color: board.cameraMove.color } : {})
+    }
+    storeUndoStateForScene(false)
+    markBoardFileDirty()
+    renderThumbnailDrawer()
+    cameraMoveView.render()
+    if (index === currentBoard) cameraMoveView.fitIfNeeded()
+  }, true)
 
   window.addEventListener('resize', () => {
     resize()
@@ -3664,6 +3709,7 @@ const renderShotMetadata = () => {
 
 let renderMetaData = () => {
   renderShotMetadata()
+  cameraMoveView && cameraMoveView.render()
 
   // reset values
   let editableInputs = document.querySelectorAll('#board-metadata input:not(.layers-ui-reference-opacity), textarea')
@@ -4172,6 +4218,8 @@ let renderThumbnailDrawer = () => {
     } catch (err) {
       log.error(err)
     }
+    html.push(CameraMoveView.badgeHtml(board))
+    html.push(CameraMoveView.linkHtml(board, i, i === boardData.boards.length - 1))
     html.push('<div class="info">')
     html.push('<div class="number">' + board.shot + '</div>')
     if (board.audio && board.audio.filename.length) {

@@ -10,6 +10,22 @@ const pkg = require('../../../../package.json')
 const groupByPage = require('./group-by-page')
 const stringContainsForeign = require('./string-contains-foreign')
 const formatMsecs = require('./format-msecs')
+const CameraMove = require('../../shared/camera-move')
+
+// Kamerapfeile werden pro Seite gesammelt und nach allen Boards gezeichnet,
+// damit sie ueber den Bildrand (und ggf. Nachbarzellen) hinausragen und nicht verdeckt werden
+let pendingCameraMoves = []
+const queueCameraMove = (board, imageR, cfg) => {
+  if (cfg.enableCameraMoves === false || !board.cameraMove) return
+  pendingCameraMoves.push({ move: board.cameraMove, rect: { x: imageR.pos[0], y: imageR.pos[1], w: imageR.size[0], h: imageR.size[1] } })
+}
+const flushCameraMoves = doc => {
+  for (const { move, rect } of pendingCameraMoves) {
+    CameraMove.toPDF(doc, CameraMove.layout(move, rect, { compact: true }).prims)
+  }
+  pendingCameraMoves = []
+}
+const cameraMoveText = (board, cfg) => cfg.enableCameraMoves === false ? '' : CameraMove.moveText(board.cameraMove)
 
 const {
   boardDuration,
@@ -259,6 +275,7 @@ const drawBoardRow = (doc, { rect, scene, board, imagesPath }, cfg) => {
     filepath: path.join(imagesPath, boardFilenameForPosterFrame(board)),
     rect: imageR
   }, cfg)
+  queueCameraMove(board, imageR, cfg)
 
   //
   //
@@ -310,6 +327,12 @@ const drawBoardRow = (doc, { rect, scene, board, imagesPath }, cfg) => {
     ...(
       cfg.enableNotes
         ? [{ text: board.notes, font: THIN, align: 'left' }]
+        : []
+    ),
+
+    ...(
+      cameraMoveText(board, cfg)
+        ? [{ text: cameraMoveText(board, cfg), font: REGULAR, align: 'left' }]
         : []
     ),
 
@@ -469,6 +492,7 @@ const drawBoardColumn = (doc, { rect, container, scene, board, imagesPath }, cfg
     filepath: path.join(imagesPath, boardFilenameForPosterFrame(board)),
     rect: imageR
   }, cfg)
+  queueCameraMove(board, imageR, cfg)
 
   //
   //
@@ -534,7 +558,8 @@ const drawBoardColumn = (doc, { rect, container, scene, board, imagesPath }, cfg
   let entries = [
     cfg.enableDialogue && board.dialogue && { text: board.dialogue, font: BOLD },
     cfg.enableAction && board.action && { text: board.action, font: REGULAR },
-    cfg.enableNotes && board.notes && { text: board.notes, font: THIN }
+    cfg.enableNotes && board.notes && { text: board.notes, font: THIN },
+    cameraMoveText(board, cfg) && { text: cameraMoveText(board, cfg), font: REGULAR }
   ]
 
   if (localCfg.singleMultiLineTextField) {
@@ -856,6 +881,7 @@ function generate ({ project }, cfg) {
         )
       }
     }
+    flushCameraMoves(doc)
   }
 
   doc.end()
