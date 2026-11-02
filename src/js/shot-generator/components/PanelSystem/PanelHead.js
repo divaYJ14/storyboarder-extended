@@ -1,0 +1,78 @@
+// Kopf eines Panels: Ansichtsname mit Menue (oder Shot-Kamera-Anzeige), Maximieren, eigenes Fenster
+import React, { useState, useEffect, useRef } from 'react'
+import { useSelector } from 'react-redux'
+import { getSceneObjects, getActiveCamera } from '../../../shared/reducers/shot-generator'
+import { VIEWS } from '../../utils/panelLayout'
+import { lensMm } from '../FreeView'
+
+const GROUPS = [
+  { key: 'through', title: 'LOOK THROUGH', items: ['shot', 'cameras'] },
+  { key: 'set', title: 'LOOK AT THE SET', items: ['top', 'free'] },
+  { key: 'tools', title: 'TOOLS', items: ['explorer', 'poses'] }
+]
+
+const ShotLabel = () => {
+  const cams = useSelector(state => Object.values(getSceneObjects(state)).filter(o => o.type === 'camera'))
+  const activeId = useSelector(getActiveCamera)
+  const aspect = useSelector(state => state.aspectRatio)
+  const i = cams.findIndex(c => c.id === activeId)
+  const c = cams[i]
+  return (
+    <span className="panel__head-name panel__head-name--static">
+      Shot camera
+      { c && <span className="panel__head-sub">{ c.name || `Camera ${i + 1}` } · { lensMm(c.fov, aspect) } mm</span> }
+    </span>
+  )
+}
+
+const PanelHead = ({ id, view, maximized, canDetach, detached, onView, onMaximize, onDetach, onActivate }) => {
+  const [open, setOpen] = useState(false)
+  const ref = useRef(null)
+  useEffect(() => {
+    if (!open) return
+    const close = e => { if (!ref.current || !ref.current.contains(e.target)) setOpen(false) }
+    const esc = e => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('pointerdown', close, true)
+    window.addEventListener('keydown', esc)
+    return () => { document.removeEventListener('pointerdown', close, true); window.removeEventListener('keydown', esc) }
+  }, [open])
+
+  const isShot = id === 'shot'
+  const label = (name) => name === 'shot' ? { label: 'Shot camera', hint: 'active' } : VIEWS[name]
+  return (
+    <div className="panel__head" onPointerDown={ onActivate }>
+      <div className="panel__head-left" ref={ ref }>
+        { isShot
+          ? <ShotLabel/>
+          : <a href="#" className={ 'panel__head-name' + (open ? ' open' : '') }
+               onClick={ e => { e.preventDefault(); setOpen(!open) } }>{ VIEWS[view].label } <i>▾</i></a> }
+        { open && <div className="panel__menu">
+          { GROUPS.map(g => (
+            <div key={ g.key }>
+              <div className="panel__menu-title">{ g.title }</div>
+              { g.items.map(name => {
+                const disabled = name === 'shot'
+                const item = label(name)
+                return (
+                  <a href="#" key={ name }
+                     className={ 'panel__menu-item' + (name === view ? ' active' : '') + (disabled ? ' disabled' : '') }
+                     onClick={ e => { e.preventDefault(); if (disabled) return; setOpen(false); onView(name) } }>
+                    <span>{ item.label }</span><small>{ item.hint }</small>
+                  </a>
+                )
+              }) }
+            </div>
+          )) }
+        </div> }
+      </div>
+      <div className="panel__head-right">
+        { canDetach && <a href="#" className={ 'panel__btn' + (detached ? ' active' : '') } title="Open in own window (e.g. second monitor)"
+             onClick={ e => { e.preventDefault(); onDetach() } }>⧉</a> }
+        <a href="#" className={ 'panel__btn' + (maximized ? ' active' : '') } title={ maximized ? 'Back (Esc)' : 'Fill the whole viewport area' }
+           onClick={ e => { e.preventDefault(); onMaximize() } }>⤢</a>
+      </div>
+    </div>
+  )
+}
+
+export default PanelHead

@@ -125,7 +125,7 @@ const tileLayout = (n, W, fullH, aspect) => {
     return { x: col * cellW + (cellW - w) / 2, y: TOP_SPACE + row * cellH + (cellH - h - LABEL_SPACE) / 2 + LABEL_SPACE, w, h }
   })
 }
-const lensMm = (fov, aspect) => Math.round(17.5 / Math.max(aspect, 1) / Math.tan(THREE.Math.DEG2RAD * fov / 2))
+export const lensMm = (fov, aspect) => Math.round(17.5 / Math.max(aspect, 1) / Math.tan(THREE.Math.DEG2RAD * fov / 2))
 
 const placeCamera = (camera) => {
   const t = view.target
@@ -166,7 +166,7 @@ const FreeViewScene = connect(
   // Als Bearbeitungsansicht anmelden: Pfeilpunkte usw. lassen sich auch hier ziehen
   useEffect(() => mode === 'free' ? registerEditView({
     canvas: gl.domElement,
-    host: gl.domElement.closest('#free-view'),
+    host: gl.domElement.closest('.free-view'),
     camera: camera.current
   }) : undefined, [mode])
   const tileCams = useRef([])
@@ -327,11 +327,14 @@ const FreeViewScene = connect(
 }))
 
 // ownerWindow: Fenster, in dem die Ansicht liegt (eigenes Fenster per DetachedWindow), onDetach/onAttach: Knopf dafuer
-const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera, aspectRatio, ownerWindow = window, onDetach, onAttach }) => {
+const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera, aspectRatio, ownerWindow = window, onDetach, onAttach, mode: controlledMode }) => {
   const dispatch = store.dispatch
   // Ansicht: 'free' = freier Blick, 'cameras' = alle Shot-Kameras nebeneinander
-  const [mode, setModeState] = React.useState(() => { try { return localStorage.getItem('sg.freeView.mode') || 'free' } catch (e) { return 'free' } })
+  // Ist `mode` als Prop gesetzt (Panel-System), ersetzt es den eigenen Zustand und die Moduswahl entfaellt
+  const [ownMode, setModeState] = React.useState(() => { try { return localStorage.getItem('sg.freeView.mode') || 'free' } catch (e) { return 'free' } })
   const setMode = m => { setModeState(m); try { localStorage.setItem('sg.freeView.mode', m) } catch (e) {} }
+  const controlled = !!controlledMode
+  const mode = controlled ? controlledMode : ownMode
   const modeRef = useRef(mode)
   modeRef.current = mode
   const [box, setBox] = React.useState({ w: 0, h: 0 })
@@ -529,7 +532,8 @@ const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera,
 
   return (
     <div
-      id="free-view"
+      className="free-view"
+      data-mode={mode}
       ref={containerRef}
       onPointerDown={onPointerDown}
       onPointerMove={onHoverMove}
@@ -538,7 +542,7 @@ const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera,
       onMouseLeave={() => { hover.current = false }}>
       <Canvas
         key="free-view-canvas"
-        id="free-view-canvas"
+        className="free-view-canvas"
         gl2={true}
         updateDefaultCamera={false}
         resize={{ scroll: false, polyfill: ownerWindow.ResizeObserver }}
@@ -547,18 +551,18 @@ const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera,
           <FreeViewScene sourceData={sourceData} apiRef={apiRef} mode={mode}/>
         </Provider>
       </Canvas>
-      <div className="free-view__modes">
-        <a href="#" className={ mode === 'free' ? 'active' : '' } onClick={ e => { e.preventDefault(); setMode('free') } }>
+      { (!controlled || onAttach) && <div className="free-view__modes">
+        { !controlled && <a href="#" className={ mode === 'free' ? 'active' : '' } onClick={ e => { e.preventDefault(); setMode('free') } }>
           {t("shot-generator.free-view.title", "Free view")}
-        </a>
-        <a href="#" className={ mode === 'cameras' ? 'active' : '' } onClick={ e => { e.preventDefault(); setMode('cameras') } }>
+        </a> }
+        { !controlled && <a href="#" className={ mode === 'cameras' ? 'active' : '' } onClick={ e => { e.preventDefault(); setMode('cameras') } }>
           {t("shot-generator.free-view.all-cameras", "All cameras")} ({ cameraList.length })
-        </a>
-        { onDetach && <a href="#" className="free-view__detach" title={t("shot-generator.free-view.detach-title", "Open this view in its own window (e.g. on a second monitor)")}
+        </a> }
+        { !controlled && onDetach && <a href="#" className="free-view__detach" title={t("shot-generator.free-view.detach-title", "Open this view in its own window (e.g. on a second monitor)")}
           onClick={ e => { e.preventDefault(); onDetach() } }>⧉ {t("shot-generator.free-view.detach", "Own window")}</a> }
         { onAttach && <a href="#" className="free-view__detach" title={t("shot-generator.free-view.attach-title", "Put this view back next to the shot camera")}
           onClick={ e => { e.preventDefault(); onAttach() } }>⇤ {t("shot-generator.free-view.attach", "Back to Shot Generator")}</a> }
-      </div>
+      </div> }
       { mode === 'cameras' && tiles.map((tile, i) => {
         const c = cameraList[i]
         return (

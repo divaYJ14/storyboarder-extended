@@ -23,6 +23,7 @@ import {useServerConnect, SERVER_STATUS} from '../../../services/server'
 
 import { useTranslation } from 'react-i18next'
 import { useInsertImage } from '../../hooks/use-insert-image'
+import { LAYOUTS, LAYOUT_ORDER, usePanelPrefs, setLayout } from '../../utils/panelLayout'
 // because webpack
 const { shell } = require('electron')
 
@@ -277,6 +278,7 @@ const Toolbar = connect(
     const vrTooltipEvents = useTooltip(t("shot-generator.toolbar.open-in-vr.tooltip.title"), t("shot-generator.toolbar.open-in-vr.tooltip.description"), null, "bottom center")
 
     const saveTooltipEvents = useTooltip(t("shot-generator.toolbar.save-to-board.tooltip.title"), t("shot-generator.toolbar.save-to-board.tooltip.description"), null, "bottom center")
+    const panelPrefs = usePanelPrefs()
     const insertTooltipEvents = useTooltip(t("shot-generator.toolbar.insert-as-new-board.tooltip.title"), t("shot-generator.toolbar.insert-as-new-board.tooltip.description"), null, "bottom right")
 
     return (
@@ -346,6 +348,14 @@ const Toolbar = connect(
               </div>
             )}
           </span>
+        </div>
+        <div className="toolbar__layout row">
+          <span className="toolbar__layout-label">Layout</span>
+          { LAYOUT_ORDER.map(name => (
+            <a href="#" key={name} data-layout={name}
+               className={panelPrefs.layout === name ? 'active' : null}
+               onClick={preventDefault(() => setLayout(name))}>{LAYOUTS[name].label}</a>
+          )) }
         </div>
         <div className="toolbar__board-actions row">
           <a href="#"

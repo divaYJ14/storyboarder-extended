@@ -57,6 +57,7 @@ const PosePresetsEditor = connect(
 )(
 React.memo(({
   id,
+  forceLarge, // als Panel im Panel-System: immer gross, ohne Schliessen/Umschalten
 
   posePresets,
   characterPath,
@@ -79,7 +80,8 @@ React.memo(({
   const readPref = (key, fallback) => { try { const v = localStorage.getItem(key); return v === null ? fallback : JSON.parse(v) } catch (e) { return fallback } }
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState(() => readPref('sg.poses.category', null))
-  const [isLarge, setLarge] = useState(false)
+  const [isLargeState, setLarge] = useState(false)
+  const isLarge = !!forceLarge || isLargeState
   const chooseCategory = key => {
     const next = category === key ? null : key
     setCategory(next)
@@ -281,7 +283,7 @@ React.memo(({
         </button>
       </div>
    </Modal>
-   <div className={ 'thumbnail-search column pose-library' + (isLarge ? ' pose-library--large' : '') }>
+   <div className={ 'thumbnail-search column pose-library' + (isLarge ? ' pose-library--large' : '') + (forceLarge ? ' pose-library--panel' : '') }>
       { isLarge && <div className="pose-library__title">
         <span>{t("shot-generator.inspector.pose-preset.library", "Pose library")}</span>
         <a href="#" onClick={ e => { e.preventDefault(); setLarge(false) } }>✕</a>
@@ -317,9 +319,9 @@ React.memo(({
       </div>
       <div className="pose-library__tools">
         <div className="mirror_button" onPointerDown={ mirrorSkeleton }>{t('shot-generator.inspector.pose-preset.mirror-pose')}</div>
-        <a href="#" className="pose-library__size" onClick={ e => { e.preventDefault(); setLarge(!isLarge) } }>
+        { !forceLarge && <a href="#" className="pose-library__size" onClick={ e => { e.preventDefault(); setLarge(!isLarge) } }>
           { isLarge ? t("shot-generator.inspector.pose-preset.smaller", "Smaller") : t("shot-generator.inspector.pose-preset.larger", "⤢ Large view") }
-        </a>
+        </a> }
       </div>
       { results.length === 0 && <div className="pose-library__empty">
         {t("shot-generator.inspector.pose-preset.none", "No pose found. Try another word – German or English works.")}

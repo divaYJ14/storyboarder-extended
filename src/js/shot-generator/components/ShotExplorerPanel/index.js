@@ -267,7 +267,7 @@ const ShotExplorerPanel = connect(
           onKeyDown={ e => e.stopPropagation() }/>
         <span className="shot-explorer-panel__hint">{t('shot-generator.shot-explorer.hint', 'Click: set active camera · + : new camera · characters stay where they are')}</span>
         <a href="#" className="shot-explorer-panel__btn" onClick={ e => { e.preventDefault(); generate(12, false) } }>↻ {t('shot-generator.shot-explorer.new', 'New')}</a>
-        <a href="#" className="shot-explorer-panel__btn" onClick={ e => { e.preventDefault(); onClose() } }>✕</a>
+        { onClose && <a href="#" className="shot-explorer-panel__btn" onClick={ e => { e.preventDefault(); onClose() } }>✕</a> }
       </div>
       <div className="shot-explorer-panel__filters">
         { GROUPS.map(g => (

@@ -39,9 +39,8 @@ import MultiSelectionInspector from '../MultiSelectionInspector'
 import BoardInspector from '../BoardInspector'
 import GuidesInspector from '../GuidesInspector'
 import GuidesView from '../GuidesView'
-import FreeView from '../FreeView'
-import DetachedWindow from '../FreeView/DetachedWindow'
-import ShotExplorerPanel from '../ShotExplorerPanel'
+import PanelSystem from '../PanelSystem'
+import { usePanelPrefs, showsView } from '../../utils/panelLayout'
 import { useAsset } from '../../hooks/use-assets-manager'
 
 import { useTranslation } from 'react-i18next';
@@ -78,41 +77,11 @@ const Editor = React.memo(({
   const [rightPanelWidth, setRightPanelWidth] = useState(320)
   const rightPanelResizing = useRef(false)
 
-  // Freier Blick: zweiter Viewport rechts neben der Shot-Kamera (Anteil an der Viewport-Breite)
-  const readPref = (key, fallback) => { try { const v = localStorage.getItem(key); return v === null ? fallback : JSON.parse(v) } catch (e) { return fallback } }
-  const [freeViewOpen, setFreeViewOpen] = useState(() => readPref('sg.freeView.open', true))
-  const [freeViewShare, setFreeViewShare] = useState(() => readPref('sg.freeView.share', 0.45))
-  // Seitenansicht in eigenem Fenster (zweiter Monitor); bewusst nicht gespeichert
-  const [freeViewDetached, setFreeViewDetached] = useState(false)
+  // Panel-System: Shot Explorer laeuft als Ansicht in einem Panel (Event sg:toggle-shot-explorer, siehe PanelSystem)
+  const panelPrefs = usePanelPrefs()
+  const shotExplorerOpen = showsView(panelPrefs, 'explorer')
   const viewportAreaRef = useRef(null)
-  // Shot Explorer als Panel unter den Viewports (Toolbar, Kamera-Bereich, Strg+J)
-  const [shotExplorerOpen, setShotExplorerOpen] = useState(false)
-  useEffect(() => {
-    const toggle = () => setShotExplorerOpen(open => !open)
-    window.addEventListener('sg:toggle-shot-explorer', toggle)
-    return () => window.removeEventListener('sg:toggle-shot-explorer', toggle)
-  }, [])
-  useEffect(() => {
-    const el = document.getElementById('toolbar-shot-explorer')
-    if (el) el.classList.toggle('active', shotExplorerOpen)
-  }, [shotExplorerOpen])
-  useEffect(() => { try { localStorage.setItem('sg.freeView.open', JSON.stringify(freeViewOpen)) } catch (e) {} }, [freeViewOpen])
-  useEffect(() => { try { localStorage.setItem('sg.freeView.share', JSON.stringify(freeViewShare)) } catch (e) {} }, [freeViewShare])
-
-  const onFreeViewResizeStart = useCallback((e) => {
-    e.preventDefault()
-    const rect = viewportAreaRef.current.getBoundingClientRect()
-    const onMouseMove = (e) => {
-      const share = (rect.right - e.clientX) / rect.width
-      setFreeViewShare(Math.min(0.75, Math.max(0.2, share)))
-    }
-    const onMouseUp = () => {
-      document.removeEventListener('mousemove', onMouseMove)
-      document.removeEventListener('mouseup', onMouseUp)
-    }
-    document.addEventListener('mousemove', onMouseMove)
-    document.addEventListener('mouseup', onMouseUp)
-  }, [])
+  const topdownOverlayRef = useRef(null)
 
   const onRightPanelResizeStart = useCallback((e) => {
     e.preventDefault()
@@ -277,7 +246,7 @@ const Editor = React.memo(({
             <div className="column fill">
               <div id="viewport-area" ref={ viewportAreaRef }>
                 {/* Top-down mini view (overlay) */}
-                <div id="topdown-overlay">
+                <div id="topdown-overlay" ref={ topdownOverlayRef }>
                   <Canvas
                     key="top-down-canvas"
                     id="top-down-canvas"
@@ -305,6 +274,7 @@ const Editor = React.memo(({
                   </div>
                 </div>
 
+                <PanelSystem store={ store } sourceData={ largeCanvasData } overlayRef={ topdownOverlayRef }>
                 {/* Main camera view */}
                 <div id="camera-view" ref={ mainViewContainerRef }>
                   <div id="camera-view-view" style={{ width: largeCanvasInfo.width, height: largeCanvasInfo.height }}>
@@ -330,30 +300,9 @@ const Editor = React.memo(({
                         dimensions={guidesDimensions}
                       />
                   </div>
-                  { freeViewDetached
-                    ? <a href="#" className="free-view-toggle active"
-                         title={ t("shot-generator.free-view.attach-title", "Put this view back next to the shot camera") }
-                         onClick={ e => { e.preventDefault(); setFreeViewDetached(false) } }>
-                        { t("shot-generator.free-view.detached", "⧉ Side view in own window · bring back") }
-                      </a>
-                    : <a href="#" className={ 'free-view-toggle' + (freeViewOpen ? ' active' : '') }
-                         title={ t("shot-generator.free-view.toggle", "Free view: look around without moving the shot camera") }
-                         onClick={ e => { e.preventDefault(); setFreeViewOpen(!freeViewOpen) } }>
-                        { freeViewOpen ? t("shot-generator.free-view.hide", "Hide side view ✕") : t("shot-generator.free-view.show", "◧ Free view / all cameras") }
-                      </a> }
                 </div>
-
-                { freeViewOpen && !freeViewDetached && <div className="free-view-resize-handle" onMouseDown={ onFreeViewResizeStart }/> }
-                { freeViewOpen && !freeViewDetached && <div className="free-view-wrap" style={{ flexBasis: (freeViewShare * 100) + '%' }}>
-                  <FreeView store={ store } sourceData={ largeCanvasData } onDetach={ () => setFreeViewDetached(true) }/>
-                </div> }
-                { freeViewDetached && <DetachedWindow name="sg-side-view" title="Shot Generator – Side view" storageKey="sg.freeView.window"
-                    onClose={ () => setFreeViewDetached(false) }>
-                  { win => <FreeView store={ store } sourceData={ largeCanvasData } ownerWindow={ win } onAttach={ () => setFreeViewDetached(false) }/> }
-                </DetachedWindow> }
+                </PanelSystem>
               </div>
-
-              { shotExplorerOpen && <ShotExplorerPanel sourceData={ largeCanvasData } onClose={ () => setShotExplorerOpen(false) }/> }
 
               {/* ─── BOTTOM BAR: Scrubber ─── */}
               <div id="bottom-bar">
@@ -390,7 +339,7 @@ const Editor = React.memo(({
                 </React.Fragment> }
                 <div className="panel-right-section">
                   <a href="#" className={ 'shot-explorer-open' + (shotExplorerOpen ? ' active' : '') }
-                     onClick={ e => { e.preventDefault(); setShotExplorerOpen(!shotExplorerOpen) } }>
+                     onClick={ e => { e.preventDefault(); window.dispatchEvent(new Event('sg:toggle-shot-explorer')) } }>
                     ◎ { t("shot-generator.shot-explorer.open", "Shot Explorer – shot suggestions") }
                   </a>
                   <CamerasInspector/>

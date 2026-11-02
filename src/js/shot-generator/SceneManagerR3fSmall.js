@@ -175,8 +175,9 @@ const SceneManagerR3fSmall = connect(
       
       // get the aspect ratio of the container window
       // target aspect ratio
+      // (als Panel gross und nicht quadratisch: Seitenverhaeltnis der Leinwand)
       let rs = (!renderData)
-          ? 1
+          ? Math.max(0.1, size.width / Math.max(1, size.height))
           : aspectRatio
       
       // make sure the min max box fits in the aspect ratio
@@ -203,7 +204,7 @@ const SceneManagerR3fSmall = connect(
       camera.near = -1000
       camera.far = 1000
       camera.updateProjectionMatrix()
-    }, [scene, camera, renderData])
+    }, [scene, camera, renderData, size.width, size.height])
 
     useEffect(() => {
         camera.position.y = 900
@@ -212,7 +213,7 @@ const SceneManagerR3fSmall = connect(
         camera.updateMatrixWorld(true)
     }, [])
 
-    useEffect(autofitOrtho, [sceneObjects, aspectRatio, fontMesh, renderData])
+    useEffect(autofitOrtho, [sceneObjects, aspectRatio, fontMesh, renderData, size.width, size.height])
     useEffect(() => {
       window.addEventListener("pointerup", onPointerUp)
       return () => window.removeEventListener("pointerup", onPointerUp)
@@ -292,7 +293,7 @@ const SceneManagerR3fSmall = connect(
         if (renderData) {
           renderer.current.setSize(300, Math.floor(300 / aspectRatio))
         } else {
-          renderer.current.setSize(300, 300)
+          renderer.current.setSize(size.width || 300, size.height || 300)
         }
       },
       [renderer.current, renderData, aspectRatio, size]

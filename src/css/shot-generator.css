@@ -2614,14 +2614,10 @@ a.button,
 .arrow-edit-pill { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 20; height: 24px; padding: 0 10px; border-radius: 12px; background: rgba(20,20,23,.88); color: #fff; font-size: 11px; line-height: 24px; white-space: nowrap; pointer-events: none; box-shadow: inset 0 0 0 1px var(--accent); }
 
 /* ─── Freier Blick (zweiter Viewport, Arbeitskamera) ─── */
-#viewport-area { flex-direction: row; }
-.free-view-wrap { flex: 0 0 45%; min-width: 0; display: flex; }
-.free-view-resize-handle { flex: none; width: 5px; cursor: col-resize; background: #1a1a1e; }
-.free-view-resize-handle:hover { background: var(--accent); }
-#free-view { position: relative; flex: 1; min-width: 0; overflow: hidden; background: var(--bg-0); cursor: grab; }
-#free-view:active { cursor: grabbing; }
-#free-view-canvas { position: absolute; }
-#free-view-canvas:focus { outline: none; }
+.free-view { position: relative; flex: 1; min-width: 0; overflow: hidden; background: var(--bg-0); cursor: grab; }
+.free-view:active { cursor: grabbing; }
+.free-view-canvas { position: absolute; }
+.free-view-canvas:focus { outline: none; }
 .free-view__label {
   position: absolute; top: 8px; left: 8px; padding: 3px 8px; border-radius: 4px;
   background: rgba(20, 20, 23, 0.82); color: var(--text); font-size: 11px; pointer-events: none;
@@ -2634,17 +2630,15 @@ a.button,
   flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
   color: var(--text-2); font-size: 11px; padding: 3px 8px; border-radius: 12px; background: rgba(20, 20, 23, 0.8);
 }
-.free-view__bar a, .free-view-toggle {
+.free-view__bar a {
   flex: none; height: 24px; line-height: 24px; padding: 0 10px; border-radius: 12px; font-size: 11px;
   background: var(--bg-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-2); text-decoration: none; white-space: nowrap;
 }
-.free-view__bar a:hover, .free-view-toggle:hover { box-shadow: inset 0 0 0 1px var(--accent); }
+.free-view__bar a:hover { box-shadow: inset 0 0 0 1px var(--accent); }
 .free-view__bar a.primary { background: var(--accent); color: #fff; box-shadow: none; }
-.free-view-toggle { position: absolute; top: 8px; right: 8px; z-index: 10; color: var(--text-2); }
-.free-view-toggle.active { color: var(--text); box-shadow: inset 0 0 0 1px var(--accent); }
-#free-view.is-over-object { cursor: pointer; }
-#free-view.is-dragging-object { cursor: move; }
-#free-view .arrow-edit-pill { top: 36px; max-width: calc(100% - 16px); overflow: hidden; text-overflow: ellipsis; }
+.free-view.is-over-object { cursor: pointer; }
+.free-view.is-dragging-object { cursor: move; }
+.free-view .arrow-edit-pill { top: 36px; max-width: calc(100% - 16px); overflow: hidden; text-overflow: ellipsis; }
 
 /* ─── Posen-Bibliothek: Kategorien, Suche, grosse Ansicht ─── */
 .pose-library__search { width: 100%; }
@@ -2730,5 +2724,63 @@ a.button,
 /* Seitenansicht in eigenem Fenster (DetachedWindow) */
 body.detached-window { margin: 0; overflow: hidden; background: var(--bg-0); }
 .detached-root { position: fixed; left: 0; top: 0; right: 0; bottom: 0; display: flex; }
-.detached-root #free-view { flex: 1; }
+.detached-root .free-view { flex: 1; }
 .free-view__modes .free-view__detach { margin-left: 8px; }
+
+
+/* ---- Panel-System (UI Schritt 2) ---- */
+#viewport-area { display: block; }
+.panel-grid { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: grid; gap: 1px; background: var(--bg-0); }
+.panel { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; background: var(--bg-0); }
+.panel.active::after { content: ''; position: absolute; left: 0; top: 0; right: 0; bottom: 0; box-shadow: inset 0 0 0 1px var(--accent); pointer-events: none; z-index: 12; }
+.panel.is-max { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 20; }
+.panel__head { flex: none; height: 24px; display: flex; align-items: center; justify-content: space-between; padding: 0 4px; background: var(--bg-1); border-bottom: 1px solid var(--line-2); font-size: 12px; position: relative; z-index: 13; }
+.panel__head-left, .panel__head-right { display: flex; align-items: center; gap: 2px; position: relative; }
+.panel__head a { text-decoration: none; }
+.panel__head-name { display: flex; align-items: center; gap: 4px; height: 20px; padding: 0 6px; border-radius: var(--r); color: var(--text); font-size: 12px; }
+.panel__head-name i { font-style: normal; font-size: 10px; color: var(--text-3); }
+a.panel__head-name:hover, a.panel__head-name.open { background: var(--bg-3); }
+.panel__head-name--static { cursor: default; }
+.panel__head-sub { color: var(--text-3); font-size: 11px; margin-left: 4px; }
+.panel__btn { display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: var(--r); color: var(--text-2); font-size: 12px; }
+.panel__btn:hover { background: var(--bg-3); color: var(--text); }
+.panel__btn.active { color: var(--text); background: var(--accent-soft); }
+.panel__menu { position: absolute; left: 0; top: 22px; z-index: 30; min-width: 200px; padding: 4px; background: var(--bg-0); border: 1px solid var(--line); border-radius: var(--r); box-shadow: 0 8px 24px rgba(0,0,0,.55); }
+.panel__menu-title { padding: 6px 8px 2px; font-size: 10px; letter-spacing: .08em; color: var(--text-3); }
+.panel__menu-item { display: flex; justify-content: space-between; align-items: center; padding: 4px 8px; border-radius: var(--r); color: var(--text); font-size: 12px; }
+.panel__menu-item small { font-size: 10px; color: var(--text-3); }
+.panel__menu-item:hover { background: var(--bg-3); }
+.panel__menu-item.active { background: var(--accent-soft); }
+.panel__menu-item.disabled { color: var(--text-3); cursor: default; }
+.panel__menu-item.disabled:hover { background: none; }
+.panel__body { flex: 1; min-height: 0; min-width: 0; position: relative; display: flex; flex-direction: column; overflow: hidden; background: var(--bg-0); }
+.panel__body > * { min-height: 0; }
+.panel__empty { margin: auto; padding: 20px; color: var(--text-3); font-size: 12px; }
+.panel__detached { margin: auto; padding: 8px 12px; color: var(--text-2); font-size: 12px; border-radius: var(--r); background: var(--bg-2); text-decoration: none; }
+.panel__detached:hover { color: var(--text); background: var(--bg-3); }
+.panel-handle { position: absolute; z-index: 15; background: transparent; }
+.panel-handle--col { top: 0; bottom: 0; width: 5px; cursor: col-resize; }
+.panel-handle--row { height: 5px; cursor: row-resize; }
+.panel-handle:hover { background: var(--accent); }
+.panel-grid--compare .panel-handle--row { }
+
+/* Draufsicht als Panel: die vorhandene Overlay-Canvas liegt ueber dem Panel-Koerper */
+#topdown-overlay.is-panel { z-index: 8; border: 0; border-radius: 0; opacity: 1; }
+#topdown-overlay.is-panel.is-panel-max { z-index: 21; }
+#topdown-overlay.is-panel .topdown__controls { display: none; }
+
+/* Ansichten im Panel */
+.panel__body > .free-view { flex: 1; }
+.panel__body > #camera-view { flex: 1; height: auto; min-height: 0; }
+.panel__body .shot-explorer-panel { flex: 1; height: auto; border-top: 0; }
+.panel__body .shot-explorer-panel__shots { flex-wrap: wrap; overflow-x: hidden; overflow-y: auto; align-content: flex-start; }
+.panel__body .pose-library--panel { position: static; flex: 1; min-height: 0; width: auto !important; height: auto !important; padding: 0 8px 8px; border: 0; border-radius: 0; box-shadow: none; background: var(--bg-0); }
+.panel__body .pose-library--panel .pose-library__title { display: none; }
+
+/* Layout-Schalter in der Toolbar */
+#toolbar .toolbar__board-actions { flex: 1; justify-content: flex-end; }
+.toolbar__layout { flex: none; align-items: center; gap: 2px; -webkit-app-region: no-drag; }
+.toolbar__layout-label { color: var(--text-3); font-size: 11px; margin-right: 6px; }
+#toolbar .toolbar__layout a { margin: 0; padding: 0 10px; height: 24px; border-radius: var(--r); font-size: 12px; color: var(--text-2); }
+#toolbar .toolbar__layout a:hover { background: var(--bg-3); color: var(--text); }
+#toolbar .toolbar__layout a.active { background: var(--bg-3); color: var(--text); animation: none; opacity: 1; }
