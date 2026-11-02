@@ -1430,6 +1430,19 @@ const loadBoardUI = async () => {
     onPage: page => showPage(page)
   })
 
+  exportPage.init({
+    el: document.getElementById('export-page'),
+    getContext: () => ({ scriptData, currentScene, boardFilename, boardData, scriptFilePath }),
+    prepare: () => saveImageFile(),
+    actions: {
+      video: () => exportVideo(),
+      images: () => exportImages(),
+      fcp: () => exportFcp(),
+      gif: () => exportAnimatedGif()
+    },
+    onClose: () => showPage('board')
+  })
+
   trackTimeline = new TrackTimeline({
     el: document.getElementById('track-timeline'),
     transportEl: document.getElementById('playback'),
