@@ -2726,3 +2726,9 @@ a.button,
 .free-view__tile:hover { box-shadow: inset 0 0 0 1px #a99cf7; }
 .free-view__tile.active { box-shadow: inset 0 0 0 2px #7c6aef; }
 .free-view__tile.active span { color: #fff; }
+
+/* Seitenansicht in eigenem Fenster (DetachedWindow) */
+body.detached-window { margin: 0; overflow: hidden; background: #111114; }
+.detached-root { position: fixed; left: 0; top: 0; right: 0; bottom: 0; display: flex; }
+.detached-root #free-view { flex: 1; }
+.free-view__modes .free-view__detach { margin-left: 8px; }

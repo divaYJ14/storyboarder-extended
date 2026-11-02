@@ -58,6 +58,11 @@ const show = async (onComplete) => {
     }
   })
   require('@electron/remote/main').enable(win.webContents)
+  // Seitenansicht in eigenem Fenster (window.open im Renderer, gleicher JS-Kontext): ohne Menueleiste
+  win.webContents.setWindowOpenHandler(() => ({
+    action: 'allow',
+    overrideBrowserWindowOptions: { autoHideMenuBar: true, backgroundColor: '#111114' }
+  }))
 
   // via https://github.com/electron/electron/blob/master/docs/api/web-contents.md#event-will-prevent-unload
   //     https://github.com/electron/electron/pull/9331

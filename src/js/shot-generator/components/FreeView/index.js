@@ -326,7 +326,8 @@ const FreeViewScene = connect(
   return null
 }))
 
-const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera, aspectRatio }) => {
+// ownerWindow: Fenster, in dem die Ansicht liegt (eigenes Fenster per DetachedWindow), onDetach/onAttach: Knopf dafuer
+const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera, aspectRatio, ownerWindow = window, onDetach, onAttach }) => {
   const dispatch = store.dispatch
   // Ansicht: 'free' = freier Blick, 'cameras' = alle Shot-Kameras nebeneinander
   const [mode, setModeState] = React.useState(() => { try { return localStorage.getItem('sg.freeView.mode') || 'free' } catch (e) { return 'free' } })
@@ -342,7 +343,7 @@ const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera,
   if (process.env.NODE_ENV === 'development') { window.__freeView = apiRef; window.__ik = SGIkHelper.getInstance(); Object.defineProperty(window, '__bones', { configurable: true, get: () => BonesHelper.getInstance() }); Object.defineProperty(window, '__orc', { configurable: true, get: () => sourceData.current && sourceData.current.scene && sourceData.current.scene.userData.objectRotationControl }) } // Pruef-Zugriff
   const hover = useRef(false)
   useEffect(() => {
-    const ro = new ResizeObserver(([e]) => setBox({ w: e.contentRect.width, h: e.contentRect.height }))
+    const ro = new ownerWindow.ResizeObserver(([e]) => setBox({ w: e.contentRect.width, h: e.contentRect.height }))
     ro.observe(containerRef.current)
     return () => ro.disconnect()
   }, [])
@@ -498,7 +499,7 @@ const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera,
       if (e.key === 'f' || e.key === 'F') apiRef.current.focusSelection()
     }
     el.addEventListener('wheel', onWheel, { passive: false })
-    window.addEventListener('keydown', onKey)
+    ownerWindow.addEventListener('keydown', onKey)
     // Maus kommt ins Shot-Bild: Gizmos dorthin zurueck (Canvas existiert evtl. erst spaeter -> am Dokument lauschen)
     const backToMain = e => {
       const src = sourceData.current
@@ -508,7 +509,7 @@ const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera,
     document.addEventListener('pointerover', backToMain)
     return () => {
       el.removeEventListener('wheel', onWheel)
-      window.removeEventListener('keydown', onKey)
+      ownerWindow.removeEventListener('keydown', onKey)
       document.removeEventListener('pointerover', backToMain)
       const src = sourceData.current
       if (src && src.gl) bindGizmos(src.scene, src.gl.domElement, src.camera) // Panel zu: alles zurueck
@@ -540,6 +541,7 @@ const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera,
         id="free-view-canvas"
         gl2={true}
         updateDefaultCamera={false}
+        resize={{ scroll: false, polyfill: ownerWindow.ResizeObserver }}
         noEvents={true}>
         <Provider store={store}>
           <FreeViewScene sourceData={sourceData} apiRef={apiRef} mode={mode}/>
@@ -552,6 +554,10 @@ const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera,
         <a href="#" className={ mode === 'cameras' ? 'active' : '' } onClick={ e => { e.preventDefault(); setMode('cameras') } }>
           {t("shot-generator.free-view.all-cameras", "All cameras")} ({ cameraList.length })
         </a>
+        { onDetach && <a href="#" className="free-view__detach" title={t("shot-generator.free-view.detach-title", "Open this view in its own window (e.g. on a second monitor)")}
+          onClick={ e => { e.preventDefault(); onDetach() } }>⧉ {t("shot-generator.free-view.detach", "Own window")}</a> }
+        { onAttach && <a href="#" className="free-view__detach" title={t("shot-generator.free-view.attach-title", "Put this view back next to the shot camera")}
+          onClick={ e => { e.preventDefault(); onAttach() } }>⇤ {t("shot-generator.free-view.attach", "Back to Shot Generator")}</a> }
       </div>
       { mode === 'cameras' && tiles.map((tile, i) => {
         const c = cameraList[i]
