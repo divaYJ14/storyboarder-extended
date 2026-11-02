@@ -760,6 +760,9 @@ const cameraShotsReducer = (state = {}, action) => {
         camera.size = action.payload.size || camera.size
         camera.angle = action.payload.angle || camera.angle
         camera.character = action.payload.character 
+        // Framing (single/ots) und Zeitstempel: ein erneuter Klick auf denselben Chip rechnet die Kamera neu
+        if (action.payload.framing !== undefined) camera.framing = action.payload.framing
+        camera.stamp = action.payload.stamp
         return
         
         // select a single object

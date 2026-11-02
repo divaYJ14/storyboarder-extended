@@ -38,7 +38,7 @@ import InteractionManager from './components/Three/InteractionManager'
 import SGIkHelper from '../shared/IK/SGIkHelper'
 import SimpleErrorBoundary from './components/SimpleErrorBoundary'
 import { getFilePathForImages } from './helpers/get-filepath-for-images'
-import { setShot } from './utils/cameraUtils'
+import { setShot, aimForOts } from './utils/cameraUtils'
 import KeyCommandsSingleton from './components/KeyHandler/KeyCommandsSingleton'
 import { dropObject, dropCharacter } from '../utils/dropToObjects'
 import { SHOT_LAYERS } from './utils/ShotLayers'
@@ -251,13 +251,23 @@ const SceneManagerR3fLarge = connect(
           if(cameraShots[key].character) {
             selected = scene.__interaction.filter((object) => object.userData.id === cameraShots[key].character)[0]
           }
-          if((!cameraShots[key].size && !cameraShots[key].angle) || camera.userData.id !== cameraShots[key].cameraId ) continue
+          if((!cameraShots[key].size && !cameraShots[key].angle && !cameraShots[key].framing) || camera.userData.id !== cameraShots[key].cameraId ) continue
+          let shotSize = cameraShots[key].size
+          let shotSelected = selected
+          // Framing OTS (Chip im Inspector): Kamera hinter die andere Figur, Motiv = "On"-Figur
+          if (cameraShots[key].framing === 'ots') {
+            let ots = aimForOts({ camera, characters, subject: selected })
+            if (ots) {
+              shotSelected = ots.foreground
+              shotSize = ots.shotSize
+            }
+          }
           setShot({
             camera,
             characters,
-            selected,
+            selected: shotSelected,
             updateObject,
-            shotSize: cameraShots[key].size,
+            shotSize,
             shotAngle: cameraShots[key].angle
           }) 
         }

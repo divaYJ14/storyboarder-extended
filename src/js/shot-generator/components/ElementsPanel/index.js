@@ -55,10 +55,8 @@ const ElementsPanel = connect(
 )(
   React.memo(({ world, sceneObjects, models, selections, selectObject, selectObjectToggle, updateObject, deleteObjects, selectedBone, activeCamera, setActiveCamera, selectBone, updateCharacterSkeleton, updateWorld, updateWorldRoom, updateWorldEnvironment, updateWorldFog, storyboarderFilePath }) => {
     return (
-        <div style={{flex: 1, display: "flex", flexDirection: "column"}}>
-          <div id="listing" style={{flex: 1, overflow: "auto"}}>
-            <ItemList/>
-          </div>
+        <div id="listing">
+          <ItemList/>
         </div>
     )
   }

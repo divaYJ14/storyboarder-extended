@@ -15,6 +15,54 @@ import { ShotSizes, ShotAngles } from '../../utils/cameraUtils'
 
 import KeyCommandsSingleton from '../KeyHandler/KeyCommandsSingleton'
 import { useTranslation } from 'react-i18next'
+import deepEqualSelector from '../../../utils/deepEqualSelector'
+import HintChip from '../ShotHint'
+import GuidesInspector from '../GuidesInspector'
+import { MODES, setShotHintsMode, useShotHintsMode } from '../../utils/shotHints'
+
+// Chip -> Wert in utils/cameraUtils
+const SIZE_CHIPS = [
+  ['WS', ShotSizes.EXTREME_LONG],
+  ['FS', ShotSizes.LONG],
+  ['MS', ShotSizes.MEDIUM],
+  ['MCU', ShotSizes.MEDIUM_CLOSE_UP],
+  ['CU', ShotSizes.CLOSE_UP],
+  ['ECU', ShotSizes.EXTREME_CLOSE_UP]
+]
+const ANGLE_CHIPS = [
+  ['Low', ShotAngles.LOW],
+  ['Eye', ShotAngles.EYE],
+  ['High', ShotAngles.HIGH],
+  ['Overhead', ShotAngles.BIRDS_EYE]
+]
+const FRAMING_CHIPS = [
+  ['Single', 'single'],
+  ['OTS', 'ots'],
+  ['Two shot', null],
+  ['POV', null]
+]
+const LENS_CHIPS = [18, 24, 35, 50, 85, 135]
+const MODE_LABELS = { text: 'Text only', picture: 'Text + picture', preview: 'Preview in panel' }
+
+const characterListSelector = deepEqualSelector(
+  [state => Object.values(getSceneObjects(state)).filter(o => o.type === 'character').map(o => ({ id: o.id, name: o.name || o.displayName }))],
+  list => list
+)
+
+// Eingeklappte Zeile mit aktuellem Wert rechts
+const FoldRow = ({ title, value, children }) => {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className={'cam-fold' + (open ? ' cam-fold--open' : '')}>
+      <div className="cam-fold__head" onClick={() => setOpen(!open)}>
+        <span className="cam-fold__title">{title}</span>
+        <span className="cam-fold__value">{value}</span>
+        <span className="cam-fold__arrow">{open ? '\u25be' : '\u25b8'}</span>
+      </div>
+      {open && <div className="cam-fold__body">{children}</div>}
+    </div>
+  )
+}
 
 const indexOfGreaterThan = (array, item) => {
   for (var i = 0, imax = array.length; i < imax; ++i) {
@@ -103,7 +151,7 @@ const NumericRow = ({ label, value, onChange, color, unit, step = 0.01, precisio
 // Lens preset chip
 const LensChip = ({ mm, active, onClick }) => (
   <div
-    className={`lens-chip ${active ? 'lens-chip--active' : ''}`}
+    className={`sg-chip ${active ? 'sg-chip--active' : ''}`}
     onClick={() => onClick(mm)}
   >
     {mm}
@@ -116,6 +164,9 @@ const CameraPanelInspector = connect(
       activeCamera: getSceneObjects(state)[getActiveCamera(state)],
       cameraShots: state.cameraShots,
       mainViewCamera: state.mainViewCamera,
+      characters: characterListSelector(state),
+      shotNumber: state.board && state.board.shot,
+      guides: state.workspace.guides,
     }),
     {
       updateObject,
@@ -132,11 +183,15 @@ const CameraPanelInspector = connect(
       setMainViewCamera,
       selectObject,
       mainViewCamera,
+      characters,
+      shotNumber,
+      guides,
     }) => {
     if (!activeCamera) return <div className="camera-inspector-v2"/>
 
     const { t } = useTranslation()
     const fakeCamera = useRef()
+    const hintsMode = useShotHintsMode()
 
     // Keyboard shortcuts (keep existing behavior)
     useEffect(() => {
@@ -215,29 +270,125 @@ const CameraPanelInspector = connect(
     const tiltDeg = Math.round(THREE.Math.radToDeg(activeCamera.tilt))
     const rollDeg = Math.round(THREE.Math.radToDeg(activeCamera.roll))
 
+    // Shot-Chips: setCameraShot -> SceneManagerR3fLarge wendet setShot an. stamp = Zeitstempel, damit ein erneuter Klick neu rechnet.
+    const shot = cameraShots[activeCamera.id] || {}
+    const applyShot = (values) => setCameraShot(activeCamera.id, {
+      size: shot.size,
+      angle: shot.angle,
+      character: shot.character,
+      framing: shot.framing,
+      ...values,
+      stamp: Date.now()
+    })
+    const characterValid = shot.character && characters.some(c => c.id === shot.character)
+    const framing = shot.framing || 'single'
+    const noCharacters = characters.length === 0
+    const guideNames = [guides.center && 'Center', guides.thirds && 'Thirds', guides.eyeline && 'Eyeline'].filter(Boolean)
+
     return (
       <div className="camera-inspector-v2">
-        {/* ── Position ── */}
+        {/* Kopf */}
+        <div className="cam-head">
+          <span className="cam-head__name">{activeCamera.name || activeCamera.displayName || 'Camera'}</span>
+          <span className="cam-head__live">LIVE</span>
+          <span className="cam-head__spacer"/>
+          {shotNumber != null && <span className="cam-head__shot">Shot {shotNumber}</span>}
+        </div>
+
+        {/* Shot */}
+        <div className="cam-section">
+          <div className="cam-section-title">
+            Shot
+            <span
+              className="cam-hints-switch"
+              title="Shot hints: how the tooltips on the chips look (Text only / Text + picture / Preview in panel)"
+              onClick={() => setShotHintsMode(MODES[(MODES.indexOf(hintsMode) + 1) % MODES.length])}
+            >Hints: {MODE_LABELS[hintsMode]}</span>
+          </div>
+          <div className="cam-chip-row">
+            <span className="cam-chip-label">Size</span>
+            <span className="cam-chips">
+              {SIZE_CHIPS.map(([label, value]) => (
+                <HintChip key={label} hintId={label} active={shot.size === value} disabled={noCharacters}
+                  onClick={() => applyShot({ size: value })}/>
+              ))}
+            </span>
+          </div>
+          <div className="cam-chip-row">
+            <span className="cam-chip-label">Angle</span>
+            <span className="cam-chips">
+              {ANGLE_CHIPS.map(([label, value]) => (
+                <HintChip key={label} hintId={label} active={shot.angle === value} disabled={noCharacters}
+                  onClick={() => applyShot({ angle: value })}/>
+              ))}
+            </span>
+          </div>
+          <div className="cam-chip-row">
+            <span className="cam-chip-label">Framing</span>
+            <span className="cam-chips">
+              {FRAMING_CHIPS.map(([label, value]) => (
+                <HintChip key={label} hintId={label} active={value !== null && framing === value}
+                  disabled={value === null || noCharacters}
+                  onClick={() => applyShot({ framing: value, size: shot.size || ShotSizes.MEDIUM })}/>
+              ))}
+            </span>
+          </div>
+          <div className="cam-chip-row">
+            <span className="cam-chip-label">On</span>
+            <select
+              className="cam-select"
+              value={characterValid ? shot.character : ''}
+              disabled={noCharacters}
+              onChange={(e) => applyShot({ character: e.target.value || undefined })}
+            >
+              <option value="">Nearest character</option>
+              {characters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </div>
+          <div className="cam-hint">
+            {noCharacters ? 'Add a character to use shot sizes.' : 'Camera moves, characters stay where they are.'}
+          </div>
+        </div>
+
+        {/* Lens */}
+        <div className="cam-section">
+          <div className="cam-section-title">
+            Lens
+            <span className="cam-section-value">{focalLength} mm</span>
+          </div>
+          <div className="cam-chips">
+            {LENS_CHIPS.map(mm => (
+              <LensChip
+                key={mm}
+                mm={mm}
+                active={focalLength === mm}
+                onClick={setFocalLengthMm}
+              />
+            ))}
+          </div>
+        </div>
+
+        {/* Position */}
         <div className="cam-section">
           <div className="cam-section-title">Position</div>
           <NumericRow
-            label="X" color="#f87171" unit="m"
+            label="X" color="var(--x)" unit=" m"
             value={activeCamera.x} step={0.1} precision={2}
             onChange={(v) => updateObject(activeCamera.id, { x: v })}
           />
           <NumericRow
-            label="Y" color="#4ade80" unit="m"
+            label="Y" color="var(--y)" unit=" m"
             value={activeCamera.y} step={0.1} precision={2}
             onChange={(v) => updateObject(activeCamera.id, { y: v })}
           />
           <NumericRow
-            label="Z" color="#60a5fa" unit="m"
+            label="Z" color="var(--z)" unit=" m"
             value={activeCamera.z} step={0.1} precision={2}
             onChange={(v) => updateObject(activeCamera.id, { z: v })}
           />
         </div>
 
-        {/* ── Rotation ── */}
+        {/* Rotation */}
         <div className="cam-section">
           <div className="cam-section-title">Rotation</div>
           <NumericRow
@@ -260,38 +411,13 @@ const CameraPanelInspector = connect(
           />
         </div>
 
-        {/* ── Lens ── */}
-        <div className="cam-section">
-          <div className="cam-section-title">
-            Lens
-            <span className="cam-section-value">{focalLength}mm</span>
-            <span className="cam-keyframe-diamond" title="Keyframe (coming soon)"><span className="diamond">◇</span></span>
-          </div>
-          <div className="lens-chips">
-            {mms.map(mm => (
-              <LensChip
-                key={mm}
-                mm={mm}
-                active={focalLength === mm}
-                onClick={setFocalLengthMm}
-              />
-            ))}
-          </div>
-        </div>
-
-        {/* ── Shot Info ── */}
-        <div className="cam-section cam-section-shotinfo">
-          <div className="cam-section-title">Shot</div>
-          <div className="cam-shot-info">
-            <span className="cam-shot-label">
-              {cameraShots[activeCamera.id]?.size || '—'}
-            </span>
-            <span className="cam-shot-divider">·</span>
-            <span className="cam-shot-label">
-              {cameraShots[activeCamera.id]?.angle || '—'}
-            </span>
-          </div>
-        </div>
+        {/* Eingeklappt */}
+        <FoldRow title="Camera move" value="—">
+          <div className="cam-hint">Camera moves are set per board in the main window.</div>
+        </FoldRow>
+        <FoldRow title="Guides" value={guideNames.length ? guideNames.join(', ') : 'Off'}>
+          <GuidesInspector/>
+        </FoldRow>
       </div>
     )
   }

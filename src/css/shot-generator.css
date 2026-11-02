@@ -2784,3 +2784,157 @@ a.panel__head-name:hover, a.panel__head-name.open { background: var(--bg-3); }
 #toolbar .toolbar__layout a { margin: 0; padding: 0 10px; height: 24px; border-radius: var(--r); font-size: 12px; color: var(--text-2); }
 #toolbar .toolbar__layout a:hover { background: var(--bg-3); color: var(--text); }
 #toolbar .toolbar__layout a.active { background: var(--bg-3); color: var(--text); animation: none; opacity: 1; }
+
+/* ═══════════════════════════════════════════════════════
+   UI Schritt 3: Kamera-Inspector (Chips, Hinweise), Szenenliste
+   Farben nur ueber tokens.css, Schriftgroessen 13/12/11/10
+   ═══════════════════════════════════════════════════════ */
+
+/* Chips (Shot, Lens) */
+.sg-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--row);
+  box-sizing: border-box;
+  padding: 0 8px;
+  background: var(--bg-2);
+  border-radius: var(--r);
+  font-size: 11px;
+  color: var(--text-2);
+  cursor: pointer;
+  user-select: none;
+  font-variant-numeric: tabular-nums;
+}
+.sg-chip:hover { background: var(--bg-3); color: var(--text); }
+.sg-chip--active, .sg-chip--active:hover { background: var(--accent); color: #fff; }
+.sg-chip--disabled, .sg-chip--disabled:hover { background: var(--bg-2); color: var(--text-3); cursor: default; opacity: .6; }
+
+.camera-inspector-v2 { padding: 0; font-size: 12px; }
+.cam-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line-2); }
+.cam-head__name { font-size: 13px; font-weight: 700; color: var(--text); }
+.cam-head__live, .scene-item__live {
+  font-size: 10px; font-weight: 700; letter-spacing: .05em;
+  height: 16px; line-height: 16px; padding: 0 6px; border-radius: 2px;
+  background: rgba(224, 164, 58, .18); color: var(--keyframe);
+}
+.cam-head__spacer { flex: 1; }
+.cam-head__shot { font-size: 11px; color: var(--text-3); }
+
+.cam-section { margin: 0; padding: 10px 12px; border-bottom: 1px solid var(--line-2); }
+.cam-section:last-child { border-bottom: none; }
+.cam-section-title {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 12px; font-weight: 700; color: var(--text);
+  text-transform: none; letter-spacing: 0; margin-bottom: 8px;
+}
+.cam-section-value { margin-left: auto; font-weight: 500; font-size: 11px; color: var(--text-2); font-family: var(--mono); }
+.cam-hints-switch { margin-left: auto; font-size: 10px; font-weight: 400; color: var(--text-3); cursor: pointer; }
+.cam-hints-switch:hover { color: var(--text-2); }
+
+.cam-chip-row { display: grid; grid-template-columns: 50px 1fr; align-items: center; gap: 4px; margin-bottom: 4px; min-height: var(--row); }
+.cam-chip-label { font-size: 11px; color: var(--text-2); }
+.cam-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.cam-select {
+  width: 100%; height: var(--row); box-sizing: border-box;
+  background: var(--bg-2); color: var(--text); border: 0; border-radius: var(--r);
+  font-size: 12px; padding: 0 6px; font-family: var(--font);
+}
+.cam-select:disabled { color: var(--text-3); }
+.cam-hint { font-size: 11px; color: var(--text-3); margin-top: 4px; }
+
+/* Zahlenfelder */
+.cam-prop-row { height: var(--row); gap: 6px; margin-bottom: 4px; }
+.cam-prop-label { width: 30px; font-size: 11px; font-weight: 700; color: var(--text-2); }
+.cam-prop-display, .cam-prop-input {
+  background: var(--bg-2); border: 0; border-radius: var(--r);
+  height: var(--row); box-sizing: border-box; line-height: var(--row); padding: 0 8px;
+  font-family: var(--mono); font-size: 11px; text-align: right; color: var(--text);
+}
+.cam-prop-display:hover { background: var(--bg-3); }
+.cam-prop-input { box-shadow: inset 0 0 0 1px var(--accent); }
+.cam-keyframe-diamond .diamond { font-size: 11px; color: var(--keyframe); }
+
+/* Eingeklappte Zeilen */
+.cam-fold { border-bottom: 1px solid var(--line-2); }
+.cam-fold__head { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; cursor: pointer; }
+.cam-fold__head:hover { background: var(--bg-2); }
+.cam-fold__title { font-size: 12px; color: var(--text-2); }
+.cam-fold__value { margin-left: auto; font-size: 12px; color: var(--text); }
+.cam-fold__arrow { font-size: 10px; color: var(--text-3); width: 10px; }
+.cam-fold__body { padding: 4px 12px 10px; }
+
+/* Hinweis (Tooltip) an Chips */
+.sg-hint {
+  position: fixed; z-index: 100000; box-sizing: border-box;
+  background: var(--bg-0); border: 1px solid var(--line); border-radius: var(--r);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .5);
+  padding: 8px 10px; font-size: 11px; line-height: 1.45; color: var(--text-2);
+  pointer-events: none; text-align: left; font-weight: 400;
+}
+.sg-hint__title { display: flex; align-items: baseline; gap: 8px; color: var(--text); font-size: 12px; font-weight: 700; margin-bottom: 3px; }
+.sg-hint__abbr { color: var(--sel); }
+.sg-hint__pic { height: 108px; margin: 2px 0 6px; background-size: cover; background-position: center; border-radius: 2px; }
+.sg-hint__note { font-size: 10px; color: var(--text-3); margin-top: 4px; }
+
+/* Szenenliste */
+#panel-left { width: 240px; }
+#panel-left #elements { flex-direction: column; }
+#listing { flex: 1; display: flex; height: auto; max-width: none; min-height: 0; overflow: hidden; }
+#listing > div.scene-list { overflow: visible; height: auto; }
+.scene-list { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.scene-list__filter { padding: 8px; flex-shrink: 0; }
+.scene-list__filter input {
+  width: 100%; box-sizing: border-box; height: var(--row);
+  background: var(--bg-2); color: var(--text); border: 0; border-radius: var(--r);
+  padding: 0 8px; font-size: 12px; font-family: var(--font); outline: none;
+}
+.scene-list__filter input:focus { box-shadow: inset 0 0 0 1px var(--accent); }
+.scene-list__filter input::placeholder { color: var(--text-3); }
+.scene-list__body { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 8px; }
+.scene-list__empty { padding: 12px; font-size: 11px; color: var(--text-3); }
+.scene-group__head {
+  display: flex; align-items: center; height: 24px; padding: 8px 12px 0; box-sizing: content-box;
+  font-size: 10px; font-weight: 700; letter-spacing: .08em; color: var(--text-3);
+}
+.scene-group__count { margin-left: auto; font-weight: 400; }
+
+.element.scene-item {
+  height: 26px; max-width: none; background: transparent; font-size: 12px; letter-spacing: 0;
+  padding: 0 8px 0 12px; align-items: center; color: var(--text);
+}
+.element.scene-item--child { padding-left: 28px; }
+.element.scene-item:hover { background: var(--bg-2); }
+.element.scene-item.selected { background: var(--accent); }
+.element.scene-item a.title { padding: 0; border-radius: 0; min-width: 0; gap: 8px; color: var(--text); }
+.element.scene-item span.type { opacity: .6; padding: 0; display: inline-flex; }
+.element.scene-item span.type img.icon { width: 14px; height: 14px; }
+.element.scene-item span.id {
+  opacity: 1; font-style: normal; font-size: 12px; padding: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; width: auto; min-width: 0;
+}
+.element.scene-item.selected span.id, .element.scene-item.selected span.type { opacity: 1; }
+.element.scene-item .row { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+.element.scene-item .row a { display: inline-flex; width: 18px; height: 18px; align-items: center; justify-content: center; margin: 0; padding: 0; }
+.element.scene-item .row a img.icon { width: 14px; height: 14px; }
+.element.scene-item a.lock { width: 18px; }
+.element.scene-item a.delete { width: 14px; height: 18px; margin: 0; padding: 0; font-size: 10px; color: var(--text-3); visibility: hidden; }
+.element.scene-item:hover a.delete { visibility: visible; }
+.element.scene-item.selected .scene-item__live { background: rgba(0, 0, 0, .25); color: #fff; }
+
+.scene-list__world {
+  flex-shrink: 0; display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px;
+  border-top: 1px solid var(--line-2); font-size: 11px; cursor: pointer;
+}
+.scene-list__world:hover { background: var(--bg-2); }
+.scene-list__world.selected { background: var(--accent); }
+.scene-list__world-name { font-weight: 700; color: var(--text); }
+.scene-list__world-info { margin-left: auto; color: var(--text-2); }
+.scene-list__world.selected .scene-list__world-info { color: #fff; }
+
+/* Andere Inspectoren: Felder an die Tokens angleichen */
+.panel-right-inspector #inspector { color: var(--text-2); background: transparent; }
+.panel-right-inspector #inspector select,
+.panel-right-inspector #inspector input[type=text],
+.panel-right-inspector #inspector input[type=number] { background: var(--bg-2); border-radius: var(--r); }
+.panel-right-inspector .inspector-label { color: var(--text-2); font-size: 11px; }

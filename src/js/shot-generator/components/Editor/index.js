@@ -343,7 +343,7 @@ const Editor = React.memo(({
                     ◎ { t("shot-generator.shot-explorer.open", "Shot Explorer – shot suggestions") }
                   </a>
                   <CamerasInspector/>
-                  <GuidesInspector/>
+                  { !(selections.length === 1 && sceneObjects[selections[0]] && sceneObjects[selections[0]].type === 'camera') && <GuidesInspector/> }
                 </div>
               </div>
             </div>

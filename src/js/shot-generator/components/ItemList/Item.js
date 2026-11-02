@@ -7,20 +7,11 @@ const stopPropagation = (fn, ...args) => e => {
   fn(e, ...args)
 }
 
-const ELEMENT_HEIGHT = 40
-const GROUP_PADDING = 12
-
+// Kamera, durch die gerade geschaut wird
 const getActiveIcon = (props) => {
   return (
       (props.type === 'camera' && props.activeCamera === props.id)
-          ? <span
-                className='active'
-                style={{
-                  display: 'flex'
-                }}
-            >
-              <Icon src='icon-item-active'/>
-            </span>
+          ? <span className='scene-item__live'>LIVE</span>
           : null
   )
 }
@@ -73,10 +64,11 @@ const getDeleteIcon = (props) => {
 const Item = React.memo((props) => {
   const className = classNames({
     'element': true,
+    'scene-item': true,
     'selected': props.selected,
-    'zebra': props.index % 2
+    'scene-item--child': !!props.group
   })
-  
+
   const typeLabels = {
     'camera': <Icon src='icon-item-camera'/>,
     'character': <Icon src='icon-item-character'/>,
@@ -86,43 +78,20 @@ const Item = React.memo((props) => {
     'image': <Icon src='icon-item-image'/>,
     'arrow': <Icon src='icon-item-object'/>
   }
-  
-  if (props.id === null) {
-    return (
-        <div
-            className={className}
-            style = {{
-              height: ELEMENT_HEIGHT
-            }}
-            onClick={(e) => props.onSelectItem(e, null)}
-        >
-          <a
-              className='title'
-              href='#'
-          >
-            <span className='id'>{props.displayName}</span>
-          </a>
-        </div>
-    )
-  }
-  
+
   return (
       <div
           className={className}
-          style = {{
-            height: ELEMENT_HEIGHT,
-            paddingLeft: props.group && GROUP_PADDING
-          }}
           onClick={(e) => props.onSelectItem(e, props)}
       >
         <a
             className='title'
         >
           <span className='type'>{typeLabels[props.type]}</span>
-          <span className='id' style={{ overflow: "hidden", textOverflow: "ellipsis", width: "125px"}}>{ props.name || props.displayName}</span>
+          <span className='id'>{ props.name || props.displayName}</span>
+          {getActiveIcon(props)}
         </a>
         <div className='row'>
-          {getActiveIcon(props)}
           {getLockIcon(props)}
           {getVisibilityIcon(props)}
           {getDeleteIcon(props)}

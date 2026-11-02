@@ -353,8 +353,31 @@ const setShot = ({
   return box
 }
 
+// Over-the-shoulder: Kamera hinter die naechste andere Figur stellen und auf das Motiv richten.
+// setShot (OTS_LEFT/OTS_RIGHT) stellt danach die Kamera hinter die uebergebene Figur (= Vordergrund).
+// Gibt { foreground, shotSize } zurueck oder null, wenn es keine zweite Figur gibt.
+const aimForOts = ({ camera, characters, subject }) => {
+  if (!subject) subject = getClosestCharacter(characters, camera)
+  let others = characters.filter(c => c.userData.id !== subject.userData.id)
+  if (!subject || !others.length) return null
+  let foreground = others.sort((a, b) => a.position.distanceTo(subject.position) - b.position.distanceTo(subject.position))[0]
+
+  // setShot(backSide) setzt die Kamera hinter die Vordergrundfigur, wenn sie vorher von der Motivseite auf sie blickt
+  let eye = foreground.position.clone()
+  eye.y += 1.5
+  camera.position.set(
+    (foreground.position.x + subject.position.x) / 2,
+    Math.max(camera.position.y, 1.2),
+    (foreground.position.z + subject.position.z) / 2
+  )
+  camera.lookAt(eye)
+  camera.updateMatrixWorld(true)
+  return { foreground, shotSize: ShotSizes.OTS_LEFT }
+}
+
 export {
   ShotSizes,
   ShotAngles,
-  setShot
+  setShot,
+  aimForOts
 }
