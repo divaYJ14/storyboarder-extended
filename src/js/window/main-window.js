@@ -47,6 +47,9 @@ const sfx = require('../wonderunit-sound')
 const keytracker = require('../utils/keytracker')
 const createIsCommandPressed = keytracker.createIsCommandPressed
 const SceneTimelineView = require('./scene-timeline-view')
+const NavBar = require('./nav-bar')
+const exportPage = require('./export-page')
+const TrackTimeline = require('./track-timeline')
 
 const storyTips = new(require('./story-tips'))(sfx, notifications)
 const exporter = require('./exporter')
@@ -293,6 +296,8 @@ let viewMode = 0
 
 let selections = new Set()
 let cameraMoveView
+let navBar
+let trackTimeline
 
 let thumbnailCursor = {
   visible: false,
@@ -359,7 +364,8 @@ const cacheKey = filepath => {
 }
 
 let srcByUid = {} // TODO review, was used for setThumbnailDisplayAsPending, do we still need it?
-let shouldRenderThumbnailDrawer = true
+// false = Timeline mit Spuren (Standardansicht), true = Thumbnail-Raster „Boards“
+let shouldRenderThumbnailDrawer = false
 
 //  analytics.event('Application', 'open', filename)
 
@@ -1418,8 +1424,67 @@ const loadBoardUI = async () => {
     nextScene()
   })
 
+  navBar = new NavBar({
+    el: document.getElementById('nav-bar'),
+    onShot: () => ipcRenderer.send('shot-generator:open'),
+    onPage: page => showPage(page)
+  })
+
+  trackTimeline = new TrackTimeline({
+    el: document.getElementById('track-timeline'),
+    transportEl: document.getElementById('playback'),
+    getScene: () => boardData,
+    getCurrentIndex: () => currentBoard,
+    defaultTiming: () => prefsModule.getPrefs().defaultBoardTiming,
+    getThumbSrc: board => {
+      let file = path.join(boardPath, 'images', boardModel.boardFilenameForThumbnail(board))
+      return fs.existsSync(file) ? file + '?' + getEtag(file) : null
+    },
+    getSceneLabel: () => {
+      let scene = getSceneObjectByIndex(currentScene)
+      return scene ? `SC ${scene.scene_number} · ${scene.slugline}` : null
+    },
+    getPlayheadMs: () => {
+      if (!boardData || !boardData.boards[currentBoard]) return 0
+      return playbackMode
+        ? playbackFrom + Number((process.hrtime.bigint() - playbackStart) / NANOSECONDS_TO_MSECS)
+        : boardData.boards[currentBoard].time || 0
+    },
+    getAudioBuffer: filename => audioPlayback.getAudioBufferByFilename(filename),
+    onSelect: async index => {
+      if (currentBoard !== index) {
+        await saveImageFile()
+        selections.clear()
+        gotoBoard(index)
+      }
+    },
+    onSeek: async ms => {
+      let index = 0
+      boardData.boards.forEach((b, i) => { if ((b.time || 0) <= ms) index = i })
+      if (currentBoard !== index) {
+        await saveImageFile()
+        selections.clear()
+        gotoBoard(index)
+      }
+    },
+    onSetDuration: (index, duration) => {
+      // wie das Timing-Feld rechts: Dauer setzen, Datei als geaendert markieren
+      boardData.boards[index].duration = duration
+      markBoardFileDirty()
+      renderThumbnailDrawer()
+      renderMetaData()
+    },
+    onAdd: () => {
+      newBoard(boardData.boards.length).then(index => {
+        gotoBoard(index)
+        ipcRenderer.send('analyticsEvent', 'Board', 'new')
+      }).catch(err => log.error(err))
+    }
+  })
+  window.__trackTimeline = trackTimeline
+
   notifications.init(document.getElementById('notifications'), prefsModule.getPrefs()['enableNotifications'])
-  setupRandomizedNotifications()
+  // Zufallszitate unten rechts entfallen (UI-Konzept): setupRandomizedNotifications()
 
   //
   //
@@ -2179,7 +2244,7 @@ const renderScene = async () => {
   srcByUid = {}
   if (!sceneTimelineView) {
     sceneTimelineView = new SceneTimelineView({
-      show: !shouldRenderThumbnailDrawer,
+      show: false,
       scene: boardData,
 
       scale: 1,
@@ -2451,6 +2516,7 @@ const updateAudioDurations = () => {
 
 let markBoardFileDirty = () => {
   boardFileDirty = true
+  navBar && navBar.setSaved(false)
   clearTimeout(boardFileDirtyTimer)
   boardFileDirtyTimer = setTimeout(saveBoardFile, 5000)
 }
@@ -2478,6 +2544,7 @@ let saveBoardFile = (opt = { force: false }) => {
         fs.moveSync(backupFilePath, boardFilename, { overwrite: true })
 
         boardFileDirty = false
+        navBar && navBar.setSaved(true)
         log.info('saved board file:', boardFilename)
       } catch (err) {
         log.error(err)
@@ -3844,8 +3911,13 @@ const renderStats = () => {
   // right stats
   //
   let rightStatsPrimaryEl = document.querySelector('#right-stats .stats-primary')
-  rightStatsPrimaryEl.innerHTML = util.truncateMiddle(path.basename(boardFilename, path.extname(boardFilename))) + '.storyboarder'
+  rightStatsPrimaryEl.innerHTML = ''
   rightStatsPrimaryEl.title = path.basename(boardFilename)
+
+  if (navBar) {
+    navBar.setFile(path.basename(boardFilename))
+    navBar.setMeta(`${boardData.aspectRatio ? Math.round(boardData.aspectRatio * 100) / 100 : ''}  ·  ${boardData.fps} fps`)
+  }
 
   // if (scriptData) {
   //   let numScenes = scriptData.filter(data => data.type == 'scene').length
@@ -4163,6 +4235,7 @@ const updateSceneTiming = () => {
 }
 
 const renderSceneTimeline = () => {
+  trackTimeline && trackTimeline.refresh()
   sceneTimelineView && sceneTimelineView.update({
     scene: boardData,
     currentBoardIndex: currentBoard
@@ -5160,7 +5233,7 @@ let cycleViewMode = async (direction = +1) => {
         document.querySelector('#thumbnail-container').style.display = shouldRenderThumbnailDrawer ? 'block' : 'none'
         document.querySelector('#timeline').style.display = shouldRenderThumbnailDrawer ? 'flex' : 'none'
         if (sceneTimelineView) {
-          await sceneTimelineView.update({ show: !shouldRenderThumbnailDrawer })
+          await sceneTimelineView.update({ show: false })
         }
         renderTimelineModeControlView({ show: true })
         break
@@ -5173,7 +5246,7 @@ let cycleViewMode = async (direction = +1) => {
         document.querySelector('#thumbnail-container').style.display = shouldRenderThumbnailDrawer ? 'block' : 'none'
         document.querySelector('#timeline').style.display = shouldRenderThumbnailDrawer ? 'flex' : 'none'
         if (sceneTimelineView) {
-          await sceneTimelineView.update({ show: !shouldRenderThumbnailDrawer })
+          await sceneTimelineView.update({ show: false })
         }
         renderTimelineModeControlView({ show: true })
         break
@@ -5186,7 +5259,7 @@ let cycleViewMode = async (direction = +1) => {
         document.querySelector('#thumbnail-container').style.display = shouldRenderThumbnailDrawer ? 'block' : 'none'
         document.querySelector('#timeline').style.display = shouldRenderThumbnailDrawer ? 'flex' : 'none'
         if (sceneTimelineView) {
-          await sceneTimelineView.update({ show: !shouldRenderThumbnailDrawer })
+          await sceneTimelineView.update({ show: false })
         }
         renderTimelineModeControlView({ show: true })
         break
@@ -5199,7 +5272,7 @@ let cycleViewMode = async (direction = +1) => {
         document.querySelector('#thumbnail-container').style.display = shouldRenderThumbnailDrawer ? 'block' : 'none'
         document.querySelector('#timeline').style.display = shouldRenderThumbnailDrawer ? 'flex' : 'none'
         if (sceneTimelineView) {
-          await sceneTimelineView.update({ show: !shouldRenderThumbnailDrawer })
+          await sceneTimelineView.update({ show: false })
         }
         renderTimelineModeControlView({ show: true })
         break
@@ -5212,7 +5285,7 @@ let cycleViewMode = async (direction = +1) => {
         document.querySelector('#thumbnail-container').style.display = shouldRenderThumbnailDrawer ? 'block' : 'none'
         document.querySelector('#timeline').style.display = shouldRenderThumbnailDrawer ? 'flex' : 'none'
         if (sceneTimelineView) {
-          await sceneTimelineView.update({ show: !shouldRenderThumbnailDrawer })
+          await sceneTimelineView.update({ show: false })
         }
         renderTimelineModeControlView({ show: true })
         break
@@ -5243,7 +5316,7 @@ let cycleViewMode = async (direction = +1) => {
         document.querySelector('#thumbnail-container').style.display = shouldRenderThumbnailDrawer ? 'block' : 'none'
         document.querySelector('#timeline').style.display = shouldRenderThumbnailDrawer ? 'flex' : 'none'
         if (sceneTimelineView) {
-          await sceneTimelineView.update({ show: !shouldRenderThumbnailDrawer })
+          await sceneTimelineView.update({ show: false })
         }
         renderTimelineModeControlView({ show: true })
         break
@@ -5256,7 +5329,7 @@ let cycleViewMode = async (direction = +1) => {
         document.querySelector('#thumbnail-container').style.display = shouldRenderThumbnailDrawer ? 'block' : 'none'
         document.querySelector('#timeline').style.display = shouldRenderThumbnailDrawer ? 'flex' : 'none'
         if (sceneTimelineView) {
-          await sceneTimelineView.update({ show: !shouldRenderThumbnailDrawer })
+          await sceneTimelineView.update({ show: false })
         }
         renderTimelineModeControlView({ show: true })
         break
@@ -5269,7 +5342,7 @@ let cycleViewMode = async (direction = +1) => {
         document.querySelector('#thumbnail-container').style.display = shouldRenderThumbnailDrawer ? 'block' : 'none'
         document.querySelector('#timeline').style.display = shouldRenderThumbnailDrawer ? 'flex' : 'none'
         if (sceneTimelineView) {
-          await sceneTimelineView.update({ show: !shouldRenderThumbnailDrawer })
+          await sceneTimelineView.update({ show: false })
         }
         renderTimelineModeControlView({ show: true })
         break
@@ -5303,6 +5376,16 @@ const renderViewMode = () => {
     'with-scenes-visible',
     document.querySelector('#scenes').style.display == 'block'
   )
+}
+
+// Seiten im Hauptfenster: 'board' oder 'export' (Shot ist ein eigenes Fenster)
+const showPage = page => {
+  if (page === 'export') {
+    exportPage.show()
+  } else {
+    exportPage.hide()
+  }
+  navBar && navBar.setPage(page)
 }
 
 const toggleTimeline = () => {
@@ -6798,6 +6881,8 @@ const TimelineModeControlView = ({ mode = 'sequence', show = false }) => {
   )
 }
 const renderTimelineModeControlView = ({ show = false }) => {
+  trackTimeline && trackTimeline.setVisible(show && !shouldRenderThumbnailDrawer)
+  document.body.classList.toggle('with-track-timeline', show && !shouldRenderThumbnailDrawer)
   let mode = shouldRenderThumbnailDrawer ? 'sequence' : 'time'
   ReactDOM.render(
     h([TimelineModeControlView, { mode, show }]),

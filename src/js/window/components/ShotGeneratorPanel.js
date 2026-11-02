@@ -32,7 +32,9 @@ const ShotGeneratorPanel = ({ thumbnail, onOpen, aspectRatio }) => {
         ['a[href=#]', { onPointerDown: onOpen }, [
           ['img', { src }]
         ]]
-      ]]
+      ]],
+      // Primaeraktion: Shot-Generator-Fenster oeffnen bzw. nach vorn holen
+      ['a[href=#].shot-generator-open', { onPointerDown: onOpen }, 'Open in Shot']
     ]]
   )
 }
