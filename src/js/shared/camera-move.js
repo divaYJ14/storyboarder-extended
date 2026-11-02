@@ -4,7 +4,8 @@
 //   type: 'zoom-in' | 'zoom-out' | 'push-in' | 'pull-out' | 'track-right' | 'track-left' | 'pan' | 'tilt' | 'pan-next',
 //   color: 'white' | 'red' | 'yellow',
 //   target: { cx, cy, w },   // Zielrahmen relativ zum Bild (w in Bildbreiten)
-//   second: { dx, dy }        // Endrahmen fuer Pan/Tilt, relativ zur Bildgroesse
+//   second: { dx, dy },       // Endrahmen fuer Pan/Tilt, relativ zur Bildgroesse
+//   text: '...'               // optional: eigene Beschreibung, ersetzt den Auto-Text (Board-Leiste, PDF)
 // }
 // 'pan-next' verbindet das Board ohne Schnitt mit dem naechsten (Timeline-Verbindung).
 //
@@ -205,10 +206,25 @@ const toPDF = (doc, prims) => {
   doc.restore()
 }
 
-const moveText = move => {
+// Auto-Text aus der Bewegung (Vorschlag)
+const autoText = move => {
   if (!move || !move.type) return ''
   const m = MOVES.find(m => m.key === move.type)
   return m ? m.text : ''
 }
 
-module.exports = { COLORS, MOVES, TWO_FRAMES, defaults, layout, toSVG, toPDF, moveText, secondOffset, clamp }
+// Eigener Text gewinnt, sonst Auto-Text
+const moveText = move => {
+  if (!move || !move.type) return ''
+  return (move.text && move.text.trim()) ? move.text.trim() : autoText(move)
+}
+
+// Unterkante aller Primitive (fuer die Beschriftung unter dem Board)
+const primsBottom = prims => prims.reduce((m, p) => {
+  if (p.t === 'poly') return Math.max(m, ...p.pts.map(q => q[1]))
+  if (p.t === 'line') return Math.max(m, p.y1, p.y2)
+  if (p.t === 'rect') return Math.max(m, p.y + p.h)
+  return m
+}, -Infinity)
+
+module.exports = { COLORS, MOVES, TWO_FRAMES, defaults, layout, toSVG, toPDF, moveText, autoText, primsBottom, secondOffset, clamp }
