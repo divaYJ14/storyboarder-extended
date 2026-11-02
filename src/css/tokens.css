@@ -1,0 +1,47 @@
+/* Storyboarder-Extended – Design-Tokens (UI-Umsetzung Schritt 1, 2026-11-02)
+   Quelle: planung/mockups/ui-konzept/ui-system.css (:root), Konzept planung/UI-KONZEPT.md Abschnitt 2.
+   Gilt in Hauptfenster und Shot Generator; vor allen anderen Stylesheets einbinden.
+   Schrift THICCCBOI wird in fonts.css geladen (@font-face, Familie 'thicccboi'). */
+
+:root {
+  /* Flaechen: dunkler = weiter hinten. Die Buehne ist die hellste Graustufe -> Blick aufs Bild. */
+  --bg-0: #1f1f1f;   /* Timeline-Spuren, Viewport-Rahmen, Menues */
+  --bg-1: #2a2a2a;   /* Panels, Leisten */
+  --stage: #333333;  /* Buehne um das Board (Original) */
+  --bg-2: #3a3a3a;   /* Eingabefelder, Clips, Chips */
+  --bg-3: #474747;   /* Hover, gedrueckt */
+  --line: #444444;   /* Trennlinien 1px (Original) */
+  --line-2: #393939; /* feine Linien innerhalb von Panels */
+
+  /* Text */
+  --text: #ececec;
+  --text-2: #999999; /* Labels (Original) */
+  --text-3: #6b6b6b; /* Hinweise, deaktiviert */
+
+  /* Signale, je eine Bedeutung */
+  --accent: #7c6aef;                /* aktiv, Primaeraktion, Fokus – sparsam */
+  --accent-soft: rgba(124,106,239,.22);
+  --sel: #8d89cf;                   /* gewaehltes Board / Auswahlrahmen (Original) */
+  --rec: #e1392b;                   /* Playhead, Aufnahme, Loeschen, Fehler (Original-Rot) */
+  --mode: #e1392b;                  /* Modus "Kamera fuehren" (entschieden 2026-11-02: Rot statt Orange).
+                                       Eigener Token, damit Modus und Playhead/Loeschen getrennt justierbar bleiben. */
+  --keyframe: #e0a43a;              /* Keyframe ◆ (bleibt orange) */
+  --ok: #6aa96d;                    /* gespeichert */
+
+  /* Kamerapfeil-Farben – gehoeren dem Bild, nie der Oberflaeche */
+  --mv-white: #f2f2f2; --mv-red: #d8432f; --mv-yellow: #d9a520;
+
+  /* Spurfarben Timeline: gedeckt, nie bunt */
+  --tr-dia: #4c5f6b; --tr-cam: #4b4570; --tr-aud: #3f4a3f;
+  /* Achsen */
+  --x: #e5534b; --y: #57ab5a; --z: #539bf5;
+
+  /* Raster, Radius, Zeilenhoehe */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px;
+  --r: 3px;          /* Felder, Knoepfe. Panels und Viewports: 0 */
+  --row: 24px;
+
+  /* Schrift */
+  --font: 'thicccboi', 'Segoe UI', sans-serif;
+  --mono: 'Cascadia Mono', Consolas, monospace;
+}
