@@ -73,7 +73,8 @@ const lineArrow = (out, x1, y1, x2, y2, col, width, k) => {
 }
 
 // frame: { x, y, w, h } in Zielkoordinaten
-// opts.compact: kein zweiter Rahmen (PDF), Pan/Tilt-Pfeile laufen nur ueber den Bildrand hinaus
+// opts.compact (PDF): alle Pfeile bleiben innerhalb des Bildes – ausserhalb liegen dort Nummern,
+// Beschriftung, Nachbarzellen und der Seitenrand. Kein zweiter Rahmen fuer Pan/Tilt.
 // liefert { prims, handles, secondRect }
 const layout = (move, frame, opts = {}) => {
   const prims = [], handles = []
@@ -110,6 +111,13 @@ const layout = (move, frame, opts = {}) => {
     // vier Blockpfeile diagonal ueber die Ecken: aussen -> innen (Push) bzw. innen -> aussen (Pull)
     F.forEach((p, i) => {
       const q = T[i], dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L
+      if (opts.compact) {
+        // im Bild: von der Ecke zum Zielrahmen (Push) bzw. zurueck (Pull)
+        const a = [p[0] + ux * 4 * k, p[1] + uy * 4 * k], b = [p[0] + ux * L * 0.62, p[1] + uy * L * 0.62]
+        if (mv === 'push-in') blockArrow(prims, a[0], a[1], b[0], b[1], 30 * k, col, k)
+        else blockArrow(prims, b[0], b[1], a[0], a[1], 30 * k, col, k)
+        return
+      }
       const outer = [p[0] - ux * out, p[1] - uy * out]
       const reach = Math.min(L * 0.55, 95 * k)
       const inner = [p[0] + ux * reach, p[1] + uy * reach]
@@ -120,8 +128,9 @@ const layout = (move, frame, opts = {}) => {
   if (mv === 'track-right' || mv === 'track-left') {
     const dir = mv === 'track-right' ? 1 : -1
     const y = fy + H * 0.5
-    const xs = dir > 0 ? fx + W - 70 * k : fx + 70 * k
-    const xe = dir > 0 ? fx + W + out + 40 * k : fx - out - 40 * k
+    let xs = dir > 0 ? fx + W - 70 * k : fx + 70 * k
+    let xe = dir > 0 ? fx + W + out + 40 * k : fx - out - 40 * k
+    if (opts.compact) { xs = dir > 0 ? fx + W * 0.6 : fx + W * 0.4; xe = dir > 0 ? fx + W - 8 * k : fx + 8 * k }
     blockArrow(prims, xs, y, xe, y, 46 * k, col, k)
   }
   let secondRect = null
@@ -130,12 +139,13 @@ const layout = (move, frame, opts = {}) => {
     const off = 16 * k
     if (opts.compact) {
       // PDF: kein Endrahmen (wuerde in Nachbar-Boards ragen); ein Pfeil an der Kante, der knapp ueber den Rand hinausgeht
+      const inset = 14 * kl
       if (mv === 'tilt') {
         const up = d.dy < 0
-        lineArrow(prims, fx + W + off, up ? fy + H * 0.85 : fy + H * 0.15, fx + W + off, up ? fy - H * 0.1 : fy + H * 1.1, col, 4, kl)
+        lineArrow(prims, fx + W - inset, up ? fy + H * 0.85 : fy + H * 0.15, fx + W - inset, up ? fy + H * 0.06 : fy + H * 0.94, col, 4, kl)
       } else {
         const right = d.dx > 0
-        lineArrow(prims, right ? fx + W * 0.15 : fx + W * 0.85, fy - off, right ? fx + W * 1.07 : fx - W * 0.07, fy - off, col, 4, kl)
+        lineArrow(prims, right ? fx + W * 0.15 : fx + W * 0.85, fy + inset, right ? fx + W * 0.96 : fx + W * 0.04, fy + inset, col, 4, kl)
       }
     } else {
       const sx = d.dx * W, sy = d.dy * H
