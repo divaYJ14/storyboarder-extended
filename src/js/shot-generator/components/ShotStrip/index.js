@@ -1,7 +1,8 @@
 // Shot-Leiste unter dem Panel-Grid: alle Boards des Projekts als Kacheln (Thumbnail, Shot-Label, Kamera · mm).
 // Klick oeffnet das Board im Shot Generator (shot-generator:loadBoardByUid), die letzte Kachel legt aus der
 // aktiven Kamera ein neues Board an (requestInsertShot). Reihenfolge/Umsortieren macht das Hauptfenster.
-// Daten: get-boards (Liste + Thumbnail-Dateiname) und je Board get-board (Shot-Label, Szenendaten fuer Kamera/mm).
+// Daten: get-boards liefert pro Board uid, shot, thumbnail, hasSg, number, duration, camera {name,fov}, shotMeta.
+// Fehlen number/camera (aelteres Hauptfenster), wird je Board get-board nachgeladen (Fallback).
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { useSelector, useStore } from 'react-redux'
 import path from 'path'
@@ -32,6 +33,8 @@ const camLabelFromData = data => {
   const cams = Object.values(data.sceneObjects).filter(o => o.type === 'camera')
   return camLabel(cams, cams.findIndex(c => c.id === data.activeCamera))
 }
+
+const camLabelFromCamera = c => c ? `${(c.name || 'Camera').replace(/^Camera\b/, 'Cam')} · ${focalLengthMm(c.fov)} mm` : null
 
 // vorhandene Bilddatei zum Board suchen: Board-Thumbnail, Posterframe, Shot-Generator-Thumbnail
 const thumbUrl = (imagesDir, thumbnail) => {
@@ -64,7 +67,13 @@ const ShotStrip = () => {
     if (!filePath) return
     const list = await enqueue(() => withTimeout(service.getBoards(), 5000))
     if (!list || !alive.current) return
-    // erst die Liste, dann Boards einzeln nachladen (Label, Kamera)
+    // Normalfall: die Liste enthaelt schon alles (number, camera) -> ein Aufruf
+    if (list.every(b => 'camera' in b && 'number' in b)) {
+      const done = list.map(b => ({ uid: b.uid, shot: b.shot, thumbnail: b.thumbnail, hasSg: b.hasSg, number: b.number, cam: camLabelFromCamera(b.camera) }))
+      setBoards(done); cache = { path: filePath, boards: done }
+      return
+    }
+    // Fallback: erst die Liste, dann Boards einzeln nachladen (Label, Kamera)
     let next = list.map(b => ({ uid: b.uid, shot: b.shot, thumbnail: b.thumbnail, hasSg: b.hasSg, number: null, cam: null }))
     setBoards(next); cache = { path: filePath, boards: next }
     for (let i = 0; i < next.length; i++) {

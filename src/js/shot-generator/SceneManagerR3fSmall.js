@@ -169,23 +169,36 @@ const SceneManagerR3fSmall = connect(
         minMax[3] += 2
       }
       
+      if (!renderData) {
+        // Panel (Top view): Inhalt mit festem Rand in Pixeln zentriert einpassen. Rechts bleibt Platz fuer die Namen
+        // (konstant ~11 px gross, siehe IconSprites). Ohne diese Pixelrechnung klebte der Inhalt in schmalen Panels
+        // (Compare) links und war winzig, weil 2 m Weltrand auf jeder Seite die Breite aufbrauchten.
+        const w = Math.max(size.width, 100), h = Math.max(size.height, 100)
+        const margin = 10
+        const labels = Math.min(110, w * 0.25)
+        // 0,5 m Weltrand: die Symbole selbst (Figur, Kamera) haben Weltgroesse und brauchen Platz um den Mittelpunkt
+        const spanX = Math.max(minMax[1] - minMax[0], 1.5) + 1
+        const spanZ = Math.max(minMax[3] - minMax[2], 1.5) + 1
+        const cx = (minMax[0] + minMax[1]) / 2, cz = (minMax[2] + minMax[3]) / 2
+        const availW = Math.max(w - 2 * margin - labels, 30), availH = Math.max(h - 2 * margin, 30)
+        const scale = Math.min(availW / spanX, availH / spanZ) // Pixel pro Meter
+        // Pixel des Inhaltszentrums: Mitte der Flaeche links der Namen
+        const px = margin + availW / 2, pz = h / 2
+        const viewW = w / scale, viewH = h / scale
+        minMax[0] = cx - px / scale
+        minMax[1] = minMax[0] + viewW
+        minMax[2] = cz - pz / scale
+        minMax[3] = minMax[2] + viewH
+      } else {
       // add some padding
       minMax[0] -= 2
       minMax[1] += 2
       minMax[2] -= 2
       minMax[3] += 2
-      
-      // Beschriftungen stehen rechts neben den Symbolen und haben konstante Pixelgroesse (IconSprites):
-      // rechts Platz in Pixeln lassen, sonst werden sie in schmalen Panels (Compare) abgeschnitten
-      if (!renderData) {
-        const w = Math.max(size.width, 100)
-        const e = Math.min(120, w * 0.35)
-        minMax[1] += e * (minMax[1] - minMax[0]) / (w - e)
       }
-
+      
       // get the aspect ratio of the container window
       // target aspect ratio
-      // (als Panel gross und nicht quadratisch: Seitenverhaeltnis der Leinwand)
       let rs = (!renderData)
           ? Math.max(0.1, size.width / Math.max(1, size.height))
           : aspectRatio

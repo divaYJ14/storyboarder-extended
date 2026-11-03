@@ -13,6 +13,7 @@ import { ShadingType } from '../../vendor/shading-effects/ShadingType'
 
 import { SHOT_LAYERS } from '../utils/ShotLayers'
 import useShadingEffect from '../hooks/use-shading-effect'
+import { buildShotMeta } from '../utils/shotMeta'
 
 const renderAll = (
   shotRenderer, cameraPlotRenderer,
@@ -90,6 +91,9 @@ const saveCurrentShot = (shotRenderer, cameraPlotRenderer, largeCanvasData, smal
     )
 
     let data = getSerializedState(state)
+    // Beschreibung der Kamerawahl fuers Board (nicht Teil des Szenenzustands, beeinflusst den Dirty-Check nicht)
+    let shotMeta = buildShotMeta(state)
+    if (shotMeta) data = { ...data, shotMeta }
     let currentBoard = state.board
     let uid = currentBoard.uid
 
@@ -125,6 +129,8 @@ const insertNewShot = (shotRenderer, cameraPlotRenderer, largeCanvasData, smallC
     )
 
     let data = getSerializedState(state)
+    let shotMeta = buildShotMeta(state)
+    if (shotMeta) data = { ...data, shotMeta }
     let currentBoard = state.board
 
     ipcRenderer.send('insertShot', {
