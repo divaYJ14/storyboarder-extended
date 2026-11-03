@@ -3,7 +3,8 @@ import React, { useState, useEffect, useRef } from 'react'
 import { useSelector } from 'react-redux'
 import { getSceneObjects, getActiveCamera } from '../../../shared/reducers/shot-generator'
 import { VIEWS } from '../../utils/panelLayout'
-import { lensMm } from '../FreeView'
+import PanelIcon from './PanelIcon'
+import { focalLengthMm } from '../../utils/shotChips'
 
 const GROUPS = [
   { key: 'through', title: 'LOOK THROUGH', items: ['shot', 'cameras'] },
@@ -14,13 +15,12 @@ const GROUPS = [
 const ShotLabel = () => {
   const cams = useSelector(state => Object.values(getSceneObjects(state)).filter(o => o.type === 'camera'))
   const activeId = useSelector(getActiveCamera)
-  const aspect = useSelector(state => state.aspectRatio)
   const i = cams.findIndex(c => c.id === activeId)
   const c = cams[i]
   return (
     <span className="panel__head-name panel__head-name--static">
       Shot camera
-      { c && <span className="panel__head-sub">{ c.name || `Camera ${i + 1}` } · { lensMm(c.fov, aspect) } mm</span> }
+      { c && <span className="panel__head-sub">{ c.name || `Camera ${i + 1}` } · { focalLengthMm(c.fov) } mm</span> }
     </span>
   )
 }
@@ -45,7 +45,7 @@ const PanelHead = ({ id, view, maximized, canDetach, detached, onView, onMaximiz
         { isShot
           ? <ShotLabel/>
           : <a href="#" className={ 'panel__head-name' + (open ? ' open' : '') }
-               onClick={ e => { e.preventDefault(); setOpen(!open) } }>{ VIEWS[view].label } <i>▾</i></a> }
+               onClick={ e => { e.preventDefault(); setOpen(!open) } }>{ VIEWS[view].label } <PanelIcon name="caret"/></a> }
         { open && <div className="panel__menu">
           { GROUPS.map(g => (
             <div key={ g.key }>
@@ -67,9 +67,9 @@ const PanelHead = ({ id, view, maximized, canDetach, detached, onView, onMaximiz
       </div>
       <div className="panel__head-right">
         { canDetach && <a href="#" className={ 'panel__btn' + (detached ? ' active' : '') } title="Open in own window (e.g. second monitor)"
-             onClick={ e => { e.preventDefault(); onDetach() } }>⧉</a> }
+             onClick={ e => { e.preventDefault(); onDetach() } }><PanelIcon name="window"/></a> }
         <a href="#" className={ 'panel__btn' + (maximized ? ' active' : '') } title={ maximized ? 'Back (Esc)' : 'Fill the whole viewport area' }
-           onClick={ e => { e.preventDefault(); onMaximize() } }>⤢</a>
+           onClick={ e => { e.preventDefault(); onMaximize() } }><PanelIcon name={ maximized ? 'restore' : 'maximize' }/></a>
       </div>
     </div>
   )

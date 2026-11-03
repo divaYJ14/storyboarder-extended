@@ -26,6 +26,7 @@ import {
   setActiveCamera
 } from '../../../shared/reducers/shot-generator'
 import { SHOT_LAYERS } from '../../utils/ShotLayers'
+import { focalLengthMm } from '../../utils/shotChips'
 
 const ACTIVE_COLOR = 0x7c6aef
 const CAMERA_COLOR = 0xe07a7a
@@ -125,7 +126,8 @@ const tileLayout = (n, W, fullH, aspect) => {
     return { x: col * cellW + (cellW - w) / 2, y: TOP_SPACE + row * cellH + (cellH - h - LABEL_SPACE) / 2 + LABEL_SPACE, w, h }
   })
 }
-export const lensMm = (fov, aspect) => Math.round(17.5 / Math.max(aspect, 1) / Math.tan(THREE.Math.DEG2RAD * fov / 2))
+// Brennweite wie im Kamera-Inspector (utils/shotChips); aspect bleibt aus Kompatibilitaetsgruenden Parameter
+export const lensMm = (fov, aspect) => focalLengthMm(fov)
 
 const placeCamera = (camera) => {
   const t = view.target
@@ -559,9 +561,9 @@ const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera,
           {t("shot-generator.free-view.all-cameras", "All cameras")} ({ cameraList.length })
         </a> }
         { !controlled && onDetach && <a href="#" className="free-view__detach" title={t("shot-generator.free-view.detach-title", "Open this view in its own window (e.g. on a second monitor)")}
-          onClick={ e => { e.preventDefault(); onDetach() } }>⧉ {t("shot-generator.free-view.detach", "Own window")}</a> }
+          onClick={ e => { e.preventDefault(); onDetach() } }>{t("shot-generator.free-view.detach", "Own window")}</a> }
         { onAttach && <a href="#" className="free-view__detach" title={t("shot-generator.free-view.attach-title", "Put this view back next to the shot camera")}
-          onClick={ e => { e.preventDefault(); onAttach() } }>⇤ {t("shot-generator.free-view.attach", "Back to Shot Generator")}</a> }
+          onClick={ e => { e.preventDefault(); onAttach() } }>{t("shot-generator.free-view.attach", "Back to Shot Generator")}</a> }
       </div> }
       { mode === 'cameras' && tiles.map((tile, i) => {
         const c = cameraList[i]

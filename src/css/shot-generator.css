@@ -2938,3 +2938,48 @@ a.panel__head-name:hover, a.panel__head-name.open { background: var(--bg-3); }
 .panel-right-inspector #inspector input[type=text],
 .panel-right-inspector #inspector input[type=number] { background: var(--bg-2); border-radius: var(--r); }
 .panel-right-inspector .inspector-label { color: var(--text-2); font-size: 11px; }
+
+
+/* ═══════════════════════════════════════════════════════
+   UI Schritt 4 (S1): Bildinfo-HUD, Speichern-Knoepfe, Shot-Leiste, Panel-Icons
+   ═══════════════════════════════════════════════════════ */
+
+/* Bildinfo unter dem Shot-Bild (im Letterbox-Bereich) */
+.shot-hud { flex: none; height: 30px; box-sizing: border-box; padding-top: 8px; display: flex; align-items: flex-start; justify-content: flex-start; gap: 6px; overflow: hidden; }
+.shot-hud__item { height: 22px; line-height: 22px; padding: 0 8px; border-radius: var(--r); background: var(--bg-1); color: var(--text); font-size: 11px; white-space: nowrap; }
+.shot-hud__item b { font-weight: 700; }
+.shot-hud__item i { font-style: normal; color: var(--text-2); }
+
+/* Toolbar rechts: "Insert as new board" sekundaer, "Save to Board <Nr>" als Primaeraktion */
+#toolbar .toolbar__save { flex: none; align-items: center; gap: 6px; -webkit-app-region: no-drag; padding-right: 6px; }
+#toolbar .toolbar__save a { margin: 0; height: 28px; padding: 0 10px; border-radius: var(--r); font-size: 12px; white-space: nowrap; }
+#toolbar .toolbar__save a img { width: 18px; height: 18px; padding: 0 6px 0 0; }
+#toolbar .toolbar__save a span { display: inline !important; }
+#toolbar .toolbar__insert { color: var(--text-2); }
+#toolbar .toolbar__insert:hover { background: var(--bg-3); color: var(--text); }
+#toolbar .toolbar__save-primary { background: var(--accent); color: #fff; font-weight: 700; }
+#toolbar .toolbar__save-primary:hover { background: var(--accent); color: #fff; filter: brightness(1.12); }
+
+/* Shot-Leiste: Boards der Szene */
+.shot-strip { flex: none; height: 96px; box-sizing: border-box; display: flex; flex-direction: column; padding: 4px 10px 5px; gap: 4px; background: var(--bg-1); border-top: 1px solid var(--line-2); min-width: 0; }
+.shot-strip__head { flex: none; display: flex; align-items: baseline; gap: 10px; height: 14px; line-height: 14px; }
+.shot-strip__title { font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shot-strip__hint { font-size: 11px; color: var(--text-2); white-space: nowrap; }
+.shot-strip__tiles { flex: 1; min-height: 0; display: flex; gap: 8px; overflow-x: auto; overflow-y: hidden; }
+.shot-strip__tiles::-webkit-scrollbar { height: 6px; }
+.shot-strip__tiles::-webkit-scrollbar-thumb { background: var(--bg-3); border-radius: 3px; }
+.shot-strip__tile { flex: none; width: 124px; display: flex; flex-direction: column; text-decoration: none; color: var(--text); }
+.shot-strip__img { height: 52px; border-radius: 2px; background: var(--bg-2) center / cover no-repeat; box-shadow: 0 0 0 1px #111; }
+.shot-strip__tile:hover .shot-strip__img { box-shadow: 0 0 0 1px var(--text-3); }
+.shot-strip__tile.on .shot-strip__img { box-shadow: 0 0 0 2px var(--sel); }
+.shot-strip__cap { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 11px; color: var(--text-2); margin-top: 3px; white-space: nowrap; }
+.shot-strip__cap b { color: var(--text); }
+.shot-strip__cap span { overflow: hidden; text-overflow: ellipsis; }
+.shot-strip__tile--new .shot-strip__img { display: flex; align-items: center; justify-content: center; text-align: center; background: transparent; box-shadow: inset 0 0 0 1px var(--line); color: var(--text-2); font-size: 11px; line-height: 14px; }
+.shot-strip__tile--new:hover .shot-strip__img { box-shadow: inset 0 0 0 1px var(--text-3); color: var(--text); }
+
+/* Panel-Icons (gezeichnet, zweifarbig wie das Original-Set) */
+.panel-icon { display: block; width: 16px; height: 16px; --color1: var(--text-2); --color2: var(--line); }
+.panel__btn:hover .panel-icon, .panel__btn.active .panel-icon, a.panel__head-name:hover .panel-icon { --color1: var(--text); }
+.panel__head-name .panel-icon { width: 12px; height: 12px; margin-left: -2px; }
+.panel__detached { display: flex; align-items: center; gap: 6px; }

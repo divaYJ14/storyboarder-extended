@@ -36,7 +36,8 @@ const preventDefault = (fn, ...args) => e => {
 const Toolbar = connect(
     state => ({
       room: getWorld(state).room,
-      server: state.server
+      server: state.server,
+      board: state.board
     }),
     {
       selectObject,
@@ -57,6 +58,7 @@ const Toolbar = connect(
     // redux state
     room,
     server,
+    board,
 
     // action creators
     selectObject,
@@ -279,6 +281,8 @@ const Toolbar = connect(
 
     const saveTooltipEvents = useTooltip(t("shot-generator.toolbar.save-to-board.tooltip.title"), t("shot-generator.toolbar.save-to-board.tooltip.description"), null, "bottom center")
     const panelPrefs = usePanelPrefs()
+    // Ziel des Speicherns: Shot-Bezeichnung des geladenen Boards (z. B. 1B), sonst die Board-Nummer
+    const boardLabel = board && (board.shot || (board.number != null ? String(board.number) : ''))
     const insertTooltipEvents = useTooltip(t("shot-generator.toolbar.insert-as-new-board.tooltip.title"), t("shot-generator.toolbar.insert-as-new-board.tooltip.description"), null, "bottom right")
 
     return (
@@ -372,17 +376,21 @@ const Toolbar = connect(
             <Icon src="icon-toolbar-vr"/>
             <span>{t("shot-generator.toolbar.open-in-vr.title")}</span>
           </a>
+        </div>
+        <div className="toolbar__save row">
           <a href="#"
-            onClick={preventDefault(onSaveToBoardClick)}
-            {...saveTooltipEvents}>
-            <Icon src="icon-toolbar-save-to-board"/>
-            <span>{t("shot-generator.toolbar.save-to-board.title")}</span>
-          </a>
-          <a href="#"
+            className="toolbar__insert"
             onClick={preventDefault(onInsertNewBoardClick)}
             {...insertTooltipEvents}>
             <Icon src="icon-toolbar-insert-as-new-board"/>
             <span>{t("shot-generator.toolbar.insert-as-new-board.title")}</span>
+          </a>
+          <a href="#"
+            className="toolbar__save-primary"
+            onClick={preventDefault(onSaveToBoardClick)}
+            {...saveTooltipEvents}>
+            <Icon src="icon-toolbar-save-to-board"/>
+            <span>{t("shot-generator.toolbar.save-to-board.title")}{boardLabel ? ' ' + boardLabel : ''}</span>
           </a>
         </div>
       </div>

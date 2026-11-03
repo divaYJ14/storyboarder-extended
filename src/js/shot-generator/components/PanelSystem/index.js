@@ -10,6 +10,7 @@ import DetachedWindow from '../FreeView/DetachedWindow'
 import ShotExplorerPanel from '../ShotExplorerPanel'
 import PosePresetsInspector from '../InspectedElement/PosePresetsInspector'
 import PanelHead from './PanelHead'
+import PanelIcon from './PanelIcon'
 import { getSceneObjects, getSelections } from '../../../shared/reducers/shot-generator'
 import {
   LAYOUTS, VIEWS, usePanelPrefs, currentViews, showsView, getPrefs, setLayout, setPanelView, setShare
@@ -122,7 +123,7 @@ const PanelSystem = ({ store, sourceData, overlayRef, children }) => {
     const view = views[pid]
     if (isFreeish(view) && detached[pid]) {
       return <a href="#" className="panel__detached" onClick={ e => { e.preventDefault(); setDetached(d => ({ ...d, [pid]: false })) } }>
-        ⧉ In own window · bring back
+        <PanelIcon name="window"/>In own window · bring back
       </a>
     }
     switch (view) {

@@ -752,6 +752,8 @@ const initialState = {
 }
 
 const cameraShotsReducer = (state = {}, action) => {
+  // andere Szene/Board geladen: die gewaehlten Chips (Absicht) gehoeren nicht mehr zu den neuen Kameras
+  if (action.type === 'LOAD_SCENE') return Object.keys(state).length ? {} : state
   return produce(state, draft => {
     switch (action.type) {
       case 'SET_CAMERA_SHOT':
@@ -1520,9 +1522,10 @@ const mainReducer = (state/* = initialState*/, action) => {
         return
 
       case 'SET_BOARD':
-        const { uid, shot, /* action, */ dialogue, notes } = action.payload
+        const { uid, shot, number, /* action, */ dialogue, notes } = action.payload
         draft.board = {
           uid,
+          number,
 
           // used by BoardInspector
           shot,

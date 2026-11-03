@@ -320,7 +320,7 @@ React.memo(({
       <div className="pose-library__tools">
         <div className="mirror_button" onPointerDown={ mirrorSkeleton }>{t('shot-generator.inspector.pose-preset.mirror-pose')}</div>
         { !forceLarge && <a href="#" className="pose-library__size" onClick={ e => { e.preventDefault(); setLarge(!isLarge) } }>
-          { isLarge ? t("shot-generator.inspector.pose-preset.smaller", "Smaller") : t("shot-generator.inspector.pose-preset.larger", "⤢ Large view") }
+          { isLarge ? t("shot-generator.inspector.pose-preset.smaller", "Smaller") : t("shot-generator.inspector.pose-preset.larger", "Large view") }
         </a> }
       </div>
       { results.length === 0 && <div className="pose-library__empty">

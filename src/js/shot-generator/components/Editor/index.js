@@ -40,6 +40,8 @@ import BoardInspector from '../BoardInspector'
 import GuidesInspector from '../GuidesInspector'
 import GuidesView from '../GuidesView'
 import PanelSystem from '../PanelSystem'
+import ShotHud, { HUD_HEIGHT } from '../ShotHud'
+import ShotStrip from '../ShotStrip'
 import { usePanelPrefs, showsView } from '../../utils/panelLayout'
 import { useAsset } from '../../hooks/use-assets-manager'
 
@@ -178,9 +180,11 @@ const Editor = React.memo(({
     let width = Math.ceil(largeCanvasSize.width)
     // assign a target height, based on scene aspect ratio
     let height = Math.ceil(width / aspectRatio)
-    
-    if (height > largeCanvasSize.height) {
-      height = Math.ceil(largeCanvasSize.height)
+
+    // unter dem Bild bleibt Platz fuer das Bildinfo-HUD
+    const availableHeight = Math.max(1, largeCanvasSize.height - HUD_HEIGHT)
+    if (height > availableHeight) {
+      height = Math.ceil(availableHeight)
       width = Math.ceil(height * aspectRatio)
     }
     setLargeCanvasInfo({width, height})
@@ -300,9 +304,13 @@ const Editor = React.memo(({
                         dimensions={guidesDimensions}
                       />
                   </div>
+                  <ShotHud width={ largeCanvasInfo.width }/>
                 </div>
                 </PanelSystem>
               </div>
+
+              {/* ─── SHOT-LEISTE: Boards des Projekts ─── */}
+              <ShotStrip/>
 
               {/* ─── BOTTOM BAR: Scrubber ─── */}
               <div id="bottom-bar">

@@ -11,7 +11,8 @@ import {
 } from '../../../shared/reducers/shot-generator'
 import { ipcRenderer } from 'electron'
 import CameraControls from '../../CameraControls'
-import { ShotSizes, ShotAngles } from '../../utils/cameraUtils'
+import { ShotSizes } from '../../utils/cameraUtils'
+import { SIZE_CHIPS, ANGLE_CHIPS, FRAMING_CHIPS, focalLengthMm } from '../../utils/shotChips'
 
 import KeyCommandsSingleton from '../KeyHandler/KeyCommandsSingleton'
 import { useTranslation } from 'react-i18next'
@@ -20,27 +21,6 @@ import HintChip from '../ShotHint'
 import GuidesInspector from '../GuidesInspector'
 import { MODES, setShotHintsMode, useShotHintsMode } from '../../utils/shotHints'
 
-// Chip -> Wert in utils/cameraUtils
-const SIZE_CHIPS = [
-  ['WS', ShotSizes.EXTREME_LONG],
-  ['FS', ShotSizes.LONG],
-  ['MS', ShotSizes.MEDIUM],
-  ['MCU', ShotSizes.MEDIUM_CLOSE_UP],
-  ['CU', ShotSizes.CLOSE_UP],
-  ['ECU', ShotSizes.EXTREME_CLOSE_UP]
-]
-const ANGLE_CHIPS = [
-  ['Low', ShotAngles.LOW],
-  ['Eye', ShotAngles.EYE],
-  ['High', ShotAngles.HIGH],
-  ['Overhead', ShotAngles.BIRDS_EYE]
-]
-const FRAMING_CHIPS = [
-  ['Single', 'single'],
-  ['OTS', 'ots'],
-  ['Two shot', null],
-  ['POV', null]
-]
 const LENS_CHIPS = [18, 24, 35, 50, 85, 135]
 const MODE_LABELS = { text: 'Text only', picture: 'Text + picture', preview: 'Preview in panel' }
 

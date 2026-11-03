@@ -552,10 +552,10 @@
       },
       "insert-as-new-board": {
         "tooltip": {
-          "title": "Insert As New Board",
+          "title": "Insert as new board",
           "description": "Insert the current shot after the current Storyboard. After you insert a new board, you can close this window, or continue to insert more shots."
         },
-        "title": "Insert As New Board"
+        "title": "Insert as new board"
       },
       "popup": {
         "open-vr": "To view, open a VR web browser to",
