@@ -48,6 +48,8 @@ const keytracker = require('../utils/keytracker')
 const createIsCommandPressed = keytracker.createIsCommandPressed
 const SceneTimelineView = require('./scene-timeline-view')
 const NavBar = require('./nav-bar')
+const boardInfo = require('./board-info')
+const StageLayers = require('./stage-layers')
 const exportPage = require('./export-page')
 const TrackTimeline = require('./track-timeline')
 
@@ -183,7 +185,6 @@ const updateHTMLText = () => {
   //#region board-information
   renderShotMetadata()
 
-  translateCheckbox("#new-shot-label", "main-window.board-information.new-shot")
   translateCheckbox("#duration", "main-window.board-information.duration")
   translateTooltip("#line-mileage", "main-window.board-information.line-mileage")
   translateTooltip("#shot-generator-container", "main-window.board-information.shot-generator-container")
@@ -296,6 +297,17 @@ let viewMode = 0
 
 let selections = new Set()
 let cameraMoveView
+let stageLayers
+// Ebenen-Schalter der Buehne (Arrows steckt in cameraMoveView.show)
+const stageFlags = { guides: StageLayers.readFlag('guides', true), captions: StageLayers.readFlag('captions', true) }
+const stageLayerState = () => ({ arrows: cameraMoveView ? cameraMoveView.show : true, guides: stageFlags.guides, captions: stageFlags.captions })
+// Hilfslinien (Raster/Mitte/Drittel/Perspektive): die Knoepfe der Toolbar bestimmen, welche; der Schalter blendet sie gesammelt aus
+const applyGuides = () => {
+  if (!guides) return
+  const t = store.getState().toolbar
+  const on = stageFlags.guides
+  guides.setState({ grid: on && t.grid, center: on && t.center, thirds: on && t.thirds, perspective: false })
+}
 let navBar
 let trackTimeline
 
@@ -949,7 +961,7 @@ const loadBoardUI = async () => {
   // Kamerapfeile am Bildrand: eigene Ebene ueber dem Board + Auswahl in der Board-Leiste
   cameraMoveView = new CameraMoveView({
     paneEl: document.getElementById('storyboarder-sketch-pane'),
-    panelAnchorEl: document.getElementById('shot-generator-container').nextElementSibling,
+    panelAnchorEl: document.getElementById('camera-move-container'),
     sketchPane: storyboarderSketchPane,
     getBoard: () => boardData && boardData.boards[currentBoard],
     getNextBoard: () => boardData && boardData.boards[currentBoard + 1],
@@ -965,9 +977,25 @@ const loadBoardUI = async () => {
       markBoardFileDirty()
       renderThumbnailDrawer()
       cameraMoveView.render()
-    }
+    },
+    // Segment "Arrows" auf der Buehne folgt dem Schalter in der Leiste
+    onShowChange: () => stageLayers && stageLayers.setState(stageLayerState()),
+    onRender: () => renderCaption()
   })
   window.__cameraMove = cameraMoveView
+
+  // Ebenen-Schalter oben rechts auf der Buehne: Arrows / Guides / Captions
+  stageLayers = new StageLayers({
+    paneEl: document.getElementById('storyboarder-sketch-pane'),
+    getState: stageLayerState,
+    onToggle: key => {
+      if (key === 'arrows') cameraMoveView.setShow(!cameraMoveView.show)
+      if (key === 'guides') { stageFlags.guides = !stageFlags.guides; StageLayers.writeFlag('guides', stageFlags.guides); applyGuides() }
+      if (key === 'captions') { stageFlags.captions = !stageFlags.captions; StageLayers.writeFlag('captions', stageFlags.captions); renderCaption() }
+      stageLayers.setState(stageLayerState())
+    }
+  })
+  stageLayers.setState(stageLayerState())
   // Verbindung zweier Boards (Pan ohne Schnitt) direkt in der Thumbnail-Leiste
   document.querySelector('#thumbnail-drawer').addEventListener('pointerdown', e => {
     let link = e.target.closest && e.target.closest('.camera-move-link')
@@ -1133,8 +1161,8 @@ const loadBoardUI = async () => {
     item.addEventListener('input', e => {
       switch (e.target.name) {
         case 'duration':
-          // .duration can be a float or undefined
-          let newDuration = defaultTo(undefined, parseFloat(e.target.value))
+          // Eingabe in Sekunden ("2.5"), intern ms; undefined = Standarddauer
+          let newDuration = boardInfo.secondsToMs(e.target.value)
 
           // set .duration for all selected boards
           for (let index of selections) {
@@ -1171,7 +1199,7 @@ const loadBoardUI = async () => {
           // render `duration` view
           // see also: renderMetaData()
           document.querySelector('input[name="duration"]').value = newFrames != null
-            ? framesToMsecs(newFrames)
+            ? boardInfo.msToSeconds(framesToMsecs(newFrames))
             : ''
 
           renderThumbnailDrawer()
@@ -1179,12 +1207,14 @@ const loadBoardUI = async () => {
           break
         case 'dialogue':
           boardData.boards[currentBoard].dialogue = (e.target.value)
+          renderCaption()
           break
         case 'action':
           boardData.boards[currentBoard].action = (e.target.value)
           break
         case 'notes':
           boardData.boards[currentBoard].notes = (e.target.value)
+          renderNotesCount()
           break
       }
       markBoardFileDirty()
@@ -1236,6 +1266,16 @@ const loadBoardUI = async () => {
   window.addEventListener('resize', () => renderScrollIndicator())
   renderScrollIndicator() // initialize
 
+  // Notes und Details sind eingeklappt, Zustand bleibt erhalten
+  for (const fold of document.querySelectorAll('#board-metadata .bm-fold')) {
+    const key = 'sb.bm.' + fold.id
+    try { fold.classList.toggle('open', localStorage.getItem(key) === '1') } catch (e) {}
+    fold.querySelector('.bm-fold-head').addEventListener('click', () => {
+      const open = fold.classList.toggle('open')
+      try { localStorage.setItem(key, open ? '1' : '0') } catch (e) {}
+    })
+  }
+
   for (var item of document.querySelectorAll('.board-metadata-container input, .board-metadata-container textarea')) {
     item.addEventListener('pointerdown', (e)=>{
       preventDragMode = true
@@ -1246,7 +1286,7 @@ const loadBoardUI = async () => {
 
   document.querySelector('#suggested-dialogue-duration').addEventListener('pointerdown', (e)=>{
     let board = boardData.boards[currentBoard]
-    board.duration = e.target.dataset.duration
+    board.duration = Number(e.target.dataset.duration)
     renderMetaData()
   })
 
@@ -1556,7 +1596,8 @@ const loadBoardUI = async () => {
     redo: () => undoStack.redo(),
     getSelections: () => [...selections],
     getCurrent: () => currentBoard,
-    getFile: () => boardFilename
+    getFile: () => boardFilename,
+    guidesState: () => Object.assign({}, guides.state)
   }
 
   notifications.init(document.getElementById('notifications'), prefsModule.getPrefs()['enableNotifications'])
@@ -1651,17 +1692,7 @@ const loadBoardUI = async () => {
     const state = store.getState()
 
     // connect to guides
-    guides.setState({
-      grid: state.toolbar.grid,
-      center: state.toolbar.center,
-      thirds: state.toolbar.thirds,
-      perspective: false // state.toolbar.perspective
-    })
-
-    // connect to captions
-    document.querySelector('#canvas-caption').style.visibility = state.toolbar.captions
-      ? 'visible'
-      : 'hidden'
+    applyGuides()
 
     // connect to onion skin
     if (onionSkin.state.enabled !== state.toolbar.onion) {
@@ -3846,13 +3877,34 @@ let renderMarkerPosition = () => {
 }
 
 const renderShotMetadata = () => {
-  document.querySelector('#board-metadata #shot').innerHTML = `${i18n.t('main-window.board-information.shot')}: ` + boardData.boards[currentBoard].shot
-  document.querySelector('#board-metadata #board-numbers').innerHTML = `${i18n.t('main-window.board-information.board')}: ` + boardData.boards[currentBoard].number + ` ${i18n.t("main-window.board-information.of")} ` + boardData.boards.length
+  const board = boardData.boards[currentBoard]
+  document.querySelector('#board-metadata #shot').innerHTML = `${i18n.t('main-window.board-information.shot')} ` + board.shot
+  // "Board 2 of 6 · Scene 1 · INT. WAREHOUSE – NIGHT" (Szene nur mit Drehbuch)
+  let sub = `${i18n.t('main-window.board-information.board')} ` + board.number + ` ${i18n.t("main-window.board-information.of")} ` + boardData.boards.length
+  const scene = getSceneObjectByIndex(currentScene)
+  if (scene) sub += ` \u00B7 Scene ${scene.scene_number}` + (scene.slugline ? ` \u00B7 ${stripTags(scene.slugline)}` : '')
+  document.querySelector('#board-metadata #board-numbers').textContent = sub
+  renderShotGeneratorInfo()
+}
+
+const stripTags = t => String(t).replace(/<[^>]+>/g, '')
+
+// Shot-Generator-Block: "Camera 2 · 35 mm" rechts im Kopf, darunter die Beschreibung aus shotMeta.text
+const renderShotGeneratorInfo = () => {
+  const info = boardInfo.shotInfo(boardData.boards[currentBoard])
+  document.querySelector('#sg-meta').textContent = boardInfo.cameraLabel(info)
+  const desc = document.querySelector('#sg-desc')
+  desc.textContent = (info && info.text) || ''
+  desc.style.display = desc.textContent ? '' : 'none'
+}
+
+const renderNotesCount = () => {
+  const n = boardInfo.notesCount(boardData.boards[currentBoard].notes)
+  document.querySelector('#notes-count').textContent = n ? `\u00B7 ${n}` : ''
 }
 
 let renderMetaData = () => {
   renderShotMetadata()
-  cameraMoveView && cameraMoveView.render()
 
   // reset values
   let editableInputs = document.querySelectorAll('#board-metadata input:not(.layers-ui-reference-opacity), textarea:not(.tt__editor)')
@@ -3875,7 +3927,7 @@ let renderMetaData = () => {
       }
 
       document.querySelector('input[name="duration"]').value = boardData.boards[currentBoard].duration != null
-        ? boardData.boards[currentBoard].duration
+        ? boardInfo.msToSeconds(Number(boardData.boards[currentBoard].duration))
         : ''
       document.querySelector('input[name="frames"]').value = msecsToFrames(boardData.boards[currentBoard].duration)
     } else {
@@ -3891,7 +3943,7 @@ let renderMetaData = () => {
         // unified
         let duration = uniqueDurations[0]
         document.querySelector('input[name="duration"]').value = duration != null
-          ? duration
+          ? boardInfo.msToSeconds(Number(duration))
           : ''
         document.querySelector('input[name="frames"]').value = msecsToFrames(boardModel.boardDuration(boardData, boardData.boards[currentBoard].duration))
       } else {
@@ -3900,6 +3952,11 @@ let renderMetaData = () => {
       }
     }
   }
+
+  // Standarddauer als Platzhalter, wenn das Board keine eigene hat
+  const defaultMs = boardData.defaultBoardTiming || 2000
+  document.querySelector('input[name="duration"]').placeholder = boardInfo.msToSeconds(defaultMs)
+  document.querySelector('input[name="frames"]').placeholder = String(msecsToFrames(defaultMs))
 
   if (boardData.boards[currentBoard].dialogue) {
     document.querySelector('textarea[name="dialogue"]').value = boardData.boards[currentBoard].dialogue
@@ -3916,6 +3973,10 @@ let renderMetaData = () => {
   if (boardData.boards[currentBoard].notes) {
     document.querySelector('textarea[name="notes"]').value = boardData.boards[currentBoard].notes
   }
+  renderNotesCount()
+  // erst nach dem Zuruecksetzen der Felder, sonst verschwindet der eigene Kamera-Text
+  cameraMoveView && cameraMoveView.render()
+  renderSceneListMeta()
   renderMetaDataLineMileage()
 
   // TODO how to regenerate tooltips?
@@ -3934,13 +3995,14 @@ let renderMetaData = () => {
 }
 
 const renderCaption = () => {
-  if (boardData.boards[currentBoard].dialogue) {
-    document.querySelector('#canvas-caption').innerHTML = boardData.boards[currentBoard].dialogue
-    document.querySelector('#canvas-caption').style.display = 'block'
-  } else {
-    document.querySelector('#suggested-dialogue-duration').innerHTML = ''
-    document.querySelector('#canvas-caption').style.display = 'none'
-  }
+  if (!boardData || !boardData.boards[currentBoard]) return
+  const board = boardData.boards[currentBoard]
+  // alte Dialog-Einblendung im Bild (#canvas-caption) ersetzt der Streifen unter dem Board
+  document.querySelector('#canvas-caption').style.display = 'none'
+  if (!board.dialogue) document.querySelector('#suggested-dialogue-duration').innerHTML = ''
+  const el = document.querySelector('#stage-caption')
+  el.innerHTML = stageFlags.captions ? boardInfo.captionHtml(board) : ''
+  el.classList.toggle('off', !stageFlags.captions)
 }
 
 const renderMetaDataLineMileage = () => {
@@ -4607,11 +4669,42 @@ let renderTimeline = () => {
   if (getMarkerEl()) getMarkerEl().style.left = markerLeft
 }
 
+// Szenenliste links: "4 boards · 0:09 s" je Szene. Die aktuelle Szene kommt live aus boardData, die anderen aus ihrer .storyboarder-Datei.
+const sceneStatsText = node => {
+  let boards = null
+  if (Number(node.scene_number) - 1 === currentScene && boardData) {
+    boards = boardData.boards.map(b => boardModel.boardDuration(boardData, b))
+  } else if (node.scene_id) {
+    try {
+      const id = node.scene_id.split('-').slice(-1)[0]
+      const dir = fs.readdirSync(currentPath).find(d => d.split('-').slice(-1)[0] === id && fs.statSync(path.join(currentPath, d)).isDirectory())
+      if (dir) {
+        const data = JSON.parse(fs.readFileSync(path.join(currentPath, dir, dir + '.storyboarder')))
+        boards = data.boards.map(b => boardModel.boardDuration(data, b))
+      }
+    } catch (e) {}
+  }
+  if (!boards || !boards.length) return 'no boards yet'
+  const sec = Math.round(boards.reduce((a, d) => a + Number(d), 0) / 1000)
+  return `${boards.length} ${util.pluralize(boards.length, 'board')} · ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')} s`
+}
+
+const renderSceneListMeta = () => {
+  if (!scriptData) return
+  for (const node of scriptData) {
+    if (node.type !== 'scene' || node.scene_number === 0) continue
+    if (Number(node.scene_number) - 1 !== currentScene) continue
+    const el = document.querySelector(`#scenes .scene[data-node="${currentScene}"] .m`)
+    if (el) {
+      el.textContent = sceneStatsText(node)
+      el.parentNode.classList.toggle('empty', el.textContent === 'no boards yet')
+    }
+  }
+}
+
 let renderScenes = () => {
   let html = []
-  let angle = 0
-  let i = 0
-  html.push('<div id="outline-gradient"></div>')
+  document.querySelector('#script-file').textContent = scriptFilePath ? path.basename(scriptFilePath) : ''
   for (var node of scriptData ) {
     switch (node.type) {
       case 'section':
@@ -4619,24 +4712,16 @@ let renderScenes = () => {
         break
       case 'scene':
         if (node.scene_number !== 0) {
-          if (currentScene == (Number(node.scene_number)-1)) {
-            html.push('<div class="scene node active" data-node="' + (Number(node.scene_number)-1) + '" style="background:' + getSceneColor(node.slugline) + '">')
-          } else {
-            html.push('<div class="scene node" data-node="' + (Number(node.scene_number)-1) + '" style="background:' + getSceneColor(node.slugline) + '">')
-          }
-          html.push('<div class="number">SCENE ' + node.scene_number + ' - ' + util.msToTime(node.duration) + '</div>')
-          if (node.slugline) {
-            html.push('<div class="slugline">' + node.slugline + '</div>')
-          }
-          if (node.synopsis) {
-            html.push('<div class="synopsis">' + node.synopsis + '</div>')
-          }
-          // time, duration, page, word_count
+          const active = currentScene == (Number(node.scene_number) - 1)
+          const stats = sceneStatsText(node)
+          html.push(`<div class="scene node${active ? ' active' : ''}${stats === 'no boards yet' ? ' empty' : ''}" data-node="${Number(node.scene_number) - 1}">`)
+          html.push(`<span class="no">${node.scene_number}</span>`)
+          html.push(`<span class="t">${node.slugline ? stripTags(node.slugline) : 'Scene ' + node.scene_number}</span>`)
+          html.push(`<span class="m">${stats}</span>`)
           html.push('</div>')
         }
         break
     }
-    i++
   }
 
   document.querySelector('#scenes').innerHTML = html.join('')
@@ -4986,8 +5071,8 @@ const resize = () => {
   const toolbarEl = document.getElementById('toolbar')
 
   // measure the area available to the drawing workspace
-  const scenesWidth = document.getElementById('scenes').getBoundingClientRect().width
-  const scriptWidth = document.getElementById('script').getBoundingClientRect().width
+  const scenesWidth = document.getElementById('script-col').getBoundingClientRect().width
+  const scriptWidth = 0
   const windowWidth = document.body.offsetWidth
 
   const workspaceWidth = windowWidth - scenesWidth - scriptWidth
@@ -5452,6 +5537,10 @@ const renderViewMode = () => {
     'with-scenes-visible',
     document.querySelector('#scenes').style.display == 'block'
   )
+  // Szenen/Drehbuch stehen gemeinsam in einer Spalte, die nur mit Drehbuch und sichtbarer Ansicht da ist
+  document.querySelector('#script-col').style.display =
+    (document.querySelector('#script').style.display == 'block' || document.querySelector('#scenes').style.display == 'block')
+      ? 'flex' : 'none'
 }
 
 // Seiten im Hauptfenster: 'board' oder 'export' (Shot ist ein eigenes Fenster)
@@ -6928,6 +7017,7 @@ const updateSceneFromScript = async () => {
   document.querySelector('#script').style.display = 'block'
   renderScenes()
   renderScript()
+  renderViewMode()
 }
 
 const TimelineModeControlView = ({ mode = 'sequence', show = false }) => {
@@ -7069,7 +7159,10 @@ ipcRenderer.on('cycleViewMode', (event, args)=>{
 
 ipcRenderer.on('toggleCaptions', (event, args)=>{
   if (!textInputMode) {
-    store.dispatch({ type: 'TOOLBAR_CAPTIONS_TOGGLE' })
+    stageFlags.captions = !stageFlags.captions
+    StageLayers.writeFlag('captions', stageFlags.captions)
+    renderCaption()
+    stageLayers && stageLayers.setState(stageLayerState())
     sfx.playEffect('metal')
   }
 })
@@ -7443,7 +7536,19 @@ ipcRenderer.on('storyboarder:get-boards', event => {
       uid: board.uid,
       shot: board.shot,
       thumbnail: boardModel.boardFilenameForThumbnail(board),
-      hasSg: board.sg ? true : false
+      hasSg: board.sg ? true : false,
+      number: board.number,
+      duration: boardModel.boardDuration(boardData, board),
+      // aktive Kamera aus den SG-Daten: { name, fov } oder null
+      camera: (() => {
+        const d = board.sg && board.sg.data
+        const objs = (d && d.sceneObjects) || {}
+        const cam = d && objs[d.activeCamera]
+        if (!cam || cam.type !== 'camera') return null
+        const cams = Object.keys(objs).filter(k => objs[k] && objs[k].type === 'camera')
+        return { name: cam.name || cam.displayName || `Camera ${cams.indexOf(d.activeCamera) + 1}`, fov: cam.fov }
+      })(),
+      ...(board.sg && board.sg.data && board.sg.data.shotMeta ? { shotMeta: board.sg.data.shotMeta } : {})
     }))
   })
 })

@@ -17,23 +17,17 @@ const ICONS = {
   'tilt': `<rect x="9" y="1" width="16" height="10" fill="none" stroke="#777"/><rect x="9" y="11" width="16" height="10" fill="none" stroke="#777"/><path d="M7 20 L7 2 M27 20 L27 2" stroke="currentColor"/>`,
   'pan-next': `<rect x="1" y="5" width="14" height="11" fill="#555"/><rect x="19" y="5" width="14" height="11" fill="#555"/><path d="M14 3 L32 3 M2 18 L19 18" stroke="currentColor"/>`
 }
-const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
-// „PUSH IN – Rest“: Kopf fett wie in der Spielwiese
-const captionHtml = text => {
-  const [head, ...rest] = text.split(' – ')
-  return rest.length ? `<b>${esc(head)}</b> – ${esc(rest.join(' – '))}` : esc(text)
-}
-
 const icon = key => `<svg viewBox="0 0 34 22">${ICONS[key] || ''}</svg>`
 
 const readShow = () => { try { return localStorage.getItem(SHOW_KEY) !== '0' } catch (e) { return true } }
 const writeShow = v => { try { localStorage.setItem(SHOW_KEY, v ? '1' : '0') } catch (e) {} }
 
 class CameraMoveView {
-  // opts: { paneEl, panelAnchorEl, sketchPane, getBoard, getNextBoard, getImageSrc, canEdit, beforeChange, afterChange }
+  // opts: { paneEl, panelAnchorEl, sketchPane, getBoard, getNextBoard, getImageSrc, canEdit, beforeChange, afterChange, onShowChange, onTextChange }
   constructor (opts) {
     this.opts = opts
     this.show = readShow()
+    this.moreOpen = false
     this.frameKey = ''
     this.drag = null
 
@@ -89,18 +83,6 @@ class CameraMoveView {
       if (next) html += `<text x="${secondRect.x + 6}" y="${secondRect.y + secondRect.h + 18}" class="camera-move-layer__label">→ ${next.shot}</text>`
     }
     html += CameraMove.toSVG(prims)
-    // Beschreibung unter dem Board, unterhalb aller Pfeile
-    const text = CameraMove.moveText(mv)
-    if (text) {
-      // Push/Pull: Eckpfeile ragen weit nach unten -> mittig zwischen ihnen, direkt unter dem Board
-      const between = mv.type === 'push-in' || mv.type === 'pull-out'
-      let bottom = between ? f.y + f.h : Math.max(f.y + f.h, CameraMove.primsBottom(prims))
-      if (mv.type === 'pan-next' && secondRect) bottom = Math.max(bottom, secondRect.y + secondRect.h + 22)
-      let x = secondRect ? Math.min(secondRect.x, f.x) : f.x
-      let w = secondRect ? Math.max(secondRect.x + secondRect.w, f.x + f.w) - x : f.w
-      if (between) { x = f.x + f.w * 0.2; w = f.w * 0.6 }
-      html += `<foreignObject x="${x}" y="${bottom + 8}" width="${w}" height="80"><div xmlns="http://www.w3.org/1999/xhtml" class="camera-move-layer__caption${between ? ' center' : ''}${mv.text && mv.text.trim() ? ' custom' : ''}">${captionHtml(text)}</div></foreignObject>`
-    }
     // Griffe nur, wenn bearbeitbar; Fuellung bleibt frei, damit man im Zielrahmen weiterzeichnen kann
     if (this.opts.canEdit()) {
       for (const h of handles) {
@@ -147,23 +129,31 @@ class CameraMoveView {
   /* ---------- Leiste rechts (Board-Metadaten) ---------- */
   buildPanel () {
     const el = document.createElement('div')
-    el.className = 'row camera-move-panel'
-    const groups = []
-    let last = null
-    for (const m of CameraMove.MOVES) {
-      if (m.group !== last) { groups.push({ name: m.group, moves: [] }); last = m.group }
-      groups[groups.length - 1].moves.push(m)
-    }
+    el.className = 'bm-sec camera-move-panel'
+    const chip = (key, label, title) => `<a href="#" class="chip" data-move="${key}" title="${title}">${label}</a>`
+    const t = key => (CameraMove.MOVES.find(m => m.key === key) || {}).text || ''
+    const tip = t
     el.innerHTML = `
-      <div class="camera-move-panel__title">Camera move
-        <a href="#" class="camera-move-panel__show${this.show ? ' on' : ''}" data-show title="Show or hide the camera-arrow layer (also in the PDF export)">Arrows ${this.show ? 'on' : 'off'}</a>
+      <div class="bm-h camera-move-panel__title">Camera move<span class="sp"></span>
+        <span class="camera-move-panel__colors">
+          ${Object.keys(CameraMove.COLORS).map(k => `<a href="#" data-color="${k}" style="background:${CameraMove.COLORS[k].fill}" title="${k}"></a>`).join('')}
+        </span>
+        <a href="#" class="bm-toggle${this.show ? ' on' : ''}" data-show title="Show or hide the camera-arrow layer (also in the PDF export)"></a>
       </div>
-      <div class="camera-move-panel__moves">
-        <a href="#" data-move="static" title="Static – no camera move">${icon('static')}<span>Static</span></a>
-        ${groups.map(g => g.moves.map(m => `<a href="#" data-move="${m.key}" title="${m.text}">${icon(m.key)}<span>${m.label}</span></a>`).join('')).join('')}
+      <div class="camera-move-panel__chips">
+        ${chip('static', 'Static', 'Static – no camera move')}
+        ${chip('push-in', 'Push in', tip('push-in'))}
+        ${chip('pull-out', 'Pull out', tip('pull-out'))}
+        ${chip('pan', 'Pan', tip('pan'))}
+        ${chip('tilt', 'Tilt', tip('tilt'))}
+        ${chip('track-right', 'Track', 'Track right – camera moves sideways to the right (left under More)')}
+        ${chip('zoom-in', 'Zoom', 'Zoom in – onto the marked area (zoom out under More)')}
+        <a href="#" class="chip" data-more>More…</a>
       </div>
-      <div class="camera-move-panel__colors">
-        ${Object.keys(CameraMove.COLORS).map(k => `<a href="#" data-color="${k}" style="background:${CameraMove.COLORS[k].fill}" title="${k}"></a>`).join('')}
+      <div class="camera-move-panel__chips camera-move-panel__more">
+        ${chip('track-left', 'Track left', tip('track-left'))}
+        ${chip('zoom-out', 'Zoom out', tip('zoom-out'))}
+        ${chip('pan-next', 'Pan to next board', tip('pan-next'))}
       </div>
       <div class="camera-move-panel__textrow">
         <textarea class="camera-move-panel__text" rows="2" spellcheck="false" title="Description under the board and in the PDF. Leave empty to use the automatic text."></textarea>
@@ -173,14 +163,8 @@ class CameraMoveView {
       const a = e.target.closest('a')
       if (!a) return
       e.preventDefault()
-      if (a.dataset.show != null) {
-        this.show = !this.show
-        writeShow(this.show)
-        a.classList.toggle('on', this.show)
-        a.textContent = `Arrows ${this.show ? 'on' : 'off'}`
-        this.renderLayer()
-        return
-      }
+      if (a.dataset.show != null) { this.setShow(!this.show); return }
+      if (a.dataset.more != null) { this.moreOpen = !this.moreOpen; this.render(); return }
       if (!this.opts.canEdit()) return
       if (a.dataset.auto != null) { this.setText(''); return }
       if (a.dataset.move) this.setType(a.dataset.move)
@@ -196,17 +180,24 @@ class CameraMoveView {
       if (!ta.value.trim()) delete board.cameraMove.text
       this.panel.querySelector('.camera-move-panel__auto').style.visibility = board.cameraMove.text ? '' : 'hidden'
       this.renderLayer()
+      if (this.opts.onTextChange) this.opts.onTextChange()
     })
     ta.addEventListener('blur', () => {
       if (!this.typing) return
       this.typing = false
       this.opts.afterChange()
     })
-    this.opts.panelAnchorEl.parentNode.insertBefore(el, this.opts.panelAnchorEl.nextSibling)
-    const rule = document.createElement('div')
-    rule.className = 'hardrule'
-    el.parentNode.insertBefore(rule, el.nextSibling)
+    this.opts.panelAnchorEl.appendChild(el)
     this.panel = el
+  }
+
+  // Pfeil-Ebene ein-/ausschalten (Schalter in der Leiste und Segment "Arrows" auf der Buehne)
+  setShow (v) {
+    this.show = !!v
+    writeShow(this.show)
+    this.renderLayer()
+    this.render()
+    if (this.opts.onShowChange) this.opts.onShowChange(this.show)
   }
 
   setType (type) {
@@ -260,7 +251,13 @@ class CameraMoveView {
     const type = mv ? mv.type : 'static'
     const editable = this.opts.canEdit()
     this.panel.classList.toggle('disabled', !editable)
-    this.panel.querySelectorAll('[data-move]').forEach(a => a.classList.toggle('active', a.dataset.move === type))
+    this.panel.querySelectorAll('[data-move]').forEach(a => a.classList.toggle('on', a.dataset.move === type))
+    // weitere Bewegungen aufgeklappt: auf Wunsch oder wenn die aktive Bewegung dort liegt
+    const extra = ['track-left', 'zoom-out', 'pan-next'].includes(type)
+    const open = this.moreOpen || extra
+    this.panel.querySelector('.camera-move-panel__more').style.display = open ? '' : 'none'
+    this.panel.querySelector('[data-more]').textContent = open ? 'Less' : 'More…'
+    this.panel.querySelector('[data-show]').classList.toggle('on', this.show)
     this.panel.querySelectorAll('[data-color]').forEach(a => a.classList.toggle('active', !!mv && a.dataset.color === (mv.color || 'white')))
     this.panel.querySelector('.camera-move-panel__colors').style.display = mv ? '' : 'none'
     const ta = this.panel.querySelector('.camera-move-panel__text')
@@ -270,6 +267,7 @@ class CameraMoveView {
     if (document.activeElement !== ta) ta.value = (mv && mv.text) || ''
     this.panel.querySelector('.camera-move-panel__auto').style.visibility = mv && mv.text ? '' : 'hidden'
     this.renderLayer()
+    if (this.opts.onRender) this.opts.onRender()
   }
 }
 

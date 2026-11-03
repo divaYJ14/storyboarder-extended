@@ -22,12 +22,7 @@ const ShotGeneratorPanel = ({ thumbnail, onOpen, aspectRatio }) => {
 
   return h(
     ['div', [
-      ['div.inline', [
-        ['svg.smallicon', [
-          ['use', { xlinkHref: './img/symbol-defs.svg#icon-camera' }]
-        ]],
-        ' Shot Generator'
-      ]],
+      // Kopfzeile "Shot Generator" + Kamera/mm steht in der Board-Leiste (main-window.html #bm-sg)
       ['div.shot-generator-layer-thumbnail', { style: { paddingTop } }, [
         ['a[href=#]', { onPointerDown: onOpen }, [
           ['img', { src }]

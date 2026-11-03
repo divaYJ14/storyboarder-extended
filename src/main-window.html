@@ -18,8 +18,11 @@
   </head>
   <body>
     <div id="drag-handle"></div>
-    <div id="scenes"></div>
-    <div id="script"></div>
+    <div id="script-col">
+      <div id="script-head"><span>Script</span><span id="script-file"></span></div>
+      <div id="scenes"></div>
+      <div id="script"></div>
+    </div>
     <div id="storyboarder-main">
       <div id="toolbar">
         <div class="column">
@@ -127,13 +130,6 @@
             </div>
           </div>
           <div class="group">
-            <div id="toolbar-trash" class="button" data-tooltip
-              data-tooltip-title="Clear Canvas"
-              data-tooltip-description="Press this to clear the whole drawing! Don't worry! You can always undo."
-              data-tooltip-keys="Backspace"
-              data-tooltip-position="bottom center">
-              <svg class="icon"><use xlink:href="./img/symbol-defs.svg#icon-trash"></use></svg>
-            </div>
             <div id="toolbar-move" class="button" data-tooltip
               data-tooltip-title="Move Mode"
               data-tooltip-description="Drag the image to move."
@@ -166,6 +162,13 @@
               data-tooltip-keys="l"
               data-tooltip-position="bottom center">
               <svg class="icon"><use xlink:href="./img/symbol-defs.svg#icon-marquee"></use></svg>
+            </div>
+            <div id="toolbar-trash" class="button" data-tooltip
+              data-tooltip-title="Clear Canvas"
+              data-tooltip-description="Press this to clear the whole drawing! Don't worry! You can always undo."
+              data-tooltip-keys="Backspace"
+              data-tooltip-position="bottom center">
+              <svg class="icon"><use xlink:href="./img/symbol-defs.svg#icon-trash"></use></svg>
             </div>
 
           </div>
@@ -221,7 +224,7 @@
               data-tooltip-position="bottom center">
               <svg class="icon"><use xlink:href="./img/symbol-defs.svg#icon-onion"></use></svg>
             </div>
-            <div id="toolbar-captions" class="button" data-tooltip
+            <div id="toolbar-captions" style="display:none" class="button" data-tooltip
               data-tooltip-title="Captions"
               data-tooltip-description="Toggle dialogue caption overlays on and off."
               data-tooltip-keys="c"
@@ -257,66 +260,60 @@
         </div>
       </div>
       <div id="sketch-body">
-        <div id="storyboarder-sketch-pane"></div>
+        <div id="stage-col">
+          <div id="storyboarder-sketch-pane"></div>
+          <div id="stage-caption"></div>
+        </div>
         <div id="board-metadata">
           <div class="board-metadata-container">
-            <div class="number"><svg class="smallicon"><use xlink:href="./img/symbol-defs.svg#icon-board"></use></svg><span id="shot"></span></div>
-            <div class="row" id="board-numbers">12 of 76</div>
-            <div class="row" id="line-mileage" 
-              data-tooltip
-              data-tooltip-title="Line Mileage"
-              data-tooltip-description="As you draw, the line miles for the shot add up. This is useful to know how much you are drawing per shot. Remember, you aren't trying to make the next Moner Lisa. You're just trying to get the idea across."
-              data-tooltip-keys=""
-              data-tooltip-position="left middle">
-              <svg class="smallericon"><use xlink:href="./img/symbol-defs.svg#icon-linemileage"></use></svg><span id="line-miles"></span>
+            <div class="bm-title">
+              <div class="number"><span id="shot"></span></div>
+              <div class="bm-sub" id="board-numbers">12 of 76</div>
             </div>
 
-            <div class="hardrule"></div>
-
-            <div
-              class="row"
-              id="shot-generator-container"
-              data-tooltip
-              data-tooltip-title="Open"
-              data-tooltip-description="Open Shot Generator"
-              data-tooltip-keys=""
-              data-tooltip-position="left middle"
-            >
+            <div class="bm-sec" id="bm-sg">
+              <div class="bm-h"><svg class="smallicon"><use xlink:href="./img/symbol-defs.svg#icon-camera"></use></svg>Shot Generator<span class="sp"></span><span class="bm-lbl" id="sg-meta"></span></div>
+              <div class="row" id="shot-generator-container"
+                data-tooltip
+                data-tooltip-title="Open"
+                data-tooltip-description="Open Shot Generator"
+                data-tooltip-keys=""
+                data-tooltip-position="left middle"
+              >
+              </div>
+              <div class="bm-lbl" id="sg-desc"></div>
             </div>
 
-            <div class="hardrule"></div>
+            <div id="camera-move-container"></div>
 
-            <div class="row" id="new-shot"
-              data-tooltip
-              data-tooltip-title="Is this board a new shot?"
-              data-tooltip-description="Check this box if the board is a new shot. You can have multiple boards per shot. This way you can animate or make a transition in a shot."
-              data-tooltip-keys="/"
-              data-tooltip-position="left middle">
-              <input type="checkbox" name="newShot" id="newShot" /><label for="newShot" id="new-shot-label"><span></span>New Shot?</label>
-            </div>
-            <div class="row">
-              <div id="duration"><svg class="smallicon"><use xlink:href="./img/symbol-defs.svg#icon-duration"></use></svg>Duration</div>
-              <div class="row">
-                <div class="col">
-                  <input type="text" name="duration" placeholder="ms" data-tooltip
+            <div class="bm-sec" id="bm-timing">
+              <div class="bm-h"><svg class="smallicon" id="duration-icon"><use xlink:href="./img/symbol-defs.svg#icon-duration"></use></svg>Timing<span class="sp"></span>
+                <span id="new-shot"
+                  data-tooltip
+                  data-tooltip-title="Is this board a new shot?"
+                  data-tooltip-description="Check this box if the board is a new shot. You can have multiple boards per shot. This way you can animate or make a transition in a shot."
+                  data-tooltip-keys="/"
+                  data-tooltip-position="left middle"><input type="checkbox" name="newShot" id="newShot" /><label for="newShot" id="new-shot-label"><span></span>New shot</label></span>
+              </div>
+              <div id="duration" hidden></div>
+              <div class="bm-dur">
+                <label class="bm-num"><input type="text" name="duration" placeholder="s" data-tooltip
                   id="duration-ms"
                   data-tooltip-title="Set the board duration"
-                  data-tooltip-description="Enter the number of milliseconds for a board. There are 1000 milliseconds in a second. 2000 milliseconds is the default."
+                  data-tooltip-description="Enter the duration of the board in seconds, for example 2.5. 2 seconds is the default."
                   data-tooltip-keys=""
-                  data-tooltip-position="left middle">
-                </div>
-                <div class="col">
-                  <input type="text" name="frames" placeholder="frames" data-tooltip
+                  data-tooltip-position="left middle"><em>s</em></label>
+                <label class="bm-num"><input type="text" name="frames" placeholder="fr" data-tooltip
                   id="duration-fps"
                   data-tooltip-title="Set the board duration"
                   data-tooltip-description="Enter the number of frames for a board."
                   data-tooltip-keys=""
-                  data-tooltip-position="left middle">
-                </div>
+                  data-tooltip-position="left middle"><em>fr</em></label>
               </div>
             </div>
-            <div class="row">
-              <div><svg class="smallicon"><use xlink:href="./img/symbol-defs.svg#icon-dialogue"></use></svg><span id="dialog-title">Dialogue</span> <span id="suggested-dialogue-duration" data-tooltip
+
+            <div class="bm-sec">
+              <div class="bm-h"><svg class="smallicon"><use xlink:href="./img/symbol-defs.svg#icon-dialogue"></use></svg><span id="dialog-title">Dialogue</span> <span id="suggested-dialogue-duration" data-tooltip
               data-tooltip-title="Suggested board duration"
               data-tooltip-description="Click to set the duration based on the dialogue text."
               data-tooltip-keys=""
@@ -328,8 +325,8 @@
               data-tooltip-keys=""
               data-tooltip-position="left middle"></textarea>
             </div>
-            <div class="row">
-              <div><svg class="smallicon"><use xlink:href="./img/symbol-defs.svg#icon-action"></use></svg><span id="action-title">Action</span></div>
+            <div class="bm-sec">
+              <div class="bm-h"><svg class="smallicon"><use xlink:href="./img/symbol-defs.svg#icon-action"></use></svg><span id="action-title">Action</span></div>
               <textarea name="action" data-tooltip
               id="action-tooltip"
               data-tooltip-title="Action for board"
@@ -337,20 +334,22 @@
               data-tooltip-keys=""
               data-tooltip-position="left middle"></textarea>
             </div>
-            <div class="row">
-              <div class="inline"><svg class="smallicon"><use xlink:href="./img/symbol-defs.svg#icon-notes"></use></svg><span id="note-title">Notes</span></div>
-              <div class="layers-ui-notes-clear flatbutton small" data-tooltip
-              id="clear-note-tooltip"
-              data-tooltip-title="Clear notes drawing layer"
-              data-tooltip-description="Clear the notes layer for this board. You can also clear it when you are on the notes drawing tool and you press:"
-              data-tooltip-keys="Alt+Backspace"
-              data-tooltip-position="left middle"> <svg class="smallericon"><use xlink:href="./img/symbol-defs.svg#icon-trash"></use></svg><span id="clear-note-title">Clear Notes Layer</span></div>
-              <textarea name="notes" data-tooltip
-              id="note-tooltip"
-              data-tooltip-title="Notes for the board"
-              data-tooltip-description="Write some notes. Could be board notes for changes, or just some notes for the shot."
-              data-tooltip-keys=""
-              data-tooltip-position="left middle"></textarea>
+            <div class="bm-sec bm-fold" id="bm-notes">
+              <div class="bm-h bm-fold-head" id="notes-head"><svg class="smallicon"><use xlink:href="./img/symbol-defs.svg#icon-notes"></use></svg><span id="note-title">Notes</span><span class="bm-lbl" id="notes-count"></span><span class="sp"></span><span class="bm-caret"></span></div>
+              <div class="bm-fold-body">
+                <div class="layers-ui-notes-clear flatbutton small" data-tooltip
+                id="clear-note-tooltip"
+                data-tooltip-title="Clear notes drawing layer"
+                data-tooltip-description="Clear the notes layer for this board. You can also clear it when you are on the notes drawing tool and you press:"
+                data-tooltip-keys="Alt+Backspace"
+                data-tooltip-position="left middle"> <svg class="smallericon"><use xlink:href="./img/symbol-defs.svg#icon-trash"></use></svg><span id="clear-note-title">Clear Notes Layer</span></div>
+                <textarea name="notes" data-tooltip
+                id="note-tooltip"
+                data-tooltip-title="Notes for the board"
+                data-tooltip-description="Write some notes. Could be board notes for changes, or just some notes for the shot."
+                data-tooltip-keys=""
+                data-tooltip-position="left middle"></textarea>
+              </div>
             </div>
 
             <div class="row">
@@ -470,7 +469,17 @@
               </div>
             </div>
 
-            <div class="hardrule"></div>
+            <div class="bm-sec bm-fold" id="bm-details">
+              <div class="bm-h bm-fold-head" id="details-head"><span id="details-title">Details</span><span class="sp"></span><span class="bm-caret"></span></div>
+              <div class="bm-fold-body">
+            <div class="row" id="line-mileage"
+              data-tooltip
+              data-tooltip-title="Line Mileage"
+              data-tooltip-description="As you draw, the line miles for the shot add up."
+              data-tooltip-keys=""
+              data-tooltip-position="left middle">
+              <svg class="smallericon"><use xlink:href="./img/symbol-defs.svg#icon-linemileage"></use></svg><span id="line-miles"></span>
+            </div>
 
             <div class="row sidebar-scene-settings">
 
@@ -506,6 +515,8 @@
               data-tooltip-description="Click here to show the board image file in the file system. This is useful for external editors."
               data-tooltip-keys=""
               data-tooltip-position="left middle"><svg class="smallicon"><use xlink:href="./img/symbol-defs.svg#icon-showfile"></use></svg><span id="show-in-finder-title">Show in Folder</span></div>
+            </div>
+              </div>
             </div>
           </div>
           <svg class="scroll-indicator">
