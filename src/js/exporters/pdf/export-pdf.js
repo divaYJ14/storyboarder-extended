@@ -178,12 +178,14 @@ const newDoc = (o, title) => {
 
 const addPage = (doc, o) => doc.addPage({ margins: { top: 0, right: 0, bottom: 0, left: 0 }, size: o.paperSize })
 
-// Zeile aus Teilstuecken [{ t, font, color }] -> Hoehe bei Breite w
+// Zeile aus Teilstuecken [{ t, font, color }] -> Hoehe bei Breite w. Gemessen wird durch Probe-Zeichnen auf dem Messdokument
+// (heightOfString bricht gemischte Schriften "continued" anders um als das echte Zeichnen -> Ueberlappungen).
 const segsHeight = (doc, segs, size, w) => {
-  const text = segs.map(s => s.t).join('')
-  if (!text) return 0
-  doc.font(segs.some(s => s.font === BOLD) ? BOLD : REGULAR).fontSize(size)
-  return doc.heightOfString(text, { width: w })
+  if (!segs.some(s => s.t)) return 0
+  drawSegs(doc, segs, size, 0, 0, w)
+  const h = doc.y
+  if (doc.y > 400) doc.y = 0
+  return h
 }
 
 const drawSegs = (doc, segs, size, x, y, w) => {
@@ -222,7 +224,7 @@ const drawLines = (doc, lines, size, x, y, w, maxH) => {
   let cy = y
   for (const segs of lines) {
     drawSegs(doc, segs, size, x, cy, w)
-    cy += segsHeight(doc, segs, size, w) + LINE_GAP
+    cy = doc.y + LINE_GAP
   }
   doc.restore()
 }
@@ -307,20 +309,30 @@ const planRows = (project, o) => {
   const [c, r] = o.gridDim
   const pages = []
   let page = null
-  const newPage = () => { page = { index: pages.length, rows: [] }; pages.push(page) }
+  let row = null
+  let prevScene = null
+  const newPage = () => { page = { index: pages.length, rows: [] }; pages.push(page); row = null }
   project.scenes.forEach((scene, si) => {
     const boards = scene.data.boards || []
     if (!boards.length) return
     if (!page || (o.scenes === 'page' && page.rows.length)) newPage()
-    for (let k = 0; k < boards.length; k += c) {
-      if (page.rows.length >= r) newPage()
-      const row = { scene, sceneIndex: si, boards: boards.slice(k, k + c), firstIndex: k, heading: false, cont: false }
-      if (o.scenes !== 'off') {
-        if (k === 0) row.heading = true
-        else if (page.rows.length === 0) { row.heading = true; row.cont = true }
+    const aspect = scene.data.aspectRatio || 16 / 9
+    boards.forEach((board, k) => {
+      const sceneStart = k === 0
+      // Szenenwechsel beginnt eine neue Reihe, ausser bei "Off" mit gleichem Seitenverhaeltnis (dann laeuft das Raster durch)
+      const breaks = sceneStart && (o.scenes !== 'off' || !prevScene || (prevScene.data.aspectRatio || 16 / 9) !== aspect)
+      if (!row || row.boards.length >= c || breaks) {
+        if (page.rows.length >= r) newPage()
+        row = { scene, sceneIndex: si, boards: [], firstIndex: k, aspect, heading: false, cont: false }
+        if (o.scenes !== 'off') {
+          if (sceneStart) row.heading = true
+          else if (page.rows.length === 0) { row.heading = true; row.cont = true }
+        }
+        page.rows.push(row)
       }
-      page.rows.push(row)
-    }
+      row.boards.push({ board, scene })
+    })
+    prevScene = scene
   })
   if (!pages.length) newPage()
   return pages
@@ -337,12 +349,12 @@ const measureRows = (doc, rows, g, o, anyMove) => {
   const size = o.textSize
   const topH = o.shotNumber ? TOP_H : 0
   for (const row of rows) {
-    const aspect = row.scene.data.aspectRatio || 16 / 9
+    const aspect = row.aspect
     const imgMaxW = side ? Wc * 0.56 - 2 * padX : Wc - 2 * padX
     const tw = side ? Wc - (imgMaxW + 2 * padX) - 12 : imgMaxW
-    row.tiles = row.boards.map(board => {
+    row.tiles = row.boards.map(({ board, scene }) => {
       const lines = textLines(board, o)
-      return { board, lines, textH: linesHeight(doc, lines, size, tw) }
+      return { board, scene, lines, textH: linesHeight(doc, lines, size, tw) }
     })
     Object.assign(row, { aspect, imgMaxW, tw, textH: Math.max(...row.tiles.map(t => t.textH)), headingH: row.heading ? HEADING_H : 0, topH, padX, padY, side, Wc })
   }
@@ -388,10 +400,10 @@ const drawRows = (doc, rows, g, o, project) => {
         doc.font(board.newShot ? BOLD : THIN).fontSize(o.textSize).fillColor('#000')
           .text(shotLabel(board), ix, ty, { width: row.iw, lineBreak: false, continued: false })
         doc.font(THIN).fontSize(o.textSize - 1).fillColor('#444')
-          .text(fmtDur(boardDuration(row.scene.data, board)), ix, ty + 0.5, { width: row.iw, align: 'right', lineBreak: false })
+          .text(fmtDur(boardDuration(tile.scene.data, board)), ix, ty + 0.5, { width: row.iw, align: 'right', lineBreak: false })
       }
       const iy = ty + row.topH + row.padY
-      drawImage(doc, imagePath(row.scene, board), ix, iy, row.iw, row.ih)
+      drawImage(doc, imagePath(tile.scene, board), ix, iy, row.iw, row.ih)
       queueArrow(pending, board, { x: ix, y: iy, w: row.iw, h: row.ih }, o)
       if (tile.lines.length) {
         if (row.side) drawLines(doc, tile.lines, o.textSize, ix + row.iw + row.padX + 12, iy, row.tw, row.textShown)
