@@ -383,6 +383,7 @@ class TrackTimeline {
   /* ---------- Zeiger ---------- */
   onPointerDown (e) {
     if (e.button != null && e.button !== 0) return
+    this.press = null // ein neuer Klick ersetzt einen unvollendeten (kein pointerup angekommen)
     const handle = e.target.closest('.tt__handle')
     if (handle) {
       const index = Number(handle.dataset.handle)
