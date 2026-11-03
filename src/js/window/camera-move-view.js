@@ -213,13 +213,7 @@ class CameraMoveView {
     const board = this.board()
     if (!board) return
     this.opts.beforeChange()
-    if (type === 'static') delete board.cameraMove
-    else {
-      const prev = board.cameraMove
-      // eigener Text bleibt beim Typwechsel erhalten (↺ Auto setzt ihn zurueck)
-      board.cameraMove = { ...CameraMove.defaults(type), ...(prev ? { color: prev.color, target: prev.target } : {}), ...(prev && prev.text ? { text: prev.text } : {}), type }
-      if (prev && prev.second && type === 'pan' && prev.type === 'pan') board.cameraMove.second = prev.second
-    }
+    CameraMoveView.applyType(board, type)
     this.opts.afterChange()
     this.fitIfNeeded()
   }
@@ -280,6 +274,20 @@ class CameraMoveView {
 }
 
 CameraMoveView.defaultsFor = type => CameraMove.defaults(type)
+
+// Bewegung eines Boards setzen ('static' = keine). Wird von der Board-Leiste und der Timeline benutzt.
+CameraMoveView.applyType = (board, type) => {
+  if (type === 'static') delete board.cameraMove
+  else {
+    const prev = board.cameraMove
+    // eigener Text bleibt beim Typwechsel erhalten (↺ Auto setzt ihn zurueck)
+    board.cameraMove = { ...CameraMove.defaults(type), ...(prev ? { color: prev.color, target: prev.target } : {}), ...(prev && prev.text ? { text: prev.text } : {}), type }
+    if (prev && prev.second && type === 'pan' && prev.type === 'pan') board.cameraMove.second = prev.second
+  }
+}
+
+// Symbol einer Bewegung (SVG) fuer Menues
+CameraMoveView.iconHtml = key => icon(key)
 
 // Verbindungs-Knopf zwischen zwei Thumbnails (HTML fuer renderThumbnailDrawer)
 CameraMoveView.linkHtml = (board, index, isLast) => {

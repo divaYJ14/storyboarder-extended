@@ -1098,7 +1098,7 @@ const loadBoardUI = async () => {
 
 
 
-  for (var item of document.querySelectorAll('#board-metadata input:not(.layers-ui-reference-opacity), textarea')) {
+  for (var item of document.querySelectorAll('#board-metadata input:not(.layers-ui-reference-opacity), textarea:not(.tt__editor)')) {
     item.addEventListener('focus', (e)=> {
       textInputMode = true
       textInputAllowAdvance = false
@@ -1453,9 +1453,14 @@ const loadBoardUI = async () => {
       let file = path.join(boardPath, 'images', boardModel.boardFilenameForThumbnail(board))
       return fs.existsSync(file) ? file + '?' + getEtag(file) : null
     },
+    getSelections: () => selections,
+    onTextInput: active => { textInputMode = active; textInputAllowAdvance = false },
+    getSceneCount: () => scriptData ? scriptData.filter(data => data.type === 'scene').length : 1,
+    // Szenen-Marker: bei Drehbuch-Projekten „SC n · Slugline“, sonst der Dateiname (jede Szene ist eine eigene .storyboarder-Datei)
     getSceneLabel: () => {
       let scene = getSceneObjectByIndex(currentScene)
-      return scene ? `SC ${scene.scene_number} · ${scene.slugline}` : null
+      if (scene) return `SC ${scene.scene_number} · ${scene.slugline}`
+      return boardFilename ? path.basename(boardFilename, path.extname(boardFilename)) : null
     },
     getPlayheadMs: () => {
       if (!boardData || !boardData.boards[currentBoard]) return 0
@@ -1464,11 +1469,19 @@ const loadBoardUI = async () => {
         : boardData.boards[currentBoard].time || 0
     },
     getAudioBuffer: filename => audioPlayback.getAudioBufferByFilename(filename),
-    onSelect: async index => {
-      if (currentBoard !== index) {
+    // wie ein Klick aufs Thumbnail: Shift = Bereich waehlen, Klick in die Auswahl behaelt sie
+    onSelect: async (index, { shift } = {}) => {
+      if (selections.has(index)) return
+      if (shift) {
+        if (selections.size === 0) selections.add(currentBoard)
+        let min = Math.min(...selections, index)
+        let max = Math.max(...selections, index)
+        selections = new Set(util.range(min, max))
+        renderThumbnailDrawerSelections()
+      } else if (currentBoard !== index) {
         await saveImageFile()
         selections.clear()
-        gotoBoard(index)
+        await gotoBoard(index)
       }
     },
     onSeek: async ms => {
@@ -1477,7 +1490,7 @@ const loadBoardUI = async () => {
       if (currentBoard !== index) {
         await saveImageFile()
         selections.clear()
-        gotoBoard(index)
+        await gotoBoard(index)
       }
     },
     onSetDuration: (index, duration) => {
@@ -1487,6 +1500,47 @@ const loadBoardUI = async () => {
       renderThumbnailDrawer()
       renderMetaData()
     },
+    // Auswahl (zusammenhaengend) vor die Einfuegeposition verschieben; gleiche Logik wie das Thumbnail-Raster
+    onMoveBoards: async position => {
+      if (!selections.size) return false
+      await saveImageFile()
+      let didChange = moveSelectedBoards(position)
+      if (didChange) notifications.notify({ message: 'Reordered!', timing: 5 })
+      renderThumbnailDrawer()
+      await gotoBoard(currentBoard, true)
+      return didChange
+    },
+    // Kamerabewegung ueber die Timeline setzen: indices = Board oder Pan-Kette (erstes Board bekommt die Bewegung)
+    onSetCameraMove: (indices, type) => {
+      storeUndoStateForScene(true)
+      indices.forEach((i, n) => {
+        let board = boardData.boards[i]
+        if (n === 0) {
+          if (type !== (board.cameraMove && board.cameraMove.type) && !(type === 'static' && !board.cameraMove)) CameraMoveView.applyType(board, type)
+        } else if (type !== 'pan-next') {
+          delete board.cameraMove
+        }
+      })
+      storeUndoStateForScene(false)
+      markBoardFileDirty()
+      renderThumbnailDrawer()
+      cameraMoveView.render()
+      if (indices.includes(currentBoard)) cameraMoveView.fitIfNeeded()
+    },
+    onSetDialogue: (index, text) => {
+      let board = boardData.boards[index]
+      storeUndoStateForScene(true)
+      if (text) board.dialogue = text
+      else delete board.dialogue
+      storeUndoStateForScene(false)
+      markBoardFileDirty()
+      renderThumbnailDrawer()
+      if (index === currentBoard) {
+        document.querySelector('textarea[name="dialogue"]').value = text
+        renderCaption()
+        renderMetaData()
+      }
+    },
     onAdd: () => {
       newBoard(boardData.boards.length).then(index => {
         gotoBoard(index)
@@ -1495,6 +1549,15 @@ const loadBoardUI = async () => {
     }
   })
   window.__trackTimeline = trackTimeline
+  // Pruef-Haken fuer Evals (.claude/pruefung/evals/timeline-m1.js)
+  window.__mw = {
+    saveNow: () => { boardFileDirty = true; saveBoardFile({ force: true }) },
+    undo: () => undoStack.undo(),
+    redo: () => undoStack.redo(),
+    getSelections: () => [...selections],
+    getCurrent: () => currentBoard,
+    getFile: () => boardFilename
+  }
 
   notifications.init(document.getElementById('notifications'), prefsModule.getPrefs()['enableNotifications'])
   // Zufallszitate unten rechts entfallen (UI-Konzept): setupRandomizedNotifications()
@@ -3792,7 +3855,7 @@ let renderMetaData = () => {
   cameraMoveView && cameraMoveView.render()
 
   // reset values
-  let editableInputs = document.querySelectorAll('#board-metadata input:not(.layers-ui-reference-opacity), textarea')
+  let editableInputs = document.querySelectorAll('#board-metadata input:not(.layers-ui-reference-opacity), textarea:not(.tt__editor)')
   for (var item of editableInputs) {
     item.value = ''
     item.checked = false
@@ -3929,7 +3992,7 @@ const renderStats = () => {
 
   if (navBar) {
     navBar.setFile(path.basename(boardFilename))
-    navBar.setMeta(`${boardData.aspectRatio ? Math.round(boardData.aspectRatio * 100) / 100 : ''}  ·  ${boardData.fps} fps`)
+    navBar.setMeta(`${NavBar.formatAspect(boardData.aspectRatio)} · ${boardData.fps} fps`)
   }
 
   // if (scriptData) {
@@ -6295,8 +6358,18 @@ let moveSelectedBoards = position => {
 
     storeUndoStateForScene(true)
 
+    // „Pan ohne Schnitt“ verbindet ein Board mit seinem Nachfolger: hat ein Board danach einen anderen Nachfolger, wird die Verbindung getrennt
+    let nextUidBefore = new Map(boardData.boards.map((b, i) => [b.uid, boardData.boards[i + 1] && boardData.boards[i + 1].uid]))
+
     let movedBoards = boardData.boards.splice(firstSelection, numRemoved)
     boardData.boards.splice(position, 0, ...movedBoards)
+
+    boardData.boards.forEach((b, i) => {
+      if (b.cameraMove && b.cameraMove.type === 'pan-next') {
+        let next = boardData.boards[i + 1]
+        if ((next && next.uid) !== nextUidBefore.get(b.uid)) delete b.cameraMove
+      }
+    })
 
     // how far from the start of the selection was the current board?
     let offset = currentBoard - firstSelection

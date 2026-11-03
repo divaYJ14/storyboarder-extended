@@ -1063,7 +1063,8 @@ input[type=range]:focus::-webkit-slider-runnable-track {
 #timeline-mode-control-view { order: 1; }
 #tt-timecode { order: 2; font-family: var(--mono); font-size: 13px; color: var(--text); min-width: 120px; }
 #tt-timecode span { color: var(--text-3); font-size: 11px; }
-#playback #right-stats { order: 4; width: auto; padding: 0; height: auto; font-size: 11px; color: var(--text-2); opacity: 1; display: flex; align-items: center; }
+#tt-summary { order: 4; font-size: 11px; color: var(--text-2); white-space: nowrap; }
+#playback #right-stats { display: none; order: 4; width: auto; padding: 0; height: auto; font-size: 11px; color: var(--text-2); opacity: 1; display: flex; align-items: center; }
 #playback #right-stats .stats-primary { display: none; }
 #tt-zoom { order: 5; display: flex; align-items: center; gap: 2px; }
 #tt-zoom a { font-size: 11px; color: var(--text-2); text-decoration: none; min-width: 22px; text-align: center; padding: 3px 6px; border-radius: var(--r); background: var(--bg-2); }
@@ -1128,10 +1129,27 @@ input[type="checkbox"] + label span { background: var(--bg-2); }
 .tt__ruler { background: var(--bg-1); cursor: pointer; }
 .tt__tick { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--line); }
 .tt__tick span { position: absolute; left: 4px; bottom: 3px; font-family: var(--mono); font-size: 10px; color: var(--text-3); white-space: nowrap; }
-.tt__scene { position: absolute; top: 3px; padding: 0 6px; height: 12px; line-height: 12px; background: var(--bg-3); color: var(--text); font-size: 10px; font-weight: 700; white-space: nowrap; border-radius: var(--r); z-index: 2; }
+.tt__scene { position: absolute; left: 0; top: 0; height: 100%; box-sizing: border-box; padding: 0 8px; display: flex; align-items: center; background: var(--bg-3); border-left: 2px solid var(--text); color: var(--text); font-size: 10px; font-weight: 700; letter-spacing: .04em; white-space: nowrap; z-index: 2; pointer-events: none; }
 .tt__clip { position: absolute; top: 1px; bottom: 1px; box-sizing: border-box; overflow: hidden; border-radius: var(--r); background: var(--bg-2); cursor: pointer; }
 .tt__clip--board { display: flex; align-items: stretch; border: 1px solid var(--line); }
 .tt__clip--board.sel { border: 2px solid var(--sel); }
+.tt__clip--board.msel { border: 2px solid var(--sel); opacity: .85; }
+.tt__clip--board.dragging { opacity: .35; }
+.tt__ruler { cursor: col-resize; }
+.tt__drop { position: absolute; top: 24px; height: 60px; width: 2px; background: var(--text); z-index: 6; pointer-events: none; }
+.tt__ghost { position: fixed; z-index: 3000; padding: 3px 8px; background: var(--bg-3); color: var(--text); font-size: 11px; border-radius: var(--r); box-shadow: 0 2px 8px rgba(0,0,0,.5); pointer-events: none; }
+body.tt-reordering, body.tt-reordering * { cursor: grabbing !important; }
+.tt__clip--cam:hover, .tt__clip--dia:hover { filter: brightness(1.15); }
+.tt__cam { cursor: pointer; }
+.tt__dia { cursor: text; }
+.tt__menu { position: fixed; z-index: 3000; min-width: 190px; padding: 4px 0; background: var(--bg-1); border: 1px solid var(--line); border-radius: var(--r); box-shadow: 0 4px 16px rgba(0,0,0,.55); font-size: 12px; }
+.tt__menu-title { padding: 4px 12px 6px; font-size: 10px; color: var(--text-3); }
+.tt__menu-sep { height: 1px; margin: 3px 0; background: var(--line-2); }
+.tt__menu a { display: flex; align-items: center; gap: 10px; height: 24px; padding: 0 12px; color: var(--text-2); text-decoration: none; }
+.tt__menu a:hover { background: var(--bg-3); color: var(--text); }
+.tt__menu a.on { color: var(--text); background: var(--bg-2); }
+.tt__menu svg { width: 28px; height: 18px; flex: none; }
+.tt__editor { position: fixed; z-index: 3000; box-sizing: border-box; min-height: 24px; padding: 4px 8px; resize: none; overflow: auto; background: var(--bg-2); color: var(--text); border: 0; border-radius: var(--r); box-shadow: 0 4px 16px rgba(0,0,0,.55), inset 0 0 0 1px var(--accent); font: 12px/16px var(--font); outline: none; }
 .tt__clip--board img, .tt__noimg { height: 100%; object-fit: cover; flex: none; background: #fff; pointer-events: none; -webkit-user-drag: none; }
 .tt__noimg { background: var(--bg-3); }
 .tt__label { padding: 4px 8px; display: flex; flex-direction: column; font-size: 10px; color: var(--text-2); pointer-events: none; }

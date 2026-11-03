@@ -45,4 +45,14 @@ class NavBar {
   setMeta (text) { this.el.querySelector('.nav-bar__meta').textContent = text }
 }
 
+// Seitenverhaeltnis als benannte Formate (Toleranz 1 %), sonst „1.66:1“
+NavBar.formatAspect = ratio => {
+  const r = Number(ratio)
+  if (!r || !isFinite(r)) return ''
+  const named = [[2.39, '2.39'], [2, '2:1'], [1.85, '1.85'], [16 / 9, '16:9'], [9 / 16, '9:16'], [1, '1:1'], [4 / 3, '4:3'], [5 / 4, '5:4']]
+  const hit = named.find(([v]) => Math.abs(r - v) / v < 0.01)
+  if (hit) return hit[1]
+  return (r >= 1 ? Math.round(r * 100) / 100 + ':1' : '1:' + Math.round(100 / r) / 100)
+}
+
 module.exports = NavBar
