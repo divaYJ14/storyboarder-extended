@@ -1323,3 +1323,9 @@ body.tt-reordering, body.tt-reordering * { cursor: grabbing !important; }
 .ex__csv table { border-collapse: collapse; font-size: 11px; color: var(--text-2); }
 .ex__csv th { text-align: left; font-weight: 700; color: var(--text); padding: 4px 10px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--stage); }
 .ex__csv td { padding: 4px 10px; border-bottom: 1px solid var(--line); max-width: 260px; }
+/* Toolbar: Pinselgroesse und Deckkraft ("20  100%") rechts neben den Farbfeldern, nicht darunter (dort wurden sie abgeschnitten) */
+#toolbar .toolbar-brush-modifier-controls { margin: 0; left: 190px; top: 7px; width: auto; justify-content: flex-start; gap: 4px; }
+#toolbar .toolbar-brush-modifier-controls_size, #toolbar .toolbar-brush-modifier-controls_stroke-opacity { padding: 8px 6px; font-size: 12px; color: var(--text-2); }
+/* Drehbuchspalte: Figurennamen nicht von Anti-Aliasing/Hinting zerhackt (Courier New bei 10,5 px) */
+#script-col #script { text-rendering: geometricPrecision; -webkit-font-smoothing: antialiased; font-size: 11px; }
+#script .item { font-size: 11px; }
