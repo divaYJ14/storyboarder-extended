@@ -42,6 +42,7 @@ import GuidesView from '../GuidesView'
 import PanelSystem from '../PanelSystem'
 import ShotHud, { HUD_HEIGHT } from '../ShotHud'
 import ShotStrip from '../ShotStrip'
+import ShotPreviewFrame from '../ShotPreviewFrame'
 import { usePanelPrefs, showsView } from '../../utils/panelLayout'
 import { useAsset } from '../../hooks/use-assets-manager'
 
@@ -303,6 +304,7 @@ const Editor = React.memo(({
                       <GuidesView
                         dimensions={guidesDimensions}
                       />
+                      <ShotPreviewFrame/>
                   </div>
                   <ShotHud width={ largeCanvasInfo.width }/>
                 </div>

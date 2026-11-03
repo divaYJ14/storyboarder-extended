@@ -2983,3 +2983,14 @@ a.panel__head-name:hover, a.panel__head-name.open { background: var(--bg-3); }
 .panel__btn:hover .panel-icon, .panel__btn.active .panel-icon, a.panel__head-name:hover .panel-icon { --color1: var(--text); }
 .panel__head-name .panel-icon { width: 12px; height: 12px; margin-left: -2px; }
 .panel__detached { display: flex; align-items: center; gap: 6px; }
+
+/* Chip-Vorschau im Shot-camera-Panel (Variante C "Preview in panel") */
+.shot-preview-frame {
+  position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 5; pointer-events: none;
+  outline: 2px dashed var(--mode); outline-offset: -2px;
+}
+.shot-preview-frame__label {
+  position: absolute; left: 6px; bottom: 6px; font-size: 11px; color: var(--text);
+  background: rgba(0, 0, 0, .6); padding: 2px 6px; border-radius: var(--r);
+}
+.shot-preview-frame__label b { color: var(--mode); font-weight: 700; }

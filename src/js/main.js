@@ -1728,6 +1728,14 @@ ipcMain.on('shot-generator:requestInsertShot', (event, uid) => {
   }
 })
 
+// Einstellungen aus dem Preferences-Fenster auch im Shot Generator uebernehmen (z. B. Shot hints)
+ipcMain.on('prefs:change', (event, changed) => {
+  let win = shotGeneratorWindow.getWindow()
+  if (win && !win.isDestroyed()) {
+    win.webContents.send('shot-generator:prefs-change', changed)
+  }
+})
+
 ipcMain.on('shot-generator:updateStore', (event, action) => {
   let win = shotGeneratorWindow.getWindow()
   if (win) {

@@ -32,6 +32,9 @@ const defaultPrefs = {
   
   lastUsedFps: 24,
 
+  // Shot Generator: Tooltips an den Shot-Chips - 'text' | 'picture' | 'preview'
+  shotGeneratorShotHints: 'picture',
+
   // notifications
   allowNotificationsForLineMileage: true,
   enableNotifications: true,

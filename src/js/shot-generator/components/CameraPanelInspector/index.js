@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react'
-import { connect } from 'react-redux'
+import { connect, useStore } from 'react-redux'
 import * as THREE from 'three'
 import {
     updateObject,
@@ -12,6 +12,8 @@ import {
 import { ipcRenderer } from 'electron'
 import CameraControls from '../../CameraControls'
 import { ShotSizes } from '../../utils/cameraUtils'
+import { TWO_SHOT_SIZES } from '../../utils/shotPose'
+import { HINTS } from '../../utils/shotHints'
 import { SIZE_CHIPS, ANGLE_CHIPS, FRAMING_CHIPS, focalLengthMm } from '../../utils/shotChips'
 
 import KeyCommandsSingleton from '../KeyHandler/KeyCommandsSingleton'
@@ -172,6 +174,7 @@ const CameraPanelInspector = connect(
     const { t } = useTranslation()
     const fakeCamera = useRef()
     const hintsMode = useShotHintsMode()
+    const store = useStore()
 
     // Keyboard shortcuts (keep existing behavior)
     useEffect(() => {
@@ -263,7 +266,27 @@ const CameraPanelInspector = connect(
     const characterValid = shot.character && characters.some(c => c.id === shot.character)
     const framing = shot.framing || 'single'
     const noCharacters = characters.length === 0
+    const needsTwo = characters.length < 2
+    const TWO_REASON = 'Needs two characters in the scene.'
+    const camName = activeCamera.name || activeCamera.displayName || 'Camera'
     const guideNames = [guides.center && 'Center', guides.thirds && 'Thirds', guides.eyeline && 'Eyeline'].filter(Boolean)
+
+    // Hover-Vorschau: was passiert, wenn dieser Chip jetzt geklickt wuerde (ohne dispatch). text(r) -> "Preview: Camera 2 on Jonah"
+    const previewFor = (values, label) => () => ({
+      shot: { size: shot.size, angle: shot.angle, character: shot.character, framing: shot.framing, ...values, cameraId: activeCamera.id },
+      selections: store.getState().undoable.present.selections,
+      fov: activeCamera.fov,
+      aspect: store.getState().aspectRatio,
+      label,
+      text: r => {
+        const c = r && r.subject && characters.find(x => x.id === r.subject.userData.id)
+        return `Preview: ${camName}${c ? ' on ' + c.name : ''}`
+      }
+    })
+    // Two shot kennt nur Groessen bis MCU (zwei Gesichter in CU ergeben kein Bild): engere Groesse wird beim Wechsel zu MCU
+    const sizeForFraming = (f, size) => (f === 'two' && size && !TWO_SHOT_SIZES.includes(size)) ? ShotSizes.MEDIUM_CLOSE_UP : (size || ShotSizes.MEDIUM)
+    const isPov = framing === 'pov'
+    const POV_REASON = "POV has no size or angle: the camera is the person's eyes."
 
     return (
       <div className="camera-inspector-v2">
@@ -289,7 +312,10 @@ const CameraPanelInspector = connect(
             <span className="cam-chip-label">Size</span>
             <span className="cam-chips">
               {SIZE_CHIPS.map(([label, value]) => (
-                <HintChip key={label} hintId={label} active={shot.size === value} disabled={noCharacters}
+                <HintChip key={label} hintId={label} active={shot.size === value}
+                  disabled={noCharacters || isPov || (framing === 'two' && !TWO_SHOT_SIZES.includes(value))}
+                  disabledReason={isPov ? POV_REASON : 'Too tight for two people. Use MCU or wider.'}
+                  getPreview={previewFor({ size: value }, label)}
                   onClick={() => applyShot({ size: value })}/>
               ))}
             </span>
@@ -298,7 +324,9 @@ const CameraPanelInspector = connect(
             <span className="cam-chip-label">Angle</span>
             <span className="cam-chips">
               {ANGLE_CHIPS.map(([label, value]) => (
-                <HintChip key={label} hintId={label} active={shot.angle === value} disabled={noCharacters}
+                <HintChip key={label} hintId={label} active={shot.angle === value} disabled={noCharacters || isPov}
+                  disabledReason={POV_REASON}
+                  getPreview={previewFor({ angle: value }, label)}
                   onClick={() => applyShot({ angle: value })}/>
               ))}
             </span>
@@ -307,9 +335,11 @@ const CameraPanelInspector = connect(
             <span className="cam-chip-label">Framing</span>
             <span className="cam-chips">
               {FRAMING_CHIPS.map(([label, value]) => (
-                <HintChip key={label} hintId={label} active={value !== null && framing === value}
-                  disabled={value === null || noCharacters}
-                  onClick={() => applyShot({ framing: value, size: shot.size || ShotSizes.MEDIUM })}/>
+                <HintChip key={label} hintId={label} active={framing === value}
+                  disabled={noCharacters || (value !== 'single' && needsTwo)}
+                  disabledReason={TWO_REASON}
+                  getPreview={previewFor({ framing: value, size: sizeForFraming(value, shot.size) }, label)}
+                  onClick={() => applyShot({ framing: value, size: sizeForFraming(value, shot.size) })}/>
               ))}
             </span>
           </div>
