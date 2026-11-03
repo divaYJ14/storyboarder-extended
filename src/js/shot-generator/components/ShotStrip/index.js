@@ -111,6 +111,7 @@ const ShotStrip = () => {
         detail: 'Save it to the board before opening another one?'
       })
       if (choice === 2) return
+      if (choice === 1) store.dispatch({ type: 'MARK_SAVED' }) // verworfen: auch keine Wiederherstellungsdatei
       if (choice === 0) {
         await new Promise(resolve => {
           const timer = setTimeout(resolve, 10000)

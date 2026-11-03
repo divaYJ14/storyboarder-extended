@@ -1321,6 +1321,17 @@ const worldReducer = (state = initialState.undoable.world, action) => {
           migrateWorldEnvironmentGrayscale,
         )(action.payload.world)
 
+      // Set library: ganze Umgebung ersetzen (Ansichtsmodus shadingMode bleibt)
+      case 'REPLACE_WORLD':
+        return {
+          ...R.pipe(
+            migrateWorldLights,
+            migrateWorldFog,
+            migrateWorldEnvironmentGrayscale
+          )(action.payload),
+          shadingMode: state.shadingMode
+        }
+
       case 'UPDATE_WORLD':
         if (action.payload.hasOwnProperty('ground')) {
           draft.ground = action.payload.ground
@@ -1818,6 +1829,7 @@ module.exports = {
   deleteHandPosePreset: id => ({ type: 'DELETE_HAND_POSE_PRESET', payload: { id } }),
 
   updateWorld: payload => ({ type: 'UPDATE_WORLD', payload }),
+  replaceWorld: payload => ({ type: 'REPLACE_WORLD', payload }),
   updateWorldRoom: payload => ({ type: 'UPDATE_WORLD_ROOM', payload }),
   updateWorldEnvironment: payload => ({ type: 'UPDATE_WORLD_ENVIRONMENT', payload }),
   updateWorldFog: payload => ({ type: 'UPDATE_WORLD_FOG', payload }),

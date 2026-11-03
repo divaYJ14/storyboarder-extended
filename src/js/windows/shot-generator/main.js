@@ -71,9 +71,12 @@ const show = async (onComplete) => {
   win.webContents.on('will-prevent-unload', event => {
     const choice = dialog.showMessageBoxSync({
       type: 'question',
-      buttons: ['Yes', 'No'],
-      title: 'Confirm',
-      message: 'Your scene is not saved. Are you sure you want to close Shot Generator?'
+      buttons: ['Close', 'Cancel'],
+      defaultId: 1,
+      cancelId: 1,
+      title: 'Unsaved changes',
+      message: 'Your scene is not saved to the board.',
+      detail: 'Close anyway? The changes are kept and you can restore them the next time you open this board.'
     })
 
     const leave = (choice === 0)

@@ -23,6 +23,11 @@ const ICONS = {
     <path style={ c2 } d="M11 14h17v13H11z"/>
     <path style={ c1 } fillRule="evenodd" d="M11 14h17v13H11zM13.5 19h12v5.5h-12z"/>
   </React.Fragment>,
+  // Bildrahmen: Bild mit eingesetztem Rahmen (Seitenverhaeltnis-Overlay)
+  frame: <React.Fragment>
+    <path style={ c2 } d="M3 7h26v18H3z"/>
+    <path style={ c1 } fillRule="evenodd" d="M3 7h26v18H3zM6 12h20v8H6z"/>
+  </React.Fragment>,
   // Auswahlpfeil
   caret: <path style={ c1 } d="M9 13h14l-7 8z"/>
 }

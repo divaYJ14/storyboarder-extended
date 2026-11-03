@@ -44,6 +44,9 @@ import ShotHud, { HUD_HEIGHT } from '../ShotHud'
 import ShotStrip from '../ShotStrip'
 import ShotPreviewFrame from '../ShotPreviewFrame'
 import CameraModeFrame from '../CameraModeFrame'
+import RecoveryNotice from '../RecoveryNotice'
+import FrameOverlay from '../FrameOverlay'
+import { flush as flushRecovery } from '../../utils/recovery'
 import { usePanelPrefs, showsView } from '../../utils/panelLayout'
 import { useAsset } from '../../hooks/use-assets-manager'
 
@@ -306,6 +309,7 @@ const Editor = React.memo(({
                         dimensions={guidesDimensions}
                       />
                       <ShotPreviewFrame/>
+                      <FrameOverlay width={ largeCanvasInfo.width } height={ largeCanvasInfo.height }/>
                   </div>
                   <ShotHud width={ largeCanvasInfo.width }/>
                   <CameraModeFrame/>
@@ -369,6 +373,7 @@ const Editor = React.memo(({
           className="notifications"
           ref={notificationsRef}
         />
+        <RecoveryNotice/>
       </FatalErrorBoundary>
     </FilepathsContext.Provider>
   )
@@ -390,6 +395,8 @@ export default connect(
     setMainViewCamera,
     selectObject,
     onBeforeUnload: event => (dispatch, getState) => {
+      // Fenster geht zu (auch nach "Yes"): ungespeicherten Stand zur Wiederherstellung sichern
+      flushRecovery(getState())
       if (getIsSceneDirty(getState())) {
         // pass electron-specific flag
         // to trigger `will-prevent-unload` on BrowserWindow

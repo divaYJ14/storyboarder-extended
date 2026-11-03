@@ -70,7 +70,14 @@ const shotExplorerMiddleware = store => next => action => {
   
 }
 
-const middlewares = [ thunkMiddleware, shotExplorerMiddleware, SGMiddleware]
+// Nach "Save to Board" (MARK_SAVED) ist die Wiederherstellungsdatei des Boards ueberfluessig
+const recoveryMiddleware = store => next => action => {
+  const result = next(action)
+  if (action && action.type === 'MARK_SAVED') recovery.remove(store.getState().board.uid)
+  return result
+}
+
+const middlewares = [ thunkMiddleware, shotExplorerMiddleware, SGMiddleware, recoveryMiddleware]
 
 const actionSanitizer = action => (
   action.type === 'ATTACHMENTS_SUCCESS' && action.payload ?
@@ -100,6 +107,7 @@ const configureStore = function configureStore (preloadedState) {
 
 
 const Editor = require('../../shot-generator/components/Editor').default
+const recovery = require('../../shot-generator/utils/recovery')
 
 const presetsStorage = require('../../shared/store/presetsStorage')
 const { initialState, setBoard } = require('../../shared/reducers/shot-generator')
@@ -170,7 +178,10 @@ const preloadData = async () => {
 }
 
 const loadBoard = async (board) => {
+  // ungespeicherte Aenderungen der bisherigen Szene sichern, bevor sie ersetzt wird
+  recovery.flush(store.getState())
   loadBoardFromData(board, store.dispatch)
+  window.dispatchEvent(new Event('sg:board-loaded'))
   
   if (!board.sg) {
     return false

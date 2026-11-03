@@ -17,6 +17,7 @@ import SceneObjectCreators from '../../../shared/actions/scene-object-creators'
 import { ARROW_PRESETS } from '../../utils/arrowPresets'
 
 import Icon from '../Icon'
+import SetLibrary from '../SetLibrary'
 import useTooltip from '../../../hooks/use-tooltip'
 
 import {useServerConnect, SERVER_STATUS} from '../../../services/server'
@@ -352,6 +353,7 @@ const Toolbar = connect(
               </div>
             )}
           </span>
+          <SetLibrary/>
         </div>
         <div className="toolbar__layout row">
           <span className="toolbar__layout-label">Layout</span>

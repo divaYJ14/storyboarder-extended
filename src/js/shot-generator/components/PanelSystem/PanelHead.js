@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux'
 import { getSceneObjects, getActiveCamera } from '../../../shared/reducers/shot-generator'
 import { VIEWS } from '../../utils/panelLayout'
 import PanelIcon from './PanelIcon'
+import FrameMenu from './FrameMenu'
 import { focalLengthMm } from '../../utils/shotChips'
 
 const GROUPS = [
@@ -66,6 +67,7 @@ const PanelHead = ({ id, view, maximized, canDetach, detached, onView, onMaximiz
         </div> }
       </div>
       <div className="panel__head-right">
+        { isShot && <FrameMenu/> }
         { canDetach && <a href="#" className={ 'panel__btn' + (detached ? ' active' : '') } title="Open in own window (e.g. second monitor)"
              onClick={ e => { e.preventDefault(); onDetach() } }><PanelIcon name="window"/></a> }
         <a href="#" className={ 'panel__btn' + (maximized ? ' active' : '') } title={ maximized ? 'Back (Esc)' : 'Fill the whole viewport area' }
