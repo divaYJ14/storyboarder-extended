@@ -38,7 +38,9 @@ import InteractionManager from './components/Three/InteractionManager'
 import SGIkHelper from '../shared/IK/SGIkHelper'
 import SimpleErrorBoundary from './components/SimpleErrorBoundary'
 import { getFilePathForImages } from './helpers/get-filepath-for-images'
-import { setShot, aimForOts } from './utils/cameraUtils'
+import { computeShotForCamera, poseEquals } from './utils/shotPose'
+import { shotBridge } from './utils/shotBridge'
+import CameraShotGuard from './components/CameraShotGuard'
 import KeyCommandsSingleton from './components/KeyHandler/KeyCommandsSingleton'
 import { dropObject, dropCharacter } from '../utils/dropToObjects'
 import { SHOT_LAYERS } from './utils/ShotLayers'
@@ -241,38 +243,23 @@ const SceneManagerR3fLarge = connect(
     }, [selections])
 
     useEffect(() => {
+      shotBridge.source = { scene, camera }
+      return () => { if (shotBridge.source && shotBridge.source.scene === scene) shotBridge.source = null }
+    }, [scene, camera])
+
+    // Shot-Chips: Pose berechnen (utils/shotPose, reine Rechnung) und auf die Kamera anwenden
+    useEffect(() => {
       if(!selectedCharacters.current) return
-      let selected = scene.children[0].children.find((obj) => selectedCharacters.current.indexOf(obj.userData.id) >= 0)
-      let characters = scene.children[0].children.filter((obj) => obj.userData.type === "character")
-      if (characters.length) {
-        let keys = Object.keys(cameraShots)
-        for(let i = 0; i < keys.length; i++ ) {
-          let key = keys[i]
-          if(cameraShots[key].character) {
-            selected = scene.__interaction.filter((object) => object.userData.id === cameraShots[key].character)[0]
-          }
-          if((!cameraShots[key].size && !cameraShots[key].angle && !cameraShots[key].framing) || camera.userData.id !== cameraShots[key].cameraId ) continue
-          let shotSize = cameraShots[key].size
-          let shotSelected = selected
-          // Framing OTS (Chip im Inspector): Kamera hinter die andere Figur, Motiv = "On"-Figur
-          if (cameraShots[key].framing === 'ots') {
-            let ots = aimForOts({ camera, characters, subject: selected })
-            if (ots) {
-              shotSelected = ots.foreground
-              shotSize = ots.shotSize
-            }
-          }
-          setShot({
-            camera,
-            characters,
-            selected: shotSelected,
-            updateObject,
-            shotSize,
-            shotAngle: cameraShots[key].angle
-          }) 
-        }
+      let keys = Object.keys(cameraShots)
+      for(let i = 0; i < keys.length; i++ ) {
+        let shot = cameraShots[keys[i]]
+        if((!shot.size && !shot.angle && !shot.framing) || camera.userData.id !== shot.cameraId ) continue
+        let result = computeShotForCamera({ scene, camera, shot, selections: selectedCharacters.current })
+        if (!result) continue
+        shotBridge.applied[shot.cameraId] = result.pose
+        updateObject(shot.cameraId, result.pose)
       }
-    }, [cameraShots]) 
+    }, [cameraShots])
 
     const sceneChildren = scene && scene.children[0] && scene.children[0].children.length
 
@@ -361,6 +348,7 @@ const SceneManagerR3fLarge = connect(
 
     return <group ref={ rootRef }> 
     <CameraUpdate/>
+    <CameraShotGuard/>
     <InteractionManager renderData={ renderData }/> 
     <ambientLight
         ref={ ambientLightRef }

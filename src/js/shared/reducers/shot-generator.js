@@ -766,6 +766,17 @@ const cameraShotsReducer = (state = {}, action) => {
         if (action.payload.framing !== undefined) camera.framing = action.payload.framing
         camera.stamp = action.payload.stamp
         return
+
+      // Kamera von Hand bewegt: gewaehlte Chips (Size/Angle/Framing) stimmen nicht mehr; "On"-Figur bleibt
+      case 'CLEAR_CAMERA_SHOT':
+        if (draft[action.payload.cameraId]) {
+          const c = draft[action.payload.cameraId]
+          c.size = undefined
+          c.angle = undefined
+          c.framing = undefined
+          c.stamp = undefined
+        }
+        return
         
         // select a single object
       case 'CREATE_OBJECT':
@@ -1761,6 +1772,7 @@ module.exports = {
   cycleShadingMode: () => ({ type: 'CYCLE_SHADING_MODE' }),
   
   setCameraShot: (cameraId, values) => ({ type: 'SET_CAMERA_SHOT', payload: { cameraId, ...values } }),
+  clearCameraShot: cameraId => ({ type: 'CLEAR_CAMERA_SHOT', payload: { cameraId } }),
 
   loadScene: data => ({ type: 'LOAD_SCENE', payload: data }),
   updateSceneFromXR: data => ({ type: 'UPDATE_SCENE_FROM_XR', payload: data }),

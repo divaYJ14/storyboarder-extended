@@ -268,6 +268,13 @@ const getShotBox = (character, shotType = 0) => {
   return box;
 }
 
+// Kopf-Bone ("leaf") der Figur in Weltkoordinaten: Augen-/Kopfhoehe fuer POV
+const getHeadPosition = (character) => {
+  let skinnedMesh = character.getObjectByProperty("type", "SkinnedMesh")
+  let bone = skinnedMesh.skeleton.bones.find((bone) => bone.name === 'leaf')
+  return getBoneStartEndPos(bone).start
+}
+
 const getClosestCharacter = (characters, camera) => {
   let resultAngle = Math.PI
   let resultDistance = Infinity
@@ -300,15 +307,17 @@ const getClosestCharacter = (characters, camera) => {
   return resultObject
 }
 
-const setShot = ({
+// Reine Rechnung: liefert { position, target, box } fuer Groesse/Winkel, ohne die Kamera oder Redux anzufassen.
+// (Die Kamera wird nur geklont – deshalb taugt das auch fuer Hover-Vorschauen.)
+const computeShot = ({
   camera,
   characters,
   selected,
-  scene,
-  updateObject,
   shotAngle,
   shotSize
 }) => {
+  camera = camera.clone()
+  camera.updateMatrixWorld(true)
   let {clampedInfo, direction, box} = getShotInfo({
     selected: selected || getClosestCharacter(characters, camera),
     characters,
@@ -337,8 +346,32 @@ const setShot = ({
     clampedInfo.position.y = 0
   }
   
-  camera.position.copy(clampedInfo.position)
-  camera.lookAt(clampedInfo.target)
+  return { position: clampedInfo.position, target: clampedInfo.target, box }
+}
+
+// Kamerapose (Redux-Felder, y = Tiefe, z = Hoehe) aus Position und Blickziel
+const poseFromLookAt = (position, target) => {
+  let cam = new THREE.PerspectiveCamera()
+  cam.position.copy(position)
+  cam.lookAt(target)
+  cam.updateMatrixWorld(true)
+  let rot = new THREE.Euler().setFromQuaternion(cam.quaternion, "YXZ")
+  return { x: position.x, y: position.z, z: position.y, rotation: rot.y, roll: rot.z, tilt: rot.x }
+}
+
+const setShot = ({
+  camera,
+  characters,
+  selected,
+  scene,
+  updateObject,
+  shotAngle,
+  shotSize
+}) => {
+  let { position, target, box } = computeShot({ camera, characters, selected, shotAngle, shotSize })
+  
+  camera.position.copy(position)
+  camera.lookAt(target)
   camera.updateMatrixWorld(true)
   
   let rot = new THREE.Euler().setFromQuaternion(camera.quaternion, "YXZ")
@@ -378,6 +411,12 @@ const aimForOts = ({ camera, characters, subject }) => {
 export {
   ShotSizes,
   ShotAngles,
+  ShotAnglesInfo,
   setShot,
+  computeShot,
+  poseFromLookAt,
+  getShotBox,
+  getHeadPosition,
+  getClosestCharacter,
   aimForOts
 }
