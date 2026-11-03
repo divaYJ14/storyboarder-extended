@@ -202,20 +202,19 @@ const CharacterPresetsEditor = connect(
           </button>
           </div>
       </Modal>
-      <div className="row" style={{ margin: "9px 0 6px 0", paddingRight: 0 }}>
-          <div style={{ width: 50, display: "flex", alignSelf: "center" }}>{t("shot-generator.inspector.character-preset.preset")}</div>
+      <div className="insp-row">
+          <div className="insp-row__label">{t("shot-generator.inspector.character-preset.preset")}</div>
+          <div className="insp-row__field">
           <select required={ true }
             value={ characterPresetId || "" }
-            onChange={ preventDefault(onSelectCharacterPreset) }
-            style={{ flex: 1,
-                  marginBottom: 0,
-                  maxWidth: 192 }}>
+            onChange={ preventDefault(onSelectCharacterPreset) }>
               <option value="" disabled={ true }>---</option>
               { Object.values(characterPresets).map((preset, index) =>
                 <option key={ index } value={ preset.id }>{ preset.name }</option>
               )}
           </select>
-          <a className="button_add" href="#" style={{ marginLeft: 6 }} onPointerUp={ preventDefault(onCreateCharacterPresetClick) }>+</a> 
+          <a className="button_add" href="#" onPointerUp={ preventDefault(onCreateCharacterPresetClick) }>+</a> 
+          </div>
         </div>
       </div>
   })

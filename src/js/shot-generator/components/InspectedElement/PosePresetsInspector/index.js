@@ -30,6 +30,7 @@ import PosePresetInspectorItem from './PosePresetInspectorItem'
 import { ALL_CATEGORIES, categoryOf, matchesQuery } from '../../../utils/poseLibrary'
 import Grid from '../../Grid'
 import Scrollable from '../../Scrollable';
+import { currentPoseId } from '../../../utils/currentPose'
 import { useAsset } from '../../../hooks/use-assets-manager'
 
 const shortId = id => id.toString().substr(0, 7).toLowerCase()
@@ -43,6 +44,7 @@ const PosePresetsEditor = connect(
     attachmentStatus: getAttachmentM(state),
     posePresets: state.presets.poses,
     id: getSelections(state)[0],
+    currentPose: currentPoseId(getSceneObjects(state)[getSelections(state)[0]], state.presets.poses),
     characterPath: filepathFor(CHARACTER_MODEL)
   }),
   {
@@ -57,6 +59,7 @@ const PosePresetsEditor = connect(
 )(
 React.memo(({
   id,
+  currentPose,
   forceLarge, // als Panel im Panel-System: immer gross, ohne Schliessen/Umschalten
 
   posePresets,
@@ -333,7 +336,7 @@ React.memo(({
             presets: results,
 
             id: id,
-            posePresetId: getPosePresetId(),
+            posePresetId: currentPose,
 
             attachment,
             updateObject,

@@ -1,4 +1,4 @@
-import React, {useMemo, useState} from 'react'
+import React, {useState} from 'react'
 import {connect} from 'react-redux'
 import { useTranslation } from 'react-i18next'
 
@@ -10,86 +10,20 @@ import {
 
 import deepEqualSelector from './../../../utils/deepEqualSelector'
 
-import {Tabs, Tab, Panel} from '../Tabs'
-
 import GeneralInspector from './GeneralInspector/index'
-import HandInspector from './HandInspector/HandPresetsEditor/index'
-import PosePresetsInspector from './PosePresetsInspector/index'
-import ModelInspector from './ModelInspector/index'
-import AttachableInspector from './AttachableInspector/index'
-
-import EmotionInspector from './EmotionInspector/index'
-
-import HairInspector from './HairInspector/index'
-
-import Icon from '../Icon'
+import { InspHead } from '../InspectorKit'
 import Modal from '../Modal'
 
-const isChar = (type) => type === 'character'
-const isObj = (type) => type === 'object'
-const nullTab = {tab: null, panel: null}
+const TYPE_LABELS = { character: 'Character', object: 'Object', light: 'Light', image: 'Image', volume: 'Volume', arrow: 'Arrow', attachable: 'Attachable', camera: 'Camera' }
 
+// Kopf (Name + Typ) und der Inspector des Typs. Figuren/Objekte bringen ihre Bibliotheken (Pose, Emotion, Modell ...) selbst mit.
 const Inspector = React.memo(({id, selectedName, selectedType, updateObject}) => {
   const { t } = useTranslation()
   const [isModalShown, showModal] = useState(false)
   const [changedName, changeNameTo] = useState(false)
-  const handPoseTab = useMemo(() => {
-    if (!isChar(selectedType)) return nullTab
-
-    return {
-      tab: <Tab><Icon src='icon-tab-hand'/></Tab>,
-      panel: <Panel><HandInspector/></Panel>
-    }
-  }, [selectedType])
-
-  const charPoseTab = useMemo(() => {
-    if (!isChar(selectedType)) return nullTab
-
-    return {
-      tab: <Tab><Icon src='icon-tab-pose'/></Tab>,
-      panel: <Panel><PosePresetsInspector/></Panel>
-    }
-  }, [selectedType])
-
-  const modelTab = useMemo(() => {
-    if (!isChar(selectedType) && !isObj(selectedType)) return nullTab
-
-    return {
-      tab: <Tab><Icon src='icon-tab-model'/></Tab>,
-      panel: <Panel><ModelInspector/></Panel>
-    }
-  }, [selectedType])
-
-  const attachmentTab = useMemo(() => {
-    if (!isChar(selectedType)) return nullTab
-
-    return {
-      tab: <Tab><Icon src='icon-tab-attachable'/></Tab>,
-      panel: <Panel><AttachableInspector/></Panel>
-    }
-  }, [selectedType])
-
-  const emotionsTab = useMemo(() => {
-    if (!isChar(selectedType)) return nullTab
-
-    return {
-      tab: <Tab><Icon src='icon-tab-emotions'/></Tab>,
-      panel: <Panel><EmotionInspector/></Panel>
-    }
-  }, [selectedType])
-
-  const hairInspectorTab = useMemo(() => {
-    if (!isChar(selectedType)) return nullTab
-
-    return {
-      tab: <Tab><Icon src='icon-tab-hair'/></Tab>,
-      panel: <Panel><HairInspector /></Panel>
-    }
-  }, [selectedType])
-
 
   return (
-    <React.Fragment>
+    <div className="insp" key={id}>
       { isModalShown && <Modal visible={ isModalShown } onClose={() => showModal(false)}>
         <div style={{ margin:"5px 5px 5px 5px" }}>
         {t("shot-generator.inspector.common.select-preset-name")}
@@ -112,31 +46,9 @@ const Inspector = React.memo(({id, selectedName, selectedType, updateObject}) =>
           </button>
       </div>
       </Modal> }
-      <a href="#" className="object-property-heading" style={{ overflow: "hidden", textOverflow: "ellipsis", flexShrink:0, width: 288 }} onClick={ () => showModal(true) }>
-        {selectedName} {t("shot-generator.inspector.inspected-element.properties")}
-      </a>
-      <Tabs key={id}>
-        <div className="tabs-header">
-          <Tab><Icon src="icon-tab-parameters"/></Tab>
-          {handPoseTab.tab}
-          {charPoseTab.tab}
-          {modelTab.tab}
-          {attachmentTab.tab}
-          {emotionsTab.tab}
-          {hairInspectorTab.tab}
-        </div>
-
-        <div className="tabs-body">
-          <Panel><GeneralInspector/></Panel>
-          {handPoseTab.panel}
-          {charPoseTab.panel}
-          {modelTab.panel}
-          {attachmentTab.panel}
-          {emotionsTab.panel}
-          {hairInspectorTab.panel}
-        </div>
-      </Tabs>
-    </React.Fragment>
+      <InspHead name={selectedName} type={TYPE_LABELS[selectedType] || selectedType} onRename={() => showModal(true)}/>
+      <GeneralInspector key={id}/>
+    </div>
   )
 })
 

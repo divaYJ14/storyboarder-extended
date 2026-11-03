@@ -18,7 +18,6 @@ import LightInspector from './Light'
 import CharacterInspector from './Character'
 import VolumeInspector from './Volume'
 import ArrowInspector from './Arrow'
-import Scrollable from '../../Scrollable'
 
 const InspectorComponents = {
   object: ObjectInspector,
@@ -38,8 +37,7 @@ const GeneralInspector = React.memo(({updateObject, sceneObject, storyboarderFil
   }
     
   return (
-    <Scrollable>
-      <Component
+    <Component
         updateObject={updateObject}
         sceneObject={sceneObject}
         storyboarderFilePath={storyboarderFilePath}
@@ -47,7 +45,6 @@ const GeneralInspector = React.memo(({updateObject, sceneObject, storyboarderFil
           updateCharacterSkeleton: updateCharacterSkeleton,
           selectedBone: selectedBone
         }}/>
-    </Scrollable>
   )
 })
 

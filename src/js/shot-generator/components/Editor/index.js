@@ -328,7 +328,7 @@ const Editor = React.memo(({
                 className="panel-resize-handle"
                 onMouseDown={onRightPanelResizeStart}
               />
-              <div className="panel-right-content">
+              <div className={ 'panel-right-content' + (selections.length === 1 && sceneObjects[selections[0]] && sceneObjects[selections[0]].type === 'camera' ? '' : ' is-fixed') }>
                 <div className="panel-right-inspector">
                   {(() => {
                     const selected = selections[0]
@@ -352,10 +352,10 @@ const Editor = React.memo(({
                 <div className="panel-right-section">
                   <a href="#" className={ 'shot-explorer-open' + (shotExplorerOpen ? ' active' : '') }
                      onClick={ e => { e.preventDefault(); window.dispatchEvent(new Event('sg:toggle-shot-explorer')) } }>
-                    ◎ { t("shot-generator.shot-explorer.open", "Shot Explorer – shot suggestions") }
+                    { t("shot-generator.shot-explorer.open", "Shot Explorer – shot suggestions") }
                   </a>
                   <CamerasInspector/>
-                  { !(selections.length === 1 && sceneObjects[selections[0]] && sceneObjects[selections[0]].type === 'camera') && <GuidesInspector/> }
+                  { selections.length > 0 && !(selections.length === 1 && sceneObjects[selections[0]] && sceneObjects[selections[0]].type === 'camera') && <GuidesInspector/> /* ohne Auswahl steht Guides im World-Inspector */ }
                 </div>
               </div>
             </div>

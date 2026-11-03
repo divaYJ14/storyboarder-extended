@@ -6,6 +6,7 @@ import fs from 'fs-extra'
 const { dialog } = remote
 import {formatters, NumberSlider, transforms, textFormatters, textConstraints} from '../../NumberSlider'
 import Select from '../../Select'
+import { Section, Fold, XYZ, posValue } from '../../InspectorKit'
 import { useTranslation } from 'react-i18next'
 const selectOptions = [
   {
@@ -111,48 +112,49 @@ const VolumeInspector = React.memo(({updateObject, sceneObject, storyboarderFile
 
   const setRotation = useCallback((x) => updateObject(id, { rotation: _Math.degToRad(x) }), [])
 
+  const dim = n => n.toFixed(2)
   return (
     <React.Fragment>
-      <NumberSlider label="X" value={props.x} min={-30} max={30} onSetValue={setX} textFormatter={ textFormatters.imperialToMetric }/>
-      <NumberSlider label="Y" value={props.y} min={-30} max={30} onSetValue={setY} textFormatter={ textFormatters.imperialToMetric }/>
-      <NumberSlider label="Z" value={props.z} min={-30} max={30} onSetValue={setZ} textFormatter={ textFormatters.imperialToMetric }/>
+      <Section title="Volume" value={selectedFile.label}>
+        <div className="input-group">
+          <div className="input-group__label">
+          {t("shot-generator.inspector.volume.layer-image-files")}
+          </div>
+          <div className="input-group__input">
+            <Select
+              label={t("shot-generator.inspector.volume.select-layer-images")}
+              value={{
+                label:selectedFile.label,
+                value: selectedFile.value
+              }}
+              options={ selectOptions }
+              onSetValue={(item) => { selectAttachment(item) }}
+              />
+          </div>
+        </div>
+        <NumberSlider label={t("shot-generator.inspector.volume.layers")} value={props.numberOfLayers} min={1} max={10} step={1} onSetValue={setLayers} formatter={v => String(Math.round(v))}/>
+        <NumberSlider label={t("shot-generator.inspector.common.opacity")} value={props.opacity} min={0} max={1} onSetValue={setOpacity}/>
+        <NumberSlider label={t("shot-generator.inspector.volume.color")} value={props.color/0xFFFFFF} min={0} max={1} onSetValue={setColor}/>
+      </Section>
 
-      <NumberSlider label={t("shot-generator.inspector.common.width")} value={props.width} min={0.025} max={5} onSetValue={setWidth} textFormatter={ textFormatters.imperialToMetric } textConstraint={ textConstraints.sizeConstraint }/>
-      <NumberSlider label={t("shot-generator.inspector.common.height")} value={props.height} min={0.025} max={5} onSetValue={setHeight} textFormatter={ textFormatters.imperialToMetric } textConstraint={ textConstraints.sizeConstraint }/>
-      <NumberSlider label={t("shot-generator.inspector.common.depth")} value={props.depth} min={0.025} max={5} onSetValue={setDepth} textFormatter={ textFormatters.imperialToMetric } textConstraint={ textConstraints.sizeConstraint }/>
-      
-      <div className="input-group">
-        <div className="input-group__label">
-        {t("shot-generator.inspector.volume.layer-image-files")}
-        </div>
-    
-        <div className="input-group__input">
-          <Select
-            label={t("shot-generator.inspector.volume.select-layer-images")}
-            value={{
-              label:selectedFile.label,
-              value: selectedFile.value
-            }}
-            options={ selectOptions }
-            onSetValue={(item) => { selectAttachment(item) }}
-            />
-        </div>
-      </div>
-      
-      <NumberSlider label={t("shot-generator.inspector.volume.layers")} value={props.numberOfLayers} min={1} max={10} step={1} onSetValue={setLayers}/>
-      <NumberSlider label={t("shot-generator.inspector.common.opacity")}value={props.opacity} min={0} max={1} onSetValue={setOpacity}/>
-      <NumberSlider label={t("shot-generator.inspector.volume.color")} value={props.color/0xFFFFFF} min={0} max={1} onSetValue={setColor}/>
-      
-      <NumberSlider
-        label={t("shot-generator.inspector.common.rotation")}
-        value={_Math.radToDeg(props.rotation)}
-        min={-180}
-        max={180}
-        step={1}
-        onSetValue={setRotation}
-        transform={transforms.degrees}
-        formatter={formatters.degrees}
-      />
+      <Fold title="Size" value={`${dim(props.width)} x ${dim(props.height)} x ${dim(props.depth)} m`}>
+        <NumberSlider label={t("shot-generator.inspector.common.width")} value={props.width} min={0.025} max={5} onSetValue={setWidth} textFormatter={ textFormatters.imperialToMetric } textConstraint={ textConstraints.sizeConstraint }/>
+        <NumberSlider label={t("shot-generator.inspector.common.height")} value={props.height} min={0.025} max={5} onSetValue={setHeight} textFormatter={ textFormatters.imperialToMetric } textConstraint={ textConstraints.sizeConstraint }/>
+        <NumberSlider label={t("shot-generator.inspector.common.depth")} value={props.depth} min={0.025} max={5} onSetValue={setDepth} textFormatter={ textFormatters.imperialToMetric } textConstraint={ textConstraints.sizeConstraint }/>
+      </Fold>
+      <Fold title="Position / Rotation" value={`${posValue(props)} \u00b7 ${Math.round(_Math.radToDeg(props.rotation))}\u00b0`}>
+        <XYZ sceneObject={sceneObject} updateObject={updateObject}/>
+        <NumberSlider
+          label={t("shot-generator.inspector.common.rotation")}
+          value={_Math.radToDeg(props.rotation)}
+          min={-180}
+          max={180}
+          step={1}
+          onSetValue={setRotation}
+          transform={transforms.degrees}
+          formatter={formatters.degrees}
+        />
+      </Fold>
     </React.Fragment>
   )
 })

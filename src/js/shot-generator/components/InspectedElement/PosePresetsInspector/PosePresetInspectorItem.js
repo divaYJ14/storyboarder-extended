@@ -11,6 +11,7 @@ import { useMemo } from 'react'
 import cloneGltf from '../../../helpers/cloneGltf'
 import {patchMaterial} from '../../../helpers/outlineMaterial'
 import RemovableItem from '../RemovableItem/RemovableItem'
+import { rememberPose } from '../../../utils/currentPose'
 import defaultPosePresets from '../../../../shared/reducers/shot-generator-presets/poses.json'
 let defaultArray = Object.values(defaultPosePresets)
 const isDefaultPreset = (id) => {
@@ -109,6 +110,7 @@ const PosePresetsEditorItem = React.memo(({ style, id, posePresetId, data : pres
 
     let posePresetId = preset.id
     let skeleton = preset.state.skeleton
+    rememberPose(id, posePresetId)
     undoGroupStart()
     updateObject(id, { posePresetId, skeleton })
     setTimeout(() => { 

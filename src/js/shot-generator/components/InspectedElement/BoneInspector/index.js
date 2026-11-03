@@ -30,41 +30,23 @@ const BoneInspector = ({ sceneObject, selectedBone, updateCharacterSkeleton }) =
     }, 1)
   }, [sceneObject.posePresetId])
 
-  return (!bone && <div/> )|| <div className="column">
-        <div className="column" style={{ marginBottom: 3 }}>
-          <div style={{ flex: 1, margin: "6px 0 3px 0" }}>Bone</div> 
-          <small style={{ display: "flex", flex: 1, marginLeft: 1, fontStyle: "italic", opacity: 0.8 }}>{ bone.name }</small>
-        </div>
+  const field = key => (
+    <NumberSlider
+      label={key.toUpperCase()}
+      min={ -180 }
+      max={ 180 }
+      step={ 1 }
+      value={ transfromValue(key) }
+      onSetValue={ createOnSetValue(key, THREE.Math.degToRad) }
+      transform={ transforms.degrees }
+      formatter={ formatters.degrees }/>
+  )
 
-        <div className="column">
-            <NumberSlider
-                label="x"
-                min={ -180 }
-                max={ 180 }
-                step={ 1 }
-                value={ transfromValue("x") }
-                onSetValue={ createOnSetValue("x", THREE.Math.degToRad) }
-                transform={ transforms.degrees }
-                formatter={ formatters.degrees }/>
-            <NumberSlider
-                label="y"
-                min={ -180 }
-                max={ 180 }
-                step={ 1 }
-                value={ transfromValue("y") }
-                onSetValue={ createOnSetValue("y", THREE.Math.degToRad) }
-                transform={ transforms.degrees }
-                formatter={ formatters.degrees }/>
-            <NumberSlider
-                label="z"
-                min={ -180 }
-                max={ 180 }
-                step={ 1 }
-                value={ transfromValue("z") }
-                onSetValue={ createOnSetValue("z", THREE.Math.degToRad) }
-                transform={ transforms.degrees }
-                formatter={ formatters.degrees }/>
-        </div> 
+  return (!bone && <div/> )|| <div className="insp-bone">
+        <div className="cam-hint insp-bone__name">{ bone.name }</div>
+        { field('x') }
+        { field('y') }
+        { field('z') }
     </div>
 }
 

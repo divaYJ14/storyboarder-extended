@@ -8,6 +8,7 @@ import {formatters, NumberSlider, transforms, textFormatters, textConstraints} f
 
 import FileInput from '../../FileInput'
 import Checkbox from '../../Checkbox'
+import { Section, Fold, XYZ, posValue } from '../../InspectorKit'
 import { useTranslation } from 'react-i18next'
 const loadImages = (files, baseDir) => {
   return new Promise((resolve, reject) => {
@@ -65,61 +66,58 @@ const ImageInspector = React.memo(({updateObject, sceneObject, storyboarderFileP
     ? sceneObject.imageAttachmentIds[0].split(/[\\\/]/).pop() 
     : '(none)'
 
+  const rot = axis => Math.round(_Math.radToDeg(props.rotation[axis]))
   return (
     <React.Fragment>
-      <NumberSlider label="X" value={props.x} min={-30} max={30} onSetValue={setX} textFormatter={ textFormatters.imperialToMetric }/>
-      <NumberSlider label="Y" value={props.y} min={-30} max={30} onSetValue={setY} textFormatter={ textFormatters.imperialToMetric }/>
-      <NumberSlider label="Z" value={props.z} min={-30} max={30} onSetValue={setZ} textFormatter={ textFormatters.imperialToMetric }/>
+      <Section title="Image" value={imageFileLabel}>
+        <FileInput
+          onChange={setImageFile}
+          label={t("shot-generator.inspector.image.image-file")}
+          value={imageFileLabel}
+          refClassName="file-input image-file-input"
+        />
+        <NumberSlider label={t("shot-generator.inspector.common.opacity")} value={props.opacity} min={0.1} max={1} onSetValue={setOpacity}/>
+        <NumberSlider label={t("shot-generator.inspector.common.scale")} value={props.height} min={0.025} max={5} onSetValue={setSize} textConstraint={ textConstraints.sizeConstraint }/>
+        <Checkbox
+          label={t("shot-generator.inspector.image.visible-to-camera")}
+          checked={props.visibleToCam}
+          onClick={setVisibleToCam}
+        />
+      </Section>
 
-      <NumberSlider label={t("shot-generator.inspector.common.scale")} value={props.height} min={0.025} max={5} onSetValue={setSize} textConstraint={ textConstraints.sizeConstraint }/>
-
-      <NumberSlider
-        label={t("shot-generator.inspector.common.rotate-x")}
-        value={_Math.radToDeg(props.rotation.x)}
-        min={-180}
-        max={180}
-        step={1}
-        onSetValue={setRotateX}
-        transform={transforms.degrees}
-        formatter={formatters.degrees}
-      />
-
-      <NumberSlider
-        label={t("shot-generator.inspector.common.rotate-y")}
-        value={_Math.radToDeg(props.rotation.z)}
-        min={-180}
-        max={180}
-        step={1}
-        onSetValue={setRotateY}
-        transform={transforms.degrees}
-        formatter={formatters.degrees}
-      />
-
-      <NumberSlider
-        label={t("shot-generator.inspector.common.rotate-z")}
-        value={_Math.radToDeg(props.rotation.y)}
-        min={-180}
-        max={180}
-        step={1}
-        onSetValue={setRotateZ}
-        transform={transforms.degrees}
-        formatter={formatters.degrees}
-      />
-
-      <NumberSlider label={t("shot-generator.inspector.common.opacity")} value={props.opacity} min={0.1} max={1} onSetValue={setOpacity}/>
-
-      <FileInput
-        onChange={setImageFile}
-        label={t("shot-generator.inspector.image.image-file")}
-        value={imageFileLabel}
-        refClassName="file-input image-file-input"
-      />
-      
-      <Checkbox
-        label={t("shot-generator.inspector.image.visible-to-camera")}
-        checked={props.visibleToCam}
-        onClick={setVisibleToCam}
-      />
+      <Fold title="Position / Rotation" value={`${posValue(props)} \u00b7 ${rot('x')}, ${rot('z')}, ${rot('y')}\u00b0`}>
+        <XYZ sceneObject={sceneObject} updateObject={updateObject}/>
+        <NumberSlider
+          label={t("shot-generator.inspector.common.rotate-x")}
+          value={_Math.radToDeg(props.rotation.x)}
+          min={-180}
+          max={180}
+          step={1}
+          onSetValue={setRotateX}
+          transform={transforms.degrees}
+          formatter={formatters.degrees}
+        />
+        <NumberSlider
+          label={t("shot-generator.inspector.common.rotate-y")}
+          value={_Math.radToDeg(props.rotation.z)}
+          min={-180}
+          max={180}
+          step={1}
+          onSetValue={setRotateY}
+          transform={transforms.degrees}
+          formatter={formatters.degrees}
+        />
+        <NumberSlider
+          label={t("shot-generator.inspector.common.rotate-z")}
+          value={_Math.radToDeg(props.rotation.y)}
+          min={-180}
+          max={180}
+          step={1}
+          onSetValue={setRotateZ}
+          transform={transforms.degrees}
+          formatter={formatters.degrees}
+        />
+      </Fold>
     </React.Fragment>
   )
 })

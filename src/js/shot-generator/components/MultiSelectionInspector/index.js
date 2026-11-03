@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react'
 import { connect } from 'react-redux'
 
+import { InspHead } from '../InspectorKit'
 import {
   getSelections
 } from '../../../shared/reducers/shot-generator'
@@ -10,7 +11,11 @@ const MultiSelectionInspector = connect(
     selectionsCount: getSelections(state).length
   })
 )(({ selectionsCount }) => {
-  return <div style={{ padding: "24px 6px" }}>Selected {selectionsCount} items</div>
+  return (
+    <div className="insp">
+      <InspHead name="Selection" type={`${selectionsCount} items`}/>
+    </div>
+  )
 })
 
 export default MultiSelectionInspector

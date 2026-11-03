@@ -3016,3 +3016,172 @@ a.panel__head-name:hover, a.panel__head-name.open { background: var(--bg-3); }
 .cam-move-result { display: flex; align-items: baseline; gap: 8px; margin-top: 4px; }
 .cam-move-result b { color: var(--text); font-weight: 700; }
 .cam-move-clear { margin-left: auto; color: var(--text-2); text-decoration: underline; white-space: nowrap; }
+
+/* ═══════════════════════════════════════════════════════
+   Inspektoren S4: Figur, Objekt, Licht, Bild, Volumen, Pfeil, World – gleiche Optik wie der Kamera-Inspector.
+   Alles unter .insp (Wurzel der Inspektoren), damit Upstream-Komponenten (NumberSlider, Checkbox, ColorSelect, FileInput,
+   Bibliotheken) hier im Token-Stil erscheinen. Schrift 12/11, Felder 24 px, Ecken 3 px.
+   ═══════════════════════════════════════════════════════ */
+.panel-right-content.is-fixed { overflow: hidden; }
+.is-fixed .panel-right-inspector {
+  flex: 1 1 auto; min-height: 0; max-height: none; padding: 0;
+  overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-color: #444 var(--bg-1);
+}
+.is-fixed .panel-right-inspector::-webkit-scrollbar { width: 6px; }
+.is-fixed .panel-right-inspector::-webkit-scrollbar-track { background: var(--bg-1); }
+.is-fixed .panel-right-inspector::-webkit-scrollbar-thumb { background: #444; border-radius: 3px; }
+.is-fixed .panel-right-section { flex: none; }
+
+.insp { font-size: 12px; color: var(--text); text-transform: none; }
+.insp-head__name--link { cursor: pointer; }
+.insp-head__name--link:hover { text-decoration: underline dotted; text-underline-offset: 3px; }
+.insp .cam-fold__title { white-space: nowrap; }
+.insp .cam-fold__value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+.insp .cam-fold__head { flex-shrink: 0; }
+.insp-fold--strong .cam-fold__head { height: 36px; }
+.insp-fold--strong .cam-fold__title { font-size: 12px; font-weight: 700; color: var(--text); }
+.insp-fold--strong .cam-fold__value { font-family: var(--mono); color: var(--text-2); }
+.insp .cam-fold__body { padding: 4px 12px 10px; }
+.insp .cam-fold__body > .insp-lib { margin: 0 -4px; }
+
+/* Zeilen: Label links (11, gedimmt), Feld rechts */
+.insp .number-slider, .insp .color-select, .insp .input-group, .insp .insp-row {
+  display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 6px; align-items: center;
+  height: var(--row); margin: 0 0 4px; width: auto; background: none; border-radius: 0; overflow: visible;
+}
+.insp .number-slider__label, .insp .color-select__label, .insp .input-group__label, .insp .insp-row__label {
+  display: block; line-height: var(--row); flex: none; min-width: 0;
+  margin: 0; padding: 0; font-size: 11px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.insp .number-slider__control, .insp .color-select__control { display: flex; min-width: 0; background: none; border-radius: var(--r); overflow: visible; }
+.insp .number-slider__control:hover, .insp .color-select__control:hover { background: none; }
+.insp .number-slider__nudge { display: none; }
+.insp .number-slider__input {
+  flex: 1; width: 100%; min-width: 0; height: var(--row); box-sizing: border-box; padding: 0 8px; border: 0; outline: 0;
+  background: var(--bg-2); border-radius: var(--r); color: var(--text);
+  font-family: var(--mono); font-size: 11px; text-align: right; cursor: ew-resize;
+}
+.insp .number-slider__input:hover { background: var(--bg-3); }
+.insp .number-slider__input--text { background: var(--bg-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--accent); cursor: text; }
+.insp .insp-row__field { min-width: 0; display: flex; gap: 4px; align-items: center; }
+.insp .insp-row__text { justify-content: flex-end; font-size: 11px; color: var(--text); font-family: var(--mono); }
+.insp .insp-row__label::first-letter, .insp .number-slider__label::first-letter { text-transform: uppercase; }
+.insp .insp-sub { font-size: 11px; color: var(--text-2); margin: 8px 0 4px; }
+.insp .insp-sub:first-child { margin-top: 0; }
+
+/* Farbfeld */
+.insp input[type="color"] {
+  -webkit-appearance: none; width: 100%; height: var(--row); padding: 3px; box-sizing: border-box; border: 0; border-radius: var(--r);
+  background: var(--bg-2); cursor: pointer;
+}
+.insp .color-select__input { width: 100%; flex: 1; padding: 3px; background: var(--bg-2); }
+.insp input[type="color"]::-webkit-color-swatch { border-radius: 2px; }
+
+/* Datei-Feld */
+.insp .file-input {
+  width: auto; min-width: 0; height: var(--row); box-sizing: border-box; padding: 0 8px; border-radius: var(--r);
+  background: var(--bg-2); cursor: pointer; display: flex; align-items: center;
+}
+.insp .file-input:hover { background: var(--bg-3); }
+.insp .file-input > a, .insp .image-file-input > a {
+  display: block; padding: 0; min-width: 0; flex: 1; border: 0; font-style: normal; font-size: 11px; line-height: var(--row);
+  color: var(--text); text-decoration: none; text-transform: none; text-align: right; cursor: pointer;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* Schalter: kleines Haekchenfeld vor dem Text */
+.insp .checkbox { display: flex; flex-direction: row-reverse; justify-content: flex-end; align-items: center; gap: 8px; height: var(--row); margin: 0 0 4px; cursor: pointer; }
+.insp .checkbox .checkbox-label { font-size: 11px; color: var(--text-2); padding: 0; }
+.insp .checkbox:hover .checkbox-label { color: var(--text); }
+.insp .checkbox input + label { display: block; position: relative; width: 14px; height: 14px; cursor: pointer; }
+.insp .checkbox input + label span { display: block; width: 14px; height: 14px; border-radius: var(--r); background: var(--bg-2); box-shadow: inset 0 0 0 1px var(--line); transition: none; }
+.insp .checkbox:hover input + label span { background: var(--bg-3); }
+.insp .checkbox input:checked + label:before {
+  content: ""; position: absolute; left: 4px; top: 1px; right: auto; bottom: auto; margin: 0; width: 4px; height: 8px;
+  border: solid var(--text); border-width: 0 2px 2px 0; transform: rotate(45deg); text-shadow: none; font-size: 0; background: none;
+}
+
+/* Knoepfe */
+.insp-btn, .insp .drop_button, .insp .mirror_button, .insp .button_add {
+  display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
+  height: var(--row); padding: 0 10px; border-radius: var(--r); background: var(--bg-2); color: var(--text-2);
+  font-size: 11px; line-height: 1; text-decoration: none; cursor: pointer; user-select: none; white-space: nowrap;
+}
+.insp-btn:hover, .insp .drop_button:hover, .insp .mirror_button:hover, .insp .button_add:hover { background: var(--bg-3); color: var(--text); }
+.insp-btn--disabled { opacity: .5; pointer-events: none; }
+.insp-btns { display: flex; gap: 4px; margin-bottom: 4px; }
+.insp .cam-fold__body > .insp-btn { margin-top: 4px; }
+.insp .button_add { width: 24px !important; height: var(--row) !important; padding: 0; flex: none; }
+.insp .mirror_button { height: var(--row); padding: 0 10px; width: 100%; }
+.insp .help-button { width: 16px; height: 16px; font-size: 10px; margin-left: 6px; background: var(--bg-2); color: var(--text-2); padding: 0; flex: none; }
+
+/* Auswahlfelder */
+.insp select {
+  width: 100%; min-width: 0; height: var(--row); box-sizing: border-box; padding: 0 6px; border: 0; border-radius: var(--r);
+  background: var(--bg-2); color: var(--text); font-family: var(--font); font-size: 11px; letter-spacing: 0; font-weight: 400; text-transform: none;
+}
+.insp .select .select__control { min-height: var(--row); height: var(--row); border: 0; border-radius: var(--r); background: var(--bg-2); box-shadow: none; font-size: 11px; }
+.insp .select .select__value-container { padding: 0 6px; height: var(--row); }
+.insp .select .select__single-value { color: var(--text); font-size: 11px; }
+.insp .select .select__dropdown-indicator { padding: 0 4px; }
+.insp .input-group__input { width: auto; min-width: 0; height: var(--row); padding: 0; cursor: default; text-align: left; }
+.insp .select.input-group__input { width: auto; }
+
+/* Bibliotheken (Pose, Emotion, Modell, Haende ...): feste Hoehe, die Liste scrollt darin */
+.insp-lib { height: 270px; display: flex; flex-direction: column; min-height: 0; }
+.insp-lib--tall { height: 400px; }
+.insp-lib .thumbnail-search { width: 100%; height: 100%; margin: 0; display: flex; flex-direction: column; min-height: 0; }
+.insp-lib .thumbnail-search__list { flex: 1; min-height: 0; height: auto; overflow: hidden; }
+.insp-lib .thumbnail-search > .scrollable { flex: 1 1 auto; min-height: 0; height: auto; }
+.insp-lib .scrollable { scrollbar-width: thin; }
+.insp .thumbnail-search input, .insp .pose-library__search {
+  width: 100%; height: var(--row); box-sizing: border-box; padding: 0 8px; border: 0; border-radius: var(--r);
+  background: var(--bg-2); color: var(--text); font-family: var(--font); font-size: 11px;
+}
+.insp .thumbnail-search input:focus { background: var(--bg-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--accent); }
+.insp .thumbnail-search .row[style] { padding: 0 0 6px !important; gap: 0; }
+.insp .thumbnail-search .row .column { align-self: center; }
+.insp .thumbnail-search .button__file { height: var(--row); padding: 0 8px; border-radius: var(--r); font-size: 11px; background: var(--bg-2); }
+.insp .thumbnail-search .button__file__wrapper { width: 96px; }
+.insp .pose-library__chips { gap: 4px; padding: 0 0 6px; }
+.insp .pose-library__chip { height: var(--row); line-height: var(--row); padding: 0 8px; border-radius: var(--r); font-size: 11px; background: var(--bg-2); color: var(--text-2); box-shadow: none; }
+.insp .pose-library__chip:hover { background: var(--bg-3); color: var(--text); }
+.insp .pose-library__chip.active { background: var(--accent); color: #fff; box-shadow: none; }
+.insp .pose-library__chip i { font-size: 10px; }
+.insp .pose-library__chip.active i { color: #fff; opacity: .7; }
+.insp .pose-library__tools { gap: 4px; margin-bottom: 6px; }
+.insp .pose-library__size { height: var(--row); border-radius: var(--r); font-size: 11px; background: var(--bg-2); }
+.insp .pose-library__empty { color: var(--text-3); font-size: 11px; padding: 8px 0; }
+.insp .thumbnail-search__item { font-size: 11px; }
+.insp .thumbnail-search__item .thumbnail-search__name { font-size: 11px; line-height: 1.15; color: var(--text-2); padding-top: 3px; }
+.insp .thumbnail-search__item:hover .thumbnail-search__name { color: var(--text); }
+.insp .thumbnail-search__item.thumbnail-search__item--selected .thumbnail-search__name { color: var(--text); font-weight: 700; }
+.insp .thumbnail-search__item .thumbnail { border-radius: var(--r); }
+.insp .thumbnail-search__item--selected .thumbnail { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+.insp-bone__name { margin: 0 0 6px; }
+
+/* Pfeil-Inspector */
+.insp .arrow-inspector__chips { margin-bottom: 4px; }
+.insp .arrow-inspector__chip { height: var(--row); line-height: var(--row); border-radius: var(--r); padding: 0 8px; }
+.insp .arrow-inspector__swatches { margin: 2px 0 8px; }
+
+/* Fuss der rechten Spalte (Kamerawahl, Guides) im Token-Stil */
+.panel-right-content .guides-inspector, .panel-right-content .cameras-inspector { padding: 0; min-width: 0; margin: 4px 0 0; justify-content: flex-start; }
+.panel-right-content .guides-inspector > .row, .panel-right-content .cameras-inspector > .row { align-items: center; width: 100%; }
+.panel-right-content .guides-inspector__label, .panel-right-content .cameras-inspector__label { height: var(--row); width: 68px; margin: 0; font-size: 11px; color: var(--text-2); flex: none; }
+.panel-right-content .round-buttons-panel { gap: 4px; max-width: none; }
+.panel-right-content .round-buttons-panel a { height: var(--row); min-width: 32px; padding: 0 8px; border-radius: var(--r); background: var(--bg-2); color: var(--text-2); font-size: 11px; text-decoration: none; }
+.panel-right-content .round-buttons-panel a:hover { background: var(--bg-3); }
+.panel-right-content .round-buttons-panel a.active { background: var(--accent); color: #fff; }
+.camera-inspector-v2 .cam-fold__body .guides-inspector { margin: 0; }
+
+/* Shot-Explorer-Link im Fuss: Token-Stil statt Akzentkasten */
+.panel-right-section .shot-explorer-open {
+  display: flex; align-items: center; height: var(--row); margin: 0 0 4px; padding: 0 8px; box-sizing: border-box; border-radius: var(--r);
+  background: var(--bg-2); color: var(--text-2); box-shadow: none; font-size: 11px; text-decoration: none;
+}
+.panel-right-section .shot-explorer-open:hover { background: var(--bg-3); color: var(--text); }
+.panel-right-section .shot-explorer-open.active { color: var(--text); box-shadow: inset 0 0 0 1px var(--accent); }
+
+.insp .insp-label-help { display: flex; align-items: center; height: var(--row); }

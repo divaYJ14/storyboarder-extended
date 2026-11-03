@@ -3,6 +3,7 @@ import {Math as _Math} from 'three'
 
 import {formatters, NumberSlider, transforms, textFormatters} from '../../NumberSlider'
 import Checkbox from '../../Checkbox'
+import { Section, Fold, Btn, XYZ, posValue } from '../../InspectorKit'
 import { useTranslation } from 'react-i18next'
 import { ARROW_PRESETS, ARROW_COLORS, presetValues } from '../../../utils/arrowPresets'
 
@@ -44,14 +45,15 @@ const ArrowInspector = React.memo(({updateObject, sceneObject}) => {
     </div>
   )
 
+  const presetLabel = (ARROW_PRESETS[props.preset] || {}).label || 'Custom'
   return (
     <React.Fragment>
-      <div className="arrow-inspector">
-        <div className="arrow-inspector__heading">{t("shot-generator.inspector.arrow.figure", "Character moves")}</div>
+      <Section title="Arrow" value={presetLabel}>
+        <div className="insp-sub">{t("shot-generator.inspector.arrow.figure", "Character moves")}</div>
         {presetGroup('figure')}
-        <div className="arrow-inspector__heading">{t("shot-generator.inspector.arrow.camera", "Camera moves")}</div>
+        <div className="insp-sub">{t("shot-generator.inspector.arrow.camera", "Camera moves")}</div>
         {presetGroup('camera')}
-        <div className="arrow-inspector__heading">{t("shot-generator.inspector.arrow.color", "Color")}</div>
+        <div className="insp-sub">{t("shot-generator.inspector.arrow.color", "Color")}</div>
         <div className="arrow-inspector__swatches">
           {ARROW_COLORS.map(c => (
             <a href="#" key={c.color}
@@ -60,40 +62,38 @@ const ArrowInspector = React.memo(({updateObject, sceneObject}) => {
                onClick={e => { e.preventDefault(); setColor(c) }}/>
           ))}
         </div>
-      </div>
+        <Checkbox
+          label={t("shot-generator.inspector.arrow.visible-to-camera", "Show in board")}
+          checked={props.visibleToCam}
+          onClick={setVisibleToCam}
+        />
+      </Section>
 
-      <NumberSlider label={t("shot-generator.inspector.arrow.width", "Width")} value={props.width} min={0.05} max={1.5} onSetValue={setWidth}/>
-      <NumberSlider label={t("shot-generator.inspector.arrow.facing", "Face camera")} value={props.facing} min={0} max={1} onSetValue={setFacing}/>
-      <NumberSlider label={t("shot-generator.inspector.arrow.head-length", "Head length")} value={props.headLength} min={0.1} max={2} onSetValue={setHeadLength}/>
-
-      <div className="arrow-inspector">
-        <div className="arrow-inspector__heading">{t("shot-generator.inspector.arrow.points", "Points")} ({props.points.length})</div>
-        <div className="arrow-inspector__buttons">
-          <a href="#" onClick={e => { e.preventDefault(); addPoint() }}>+ {t("shot-generator.inspector.arrow.add-point", "Add point")}</a>
-          <a href="#" className={props.points.length <= 2 ? 'disabled' : null} onClick={e => { e.preventDefault(); removePoint() }}>{t("shot-generator.inspector.arrow.remove-point", "Remove last")}</a>
+      <Fold title="Shape" value={`Width ${props.width.toFixed(2)} \u00b7 ${props.points.length} points`}>
+        <NumberSlider label={t("shot-generator.inspector.arrow.width", "Width")} value={props.width} min={0.05} max={1.5} onSetValue={setWidth}/>
+        <NumberSlider label={t("shot-generator.inspector.arrow.facing", "Face camera")} value={props.facing} min={0} max={1} onSetValue={setFacing}/>
+        <NumberSlider label={t("shot-generator.inspector.arrow.head-length", "Head length")} value={props.headLength} min={0.1} max={2} onSetValue={setHeadLength}/>
+        <div className="insp-sub">{t("shot-generator.inspector.arrow.points", "Points")} ({props.points.length})</div>
+        <div className="insp-btns">
+          <Btn onClick={addPoint}>+ {t("shot-generator.inspector.arrow.add-point", "Add point")}</Btn>
+          <Btn disabled={props.points.length <= 2} onClick={removePoint}>{t("shot-generator.inspector.arrow.remove-point", "Remove last")}</Btn>
         </div>
-        <div className="arrow-inspector__hint">{t("shot-generator.inspector.arrow.hint", "Drag the purple points in the viewport. Drag = left/right/up/down, hold Shift = forward/back.")}</div>
-      </div>
+        <div className="cam-hint">{t("shot-generator.inspector.arrow.hint", "Drag the purple points in the viewport. Drag = left/right/up/down, hold Shift = forward/back.")}</div>
+      </Fold>
 
-      <Checkbox
-        label={t("shot-generator.inspector.arrow.visible-to-camera", "Show in board")}
-        checked={props.visibleToCam}
-        onClick={setVisibleToCam}
-      />
-
-      <NumberSlider label="X" value={props.x} min={-30} max={30} onSetValue={setX} textFormatter={ textFormatters.imperialToMetric }/>
-      <NumberSlider label="Y" value={props.y} min={-30} max={30} onSetValue={setY} textFormatter={ textFormatters.imperialToMetric }/>
-      <NumberSlider label="Z" value={props.z} min={-30} max={30} onSetValue={setZ} textFormatter={ textFormatters.imperialToMetric }/>
-      <NumberSlider
-        label={t("shot-generator.inspector.common.rotation", "Rotation")}
-        value={_Math.radToDeg(props.rotation.y)}
-        min={-180}
-        max={180}
-        step={1}
-        onSetValue={setRotation}
-        transform={transforms.degrees}
-        formatter={formatters.degrees}
-      />
+      <Fold title="Position / Rotation" value={`${posValue(props)} \u00b7 ${Math.round(_Math.radToDeg(props.rotation.y))}\u00b0`}>
+        <XYZ sceneObject={sceneObject} updateObject={updateObject}/>
+        <NumberSlider
+          label={t("shot-generator.inspector.common.rotation", "Rotation")}
+          value={_Math.radToDeg(props.rotation.y)}
+          min={-180}
+          max={180}
+          step={1}
+          onSetValue={setRotation}
+          transform={transforms.degrees}
+          formatter={formatters.degrees}
+        />
+      </Fold>
     </React.Fragment>
   )
 })
