@@ -65,6 +65,8 @@ const renderCameraPlot = (renderer, scene, originalCamera) => {
 
   camera.left = camera.bottom
   camera.right = camera.top
+  // Camera plot im Board: Beschriftungen in Weltgroesse wie bisher, nicht in Bildschirm-Pixeln
+  delete camera.userData.labelPx
 
   setCameraAspectFromRendererSize(renderer, camera)
   camera.updateProjectionMatrix()

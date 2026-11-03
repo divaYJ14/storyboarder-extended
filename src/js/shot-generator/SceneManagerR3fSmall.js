@@ -96,6 +96,8 @@ const SceneManagerR3fSmall = connect(
 
     useEffect(() => { 
       setSmallCanvasData(camera, scene, gl)
+      // Nur Entwicklung: Draufsicht fuer automatisierte Pruefungen erreichbar machen (Beschriftungsgroesse)
+      if (process.env.NODE_ENV === 'development') window.__topView = { camera, scene, gl }
     }, [scene, camera, gl])
 
     const onPointerDown = useCallback((e) => {
@@ -173,6 +175,14 @@ const SceneManagerR3fSmall = connect(
       minMax[2] -= 2
       minMax[3] += 2
       
+      // Beschriftungen stehen rechts neben den Symbolen und haben konstante Pixelgroesse (IconSprites):
+      // rechts Platz in Pixeln lassen, sonst werden sie in schmalen Panels (Compare) abgeschnitten
+      if (!renderData) {
+        const w = Math.max(size.width, 100)
+        const e = Math.min(120, w * 0.35)
+        minMax[1] += e * (minMax[1] - minMax[0]) / (w - e)
+      }
+
       // get the aspect ratio of the container window
       // target aspect ratio
       // (als Panel gross und nicht quadratisch: Seitenverhaeltnis der Leinwand)
@@ -210,6 +220,7 @@ const SceneManagerR3fSmall = connect(
         camera.position.y = 900
         camera.rotation.x = -Math.PI / 2
         camera.layers.enable(2)
+        camera.userData.labelPx = 11 // Beschriftungen immer ~11 px gross (siehe IconSprites)
         camera.updateMatrixWorld(true)
     }, [])
 
