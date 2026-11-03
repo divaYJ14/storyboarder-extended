@@ -1,0 +1,60 @@
+/* Rueckfrage-Dialog - Designsystem v1 ("Rueckfrage und Meldung"). Tokens: tokens.css */
+.dlg-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10002;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, .45);
+}
+.dlg-overlay *, .dlg-overlay { box-sizing: border-box; }
+.dlg {
+  width: 420px;
+  max-width: calc(100vw - 32px);
+  background: var(--bg-1);
+  border: 1px solid #000;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .5);
+  font-family: var(--font);
+  color: var(--text);
+}
+.dlg__head {
+  height: 34px;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line-2);
+  font-size: 13px;
+  font-weight: 700;
+}
+.dlg__body {
+  padding: 12px;
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.dlg__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+  padding: 0 12px 12px;
+}
+.dlg__btn {
+  height: var(--row);
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r);
+  background: var(--bg-2);
+  color: var(--text);
+  font: 12px var(--font);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.dlg__btn:hover { background: var(--bg-3); }
+.dlg__btn:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+.dlg__btn--danger { background: var(--rec); color: #fff; font-weight: 700; }
+.dlg__btn--danger:hover { background: #ee4a3c; }
+.dlg__btn--primary { background: var(--accent); color: #fff; font-weight: 700; }
+.dlg__btn--primary:hover { background: #8d7cf3; }

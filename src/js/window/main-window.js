@@ -36,6 +36,7 @@ const ColorPicker = require('./color-picker')
 const PomodoroTimerView = require('./pomodoro-timer-view')
 const Transport = require('./transport')
 const notifications = require('./notifications')
+const dialogs = require('./dialog')
 const NotificationData = require('../../data/messages.json')
 const Guides = require('./guides')
 const OnionSkin = require('./onion-skin')
@@ -917,7 +918,7 @@ const verifyScene = async () => {
   for (let board of boardData.boards) {
     if (!fs.existsSync(path.join(boardPath, 'images', boardModel.boardFilenameForPosterFrame(board)))) {
       if (boardsWithMissingPosterFrames.length == 0) {
-        notifications.notify({ message: 'Generating missing posterframes. Please wait …', timing: 60 })
+        notifications.notify({ message: 'Generating missing posterframes …', timing: 60 })
       }
       boardsWithMissingPosterFrames.push(board)
     }
@@ -1015,6 +1016,7 @@ const loadBoardUI = async () => {
     renderThumbnailDrawer()
     cameraMoveView.render()
     if (index === currentBoard) cameraMoveView.fitIfNeeded()
+    notifyUndo(board.cameraMove ? 'Boards joined by a pan' : 'Pan connection removed')
   }, true)
 
   window.addEventListener('resize', () => {
@@ -1393,9 +1395,7 @@ const loadBoardUI = async () => {
         saveImageFile().then(() => {
           let didChange = moveSelectedBoards(index)
 
-          if (didChange) {
-            notifications.notify({message: 'Reordered!', timing: 5})
-          }
+          if (didChange) notifyUndo('Boards reordered')
 
           renderThumbnailDrawer()
           gotoBoard(currentBoard, true)
@@ -1420,7 +1420,7 @@ const loadBoardUI = async () => {
       sfx.rollover()
     } else {
       sfx.error()
-      notifications.notify({message: 'Nothing left to undo!', timing: 5})
+      notifications.notify({ message: 'Nothing left to undo' })
     }
     sfx.playEffect('metal')
   })
@@ -1432,7 +1432,7 @@ const loadBoardUI = async () => {
       sfx.rollover()
     } else {
       sfx.error()
-      notifications.notify({message: 'Nothing more to redo!', timing: 5})
+      notifications.notify({ message: 'Nothing more to redo' })
     }
     sfx.playEffect('metal')
   })
@@ -1535,17 +1535,20 @@ const loadBoardUI = async () => {
     },
     onSetDuration: (index, duration) => {
       // wie das Timing-Feld rechts: Dauer setzen, Datei als geaendert markieren
+      storeUndoStateForScene(true)
       boardData.boards[index].duration = duration
+      storeUndoStateForScene(false)
       markBoardFileDirty()
       renderThumbnailDrawer()
       renderMetaData()
+      notifyUndo(`Duration of board ${boardData.boards[index].shot || index + 1}: ${(duration / 1000).toFixed(1)} s`)
     },
     // Auswahl (zusammenhaengend) vor die Einfuegeposition verschieben; gleiche Logik wie das Thumbnail-Raster
     onMoveBoards: async position => {
       if (!selections.size) return false
       await saveImageFile()
       let didChange = moveSelectedBoards(position)
-      if (didChange) notifications.notify({ message: 'Reordered!', timing: 5 })
+      if (didChange) notifyUndo('Boards reordered')
       renderThumbnailDrawer()
       await gotoBoard(currentBoard, true)
       return didChange
@@ -1566,6 +1569,7 @@ const loadBoardUI = async () => {
       renderThumbnailDrawer()
       cameraMoveView.render()
       if (indices.includes(currentBoard)) cameraMoveView.fitIfNeeded()
+      notifyUndo('Camera move set')
     },
     onSetDialogue: (index, text) => {
       let board = boardData.boards[index]
@@ -1773,38 +1777,32 @@ const loadBoardUI = async () => {
     let board = boardData.boards[currentBoard]
     if (board.link) {
       // ...prompt them, to see if they really want to remove the link
-      remote.dialog.showMessageBox({
-        type: 'question',
-        message: 'This board was edited in Photoshop and linked to a PSD file. ' +
-                 'What would you like to do?',
+      dialogs.choice({
+        title: 'This board is linked to a PSD',
+        message: 'It was edited in Photoshop and is linked to a PSD file. What would you like to do?',
         buttons: [
-          'Open in Photoshop', // 0
-          'Draw in Storyboarder', // 1
-          'Cancel' // 2
+          { label: 'Cancel', value: 2 },
+          { label: 'Draw in Storyboarder', value: 1 },
+          { label: 'Open in Photoshop', value: 0, kind: 'primary' }
         ],
-        defaultId: 2
+        focus: 2
       })
-      .then(({ response }) => {
+      .then(response => {
         if (response === 0) {
-          // Open in Photoshop
           openInEditor()
         } else if (response === 1) {
-          // Draw in Storyboarder
-          remote.dialog.showMessageBox({
-            type: 'question',
-            message: 'If you draw, Storyboarder will stop watching ' +
-                    'Photoshop for changes, and unlink the PSD from ' +
-                    'this board. Are you absolutely sure?',
+          dialogs.choice({
+            title: 'Unlink the PSD and draw?',
+            message: 'If you draw, Storyboarder will stop watching Photoshop for changes and unlink the PSD from this board.',
             buttons: [
-              'Unlink and Draw', // 0
-              'Cancel' // 1
+              { label: 'Cancel', value: false },
+              { label: 'Unlink and draw', value: true, kind: 'danger' }
             ],
-            defaultId: 1
+            focus: false
           })
-          .then(({ response }) => {
-            if (response === 0) {
-              // Unlink and Draw
-              notifications.notify({ message: `Stopped watching\n${board.link}\nfor changes.` })
+          .then(response => {
+            if (response === true) {
+              notifications.notify({ message: `Stopped watching ${path.basename(board.link)} for changes.` })
               linkedFileManager.removeBoard(board)
               delete board.link
               markBoardFileDirty()
@@ -1880,7 +1878,7 @@ const loadBoardUI = async () => {
 
       if(isRecording && data.state === "completed") {
         // make sure we capture the last frame
-        notifications.notify({message: "Congratulations! Generating your timelapse! This can take a minute.", timing: 5})
+        notifications.notify({ message: 'Generating timelapse. This can take a minute.' })
 
         // grab full-size image from current sketchpane (in memory)
         let pixels = storyboarderSketchPane.sketchPane.extractThumbnailPixels(
@@ -2045,10 +2043,11 @@ const loadBoardUI = async () => {
         renderMetaData()
       }
 
-      notifications.notify({
-        message: `Storyboarder preferences have changed. Please close and re-open this project window for new preferences to take effect.`,
-        timing: 30
-      })
+      if (changedPrefs.enableNotifications != null) notifications.setEnabled(changedPrefs.enableNotifications)
+      const live = ['defaultBoardTiming', 'enableAutoSave', 'enableNotifications', 'allowNotificationsForLineMileage', 'enableAspirationalMessages', 'shotGeneratorShotHints', 'lastUsedFps']
+      if (Object.keys(changedPrefs).some(k => !live.includes(k))) {
+        notifications.notify({ message: 'Reopen this project to apply the changed setting.' })
+      }
     }
   })
 
@@ -2117,16 +2116,14 @@ const loadBoardUI = async () => {
 
       let shouldOverwrite = true
       if (fs.existsSync(newpath)) {
-        const { response } = await remote.dialog.showMessageBox({
-          type: 'question',
-          buttons: ['Yes', 'No'],
-          title: 'Confirm',
-          message: `A file named ${path.basename(newpath)} already exists in this project. Overwrite it?`
+        shouldOverwrite = await dialogs.confirm({
+          title: `Overwrite ${path.basename(newpath)}?`,
+          message: 'A file with this name already exists in the project. Overwriting it cannot be undone.',
+          confirmLabel: 'Overwrite'
         })
-        shouldOverwrite = (response === 0)
       }
       if (!shouldOverwrite) {
-        notifications.notify({ message: 'Cancelled', timing: 5 })
+        notifications.notify({ message: 'Cancelled' })
         return
       }
 
@@ -2187,16 +2184,8 @@ const loadBoardUI = async () => {
 
       if (!board.audio) return
 
-      const { response } = await remote.dialog.showMessageBox({
-        type: 'question',
-        buttons: ['Yes', 'No'],
-        title: 'Confirm',
-        message: 'Are you sure?\n' +
-                 'Audio will be removed from this board.\n' +
-                 'NOTE: File will not be deleted from disk.'
-      })
-
-      const shouldClear = (response === 0)
+      // per Undo umkehrbar (die Datei bleibt auf der Platte) -> keine Rueckfrage, Meldung mit Undo
+      const shouldClear = true
 
       if (shouldClear) {
         // remove board’s audio object
@@ -2218,6 +2207,7 @@ const loadBoardUI = async () => {
         audioFileControlView.setState({
           boardAudio: board.audio
         })
+        notifyUndo('Audio removed from this board')
       }
     },
     onStartRecord: function (event) {
@@ -3052,13 +3042,16 @@ let openInEditor = async () => {
           // file exists but link does not exist
           // we need to know if user wants us to overwrite existing file before linking
           shouldOverwrite = false
-          const { response } = await remote.dialog.showMessageBox({
-            type: 'question',
-            title: `Overwrite ${path.extname(psdPath)}?`,
-            message: `A PSD file already exists for this board. Overwrite it?`,
-            buttons: ['Yes, overwrite', `No, open existing PSD`]
+          const response = await dialogs.choice({
+            title: `Overwrite the existing ${path.extname(psdPath)} file?`,
+            message: 'A PSD file already exists for this board. Overwriting it cannot be undone.',
+            buttons: [
+              { label: 'Open existing PSD', value: false },
+              { label: 'Overwrite', value: true, kind: 'danger' }
+            ],
+            focus: false
           })
-          shouldOverwrite = (response === 0)
+          shouldOverwrite = (response === true)
         }
       } else {
         if (board.link) {
@@ -3462,7 +3455,7 @@ let deleteSingleBoard = (index) => {
   }
 }
 
-let deleteBoards = (args)=> {
+let deleteBoards = (args, silent)=> {
   let numDeleted = 0
 
   if (boardData.boards.length > 1) {
@@ -3487,18 +3480,14 @@ let deleteBoards = (args)=> {
       renderThumbnailDrawer()
       storeUndoStateForScene()
       numDeleted = arr.length
-      // if (arr.length > 1) {
-      //   // notifications.notify({message: "Deleted " + arr.length + " boards.", timing: 5})
-      // } else {
-      //   // notifications.notify({message: "Deleted board.", timing: 5})
-      // }
+      if (!silent) notifyUndo(arr.length > 1 ? `Deleted ${arr.length} boards` : 'Deleted board')
 
     } else {
       // delete a single board
       storeUndoStateForScene(true)
       deleteSingleBoard(currentBoard)
       storeUndoStateForScene()
-      // notifications.notify({message: "Deleted board.", timing: 5})
+      if (!silent) notifyUndo('Deleted board')
 
       // if not requested to move forward
       // we take action to move intentionally backward
@@ -4110,7 +4099,7 @@ let nextScene = ()=> {
       gotoBoard(currentBoard)
     } else {
       sfx.error()
-      notifications.notify({message: "Sorry buddy. I can't go back further.", timing: 5})
+      notifications.notify({ message: 'This is the first board' })
     }
   }
 }
@@ -4138,7 +4127,7 @@ let previousScene = ()=> {
       gotoBoard(currentBoard)
     } else {
       sfx.error()
-      notifications.notify({message: "Nope. I can't go any further.", timing: 5})
+      notifications.notify({ message: 'This is the last board' })
     }
   }
 }
@@ -4832,19 +4821,14 @@ let renderScript = () => {
         if (action && board.action) shouldConfirm = true
         if (notes && board.notes) shouldConfirm = true
 
-        let canWrite
-        if (shouldConfirm) {
-          canWrite = confirm(
-            'This board’s metadata will be overwritten. Are you sure?'
-          )
-        } else {
-          canWrite = true
-        }
-
-        if (canWrite && duration) board.duration = duration
-        if (canWrite && dialogue) board.dialogue = dialogue
-        if (canWrite && action) board.action = action
-        if (canWrite && notes) board.notes = notes
+        // per Undo umkehrbar -> keine Rueckfrage
+        storeUndoStateForScene(true)
+        if (duration) board.duration = duration
+        if (dialogue) board.dialogue = dialogue
+        if (action) board.action = action
+        if (notes) board.notes = notes
+        storeUndoStateForScene(false)
+        if (shouldConfirm) notifyUndo('Board text replaced')
 
         markBoardFileDirty()
 
@@ -5162,8 +5146,8 @@ window.onkeydown = (e) => {
       e.preventDefault()
       copyBoards()
         .then(() => {
-          deleteBoards()
-          notifications.notify({ message: 'Cut board(s) to clipboard.', timing: 5 })
+          deleteBoards(undefined, true)
+          notifyUndo('Cut board(s) to clipboard')
         }).catch(err => {})
 
     } else if (isCommandPressed('menu:edit:paste')) {
@@ -5181,7 +5165,7 @@ window.onkeydown = (e) => {
         sfx.rollover()
       } else {
         sfx.error()
-        notifications.notify({ message: 'Nothing more to redo!', timing: 5 })
+        notifications.notify({ message: 'Nothing more to redo' })
       }
 
     } else if (isCommandPressed('menu:edit:undo')) {
@@ -5195,7 +5179,7 @@ window.onkeydown = (e) => {
         sfx.rollover()
       } else {
         sfx.error()
-        notifications.notify({ message: 'Nothing left to undo!', timing: 5 })
+        notifications.notify({ message: 'Nothing left to undo' })
       }
 
     // TAB and SHIFT+TAB
@@ -5624,7 +5608,7 @@ ipcRenderer.on('undo', (e, arg) => {
       sfx.rollover()
     } else {
       sfx.error()
-      notifications.notify({message: 'Nothing more to undo!', timing: 5})
+      notifications.notify({ message: 'Nothing left to undo' })
     }
   } else {
     // find the focused window (which may be main-window)
@@ -5647,7 +5631,7 @@ ipcRenderer.on('redo', (e, arg) => {
       sfx.rollover()
     } else {
       sfx.error()
-      notifications.notify({message: 'Nothing left to redo!', timing: 5})
+      notifications.notify({ message: 'Nothing more to redo' })
     }
   } else {
     // find the focused window (which may be main-window)
@@ -6010,8 +5994,7 @@ let save = () => {
   sfx.positive()
 
   if (prefsModule.getPrefs()['enableAutoSave']) {
-    notifications.notify({message: "Saving is automatic. I already saved before you pressed this, so you don't really need to save at all. \n\nBut I did want you to know, that I think you're special - and I like you just the way you are.\n\nHere's a story tip..." , timing: 15})
-    setTimeout(()=>{storyTips.show()}, 1000)
+    notifications.notify({ message: 'Saved. Storyboarder saves automatically.', level: 'ok' })
   } else {
     notifications.notify({ message: "Saved." })
   }
@@ -6710,6 +6693,12 @@ const getSceneNumberBySceneId = (sceneId) => {
 const getSceneObjectByIndex = (index) =>
   scriptData && scriptData.find(data => data.type === 'scene' && data.scene_number === index + 1)
 
+// Meldung unten rechts mit Undo-Knopf (Scene-Undo)
+const notifyUndo = message => notifications.notify({
+  message,
+  action: { label: 'Undo', onClick: () => { if (undoStack.getCanUndo()) { undoStack.undo(); sfx.rollover() } } }
+})
+
 const storeUndoStateForScene = (isBefore) => {
   let scene = getSceneObjectByIndex(currentScene)
   // sceneId is allowed to be null (for a single storyboard with no script)
@@ -7117,14 +7106,7 @@ ipcRenderer.on('flipBoard', (e, arg)=> {
 
 ipcRenderer.on('deleteBoards', (event, args)=>{
   if (!textInputMode) {
-    let numDeleted = deleteBoards(args)
-    if (numDeleted > 0) {
-      let noun = `board${numDeleted > 1 ? 's' : ''}`
-      notifications.notify({
-        message: `Deleted ${numDeleted} ${noun}.`,
-        timing: 5
-      })
-    }
+    deleteBoards(args)
   }
 })
 

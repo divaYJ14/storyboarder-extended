@@ -22,19 +22,17 @@ const exporterFcp = require('../exporters/final-cut-pro')
 const exporterCleanup = require('../exporters/cleanup')
 const exporterFfmpeg = require('../exporters/ffmpeg')
 const util = require('../utils/index')
+const dialogs = require('./dialog')
 
 class Exporter {
   exportCleanup (boardData, projectFileAbsolutePath) {
     return new Promise((resolve, reject) => {
-      dialog.showMessageBox(
-        null,
-        {
-          type: 'warning',
-          title: 'Are You Sure?',
-          message: `Clean Up deletes unused image files, reducing file size. It cannot be undone. Are you sure you want to do this?`,
-          buttons: ['Yes', 'No'],
-      }).then(({ response }) => {
-        if (response == 1) {
+      dialogs.confirm({
+        title: 'Delete unused image files?',
+        message: 'Clean Up removes image files that no board uses. This reduces the file size and cannot be undone.',
+        confirmLabel: 'Delete unused files'
+      }).then(yes => {
+        if (!yes) {
           reject()
         } else {
           exporterCleanup.cleanupScene(projectFileAbsolutePath).then(newBoardData => {

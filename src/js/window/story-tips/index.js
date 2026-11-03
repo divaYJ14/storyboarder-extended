@@ -9,14 +9,8 @@ class StoryTips {
     this.tips = util.shuffle(tips)
   }
 
-  show () {
-    if (this.tips.length == 0) {
-      this.tips = util.shuffle(tips)
-    }
-    let tip = this.tips.shift()
-    this.sfx.positive()
-    this.notifications.notify({message: tip, timing: 20})
-  }
+  // Zitat-/Tipp-Einblendungen entfallen (UI-Konzept: Meldungen unten rechts sind kurz und sachlich)
+  show () {}
 
   getTipString () {
     if (this.tips.length == 0) {
