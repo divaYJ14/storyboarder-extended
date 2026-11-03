@@ -2994,3 +2994,25 @@ a.panel__head-name:hover, a.panel__head-name.open { background: var(--bg-3); }
   background: rgba(0, 0, 0, .6); padding: 2px 6px; border-radius: var(--r);
 }
 .shot-preview-frame__label b { color: var(--mode); font-weight: 700; }
+
+/* S3: Modus "Kamera fuehren" – Rahmen + Pille ueber dem Shot-camera-Panel (Mockup designsystem-v1: .mode / .pill2) */
+.camera-mode-frame {
+  position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 6; pointer-events: none;
+  outline: 2px solid var(--mode); outline-offset: -2px;
+}
+.camera-mode-frame__pill {
+  position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+  background: var(--mode); color: var(--text); font-size: 11px; font-weight: 700;
+  height: 22px; line-height: 22px; padding: 0 10px; border-radius: 2px; white-space: nowrap;
+}
+
+/* S3: Keyframe-Raute rechts in der Gruppen-Ueberschrift (Position / Rotation) */
+.key-diamond { margin-left: auto; width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; border-radius: var(--r); cursor: pointer; }
+.key-diamond:hover { background: var(--bg-2); }
+.key-diamond svg path { stroke-width: 1.2; stroke-linejoin: miter; fill: none; stroke: var(--text-3); }
+.key-diamond--here svg path { fill: var(--keyframe); stroke: var(--keyframe); }
+.key-diamond--off svg path { fill: none; stroke: var(--keyframe); }
+.cam-keyside .sg-chip.has-key:not(.sg-chip--active) { box-shadow: inset 0 0 0 1px var(--keyframe); }
+.cam-move-result { display: flex; align-items: baseline; gap: 8px; margin-top: 4px; }
+.cam-move-result b { color: var(--text); font-weight: 700; }
+.cam-move-clear { margin-left: auto; color: var(--text-2); text-decoration: underline; white-space: nowrap; }

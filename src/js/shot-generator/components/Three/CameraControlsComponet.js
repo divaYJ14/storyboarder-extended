@@ -12,6 +12,7 @@ import {
 } from '../../../shared/reducers/shot-generator'
 import isUserModel from '../../helpers/isUserModel'
 import CameraControls from '../../CameraControls'
+import { beginCameraMode } from '../../utils/cameraMode'
 
 const CameraControlComponent = connect(
     state => ({
@@ -111,7 +112,8 @@ const CameraControlComponent = connect(
           {
             undoGroupStart,
             undoGroupEnd,
-            onChange: onCameraUpdate
+            onChange: onCameraUpdate,
+            onUserMove: beginCameraMode
           }
         )
         cameraControlsView.current.camera = camera

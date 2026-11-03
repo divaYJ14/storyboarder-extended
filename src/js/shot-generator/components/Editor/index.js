@@ -43,6 +43,7 @@ import PanelSystem from '../PanelSystem'
 import ShotHud, { HUD_HEIGHT } from '../ShotHud'
 import ShotStrip from '../ShotStrip'
 import ShotPreviewFrame from '../ShotPreviewFrame'
+import CameraModeFrame from '../CameraModeFrame'
 import { usePanelPrefs, showsView } from '../../utils/panelLayout'
 import { useAsset } from '../../hooks/use-assets-manager'
 
@@ -307,6 +308,7 @@ const Editor = React.memo(({
                       <ShotPreviewFrame/>
                   </div>
                   <ShotHud width={ largeCanvasInfo.width }/>
+                  <CameraModeFrame/>
                 </div>
                 </PanelSystem>
               </div>

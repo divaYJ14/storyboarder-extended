@@ -34,6 +34,8 @@ class CameraControls {
     this.undoGroupStart = options.undoGroupStart
     this.undoGroupEnd = options.undoGroupEnd
     this.onChange = options.onChange
+    this.onUserMove = options.onUserMove // Aufruf, wenn Maus/Tastatur/Rad die Kamera wirklich veraendert haben (Modus "Kamera fuehren")
+    this.wheeled = false
     this.intializeEvents()
   }
 
@@ -259,6 +261,7 @@ class CameraControls {
   
   onWheel ( event ) {
     this.zoomSpeed += (event.deltaY * 0.005)
+    this.wheeled = true
   }
   
   
@@ -607,6 +610,11 @@ class CameraControls {
       this._object.z += ((state.devices[0].analog.l2/127.0)*0.002)*(Math.pow((state.devices[0].analog.l2/127.0),2))
     }
     
+    if (this.onUserMove && this.isChanged() && (this.mouseDragOn || this.isMoveOn || this.moveAnalogue || this.wheeled)) {
+      this.onUserMove()
+    }
+    this.wheeled = false
+
     if (this.isMoveOn || this.mouseDragOn || this.isChanged()) {
       this.onChange({active: this.mouseDragOn && !this.isMoveOn, object: this._object})
     }

@@ -1,0 +1,56 @@
+// Top view: blasses Kamera-Symbol an der Start-Pose (und End-Pose, falls die Kamera nicht dort steht) plus
+// gestrichelte Linie Start -> End, solange die Kamera beide Keys (moveKeys) hat. Nicht anklickbar. Erscheint auch im Camera plot.
+import React, { useEffect, useRef } from 'react'
+import * as THREE from 'three'
+import IconSprites from '../../IconsComponent/IconSprites'
+
+const OPACITY = 0.35
+
+const makeGhost = (pose, fontMesh) => {
+  const group = new THREE.Group()
+  group.position.set(pose.x, pose.z, pose.y)
+  const icons = new IconSprites('camera', fontMesh)
+  const left = new IconSprites('object', fontMesh)
+  const right = new IconSprites('object', fontMesh)
+  left.scale.set(0.06, 2.5, 1); right.scale.set(0.06, 2.5, 1)
+  left.icon.center = new THREE.Vector2(0.5, -0.2); right.icon.center = new THREE.Vector2(0.5, -0.2)
+  const hFOV = 2 * Math.atan(Math.tan(pose.fov * Math.PI / 180 / 2))
+  icons.icon.material.rotation = pose.rotation
+  left.icon.material.rotation = hFOV / 2 + pose.rotation
+  right.icon.material.rotation = -hFOV / 2 + pose.rotation
+  ;[icons, left, right].forEach(i => { i.icon.material.transparent = true; i.icon.material.opacity = OPACITY })
+  icons.add(left); icons.add(right)
+  group.add(icons)
+  return group
+}
+
+const CameraMoveGhost = ({ sceneObject, fontMesh }) => {
+  const ref = useRef()
+  const { moveKeys, x, y, z } = sceneObject
+  const { start, end } = moveKeys
+  useEffect(() => {
+    const root = ref.current
+    if (!root || !fontMesh) return
+    const parts = []
+    const add = o => { root.add(o); parts.push(o) }
+    add(makeGhost(start, fontMesh))
+    // End-Symbol nur, wenn die echte Kamera nicht schon dort steht
+    if (Math.hypot(end.x - x, end.y - y, end.z - z) > 0.05) add(makeGhost(end, fontMesh))
+    const geometry = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(start.x, start.z, start.y), new THREE.Vector3(end.x, end.z, end.y)
+    ])
+    const material = new THREE.LineDashedMaterial({ color: 0x777777, dashSize: 0.15, gapSize: 0.1, depthTest: false })
+    const line = new THREE.Line(geometry, material)
+    line.computeLineDistances()
+    line.renderOrder = 10
+    add(line)
+    root.traverse(o => { o.raycast = () => {} })
+    return () => {
+      parts.forEach(p => root.remove(p))
+      geometry.dispose(); material.dispose()
+    }
+  }, [fontMesh, start, end, x, y, z])
+  return <group ref={ref}/>
+}
+
+export default CameraMoveGhost

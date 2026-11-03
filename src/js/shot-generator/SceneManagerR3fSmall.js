@@ -11,6 +11,7 @@ import {
 import { useThree, useFrame } from 'react-three-fiber'
 import IconsComponent from './components/IconsComponent'
 import CameraIcon from './components/Three/Icons/CameraIcon'
+import CameraMoveGhost from './components/Three/Icons/CameraMoveGhost'
 import useFontLoader from './hooks/use-font-loader'
 import path from 'path'
 import ModelObject from './components/Three/ModelObject'
@@ -160,6 +161,15 @@ const SceneManagerR3fSmall = connect(
         }
       }
       
+      // Start-/End-Pose der Kamera-Keys (moveKeys) gehoeren mit ins Bild
+      Object.values(sceneObjects).forEach(o => {
+        if (o.type !== 'camera' || !o.moveKeys) return
+        ;[o.moveKeys.start, o.moveKeys.end].filter(Boolean).forEach(k => {
+          minMax[0] = Math.min(k.x, minMax[0]); minMax[1] = Math.max(k.x, minMax[1])
+          minMax[2] = Math.min(k.y, minMax[2]); minMax[3] = Math.max(k.y, minMax[3])
+        })
+      })
+
       // if only one object is in the scene (a single camera)
       if (numVisible === 1) {
         // add some extra padding
@@ -227,7 +237,7 @@ const SceneManagerR3fSmall = connect(
       camera.near = -1000
       camera.far = 1000
       camera.updateProjectionMatrix()
-    }, [scene, camera, renderData, size.width, size.height])
+    }, [scene, camera, renderData, size.width, size.height, sceneObjects])
 
     useEffect(() => {
         camera.position.y = 900
@@ -391,6 +401,15 @@ const SceneManagerR3fSmall = connect(
                 isSelected={ selections.includes(sceneObject.id) }
                 fontMesh={ fontMesh } 
                 autofitOrtho={ autofitOrtho } />
+        })
+    }
+    {
+        fontMesh && camerasIds.map(id => {
+            let sceneObject = sceneObjects[id]
+            let keys = sceneObject.moveKeys
+            return keys && keys.start && keys.end
+              ? <CameraMoveGhost key={ 'ghost-' + id } sceneObject={ sceneObject } fontMesh={ fontMesh }/>
+              : null
         })
     }
     {

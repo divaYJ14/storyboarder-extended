@@ -14,6 +14,8 @@ import CameraControls from '../../CameraControls'
 import { ShotSizes } from '../../utils/cameraUtils'
 import { TWO_SHOT_SIZES } from '../../utils/shotPose'
 import { HINTS } from '../../utils/shotHints'
+import { beginCameraMode } from '../../utils/cameraMode'
+import { SIDES, SIDE_LABELS, MOVE_LABELS, poseOfCamera, keyState, withKey, moveOfKeys } from '../../utils/moveKeys'
 import { SIZE_CHIPS, ANGLE_CHIPS, FRAMING_CHIPS, focalLengthMm } from '../../utils/shotChips'
 
 import KeyCommandsSingleton from '../KeyHandler/KeyCommandsSingleton'
@@ -32,8 +34,8 @@ const characterListSelector = deepEqualSelector(
 )
 
 // Eingeklappte Zeile mit aktuellem Wert rechts
-const FoldRow = ({ title, value, children }) => {
-  const [open, setOpen] = useState(false)
+const FoldRow = ({ title, value, children, defaultOpen = false }) => {
+  const [open, setOpen] = useState(defaultOpen)
   return (
     <div className={'cam-fold' + (open ? ' cam-fold--open' : '')}>
       <div className="cam-fold__head" onClick={() => setOpen(!open)}>
@@ -123,10 +125,23 @@ const NumericRow = ({ label, value, onChange, color, unit, step = 0.01, precisio
           </div>
         )}
       </div>
-      <div className="cam-keyframe-diamond" title="Keyframe (coming soon)">
-        <span className="diamond">◇</span>
-      </div>
     </div>
+  )
+}
+
+// Keyframe-Raute: leer = kein Key, gefuellt = Key entspricht der aktuellen Pose, nur Rand = Key weicht ab.
+// Klick setzt den Key der gewaehlten Seite (ganze Pose), Rechtsklick/Alt-Klick loescht ihn.
+const KeyDiamond = ({ side, state, onSet, onClear }) => {
+  const label = SIDE_LABELS[side]
+  const title = state === 'none' ? `Set ${label} key to the current pose`
+    : state === 'here' ? `${label} key = current pose. Right-click to delete`
+    : `${label} key differs from the current pose. Click to update, right-click to delete`
+  return (
+    <a href="#" className={'key-diamond key-diamond--' + state} title={title}
+       onClick={e => { e.preventDefault(); e.altKey ? onClear() : onSet() }}
+       onContextMenu={e => { e.preventDefault(); onClear() }}>
+      <svg viewBox="0 0 12 12" width="12" height="12"><path d="M6 1 L11 6 L6 11 L1 6 Z"/></svg>
+    </a>
   )
 }
 
@@ -175,6 +190,7 @@ const CameraPanelInspector = connect(
     const fakeCamera = useRef()
     const hintsMode = useShotHintsMode()
     const store = useStore()
+    const [keySide, setKeySide] = useState('start')
 
     // Keyboard shortcuts (keep existing behavior)
     useEffect(() => {
@@ -194,6 +210,7 @@ const CameraPanelInspector = connect(
         'x': Math.min(activeCamera.roll + THREE.Math.DEG2RAD, 45 * THREE.Math.DEG2RAD)
       }[event.key]
       updateObject(activeCamera.id, { roll })
+      beginCameraMode()
     }, [activeCamera])
 
     useEffect(() => {
@@ -222,6 +239,7 @@ const CameraPanelInspector = connect(
       let fov = fovs[Math.max(Math.min(switchTo, fovs.length - 1), 0)]
       fakeCamera.current.fov = fov
       updateObject(activeCamera.id, { fov })
+      beginCameraMode()
     }, [activeCamera])
 
     const focalLength = useMemo(() => {
@@ -252,6 +270,19 @@ const CameraPanelInspector = connect(
     const panDeg = Math.round(THREE.Math.radToDeg(activeCamera.rotation))
     const tiltDeg = Math.round(THREE.Math.radToDeg(activeCamera.tilt))
     const rollDeg = Math.round(THREE.Math.radToDeg(activeCamera.roll))
+
+    // Keyframes (moveKeys): Start/End-Pose, Raute je Gruppe, Bewegungs-Erkennung
+    const moveKeys = activeCamera.moveKeys
+    const diamondState = keyState(moveKeys, keySide, activeCamera)
+    const setKey = () => updateObject(activeCamera.id, { moveKeys: withKey(moveKeys, keySide, poseOfCamera(activeCamera)) })
+    const clearKey = () => updateObject(activeCamera.id, { moveKeys: withKey(moveKeys, keySide, null) })
+    const clearKeys = () => updateObject(activeCamera.id, { moveKeys: undefined })
+    const pickSide = side => {
+      setKeySide(side)
+      if (moveKeys && moveKeys[side]) updateObject(activeCamera.id, { ...moveKeys[side] }) // Sprung auf die Pose (mit Undo)
+    }
+    const suggestedMove = moveOfKeys(moveKeys)
+    const diamond = <KeyDiamond side={keySide} state={diamondState} onSet={setKey} onClear={clearKey}/>
 
     // Shot-Chips: setCameraShot -> SceneManagerR3fLarge wendet setShot an. stamp = Zeitstempel, damit ein erneuter Klick neu rechnet.
     const shot = cameraShots[activeCamera.id] || {}
@@ -380,7 +411,7 @@ const CameraPanelInspector = connect(
 
         {/* Position */}
         <div className="cam-section">
-          <div className="cam-section-title">Position</div>
+          <div className="cam-section-title">Position{diamond}</div>
           <NumericRow
             label="X" color="var(--x)" unit=" m"
             value={activeCamera.x} step={0.1} precision={2}
@@ -400,7 +431,7 @@ const CameraPanelInspector = connect(
 
         {/* Rotation */}
         <div className="cam-section">
-          <div className="cam-section-title">Rotation</div>
+          <div className="cam-section-title">Rotation{diamond}</div>
           <NumericRow
             label="Pan" unit="°"
             value={panDeg} step={1} precision={0}
@@ -422,8 +453,23 @@ const CameraPanelInspector = connect(
         </div>
 
         {/* Eingeklappt */}
-        <FoldRow title="Camera move" value="—">
-          <div className="cam-hint">Camera moves are set per board in the main window.</div>
+        <FoldRow title="Camera move" value={suggestedMove ? MOVE_LABELS[suggestedMove] : '—'} defaultOpen>
+          <div className="cam-chip-row">
+            <span className="cam-chip-label">Key</span>
+            <span className="cam-chips cam-keyside">
+              {SIDES.map(side => (
+                <div key={side} className={'sg-chip' + (keySide === side ? ' sg-chip--active' : '') + (moveKeys && moveKeys[side] ? ' has-key' : '')}
+                  title={moveKeys && moveKeys[side] ? `Go to the ${SIDE_LABELS[side]} pose` : `Edit the ${SIDE_LABELS[side]} key with the diamonds`}
+                  onClick={() => pickSide(side)}>{SIDE_LABELS[side]}</div>
+              ))}
+            </span>
+          </div>
+          <div className="cam-hint cam-move-result">
+            {suggestedMove
+              ? <span><b>{MOVE_LABELS[suggestedMove]}</b> · suggested{suggestedMove === 'static' ? ' (both keys are the same pose)' : ''}</span>
+              : 'Set Start and End with the diamond next to Position or Rotation to describe a move.'}
+            {moveKeys && <a href="#" className="cam-move-clear" onClick={e => { e.preventDefault(); clearKeys() }}>Clear keys</a>}
+          </div>
         </FoldRow>
         <FoldRow title="Guides" value={guideNames.length ? guideNames.join(', ') : 'Off'}>
           <GuidesInspector/>
