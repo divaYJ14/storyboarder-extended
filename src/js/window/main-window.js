@@ -7580,6 +7580,9 @@ ipcRenderer.on('storyboarder:get-state', event => {
   )
 })
 
+// Menue Datei > Print/Export PDF
+ipcRenderer.on('export-page:open', () => showPage('export'))
+
 ipcRenderer.on('exportPDF:getProjectData-request', (event, ...args) => {
   event.sender.send('exportPDF:getProjectData-response', {
     scriptData,

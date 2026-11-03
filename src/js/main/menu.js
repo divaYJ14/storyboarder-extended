@@ -1,4 +1,4 @@
-const { ipcMain, shell, app, Menu } = require('electron')
+const { ipcMain, shell, app, Menu, BrowserWindow } = require('electron')
 const isDev = require('electron-is-dev')
 
 const { createMachine, interpret, assign } = require('xstate')
@@ -154,7 +154,15 @@ const createMenu = ({ store, send }) => {
         label: i18n.t('menu.file.print-pdf'),
         accelerator: keystrokeFor('menu:file:print'),
         click (item, focusedWindow, event) {
-          send('exportPDF')
+          // oeffnet die Export-Seite im Hauptfenster; das alte Druckfenster ('exportPDF' in main.js) bleibt als Rueckfall
+          const win = BrowserWindow.getAllWindows().find(w => !w.isDestroyed() && /main-window\.html/.test(w.webContents.getURL()))
+          if (win) {
+            if (win.isMinimized()) win.restore()
+            win.show()
+            win.webContents.send('export-page:open')
+          } else {
+            send('exportPDF')
+          }
         }
       },
       {

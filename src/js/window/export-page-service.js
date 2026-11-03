@@ -5,37 +5,22 @@ const fs = require('fs-extra')
 const os = require('os')
 const path = require('path')
 const moment = require('moment')
+const remote = require('@electron/remote')
+const { shell } = require('electron')
 const { pipeline } = require('stream/promises')
 
 const pdfjsLib = require('pdfjs-dist')
 pdfjsLib.GlobalWorkerOptions.workerSrc = '../node_modules/pdfjs-dist/build/pdf.worker.js'
 
-const generate = require('../exporters/pdf')
-const groupByPage = require('../exporters/pdf/group-by-page')
+const X = require('../exporters/pdf/export-pdf')
 const { getProjectData } = require('../windows/print-project/data')
 
-const PAPER = { a4: [841.89, 595.28], letter: [792.0, 612.0] }
-
-const paperSize = (key, orientation) => {
-  const [a, b] = PAPER[key]
-  const long = Math.max(a, b), short = Math.min(a, b)
-  return orientation === 'portrait' ? [short, long] : [long, short]
-}
-
-// Vorlage + Optionen -> Konfiguration fuer exporters/pdf
-const buildConfig = o => ({
-  paperSize: paperSize(o.paper, o.orientation),
-  gridDim: o.gridDim,
-  direction: 'column',
-  enableDialogue: o.dialogue,
-  enableAction: o.action,
-  enableNotes: o.notes,
-  enableShotNumber: o.shotNumber,
-  enableCameraMoves: o.cameraMove,
-  boardTimeDisplay: o.shotNumber ? 'duration' : 'none',
-  boardTextSize: o.textSize || 7,
-  boardBorderStyle: 'minimal',
-  header: { stats: { boards: true, shots: true, sceneDuration: true, aspectRatio: true, dateExported: true } }
+// UI-Zustand der Export-Seite -> Optionen von exporters/pdf/export-pdf.js
+const buildConfig = o => X.normalize({
+  paper: o.paper, orientation: o.orientation, gridDim: o.gridDim,
+  scenes: o.scenes, shotNumber: o.shotNumber, cameraMove: o.cameraMove, arrows: o.arrows, arrowMode: o.arrowMode,
+  dialogue: o.dialogue, action: o.action, notes: o.notes, cameraData: o.cameraData,
+  header: o.header, pageNumbers: o.pageNumbers, title: o.title, stamp: o.stamp, fileLabel: o.fileLabel
 })
 
 const loadProject = ctx =>
@@ -49,33 +34,59 @@ const loadProject = ctx =>
     }
   })
 
-const pageCount = (project, gridDim) => groupByPage(project.scenes, gridDim[0] * gridDim[1]).length
+const pageCount = (project, kind, cfg) => X.pageCount(kind, project, cfg)
 
-const writePdf = async (project, cfg, filepath, pages) => {
+const writePdf = async (project, kind, cfg, filepath, pages) => {
   fs.mkdirpSync(path.dirname(filepath))
   await pipeline(
-    generate({ project }, { ...cfg, pages }),
+    X.generate(kind, { project }, { ...cfg, pages }),
     fs.createWriteStream(filepath)
   )
 }
 
+const writeCsv = (project, filepath) => {
+  fs.mkdirpSync(path.dirname(filepath))
+  fs.writeFileSync(filepath, X.shotListCsv(project))
+}
+
+// CSV-Vorschau: { head, rows }
+const csvPreview = project => ({ head: X.SHOT_COLUMNS, rows: X.shotRows(project).map(r => r.cells) })
+
+// Druckt das erzeugte PDF ueber den System-Druckdialog (Windows: SumatraPDF -print-dialog, wie das alte Druckfenster
+// SumatraPDF nutzt, nur mit Dialog statt stillem Druck); sonst oeffnet das Standardprogramm das PDF.
+const printCommand = file => {
+  if (process.platform !== 'win32') return null
+  const exe = path.join(remote.app.getAppPath(), 'src', 'data', 'app', 'SumatraPDF.exe')
+  return fs.existsSync(exe) ? { exe, args: ['-print-dialog', file] } : null
+}
+const printPdf = async (project, kind, cfg) => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'storyboarder-print-')), 'print.pdf')
+  await writePdf(project, kind, cfg, file, [0, pageCount(project, kind, cfg) - 1])
+  const cmd = printCommand(file)
+  if (cmd) require('child_process').execFile(cmd.exe, cmd.args, err => { if (err) console.error(err) })
+  else await shell.openPath(file)
+  return { file, command: cmd }
+}
+
 const exportsDir = project => path.join(project.root, 'exports')
 
-// "<Name>.pdf", bei Bedarf "<Name> v2.pdf" usw.
-const defaultFilename = project => {
+const SUFFIX = { storyboard: 'boards', shooting: 'shooting', shotlist: 'shotlist' }
+
+// "<Name>_boards.pdf", bei Bedarf "<Name>_boards_v2.pdf" usw.
+const defaultFilename = (project, kind = 'storyboard', ext = '.pdf', dir = exportsDir(project)) => {
   const base = project.scenes.length > 1 && project.scriptFilepath
     ? path.parse(project.scriptFilepath).name
     : path.parse(project.scenes[0].storyboarderFilePath).name
-  let name = `${base}.pdf`
-  for (let v = 2; fs.existsSync(path.join(exportsDir(project), name)); v++) name = `${base} v${v}.pdf`
+  let name = `${base}_${SUFFIX[kind]}${ext}`
+  for (let v = 2; fs.existsSync(path.join(dir, name)); v++) name = `${base}_${SUFFIX[kind]}_v${v}${ext}`
   return name
 }
 
 // Eine Seite in ein Canvas rendern, das in (maxW x maxH) passt
-const renderPage = async (project, cfg, pageIndex, maxW, maxH) => {
+const renderPage = async (project, kind, cfg, pageIndex, maxW, maxH) => {
   const tmp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'storyboarder-')), 'preview.pdf')
   try {
-    await writePdf(project, cfg, tmp, [pageIndex, pageIndex])
+    await writePdf(project, kind, cfg, tmp, [pageIndex, pageIndex])
     const pdf = await pdfjsLib.getDocument(tmp).promise
     const page = await pdf.getPage(1)
     const full = page.getViewport({ scale: 1 })
@@ -93,4 +104,4 @@ const renderPage = async (project, cfg, pageIndex, maxW, maxH) => {
   }
 }
 
-module.exports = { buildConfig, loadProject, pageCount, writePdf, exportsDir, defaultFilename, renderPage, moment }
+module.exports = { buildConfig, loadProject, pageCount, writePdf, writeCsv, csvPreview, printPdf, printCommand, exportsDir, defaultFilename, renderPage, moment }
