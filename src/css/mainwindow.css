@@ -1225,6 +1225,8 @@ body.tt-reordering, body.tt-reordering * { cursor: grabbing !important; }
 .camera-move-panel__chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .camera-move-panel .chip { height: 22px; line-height: 22px; padding: 0 8px; border-radius: var(--r); background: var(--bg-2); color: var(--text-2); font-size: 11px; font-weight: 300; text-decoration: none; white-space: nowrap; display: inline-block; }
 .camera-move-panel .chip:hover { background: var(--bg-3); color: var(--text); }
+.camera-move-panel .chip.suggested:not(.on) { background: transparent; outline: 1px dashed var(--text-3, #888); outline-offset: -1px; color: var(--text); }
+.camera-move-panel__suggest { font-size: 10px; color: var(--text-3, #888); margin-top: 4px; }
 .camera-move-panel .chip.on { background: var(--accent); color: #fff; }
 .camera-move-panel__textrow { margin: 0; }
 .camera-move-panel__text { display: block; width: 100%; box-sizing: border-box; resize: none; min-height: 32px; font-family: inherit; font-size: 12px; line-height: 1.4; color: var(--text); background: var(--bg-2); border: 0; border-radius: var(--r); padding: 6px 8px; }

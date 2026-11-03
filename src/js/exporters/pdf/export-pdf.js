@@ -243,7 +243,7 @@ const drawImage = (doc, file, x, y, w, h) => {
 
 // Kamerapfeile werden nach allen Boards einer Seite gezeichnet (ragen ueber den Bildrand)
 const flushArrows = (doc, pending) => {
-  for (const { move, rect, compact } of pending) CameraMove.toPDF(doc, CameraMove.layout(move, rect, compact ? { compact: true } : {}).prims)
+  for (const { move, rect, compact } of pending) CameraMove.toPDF(doc, CameraMove.layout(move, rect, compact || CameraMove.TWO_FRAMES.includes(move.type) ? { compact: true } : {}).prims)
   pending.length = 0
 }
 
@@ -344,7 +344,7 @@ const measureRows = (doc, rows, g, o, anyMove) => {
   const side = c === 1
   const outside = o.arrows && o.arrowMode === 'outside' && anyMove
   const Wc = (g.w - (c - 1) * GAP_X) / c
-  const padX = outside ? Wc * 0.12 : 0
+  const padX = outside ? Wc * 0.15 : 0
   const padY = outside ? 10 : 0
   const size = o.textSize
   const topH = o.shotNumber ? TOP_H : 0

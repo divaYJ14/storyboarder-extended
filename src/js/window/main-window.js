@@ -981,7 +981,8 @@ const loadBoardUI = async () => {
     },
     // Segment "Arrows" auf der Buehne folgt dem Schalter in der Leiste
     onShowChange: () => stageLayers && stageLayers.setState(stageLayerState()),
-    onRender: () => renderCaption()
+    onRender: () => renderCaption(),
+    onMoveSet: message => notifyUndo(message)
   })
   window.__cameraMove = cameraMoveView
 
@@ -1569,7 +1570,7 @@ const loadBoardUI = async () => {
       renderThumbnailDrawer()
       cameraMoveView.render()
       if (indices.includes(currentBoard)) cameraMoveView.fitIfNeeded()
-      notifyUndo('Camera move set')
+      notifyUndo(type === 'static' ? 'Camera move removed' : `Camera move: ${(CameraMoveView.moveLabel(type))}`)
     },
     onSetDialogue: (index, text) => {
       let board = boardData.boards[index]

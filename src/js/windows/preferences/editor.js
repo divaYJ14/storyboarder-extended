@@ -62,7 +62,6 @@ const SETTINGS = [
   { cat: 'General', type: 'toggle', key: 'enableTooltips', name: 'Show tooltips', hint: 'Short explanations when you hover over tools and buttons.', restart: true },
   { cat: 'General', type: 'toggle', key: 'enableNotifications', name: 'Show messages', hint: 'Brief messages at the bottom right, for example after deleting or reordering boards.', words: 'notifications toasts' },
   { cat: 'General', type: 'toggle', key: 'allowNotificationsForLineMileage', name: 'Comments on line mileage', hint: 'An occasional message when you reach a drawing milestone.', needs: 'enableNotifications', words: 'notifications' },
-  { cat: 'General', type: 'toggle', key: 'enableAspirationalMessages', name: 'Hourly affirmations', hint: 'No longer has an effect: motivational quotes were replaced by short messages.', needs: 'enableNotifications', words: 'notifications quotes' },
   { cat: 'General', type: 'toggle', key: 'enableAutoSave', name: 'Save automatically', hint: 'When off, use File > Save. Changes to image data are always saved automatically.', words: 'autosave' },
   { cat: 'General', type: 'toggle', key: 'enableDiagnostics', name: 'Show diagnostics', hint: 'Displays the frame rate over time. Useful for troubleshooting.', words: 'fps performance' },
   { cat: 'General', type: 'toggle', key: 'enableUISoundEffects', name: 'Interface sounds', hint: 'Short sounds when you click and arrange. Can slow down older computers.', words: 'sound audio' },

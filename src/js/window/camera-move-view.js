@@ -155,6 +155,7 @@ class CameraMoveView {
         ${chip('zoom-out', 'Zoom out', tip('zoom-out'))}
         ${chip('pan-next', 'Pan to next board', tip('pan-next'))}
       </div>
+      <div class="camera-move-panel__suggest" style="display:none">Suggested from Shot Generator</div>
       <div class="camera-move-panel__textrow">
         <textarea class="camera-move-panel__text" rows="2" spellcheck="false" title="Description under the board and in the PDF. Leave empty to use the automatic text."></textarea>
         <a href="#" class="camera-move-panel__auto" data-auto title="Back to the automatic text">↺ Auto</a>
@@ -207,6 +208,18 @@ class CameraMoveView {
     CameraMoveView.applyType(board, type)
     this.opts.afterChange()
     this.fitIfNeeded()
+    if (this.opts.onMoveSet) {
+      const m = CameraMove.MOVES.find(m => m.key === type)
+      this.opts.onMoveSet(type === 'static' ? 'Camera move removed' : `Camera move: ${m ? m.label : type}`)
+    }
+  }
+
+  // Vorschlag des Shot Generators (shotMeta.move), nur wenn das Board noch keine eigene Bewegung hat
+  suggestedMove () {
+    const board = this.board()
+    if (!board || board.cameraMove) return null
+    const m = board.sg && board.sg.data && board.sg.data.shotMeta && board.sg.data.shotMeta.move
+    return m && m !== 'static' && CameraMove.MOVES.some(x => x.key === m && m !== 'pan-next') ? m : null
   }
 
   setText (text) {
@@ -252,8 +265,11 @@ class CameraMoveView {
     const editable = this.opts.canEdit()
     this.panel.classList.toggle('disabled', !editable)
     this.panel.querySelectorAll('[data-move]').forEach(a => a.classList.toggle('on', a.dataset.move === type))
+    const sug = this.suggestedMove()
+    this.panel.querySelectorAll('[data-move]').forEach(a => a.classList.toggle('suggested', a.dataset.move === sug))
+    this.panel.querySelector('.camera-move-panel__suggest').style.display = sug ? '' : 'none'
     // weitere Bewegungen aufgeklappt: auf Wunsch oder wenn die aktive Bewegung dort liegt
-    const extra = ['track-left', 'zoom-out', 'pan-next'].includes(type)
+    const extra = ['track-left', 'zoom-out', 'pan-next'].includes(type) || ['track-left', 'zoom-out'].includes(sug)
     const open = this.moreOpen || extra
     this.panel.querySelector('.camera-move-panel__more').style.display = open ? '' : 'none'
     this.panel.querySelector('[data-more]').textContent = open ? 'Less' : 'More…'
@@ -271,6 +287,7 @@ class CameraMoveView {
   }
 }
 
+CameraMoveView.moveLabel = type => (CameraMove.MOVES.find(m => m.key === type) || {}).label || type
 CameraMoveView.defaultsFor = type => CameraMove.defaults(type)
 
 // Bewegung eines Boards setzen ('static' = keine). Wird von der Board-Leiste und der Timeline benutzt.
