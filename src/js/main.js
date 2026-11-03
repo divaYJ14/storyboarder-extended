@@ -1096,9 +1096,11 @@ let loadStoryboarderWindow = (filename, scriptData, locations, characters, board
   mainWindow.webContents.on('will-prevent-unload', event => {
     const choice = dialog.showMessageBoxSync({
       type: 'question',
-      buttons: ['Yes', 'No'],
-      title: 'Confirm',
-      message: 'Your Storyboarder file is not saved. Are you sure you want to close the workspace?'
+      buttons: ['Close without saving', 'Cancel'],
+      defaultId: 1,
+      cancelId: 1,
+      title: 'Close without saving?',
+      message: 'This project has unsaved changes. Close it anyway?'
     })
 
     const leave = (choice === 0)
@@ -1479,8 +1481,11 @@ menuBus.on('saveAs', (event, arg) => {
 })
 
 ipcMain.on('prefs:change', (event, arg) => {
-  !mainWindow.isDestroyed() && mainWindow.webContents.send('prefs:change', arg)
+  mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents.send('prefs:change', arg)
 })
+
+// Preferences > Shortcuts: Tastenbelegung oeffnen
+ipcMain.on('prefs:show-key-commands', () => openKeyCommandWindow())
 
 menuBus.on('showKeyCommands', (event, arg) => {
   openKeyCommandWindow()

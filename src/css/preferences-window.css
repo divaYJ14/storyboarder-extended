@@ -1,0 +1,113 @@
+/* Preferences - Designsystem v1 ("Dialog-Muster: Einstellungen"). Tokens: tokens.css */
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body.pf {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-1);
+  color: var(--text);
+  font: 12px/16px var(--font);
+  -webkit-user-select: none;
+  user-select: none;
+}
+.pf__head {
+  flex: none;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line-2);
+}
+.pf__title { font-size: 13px; font-weight: 700; flex: 1; }
+.pf__search {
+  width: 220px;
+  height: var(--row);
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r);
+  background: var(--bg-2);
+  color: var(--text);
+  font: 12px var(--font);
+  outline: none;
+}
+.pf__search::placeholder { color: var(--text-3); }
+.pf__search:focus { box-shadow: inset 0 0 0 1px var(--accent); }
+.pf__main { flex: 1; min-height: 0; display: grid; grid-template-columns: 170px 1fr; }
+.pf__cats { border-right: 1px solid var(--line-2); padding: 8px 0; overflow-y: auto; }
+.pf-cat {
+  height: 28px;
+  line-height: 28px;
+  padding: 0 12px;
+  color: var(--text-2);
+  border-left: 2px solid transparent;
+  cursor: pointer;
+}
+.pf-cat:hover { background: var(--bg-2); }
+.pf-cat.on { color: var(--text); background: var(--bg-2); border-left-color: var(--accent); }
+.pf-cat.dim { opacity: .5; }
+.pf__body { padding: 12px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.pf-group {
+  margin: 8px 0 0;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--text-3);
+}
+.pf-group:first-child { margin-top: 0; }
+.pf-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: center;
+  min-height: 32px;
+  padding: 4px 0;
+}
+.pf-row.off { opacity: .45; pointer-events: none; }
+.pf-row__label { color: var(--text); }
+.pf-row__hint { display: block; margin-top: 2px; color: var(--text-3); font-size: 11px; line-height: 15px; font-weight: 300; }
+.pf-row__ctl { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
+mark { background: var(--accent-soft); color: var(--text); border-radius: 2px; }
+
+.pf-empty { color: var(--text-3); padding: 8px 0; }
+
+.pf-toggle {
+  width: 26px; height: 14px; border-radius: 7px; background: var(--bg-3);
+  position: relative; flex: none; cursor: pointer; border: 0; padding: 0;
+}
+.pf-toggle::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px;
+  border-radius: 50%; background: var(--text-2);
+}
+.pf-toggle.on { background: var(--accent); }
+.pf-toggle.on::after { left: 14px; background: #fff; }
+.pf-toggle:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+
+.pf-seg { display: inline-flex; background: var(--bg-0); border-radius: var(--r); padding: 2px; gap: 2px; }
+.pf-seg button {
+  height: 20px; padding: 0 8px; border: 0; border-radius: 2px; background: transparent;
+  color: var(--text-2); font: 11px var(--font); white-space: nowrap; cursor: pointer;
+}
+.pf-seg button:hover { color: var(--text); }
+.pf-seg button.on { background: var(--bg-3); color: var(--text); }
+
+.pf-field {
+  height: var(--row); width: 90px; padding: 0 8px; border: 0; border-radius: var(--r);
+  background: var(--bg-2); color: var(--text); font: 11px var(--mono); text-align: right; outline: none;
+  -webkit-user-select: text; user-select: text;
+}
+.pf-field:focus { box-shadow: inset 0 0 0 1px var(--accent); }
+.pf-btn {
+  height: var(--row); padding: 0 10px; border: 0; border-radius: var(--r); background: var(--bg-2);
+  color: var(--text); font: 12px var(--font); white-space: nowrap; cursor: pointer; max-width: 100%;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.pf-btn:hover { background: var(--bg-3); }
+.pf-select {
+  height: var(--row); padding: 0 8px; border: 0; border-radius: var(--r); background: var(--bg-2);
+  color: var(--text); font: 12px var(--font); outline: none; max-width: 160px;
+}
+.pf-select option { background: var(--bg-2); }
+.pf-range { width: 100px; accent-color: var(--accent); }
+.pf-val { font: 11px var(--mono); color: var(--text-2); width: 64px; text-align: right; flex: none; }

@@ -11,12 +11,15 @@ module.exports = () => {
     }
 
     win = new BrowserWindow({
-      width: 600,
-      height: 720,
+      width: 820,
+      height: 560,
+      minWidth: 620,
+      minHeight: 360,
       show: false,
       center: true,
-      resizable: false,
-      backgroundColor: '#E5E5E5',
+      title: 'Preferences',
+      autoHideMenuBar: true,
+      backgroundColor: '#2a2a2a',
       webPreferences: {
         devTools: true,
         nodeIntegration: true,

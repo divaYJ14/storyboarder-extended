@@ -1,3 +1,6 @@
+// Preferences-Fenster (Designsystem v1): Kategorien links, Suche oben, jede Einstellung mit einem Satz Erklaerung.
+// Aenderungen gelten sofort: prefs.set(..., sync) + 'prefs:change' (primitive Top-Level-Werte) an main.js,
+// das sie an Hauptfenster und Shot Generator weiterreicht.
 require('electron-redux/preload')
 const { ipcRenderer, shell } = require('electron')
 const remote = require('@electron/remote')
@@ -11,403 +14,298 @@ const prefsModule = require('@electron/remote').require('./prefs')
 const configureStore = require('./js/shared/store/configureStore')
 const store = configureStore()
 
-let prefs,
-    inputs,
-    imgEditorEl,
-    imgEditorInput,
-    revealKeyMapFileEl
-
-let hasChanged
-let originalPrefs
-
-//#region Localization
-const { settings:languageSettings } = require('./js/services/language.config')
+//#region Language (Sprache der Menues/Meldungen, wie bisher ueber i18n + language.config)
+const { settings: languageSettings } = require('./js/services/language.config')
 const i18n = require('./js/services/i18next.config')
-i18n.on('loaded', (loaded) => {
+const onI18nChanged = lng => ipcRenderer.send('languageChanged', lng)
+i18n.on('loaded', () => {
   languageSettings._loadFile()
-  let lng = languageSettings.getSettingByKey('selectedLanguage')
-  i18n.changeLanguage(lng, () => {
-    updateHTML()
-    i18n.on("languageChanged", changeLanguage)
+  i18n.changeLanguage(languageSettings.getSettingByKey('selectedLanguage'), () => {
+    i18n.on('languageChanged', onI18nChanged)
   })
   i18n.off('loaded')
 })
-
-const changeLanguage = (lng) => {
-  updateHTML()
-  ipcRenderer.send("languageChanged", lng)
-}
-
-ipcRenderer.on("languageChanged", (event, lng) => {
-  i18n.off("languageChanged", changeLanguage)
-  i18n.changeLanguage(lng, () => {
-    updateHTML()
-    i18n.on("languageChanged", changeLanguage)
-  })
+const refreshLanguages = () => { languageSettings._loadFile(); renderBody() }
+ipcRenderer.on('languageChanged', (event, lng) => {
+  i18n.off('languageChanged', onI18nChanged)
+  i18n.changeLanguage(lng, () => { i18n.on('languageChanged', onI18nChanged); renderBody() })
 })
-
-ipcRenderer.on("languageModified", (event, lng) => {
-  languageSettings._loadFile()
-  i18n.reloadResources(lng).then(() => {updateHTML();})
-  initializeLanguageList()
-})
-
-ipcRenderer.on("languageAdded", (event, lng) => {
-  languageSettings._loadFile()
-  i18n.loadLanguages(lng).then(() => { i18n.changeLanguage(lng); })
-  initializeLanguageList()
-})
-
-ipcRenderer.on("languageRemoved", (event, lng) => {
-  languageSettings._loadFile()
-  i18n.changeLanguage(lng)
-  initializeLanguageList()
-})
-
-const withLastChild = (selector, fn) => {
-  let parent = document.querySelector(selector)
-  if (parent && parent.lastChild) fn(parent.lastChild)
-}
-
-const translateText = (selector, key) => withLastChild(selector, el => el.textContent = i18n.t(key))
-const translateHtml = (selector, key) => withLastChild(selector, el => el.innerHTML = i18n.t(key))
-
-const updateHTML = () => {
-  translateText("#preferences-title", "preferences.title")
-  translateText("#restart-hint",  "preferences.restart-hint")
-  translateText("#show-tooltips",      "preferences.show-tooltips")
-  translateText("#save-automatically", "preferences.save-automatically")
-  translateText("#saving-hint", "preferences.saving-hint")
-  translateText("#force-psd-reload", "preferences.force-psd-reload")
-  translateText("#psd-reload-hint", "preferences.psd-reload-hint")
-  translateText("#default-timing", "preferences.default-timing")
-  translateText("#external-psd-editor", "preferences.external-psd-editor")
-  translateText("#psd-editor-hint", "preferences.psd-editor-hint")
-  translateText("#reveal-keymap-file", "preferences.reveal-keymap-file")
-  translateText("#reveal-keymap-file-hint", "preferences.reveal-keymap-file-hint")
-  translateText("#show-diagnostics", "preferences.show-diagnostics")
-  translateText("#show-diagnostics-hint", "preferences.show-diagnostics-hint")
-  translateText("#line-delay", "preferences.line-delay")
-  translateHtml("#line-delay-hint", "preferences.line-delay-hint")
-  translateText("#notifications", "preferences.notifications")
-  translateText("#show-notifications", "preferences.show-notifications")
-  translateText("#aspirational-message", "preferences.aspirational-message")
-  translateText("#notifications-line-mileage", "preferences.notifications-line-mileage")
-  translateText("#sounds", "preferences.sounds")
-  translateHtml("#sounds-hint", "preferences.sounds-hint")
-  translateText("#drawing-sound-effect", "preferences.drawing-sound-effect")
-  translateText("#drawing-melodies", "preferences.drawing-melodies")
-  translateText("#ui-sound-effect", "preferences.ui-sound-effect")
-  translateText("#enable-high-quality-audio", "preferences.enable-high-quality-audio")
-  translateText("#performance-enhancements", "preferences.performance-enhancements")
-  translateText("#performance-enhancements-hint", "preferences.performance-enhancements-hint")
-  translateText("#high-quality-drawing-engine", "preferences.high-quality-drawing-engine")
-  translateText("#high-quality-drawing-engine-hint", "preferences.high-quality-drawing-engine-hint")
-  translateText("#languages", "preferences.languages")
-  translateText("#languages-hint", "preferences.languages-hint")
-  translateText("#open-language-editor", "preferences.open-language-editor")
-  translateText("#sign-out", "preferences.sign-out")
-  translateText("#sign-out-hint", "preferences.sign-out-hint")
-  translateText("#thanks-for-support", "preferences.thanks-for-support")
-  translateText("#additional-features-for-support", "preferences.additional-features-for-support")
-  translateText("#add-watermark", "preferences.add-watermark")
-  translateText("#custom-watermark", "preferences.custom-watermark")
-}
+ipcRenderer.on('languageModified', (event, lng) => { languageSettings._loadFile(); i18n.reloadResources(lng).then(renderBody) })
+ipcRenderer.on('languageAdded', (event, lng) => { refreshLanguages(); i18n.loadLanguages(lng).then(() => i18n.changeLanguage(lng)) })
+ipcRenderer.on('languageRemoved', (event, lng) => { refreshLanguages(); i18n.changeLanguage(lng) })
 //#endregion
 
-const onChange = (name, event) => {
-  let el = event.target
+const CATEGORIES = ['General', 'Drawing', 'Timeline', 'Shot Generator', 'Export', 'Windows & monitors', 'Shortcuts']
 
-  if (name === 'defaultBoardTiming') {
-    if (el.value === '') {
-      prefsModule.set(name, 2000, true)
-    } else {
-      prefsModule.set(name, el.value, true)
-    }
-  } else if (el.type == 'checkbox') {
-    prefsModule.set(name, el.checked, true)
-  } else if (el.type == 'number') {
-    prefsModule.set(name, el.value, true)
-  } else if (el.type == 'range') {
-    prefsModule.set(name, parseInt(el.value, 10), true)
-  }
-  render()
+const isLicensed = () => !!store.getState().license.iss
+const getPrefs = () => prefsModule.getPrefs('prefs window')
+
+// Aendern: speichern (sofort auf Platte) und allen Fenstern melden
+const setPref = (key, value) => {
+  prefsModule.set(key, value, true)
+  ipcRenderer.send('prefs:change', { [key]: value })
+  renderBody()
 }
 
-const onInput = (name, event) => {
-  let el = event.target
+const SHOT_HINT_OPTIONS = [
+  { value: 'text', label: 'Text only' },
+  { value: 'picture', label: 'Text + picture' },
+  { value: 'panel', label: 'Preview in panel' }
+]
 
-  if (el.type == 'range') {
-    prefsModule.set(name, parseInt(el.value, 10), true)
-  }
-  render()
+const imageEditorName = p => p ? util.truncateMiddle(path.basename(p)) : '(default)'
+
+// type: toggle | seg | seconds | range | button | file | language | custom
+const SETTINGS = [
+  // General
+  { cat: 'General', type: 'language', name: 'Language', hint: 'Language of menus and messages. Add your own in the language editor.', words: 'translation locale' },
+  { cat: 'General', type: 'toggle', key: 'enableTooltips', name: 'Show tooltips', hint: 'Short explanations when you hover over tools and buttons.', restart: true },
+  { cat: 'General', type: 'toggle', key: 'enableNotifications', name: 'Show messages', hint: 'Brief messages at the bottom right, for example after deleting or reordering boards.', words: 'notifications toasts' },
+  { cat: 'General', type: 'toggle', key: 'allowNotificationsForLineMileage', name: 'Comments on line mileage', hint: 'An occasional message when you reach a drawing milestone.', needs: 'enableNotifications', words: 'notifications' },
+  { cat: 'General', type: 'toggle', key: 'enableAspirationalMessages', name: 'Hourly affirmations', hint: 'No longer has an effect: motivational quotes were replaced by short messages.', needs: 'enableNotifications', words: 'notifications quotes' },
+  { cat: 'General', type: 'toggle', key: 'enableAutoSave', name: 'Save automatically', hint: 'When off, use File > Save. Changes to image data are always saved automatically.', words: 'autosave' },
+  { cat: 'General', type: 'toggle', key: 'enableDiagnostics', name: 'Show diagnostics', hint: 'Displays the frame rate over time. Useful for troubleshooting.', words: 'fps performance' },
+  { cat: 'General', type: 'toggle', key: 'enableUISoundEffects', name: 'Interface sounds', hint: 'Short sounds when you click and arrange. Can slow down older computers.', words: 'sound audio' },
+  { cat: 'General', type: 'toggle', key: 'enableHighQualityAudio', name: 'High quality audio', hint: 'Full-quality sound playback. Turn off if audio stutters.', words: 'sound' },
+  { cat: 'General', type: 'account', name: 'Storyboarders.com account', hint: 'You are signed in to your Storyboarders.com account.', words: 'sign out login', when: p => !!p.auth },
+
+  // Drawing
+  { cat: 'Drawing', type: 'toggle', key: 'enableHighQualityDrawingEngine', name: 'High quality drawing engine', hint: 'Advanced brushes. Turn off for the faster Efficiency Mode if drawing feels slow.', words: 'performance brush', restart: true },
+  { cat: 'Drawing', type: 'range', key: 'straightLineDelayInMsecs', name: 'Straight line delay', hint: 'Pause this long while drawing to snap to a straight line. Hold Shift for a straight line, Alt/Option to snap angles.', words: 'ruler' },
+  { cat: 'Drawing', type: 'toggle', key: 'enableDrawingSoundEffects', name: 'Drawing sounds', hint: 'Plays a sound while you draw. Can slow down older computers.', words: 'sound audio' },
+  { cat: 'Drawing', type: 'toggle', key: 'enableDrawingMelodySoundEffects', name: 'Drawing melodies', hint: 'Plays notes while you draw.', words: 'sound audio music' },
+  { cat: 'Drawing', type: 'file', key: 'absolutePathToImageEditor', name: 'External PSD editor', hint: 'Application that opens PSD files. Default is your system’s PSD application. Cancel the file prompt to reset.', words: 'photoshop psd' },
+  { cat: 'Drawing', type: 'toggle', key: 'enableForcePsdReloadOnFocus', name: 'Reload watched PSD on focus', hint: 'Enable when working from a network drive. Disable for better performance when switching apps.', words: 'photoshop psd' },
+
+  // Timeline
+  { cat: 'Timeline', type: 'seconds', key: 'defaultBoardTiming', name: 'Default board duration', hint: 'New boards start with this length.', words: 'timing seconds' },
+
+  // Shot Generator
+  { cat: 'Shot Generator', type: 'seg', key: 'shotGeneratorShotHints', name: 'Shot hints', hint: 'How hints on shot chips appear: text only, text with a picture, or a live preview in the panel.', options: SHOT_HINT_OPTIONS, fallback: 'picture', words: 'tooltips chips' },
+
+  // Export
+  { cat: 'Export', type: 'toggle', key: 'enableWatermark', name: 'Watermark on exports', hint: 'Adds the watermark to exported images and video.', when: () => isLicensed() },
+  { cat: 'Export', type: 'watermark', key: 'userWatermark', name: 'Custom watermark image', hint: 'PNG, 500 × 232 px. Cancel the file prompt to use the default.', when: () => isLicensed() },
+
+  // Shortcuts
+  { cat: 'Shortcuts', type: 'button', name: 'Key commands', hint: 'Shows every shortcut in one overview.', label: 'Show key commands', run: () => ipcRenderer.send('prefs:show-key-commands'), words: 'keyboard keys' },
+  { cat: 'Shortcuts', type: 'button', name: 'Keymap file', hint: 'To change which keys run which command, edit the keymap JSON in a code editor.', label: 'Reveal keymap file', run: () => shell.showItemInFolder(path.join(remote.app.getPath('userData'), 'keymap.json')), words: 'keyboard keys' }
+]
+
+const EMPTY = {
+  Export: 'Export options are set on the Export page.',
+  'Windows & monitors': 'No settings yet. Windows open where you last left them.'
 }
 
-const onFilenameClick = event => {
-  event.target.style.pointerEvents = 'none'
+let current = CATEGORIES[0]
+let query = ''
 
-  remote.dialog.showOpenDialog(
-    { title: 'Select Image Editor Application' }
-  ).then(({ filePaths }) => {
-    event.target.style.pointerEvents = 'auto'
-
-    if (filePaths.length) {
-      prefsModule.set('absolutePathToImageEditor', filePaths[0], true)
-      render()
-    } else {
-      prefsModule.set('absolutePathToImageEditor', undefined, true)
-      render()
-    }
-  }).catch(err => console.error(err))
+const el = (tag, cls, text) => {
+  const e = document.createElement(tag)
+  if (cls) e.className = cls
+  if (text != null) e.textContent = text
+  return e
 }
 
-const onWatermarkFileClick = event => {
-  event.target.style.pointerEvents = 'none'
+// Treffer im Text markieren
+const marked = (text, q) => {
+  const frag = document.createDocumentFragment()
+  const i = q ? text.toLowerCase().indexOf(q) : -1
+  if (i < 0) { frag.appendChild(document.createTextNode(text)); return frag }
+  frag.appendChild(document.createTextNode(text.slice(0, i)))
+  frag.appendChild(el('mark', null, text.slice(i, i + q.length)))
+  frag.appendChild(document.createTextNode(text.slice(i + q.length)))
+  return frag
+}
 
-  remote.dialog.showOpenDialog(
-    {
-      title: 'Import Watermark Image File',
-      properties: ['openFile'],
-      filters: [
-        {
-          name: 'Watermark Image (PNG)',
-          extensions: [
-            'png'
-          ]
+const matches = (s, q) => (s.name + ' ' + s.hint + ' ' + (s.words || '') + ' ' + s.cat).toLowerCase().includes(q)
+
+const control = (s, prefs) => {
+  const wrap = el('div', 'pf-row__ctl')
+  const value = s.key ? prefs[s.key] : undefined
+  if (s.type === 'toggle') {
+    const t = el('button', 'pf-toggle' + (value ? ' on' : ''))
+    t.type = 'button'
+    t.setAttribute('role', 'switch')
+    t.setAttribute('aria-checked', String(!!value))
+    t.dataset.key = s.key
+    t.addEventListener('click', () => setPref(s.key, !prefs[s.key]))
+    wrap.appendChild(t)
+  } else if (s.type === 'seg') {
+    const seg = el('div', 'pf-seg')
+    const cur = value || s.fallback
+    s.options.forEach(o => {
+      const b = el('button', cur === o.value ? 'on' : '', o.label)
+      b.type = 'button'
+      b.dataset.value = o.value
+      b.addEventListener('click', () => setPref(s.key, o.value))
+      seg.appendChild(b)
+    })
+    wrap.appendChild(seg)
+  } else if (s.type === 'seconds') {
+    const f = el('input', 'pf-field')
+    f.type = 'number'; f.min = '0.1'; f.step = '0.1'
+    f.value = (Number(value || 2000) / 1000).toFixed(1)
+    f.dataset.key = s.key
+    f.addEventListener('change', () => {
+      const sec = parseFloat(f.value)
+      setPref(s.key, sec > 0 ? Math.round(sec * 1000) : 2000)
+    })
+    wrap.appendChild(f)
+    wrap.appendChild(el('span', 'pf-val', 's'))
+  } else if (s.type === 'range') {
+    const r = el('input', 'pf-range')
+    r.type = 'range'; r.min = '0'; r.max = '1500'; r.step = '10'
+    r.value = Number(value) >= 10 ? value : 0
+    r.dataset.key = s.key
+    const out = el('span', 'pf-val', Number(r.value) >= 10 ? r.value + ' ms' : 'off')
+    r.addEventListener('input', () => {
+      const v = Number(r.value) >= 10 ? parseInt(r.value, 10) : 0
+      out.textContent = v ? v + ' ms' : 'off'
+      prefsModule.set(s.key, v, true)
+    })
+    r.addEventListener('change', () => setPref(s.key, Number(r.value) >= 10 ? parseInt(r.value, 10) : 0))
+    wrap.appendChild(r)
+    wrap.appendChild(out)
+  } else if (s.type === 'file') {
+    const b = el('button', 'pf-btn', imageEditorName(value))
+    b.type = 'button'
+    b.addEventListener('click', () => {
+      remote.dialog.showOpenDialog({ title: 'Select Image Editor Application' }).then(({ filePaths }) => {
+        setPref(s.key, filePaths.length ? filePaths[0] : undefined)
+      }).catch(err => console.error(err))
+    })
+    wrap.appendChild(b)
+  } else if (s.type === 'watermark') {
+    const has = value && fs.existsSync(path.join(remote.app.getPath('userData'), 'watermark.png'))
+    const b = el('button', 'pf-btn', has ? value : '(default)')
+    b.type = 'button'
+    b.addEventListener('click', () => {
+      remote.dialog.showOpenDialog({
+        title: 'Import Watermark Image File',
+        properties: ['openFile'],
+        filters: [{ name: 'Watermark Image (PNG)', extensions: ['png'] }]
+      }).then(({ filePaths }) => {
+        if (filePaths.length) {
+          try {
+            fs.copySync(filePaths[0], path.join(remote.app.getPath('userData'), 'watermark.png'))
+            setPref(s.key, path.basename(filePaths[0]))
+          } catch (err) { console.error(err); remote.dialog.showMessageBox({ type: 'error', message: String(err) }) }
+        } else {
+          setPref(s.key, undefined)
         }
-      ]
-    }
-  ).then(({ filePaths }) => {
-    event.target.style.pointerEvents = 'auto'
-
-    if (filePaths.length) {
-      try {
-        let filepath = filePaths[0]
-        fs.copySync(filepath, path.join(remote.app.getPath('userData'), 'watermark.png'))
-        prefsModule.set('userWatermark', path.basename(filepath), true)
-      } catch (err) {
-        console.error(err)
-        alert(err)
-      }
-      render()
-    } else {
-      prefsModule.set('userWatermark', undefined, true)
-      render()
-    }
-  }).catch(err => console.error(err))
-}
-
-const onRevealKeyMapFileClick = event => {
-  event.preventDefault()
-  let keymapPath = path.join(remote.app.getPath('userData'), 'keymap.json')
-  shell.showItemInFolder(keymapPath)
-}
-
-const onSignOut = event => {
-  event.preventDefault()
-  prefsModule.set('auth', undefined)
-  render()
-}
-
-const render = () => {
-  prefs = prefsModule.getPrefs('prefs window')
-
-  for (let el of inputs) {
-    if (el.type == 'checkbox') {
-      el.checked = prefs[el.name]
-    } else if (el.type == 'number') {
-      el.value = prefs[el.name]
-    } else if (el.type == 'range') {
-      el.value = prefs[el.name]
-    }
+      }).catch(err => console.error(err))
+    })
+    wrap.appendChild(b)
+  } else if (s.type === 'button') {
+    const b = el('button', 'pf-btn', s.label)
+    b.type = 'button'
+    b.addEventListener('click', s.run)
+    wrap.appendChild(b)
+  } else if (s.type === 'language') {
+    const languages = languageSettings.getSettingByKey('builtInLanguages').concat(languageSettings.getSettingByKey('customLanguages'))
+    const sel = el('select', 'pf-select')
+    const selected = languageSettings.getSettingByKey('selectedLanguage')
+    languages.forEach(l => {
+      const o = el('option', null, l.displayName)
+      o.value = l.fileName
+      if (l.fileName === selected) o.selected = true
+      sel.appendChild(o)
+    })
+    sel.addEventListener('change', () => {
+      languageSettings.setSettingByKey('selectedLanguage', sel.value)
+      i18n.changeLanguage(sel.value)
+    })
+    wrap.appendChild(sel)
+    const b = el('button', 'pf-btn', 'Editor…')
+    b.type = 'button'
+    b.title = 'Open language editor'
+    b.addEventListener('click', () => ipcRenderer.send('openLanguagePreferences'))
+    wrap.appendChild(b)
+  } else if (s.type === 'account') {
+    const b = el('button', 'pf-btn', 'Sign out')
+    b.type = 'button'
+    b.addEventListener('click', () => { prefsModule.set('auth', undefined); renderBody() })
+    wrap.appendChild(b)
   }
+  return wrap
+}
 
-  imgEditorInput.value = prefs['absolutePathToImageEditor'] || ''
+const rowFor = (s, prefs, q) => {
+  const row = el('div', 'pf-row' + (q ? ' hit' : ''))
+  row.dataset.name = s.name
+  if (s.key) row.dataset.key = s.key
+  if (s.needs && !prefs[s.needs]) row.classList.add('off')
+  const label = el('div')
+  const name = el('span', 'pf-row__label')
+  name.appendChild(marked(s.name, q))
+  label.appendChild(name)
+  let hint = s.hint
+  if (s.type === 'account' && prefs.auth) {
+    try { hint = `Signed in as ${jwt.decode(prefs.auth.token).user.email}.` } catch (e) {}
+  }
+  const h = el('span', 'pf-row__hint')
+  h.appendChild(marked(hint, q))
+  label.appendChild(h)
+  row.appendChild(label)
+  row.appendChild(control(s, prefs))
+  return row
+}
 
-  imgEditorEl.innerHTML = imgEditorInput.value
-    ? util.truncateMiddle(
-        path.basename(imgEditorInput.value, path.extname(imgEditorInput.value)) + 
-        path.extname(imgEditorInput.value))
-    : '(default)'
+const renderCats = () => {
+  const nav = document.getElementById('pf-cats')
+  nav.innerHTML = ''
+  CATEGORIES.forEach(c => {
+    const d = el('div', 'pf-cat' + (!query && c === current ? ' on' : ''), c)
+    d.dataset.cat = c
+    if (query) {
+      const n = SETTINGS.filter(s => s.cat === c && matches(s, query)).length
+      if (!n) d.classList.add('dim')
+    }
+    d.addEventListener('click', () => {
+      document.getElementById('pf-search').value = ''
+      query = ''
+      current = c
+      render()
+    })
+    nav.appendChild(d)
+  })
+}
 
-  const storyboardersAccountEl = document.getElementById('storyboardersAccount')
-  if (prefs.auth) {
-    let auth = jwt.decode(prefs.auth.token)
-    storyboardersAccountEl.style.display = 'flex'
-    storyboardersAccountEl.querySelector('.preferences-hint').innerHTML = 
-      `Signed In to Storyboarders.com (${auth.user.email})`
+const renderBody = () => {
+  const prefs = getPrefs()
+  const body = document.getElementById('pf-body')
+  const scroll = body.scrollTop
+  body.innerHTML = ''
+  const visible = s => !s.when || s.when(prefs)
+  if (query) {
+    let any = false
+    CATEGORIES.forEach(c => {
+      const list = SETTINGS.filter(s => s.cat === c && visible(s) && matches(s, query))
+      if (!list.length) return
+      any = true
+      body.appendChild(el('div', 'pf-group', c))
+      list.forEach(s => body.appendChild(rowFor(s, prefs, query)))
+    })
+    if (!any) body.appendChild(el('div', 'pf-empty', 'No settings match “' + query + '”.'))
   } else {
-    storyboardersAccountEl.style.display = 'none'
-    storyboardersAccountEl.querySelector('.preferences-hint').innerHTML = ''
+    const list = SETTINGS.filter(s => s.cat === current && visible(s))
+    if (!list.length) body.appendChild(el('div', 'pf-empty', EMPTY[current] || 'No settings yet.'))
+    list.forEach(s => body.appendChild(rowFor(s, prefs, '')))
   }
-
-  for (let el of document.querySelectorAll('input[type="range"]')) {
-    let outEl = document.querySelector(`span[data-value="${el.id}"]`)
-
-    if (el.value < 10) el.value = 0
-
-    outEl.textContent = el.value >= 10
-      ? el.value + ' msecs'
-      : 'disabled'
-  }
-
-  let licensedEl = document.querySelector('#licensed-container')
-  if (licensedEl) {
-    let watermarkLabelEl = document.querySelector('#watermarkFile_filename')
-    if (watermarkLabelEl) {
-      watermarkLabelEl.innerHTML = prefs.userWatermark && fs.existsSync(path.join(remote.app.getPath('userData'), 'watermark.png'))
-        ? prefs.userWatermark
-        : '(default)'
-    }
-  }
-
-  let enableNotificationsEl = document.querySelector('#enableNotifications')
-  if (enableNotificationsEl) {
-    for (let child of [document.querySelector('#enableAspirationalMessages'), document.querySelector('#allowNotificationsForLineMileage')]) {
-      child.disabled = !enableNotificationsEl.checked
-      child.parentNode.style.opacity = enableNotificationsEl.checked
-        ? 1
-        : 0.5
-    }
-  }
-
-  // track if anything has changed
-  hasChanged = false
-  for (let key in originalPrefs) {
-    if (
-      originalPrefs[key].constructor === Object ||
-      originalPrefs[key].constructor === Array
-    ) continue
-
-    if (originalPrefs[key] !== prefs[key]) {
-      hasChanged = true
-      break
-    }
-  }
+  body.scrollTop = scroll
 }
 
-const showDropContent = () => {
-  document.getElementById("myDropdown").classList.toggle("show");
-}
+const render = () => { renderCats(); renderBody() }
 
-// Close the dropdown menu if the user clicks outside of it
-window.onclick = function(event) {
-  if (!event.target.matches('.dropbtn-container')) {
-    var dropdowns = document.getElementsByClassName("dropdown-content");
-    var i;
-    for (i = 0; i < dropdowns.length; i++) {
-      var openDropdown = dropdowns[i];
-      if (openDropdown.classList.contains('show')) {
-        openDropdown.classList.remove('show');
-      }
-    }
-  }
-}
-
-const openLanguageEditor = () => {
-  ipcRenderer.send('openLanguagePreferences')
-}
-
-let selectedOption
-
-const selectLanguage = (language) => {
-  languageSettings.setSettingByKey('selectedLanguage', language.fileName)
-  i18n.changeLanguage(language.fileName)
-}
-
-const initializeLanguageList = () => {
-  let languages = languageSettings.getSettingByKey('builtInLanguages').concat(languageSettings.getSettingByKey('customLanguages'))
-  let button = document.getElementsByClassName("dropbtn")[0]
-  let buttonContainer = document.getElementsByClassName("dropbtn-container")[0]
-  let selectedLanguage = languageSettings.getSettingByKey('selectedLanguage')
-  button.textContent = languages.find((item) => item.fileName === selectedLanguage).displayName
-  buttonContainer.onclick = showDropContent
-  let optionContainer = document.getElementById("myDropdown")
-  optionContainer.innerHTML = ''
-  for(let i = 0; i < languages.length; i++ ) {
-    let option = document.createElement("div")
-    let language = languages[i]
-    option.textContent = language.displayName
-    if(selectedLanguage === language.fileName) {
-      option.classList.toggle("selected")
-      selectedOption = option
-    }
-    option.onclick = (event) => { 
-      button.textContent = event.target.textContent 
-      selectedOption.classList.remove("selected")
-      option.classList.toggle("selected")
-      selectedOption = option
-      selectLanguage(language)
-    }
-    optionContainer.appendChild(option)
-  }
-}
-
-
-const init = () => {
-  hasChanged = false
-  originalPrefs = util.stringifyClone(prefsModule.getPrefs())
-
-  prefs = prefsModule.getPrefs('prefs window')
-
-  if (store.getState().license.iss) {
-    let t = document.querySelector('#licensed-template')
-    let clone = document.importNode(t.content, true)
-    document.querySelector('#licensed-container').appendChild(clone)
-
-    document.querySelector('#watermarkFile_filename').addEventListener('click', onWatermarkFileClick.bind(this))
-  }
-
-  inputs = document.querySelectorAll('input[type="checkbox"], input[type="number"], input[type="range"]')
-
-  imgEditorEl = document.querySelector('#absolutePathToImageEditor_filename')
-  imgEditorInput = document.querySelector('#absolutePathToImageEditor')
-  revealKeyMapFileEl = document.querySelector('#revealKeyMapFile')
-  signOutEl = document.querySelector('#signOut')
-
-  initializeLanguageList()
-  let languageEditor = document.getElementsByClassName('open-language-editor')[0].children[0]
-  languageEditor.onclick = openLanguageEditor
-
-  // bind
-  for (let el of inputs) {
-    el.addEventListener('change', onChange.bind(this, el.name))
-  }
-
-  for (let el of document.querySelectorAll('input[type="range"]')) {
-    el.addEventListener('input', onInput.bind(this, el.name))
-  }
-
-  imgEditorEl.addEventListener('click', onFilenameClick.bind(this))
-  
-  revealKeyMapFileEl.addEventListener('click', onRevealKeyMapFileClick.bind(this))
-
-  signOutEl.addEventListener('click', onSignOut.bind(this))
-
-  window.ondragover = () => { return false }
-  window.ondragleave = () => { return false }
-  window.ondragend = () => { return false }
-  window.ondrop = () => { return false }
-
-
-  window.onbeforeunload = (e) => {
-    if (hasChanged) {
-      let changedPrefs = {}
-      for (let key in originalPrefs) {
-        if (
-          originalPrefs[key].constructor === Object ||
-          originalPrefs[key].constructor === Array
-        ) continue
-
-        if (originalPrefs[key] !== prefs[key]) {
-          changedPrefs[key] = prefs[key]
-        }
-      }
-      ipcRenderer.send('prefs:change', changedPrefs)
-    }
-  }
-
+document.getElementById('pf-search').addEventListener('input', event => {
+  query = event.target.value.trim().toLowerCase()
   render()
-}
+})
 
-init()
+window.ondragover = () => false
+window.ondragleave = () => false
+window.ondragend = () => false
+window.ondrop = () => false
+
+render()
