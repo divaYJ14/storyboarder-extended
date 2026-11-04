@@ -35,6 +35,9 @@ const enableHighQualityDrawingEngine = prefsModule.getPrefs()['enableHighQuality
  *  @param {HTMLElement} el reference to the container element, e.g. reference to div#storyboarder-sketch-pane
  *  @param {array} canvasSize array of [width, height]. width is always 900.
  */
+// Zoomstufen des Mausrads (1 = Board passt in die Buehne)
+const ZOOM_STEPS = [0.25, 0.33, 0.5, 0.67, 0.75, 1, 1.25, 1.5, 2, 3, 4]
+
 class StoryboarderSketchPane extends EventEmitter {
   constructor (el, canvasSize, store) {
     super()
@@ -513,6 +516,36 @@ class StoryboarderSketchPane extends EventEmitter {
     )
     this.sketchPane.cursor.renderCursor(this.sketchPane.cursor.lastPointer)
   }
+  // Mausrad-Zoom: feste Stufen, Punkt unter dem Cursor bleibt stehen (clientPoint = {x, y} in Fensterkoordinaten)
+  zoomStep (direction, clientPoint) {
+    const sp = this.sketchPane
+    const cur = sp.zoom
+    let next = null
+    if (direction > 0) next = ZOOM_STEPS.find(z => z > cur + 0.005)
+    else next = [...ZOOM_STEPS].reverse().find(z => z < cur - 0.005)
+    if (next == null) return cur
+    const view = sp.app.view
+    const vr = view.getBoundingClientRect()
+    // CSS-Pixel -> Renderer-Pixel (Canvas kann durch UI-Skalierung/DPI bruchteilig breit sein)
+    const k = vr.width / (sp.app.renderer.width || 1)
+    const anchor = new PIXI.Point((clientPoint.x - vr.left) / k, (clientPoint.y - vr.top) / k)
+    // Bei 100 % und fast mittigem Board einrasten (ohne sichtbaren Sprung), sonst bleibt der Ankerpunkt
+    if (next === 1) {
+      const c = sp.sketchPaneContainer
+      const g = c.toGlobal(new PIXI.Point(sp.width / 2, sp.height / 2))
+      const r = (next / cur)
+      const cx = anchor.x + (g.x - anchor.x) * r, cy = anchor.y + (g.y - anchor.y) * r
+      if (Math.hypot(cx - sp.app.renderer.width / 2, cy - sp.app.renderer.height / 2) <= 3) {
+        this.zoomCenter(next)
+        return next
+      }
+    }
+    sp.anchor = anchor
+    sp.zoom = next
+    sp.resize(sp.app.renderer.width, sp.app.renderer.height)
+    sp.cursor.renderCursor(sp.cursor.lastPointer)
+    return next
+  }
   zoomCenter (value) {
     this.sketchPane.anchor = null
     this.sketchPane.zoom = value
@@ -905,10 +938,16 @@ class DrawingStrategy {
   }
 
   _onWheel (e) {
-    // zoom
-    let delta = e.deltaY / 100
-    let scale = Math.min(Math.max(this.context.sketchPane.zoom + delta, 0.25), 5)
-    this.context.zoomAt(e, scale)
+    // zoom: Rad nach vorn (deltaY < 0) = hinein. Deltas aufsummieren (Touchpad), pro 100 eine Stufe
+    const unit = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1
+    const now = Date.now()
+    if (!this._wheelAcc || now - this._wheelAt > 300) this._wheelAcc = 0
+    this._wheelAt = now
+    this._wheelAcc += -e.deltaY * unit
+    if (Math.abs(this._wheelAcc) < 100) return
+    const dir = this._wheelAcc > 0 ? 1 : -1
+    this._wheelAcc = 0
+    this.context.zoomStep(dir, { x: e.clientX, y: e.clientY })
   }
 
   _onIdle () {

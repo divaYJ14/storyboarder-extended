@@ -4210,6 +4210,8 @@ function * loadSketchPaneLayers (signal, board, indexToLoad) {
   // reset zoom/pan
   zoomIndex = ZOOM_CENTER
   storyboarderSketchPane.zoomCenter(ZOOM_LEVELS[zoomIndex])
+  // Pfeile/Folgebild ragen ueber den Bildrand: Buehne wie beim Waehlen der Bewegung anpassen
+  if (cameraMoveView && boardData.boards[currentBoard] === board) cameraMoveView.fitIfNeeded()
 
   if (!hasPosterFrame) renderFakePosterFrame()
 
@@ -7384,10 +7386,18 @@ const closest = (arr, target) => {
   // none larger
   return arr[arr.length - 1]
 }
-ipcRenderer.on('zoomReset', value => {
+// "Fit": Board passt in die Buehne (Menue View > Actual Size / zoom-reset); Kamerapfeile bleiben im Bild
+const zoomFit = () => {
   zoomIndex = ZOOM_CENTER
   storyboarderSketchPane.zoomCenter(ZOOM_LEVELS[zoomIndex])
-})
+  if (cameraMoveView) cameraMoveView.fitIfNeeded()
+}
+ipcRenderer.on('zoomReset', value => zoomFit())
+window.__stageZoom = {
+  fit: zoomFit,
+  step: (dir, x, y) => storyboarderSketchPane.zoomStep(dir, { x, y }),
+  get: () => storyboarderSketchPane.sketchPane.zoom
+}
 
 const saveToBoardFromShotGenerator = async ({ uid, data, images }) => {
   // find the board by id

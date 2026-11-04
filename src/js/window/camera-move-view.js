@@ -138,7 +138,6 @@ class CameraMoveView {
         <span class="camera-move-panel__colors">
           ${Object.keys(CameraMove.COLORS).map(k => `<a href="#" data-color="${k}" style="background:${CameraMove.COLORS[k].fill}" title="${k}"></a>`).join('')}
         </span>
-        <a href="#" class="bm-toggle${this.show ? ' on' : ''}" data-show title="Show or hide the camera-arrow layer (also in the PDF export)"></a>
       </div>
       <div class="camera-move-panel__chips">
         ${chip('static', 'Static', 'Static – no camera move')}
@@ -164,7 +163,6 @@ class CameraMoveView {
       const a = e.target.closest('a')
       if (!a) return
       e.preventDefault()
-      if (a.dataset.show != null) { this.setShow(!this.show); return }
       if (a.dataset.more != null) { this.moreOpen = !this.moreOpen; this.render(); return }
       if (!this.opts.canEdit()) return
       if (a.dataset.auto != null) { this.setText(''); return }
@@ -192,12 +190,11 @@ class CameraMoveView {
     this.panel = el
   }
 
-  // Pfeil-Ebene ein-/ausschalten (Schalter in der Leiste und Segment "Arrows" auf der Buehne)
+  // Pfeil-Ebene ein-/ausschalten (einziger Schalter: Segment "Arrows" auf der Buehne); fasst nur die Ebene an
   setShow (v) {
     this.show = !!v
     writeShow(this.show)
     this.renderLayer()
-    this.render()
     if (this.opts.onShowChange) this.opts.onShowChange(this.show)
   }
 
@@ -273,7 +270,6 @@ class CameraMoveView {
     const open = this.moreOpen || extra
     this.panel.querySelector('.camera-move-panel__more').style.display = open ? '' : 'none'
     this.panel.querySelector('[data-more]').textContent = open ? 'Less' : 'More…'
-    this.panel.querySelector('[data-show]').classList.toggle('on', this.show)
     this.panel.querySelectorAll('[data-color]').forEach(a => a.classList.toggle('active', !!mv && a.dataset.color === (mv.color || 'white')))
     this.panel.querySelector('.camera-move-panel__colors').style.display = mv ? '' : 'none'
     const ta = this.panel.querySelector('.camera-move-panel__text')
