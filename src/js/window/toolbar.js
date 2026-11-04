@@ -338,17 +338,7 @@ class Toolbar extends EventEmitter {
       btnCaptions.classList.remove('active')
     }
 
-    let gridEl = this.el.querySelector('#toolbar-grid')
-    let centerEl = this.el.querySelector('#toolbar-center')
-    let thirdsEl = this.el.querySelector('#toolbar-thirds')
-    let perspectiveEl = this.el.querySelector('#toolbar-perspective')
-    gridEl.classList.toggle('active', state.toolbar.grid)
-    centerEl.classList.toggle('active', state.toolbar.center)
-    thirdsEl.classList.toggle('active', state.toolbar.thirds)
-    perspectiveEl.classList.toggle('active', state.toolbar.perspective)
-
-    let onionEl = this.el.querySelector('#toolbar-onion')
-    onionEl.classList.toggle('active', state.toolbar.onion)
+    // Guide- und Onion-Symbole gibt es nicht mehr (Menue "Guides" auf der Buehne, stage-layers.js)
 
     if (state.toolbar.activeTool && state.toolbar.activeTool !== 'eraser') {
       this.el.querySelector('#toolbar-current-color .icon').style.backgroundColor = Color(
@@ -370,10 +360,6 @@ class Toolbar extends EventEmitter {
       }
     }
 
-    // prevent perspective guide when WebGL is not available
-    if (!Detector.webgl) {
-      perspectiveEl.style.display = 'none'
-    }
   }
 
   onButtonOver (event) {

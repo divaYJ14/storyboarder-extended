@@ -301,7 +301,20 @@ let cameraMoveView
 let stageLayers
 // Ebenen-Schalter der Buehne (Arrows steckt in cameraMoveView.show)
 const stageFlags = { guides: StageLayers.readFlag('guides', true), captions: StageLayers.readFlag('captions', true) }
-const stageLayerState = () => ({ arrows: cameraMoveView ? cameraMoveView.show : true, guides: stageFlags.guides, captions: stageFlags.captions })
+const stageLayerState = () => {
+  const t = store.getState().toolbar
+  return {
+    arrows: cameraMoveView ? cameraMoveView.show : true,
+    guides: stageFlags.guides,
+    captions: stageFlags.captions,
+    thirds: !!t.thirds,
+    center: !!t.center,
+    grid: !!t.grid,
+    perspective: !!t.perspective,
+    onion: !!t.onion,
+    snap: cameraMoveView ? cameraMoveView.snap : true
+  }
+}
 // Hilfslinien (Raster/Mitte/Drittel/Perspektive): die Knoepfe der Toolbar bestimmen, welche; der Schalter blendet sie gesammelt aus
 const applyGuides = () => {
   if (!guides) return
@@ -981,6 +994,8 @@ const loadBoardUI = async () => {
     },
     // Segment "Arrows" auf der Buehne folgt dem Schalter in der Leiste
     onShowChange: () => stageLayers && stageLayers.setState(stageLayerState()),
+    onSnapChange: () => stageLayers && stageLayers.setState(stageLayerState()),
+    getArrowSize: () => prefsModule.getPrefs().cameraArrowSize === 'medium' ? 'medium' : 'large',
     onRender: () => renderCaption(),
     onMoveSet: message => notifyUndo(message)
   })
@@ -994,6 +1009,16 @@ const loadBoardUI = async () => {
       if (key === 'arrows') cameraMoveView.setShow(!cameraMoveView.show)
       if (key === 'guides') { stageFlags.guides = !stageFlags.guides; StageLayers.writeFlag('guides', stageFlags.guides); applyGuides() }
       if (key === 'captions') { stageFlags.captions = !stageFlags.captions; StageLayers.writeFlag('captions', stageFlags.captions); renderCaption() }
+      stageLayers.setState(stageLayerState())
+    },
+    // Menueeintraege: dieselben Aktionen wie die App-Menuepunkte (View > Toggle ... Guide); Zustand liegt im Store
+    onItem: key => {
+      if (key === 'snap') { cameraMoveView.setSnap(!cameraMoveView.snap); return }
+      if (key === 'onion') { store.dispatch({ type: 'TOOLBAR_ONION_TOGGLE' }); return }
+      const turningOn = !store.getState().toolbar[key]
+      store.dispatch({ type: 'TOOLBAR_GUIDE_TOGGLE', payload: key })
+      // ein Guide einschalten, waehrend "Guides" aus ist: Guides gesammelt wieder einblenden
+      if (turningOn && !stageFlags.guides) { stageFlags.guides = true; StageLayers.writeFlag('guides', true); applyGuides() }
       stageLayers.setState(stageLayerState())
     }
   })
@@ -1602,7 +1627,9 @@ const loadBoardUI = async () => {
     getSelections: () => [...selections],
     getCurrent: () => currentBoard,
     getFile: () => boardFilename,
-    guidesState: () => Object.assign({}, guides.state)
+    guidesState: () => Object.assign({}, guides.state),
+    toolbarState: () => Object.assign({}, store.getState().toolbar),
+    onionEnabled: () => onionSkin.state.enabled
   }
 
   notifications.init(document.getElementById('notifications'), prefsModule.getPrefs()['enableNotifications'])
@@ -1698,6 +1725,7 @@ const loadBoardUI = async () => {
 
     // connect to guides
     applyGuides()
+    stageLayers && stageLayers.setState(stageLayerState())
 
     // connect to onion skin
     if (onionSkin.state.enabled !== state.toolbar.onion) {
@@ -2045,7 +2073,8 @@ const loadBoardUI = async () => {
       }
 
       if (changedPrefs.enableNotifications != null) notifications.setEnabled(changedPrefs.enableNotifications)
-      const live = ['defaultBoardTiming', 'enableAutoSave', 'enableNotifications', 'allowNotificationsForLineMileage', 'enableAspirationalMessages', 'shotGeneratorShotHints', 'lastUsedFps']
+      if (changedPrefs.cameraArrowSize != null && cameraMoveView) cameraMoveView.renderLayer()
+      const live = ['cameraArrowSize', 'defaultBoardTiming', 'enableAutoSave', 'enableNotifications', 'allowNotificationsForLineMileage', 'enableAspirationalMessages', 'shotGeneratorShotHints', 'lastUsedFps']
       if (Object.keys(changedPrefs).some(k => !live.includes(k))) {
         notifications.notify({ message: 'Reopen this project to apply the changed setting.' })
       }
