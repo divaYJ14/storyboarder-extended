@@ -51,6 +51,7 @@ const SceneTimelineView = require('./scene-timeline-view')
 const NavBar = require('./nav-bar')
 const boardInfo = require('./board-info')
 const StageLayers = require('./stage-layers')
+const FormatPreview = require('./format-preview')
 const exportPage = require('./export-page')
 const TrackTimeline = require('./track-timeline')
 
@@ -299,6 +300,7 @@ let viewMode = 0
 let selections = new Set()
 let cameraMoveView
 let stageLayers
+let formatPreview
 // Ebenen-Schalter der Buehne (Arrows steckt in cameraMoveView.show)
 const stageFlags = { guides: StageLayers.readFlag('guides', true), captions: StageLayers.readFlag('captions', true) }
 const stageLayerState = () => {
@@ -1023,6 +1025,14 @@ const loadBoardUI = async () => {
     }
   })
   stageLayers.setState(stageLayerState())
+  // Format-Vorschau: Knopfreihe oben links + Maske (nur Ansicht, nichts wird gespeichert)
+  formatPreview = new FormatPreview({
+    paneEl: document.getElementById('storyboarder-sketch-pane'),
+    getFrame: () => cameraMoveView.frame(),
+    getBoardUid: () => (boardData && boardData.boards[currentBoard] && boardData.boards[currentBoard].uid) || '',
+    getCanvas: () => storyboarderSketchPane.sketchPane.getDOMElement()
+  })
+  window.__formatPreview = formatPreview
   // Verbindung zweier Boards (Pan ohne Schnitt) direkt in der Thumbnail-Leiste
   document.querySelector('#thumbnail-drawer').addEventListener('pointerdown', e => {
     let link = e.target.closest && e.target.closest('.camera-move-link')

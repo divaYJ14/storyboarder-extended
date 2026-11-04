@@ -1289,6 +1289,18 @@ body.tt-reordering, body.tt-reordering * { cursor: grabbing !important; }
 .stage-menu__it.on .stage-menu__chk { background: var(--accent); border-color: var(--accent); }
 .stage-menu__it.on .stage-menu__chk::after { content: ''; position: absolute; left: 3px; top: 0; width: 4px; height: 8px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
 
+/* ---- Format-Vorschau (Knopfreihe oben links, Maske ueber dem Board) ---- */
+.format-preview { position: absolute; top: 10px; left: 12px; z-index: 20; display: flex; gap: 2px; padding: 2px; background: var(--bg-0); border-radius: var(--r); cursor: default; }
+.format-preview__lbl { display: flex; align-items: center; padding: 0 6px 0 4px; font-size: 11px; color: var(--text-3); }
+.format-preview a { height: 20px; line-height: 20px; padding: 0 8px; border-radius: 3px; color: var(--text-2); font-size: 11px; text-decoration: none; }
+.format-preview a:hover { color: var(--text); }
+.format-preview a.proj { color: var(--text); box-shadow: inset 0 -2px 0 var(--text-2); }
+.format-preview a.on { background: var(--accent); color: #fff; }
+.format-mask { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 4; }
+.format-mask__label { fill: #ececec; font-size: 10px; }
+.format-mask__grab { fill: transparent; pointer-events: all; cursor: grab; }
+.format-mask.dragging .format-mask__grab { cursor: grabbing; }
+
 /* ---- Szenen und Drehbuch links ---- */
 #script-col { display: none; flex: none; flex-direction: column; width: 220px; height: 100vh; box-sizing: border-box; background: var(--bg-1); border-right: 1px solid var(--line); z-index: 2; }
 #script-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px 6px; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
