@@ -51,8 +51,9 @@ const ArrowInspector = React.memo(({updateObject, sceneObject}) => {
       <Section title="Arrow" value={presetLabel}>
         <div className="insp-sub">{t("shot-generator.inspector.arrow.figure", "Character moves")}</div>
         {presetGroup('figure')}
-        <div className="insp-sub">{t("shot-generator.inspector.arrow.camera", "Camera moves")}</div>
-        {presetGroup('camera')}
+        {/* Kamera-Presets nur noch fuer alte Pfeile anzeigen; neue Kamerabewegung = Camera move am Board */}
+        {props.kind === 'camera' && <div className="insp-sub">{t("shot-generator.inspector.arrow.camera", "Camera moves")}</div>}
+        {props.kind === 'camera' && presetGroup('camera')}
         <div className="insp-sub">{t("shot-generator.inspector.arrow.color", "Color")}</div>
         <div className="arrow-inspector__swatches">
           {ARROW_COLORS.map(c => (

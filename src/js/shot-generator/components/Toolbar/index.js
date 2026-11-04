@@ -336,7 +336,8 @@ const Toolbar = connect(
             </a>
             {arrowMenuOpen && (
               <div className="arrow-menu" onPointerDown={e => e.stopPropagation()}>
-                {['figure', 'camera'].map(kind => (
+                {/* Kamerabewegung gehoert an die 2D-Ebene am Board (Camera move), nicht als 3D-Pfeil */}
+                {['figure'].map(kind => (
                   <React.Fragment key={kind}>
                     <div className="arrow-menu__heading">
                       {kind === 'figure' ? t("shot-generator.toolbar.arrow.figure", "Character moves") : t("shot-generator.toolbar.arrow.camera", "Camera moves")}
