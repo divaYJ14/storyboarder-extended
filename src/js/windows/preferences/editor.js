@@ -35,7 +35,7 @@ ipcRenderer.on('languageAdded', (event, lng) => { refreshLanguages(); i18n.loadL
 ipcRenderer.on('languageRemoved', (event, lng) => { refreshLanguages(); i18n.changeLanguage(lng) })
 //#endregion
 
-const CATEGORIES = ['General', 'Drawing', 'Timeline', 'Shot Generator', 'Export', 'Windows & monitors', 'Shortcuts']
+const CATEGORIES = ['General', 'Drawing', 'Timeline', 'Camera arrows', 'Shot Generator', 'Export', 'Windows & monitors', 'Shortcuts']
 
 const isLicensed = () => !!store.getState().license.iss
 const getPrefs = () => prefsModule.getPrefs('prefs window')
@@ -51,6 +51,11 @@ const SHOT_HINT_OPTIONS = [
   { value: 'text', label: 'Text only' },
   { value: 'picture', label: 'Text + picture' },
   { value: 'panel', label: 'Preview in panel' }
+]
+
+const ARROW_SIZE_OPTIONS = [
+  { value: 'medium', label: 'Medium' },
+  { value: 'large', label: 'Large' }
 ]
 
 const imageEditorName = p => p ? util.truncateMiddle(path.basename(p)) : '(default)'
@@ -78,6 +83,9 @@ const SETTINGS = [
 
   // Timeline
   { cat: 'Timeline', type: 'seconds', key: 'defaultBoardTiming', name: 'Default board duration', hint: 'New boards start with this length.', words: 'timing seconds' },
+
+  // Camera arrows
+  { cat: 'Camera arrows', type: 'seg', key: 'cameraArrowSize', name: 'Arrow size', hint: 'Size of the camera move arrows drawn on the board. Medium is about three quarters of Large.', options: ARROW_SIZE_OPTIONS, fallback: 'large', words: 'camera move push pull pan zoom' },
 
   // Shot Generator
   { cat: 'Shot Generator', type: 'seg', key: 'shotGeneratorShotHints', name: 'Shot hints', hint: 'How hints on shot chips appear: text only, text with a picture, or a live preview in the panel.', options: SHOT_HINT_OPTIONS, fallback: 'picture', words: 'tooltips chips' },

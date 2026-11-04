@@ -5,7 +5,8 @@
 //   color: 'white' | 'red' | 'yellow',
 //   target: { cx, cy, w },   // Zielrahmen relativ zum Bild (w in Bildbreiten)
 //   second: { dx, dy },       // Endrahmen fuer Pan/Tilt, relativ zur Bildgroesse
-//   text: '...'               // optional: eigene Beschreibung, ersetzt den Auto-Text (Board-Leiste, PDF)
+//   text: '...',              // optional: eigene Beschreibung, ersetzt den Auto-Text (Board-Leiste, PDF)
+//   hideTarget: true          // optional: Zielrahmen ausblenden, nur Pfeile zeigen
 // }
 // 'pan-next' verbindet das Board ohne Schnitt mit dem naechsten (Timeline-Verbindung).
 //
@@ -50,139 +51,134 @@ const secondOffset = move => {
 }
 
 /* ---------- Formen ---------- */
-const blockArrow = (out, x1, y1, x2, y2, w, col, k) => {
-  const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, px = -uy, py = ux
-  const hl = Math.min(w * 1.7, L * 0.55), hw = w * 1.15, s = w / 2
-  const bx = x2 - ux * hl, by = y2 - uy * hl
-  const pts = [[x1 + px * s, y1 + py * s], [bx + px * s, by + py * s], [bx + px * hw, by + py * hw], [x2, y2],
-    [bx - px * hw, by - py * hw], [bx - px * s, by - py * s], [x1 - px * s, y1 - py * s]]
-  // versetzte dunkle Kopie fuer etwas Tiefe (Johnston / How-to-Referenzen)
-  out.push({ t: 'poly', pts: pts.map(p => [p[0] + 3 * k, p[1] + 4 * k]), fill: col.stroke, opacity: 0.35 })
-  out.push({ t: 'poly', pts, fill: col.fill, stroke: col.stroke, sw: 2.6 * k })
-}
+// Stil (Feedback B1, 2026-11-04): breite weisse Blockpfeile mit glatter schwarzer Kontur. Masse gelten fuer ein Board
+// von 360 px Breite und skalieren mit der Boardbreite. Push/Pull und Zoom wie Variante B (alles im Bild),
+// Pan/Track/Tilt wie Variante A (gross, waechst offen aus der Bildkante).
+const BASE_W = 360
+const SIZES = { large: 1, medium: 0.75 }
+const PUSH_IMG = { sw: 24, hw: 66, hl: 40, barb: 14, taper: 1.15, len: 92 }
+const ZOOM = { sw: 6, hw: 20, hl: 16, barb: 0, taper: 1 }
+const PAN = { sw: 44, hw: 104, hl: 62, barb: 16, taper: 1 }
 
-const lineArrow = (out, x1, y1, x2, y2, col, width, k) => {
-  const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, px = -uy, py = ux
-  const hl = 20 * k, hw = 9 * k, bx = x2 - ux * hl, by = y2 - uy * hl
-  const head = [[x2, y2], [bx + px * hw, by + py * hw], [bx - px * hw, by - py * hw]]
-  // heller Rand, damit der Pfeil auf hellem Bild und dunklem Grund lesbar bleibt
-  out.push({ t: 'line', x1, y1, x2: bx, y2: by, stroke: col.halo, sw: (width + 4) * k })
-  out.push({ t: 'poly', pts: head, fill: col.halo, stroke: col.halo, sw: 4 * k })
-  out.push({ t: 'line', x1, y1, x2: bx, y2: by, stroke: col.line, sw: width * k })
-  out.push({ t: 'poly', pts: head, fill: col.line })
+const norm2 = (x, y) => { const l = Math.hypot(x, y) || 1; return [x / l, y / l] }
+
+// Blockpfeil S -> E. o: sw Schaftbreite, hw Kopfbreite, hl Kopflaenge, barb Widerhaken zurueck, taper (Schaft hinten schmaler).
+// openTail: Kontur nur um Kopf und Schaftseiten, hinten offen (der Pfeil waechst aus der Bildkante).
+const blockArrow = (out, S, E, o, col, sw, openTail, bounds) => {
+  const [dx, dy] = norm2(E[0] - S[0], E[1] - S[1]), nx = -dy, ny = dx
+  const L = Math.hypot(E[0] - S[0], E[1] - S[1])
+  // kurze Pfeile: Kopf schrumpft mit, damit die Spitze nie hinter den Schaft faellt
+  const fit = Math.min(1, (L * 0.9) / ((o.hl + (o.barb || 0)) || 1))
+  const hl = o.hl * fit, barb = (o.barb || 0) * fit
+  const neck = [E[0] - dx * hl, E[1] - dy * hl], back = [neck[0] - dx * barb, neck[1] - dy * barb]
+  const st = o.sw * (o.taper || 1) / 2, sh = o.sw / 2, hw = o.hw / 2
+  const pts = [
+    [S[0] + nx * st, S[1] + ny * st], [neck[0] + nx * sh, neck[1] + ny * sh], [back[0] + nx * hw, back[1] + ny * hw], E,
+    [back[0] - nx * hw, back[1] - ny * hw], [neck[0] - nx * sh, neck[1] - ny * sh], [S[0] - nx * st, S[1] - ny * st]
+  ]
+  if (bounds) {
+    // ganz im Bild halten: ganzen Pfeil um den Ueberstand verschieben
+    const xs = pts.map(q => q[0]), ys = pts.map(q => q[1])
+    const mx = Math.max(0, bounds.x - Math.min(...xs)) - Math.max(0, Math.max(...xs) - (bounds.x + bounds.w))
+    const my = Math.max(0, bounds.y - Math.min(...ys)) - Math.max(0, Math.max(...ys) - (bounds.y + bounds.h))
+    pts.forEach(q => { q[0] += mx; q[1] += my })
+  }
+  out.push({ t: 'poly', pts, fill: col.fill, stroke: openTail ? null : col.stroke, sw })
+  if (openTail) out.push({ t: 'polyline', pts, stroke: col.stroke, sw })
 }
 
 // frame: { x, y, w, h } in Zielkoordinaten
-// opts.compact (PDF): alle Pfeile bleiben innerhalb des Bildes – ausserhalb liegen dort Nummern,
-// Beschriftung, Nachbarzellen und der Seitenrand. Kein zweiter Rahmen fuer Pan/Tilt.
+// opts.compact (PDF): kein Endrahmen fuer Pan/Tilt (wuerde in Nachbarzellen ragen); alle Pfeile liegen ohnehin im Bild.
+// opts.size: 'large' (Standard) | 'medium' (0,75-fach). move.hideTarget blendet den Zielrahmen aus (Griffe bleiben).
 // liefert { prims, handles, secondRect }
 const layout = (move, frame, opts = {}) => {
   const prims = [], handles = []
   if (!move || !move.type || move.type === 'static') return { prims, handles, secondRect: null }
   const col = COLORS[move.color] || COLORS.white
   const { x: fx, y: fy, w: W, h: H } = frame
-  const k = W / 620 // Strichstaerken wie in der Spielwiese bei 620 px Bildbreite
+  const ko = W / 620 // Zielrahmen und Endrahmen wie bisher
+  const k = W / BASE_W // Pfeilmasse
+  const sz = SIZES[opts.size] || 1
+  const sc = o => ({ ...o, sw: o.sw * k * sz, hw: o.hw * k * sz, hl: o.hl * k * sz, barb: (o.barb || 0) * k * sz })
+  const strokeW = Math.max(1.2, 2.6 * k * (0.5 + 0.5 * sz))
   const mv = move.type
   const t = Object.assign({ cx: 0.6, cy: 0.42, w: 0.42 }, move.target)
   const tw = W * t.w, th = tw * H / W
   const tx = fx + W * t.cx - tw / 2, ty = fy + H * t.cy - th / 2
   const F = [[fx, fy], [fx + W, fy], [fx + W, fy + H], [fx, fy + H]]
   const T = [[tx, ty], [tx + tw, ty], [tx + tw, ty + th], [tx, ty + th]]
-  const out = 70 * k // wie weit Pfeile ueber den Rahmen hinausgehen
-  const kl = opts.compact ? k * 1.6 : k // Linienpfeile im PDF kraeftiger, dort sind die Boards klein
+  const lerp = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]
   const targetRect = () => {
-    prims.push({ t: 'rect', x: tx, y: ty, w: tw, h: th, stroke: col.line, sw: 3 * k })
+    if (!move.hideTarget) {
+      prims.push({ t: 'rect', x: tx, y: ty, w: tw, h: th, stroke: col.halo, sw: 5 * ko })
+      prims.push({ t: 'rect', x: tx, y: ty, w: tw, h: th, stroke: col.line, sw: 2.2 * ko })
+    }
     handles.push({ kind: 'target', x: tx, y: ty, w: tw, h: th }, { kind: 'corner', x: tx + tw, y: ty + th })
   }
 
   if (mv === 'zoom-in' || mv === 'zoom-out') {
     targetRect()
     F.forEach((p, i) => {
-      const q = T[i]
-      if (mv === 'zoom-in') lineArrow(prims, p[0], p[1], q[0], q[1], col, 3.2, kl)
-      else {
-        const dx = p[0] - q[0], dy = p[1] - q[1], L = Math.hypot(dx, dy) || 1
-        lineArrow(prims, q[0], q[1], p[0] + dx / L * 18 * kl, p[1] + dy / L * 18 * kl, col, 3.2, kl)
-      }
+      const q = T[i], a = lerp(p, q, 0.05), b = lerp(p, q, 0.93)
+      if (mv === 'zoom-in') blockArrow(prims, a, b, sc(ZOOM), col, strokeW, false, frame)
+      else blockArrow(prims, b, a, sc(ZOOM), col, strokeW, false, frame)
     })
   }
   if (mv === 'push-in' || mv === 'pull-out') {
     targetRect()
-    // vier Blockpfeile diagonal ueber die Ecken: aussen -> innen (Push) bzw. innen -> aussen (Pull)
+    // vier breite Pfeile in den Bildecken: von der Ecke zum Zielrahmen (Push) bzw. zurueck zur Ecke (Pull)
     F.forEach((p, i) => {
-      const q = T[i], dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L
-      if (opts.compact) {
-        // im Bild: von der Ecke zum Zielrahmen (Push) bzw. zurueck (Pull)
-        const a = [p[0] + ux * 4 * k, p[1] + uy * 4 * k], b = [p[0] + ux * L * 0.62, p[1] + uy * L * 0.62]
-        if (mv === 'push-in') blockArrow(prims, a[0], a[1], b[0], b[1], 30 * k, col, k)
-        else blockArrow(prims, b[0], b[1], a[0], a[1], 30 * k, col, k)
-        return
+      const q = T[i], L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1
+      const [ux, uy] = norm2(q[0] - p[0], q[1] - p[1])
+      const len = Math.min(PUSH_IMG.len * k * sz, L * 0.96)
+      if (mv === 'push-in') {
+        const a = lerp(p, q, 0.02)
+        blockArrow(prims, a, [a[0] + ux * len, a[1] + uy * len], sc(PUSH_IMG), col, strokeW, false, frame)
+      } else {
+        const b = lerp(q, p, 0.98)
+        blockArrow(prims, [b[0] + ux * len, b[1] + uy * len], b, sc(PUSH_IMG), col, strokeW, false, frame)
       }
-      const outer = [p[0] - ux * out, p[1] - uy * out]
-      const reach = Math.min(L * 0.55, 95 * k)
-      const inner = [p[0] + ux * reach, p[1] + uy * reach]
-      if (mv === 'push-in') blockArrow(prims, outer[0], outer[1], inner[0], inner[1], 30 * k, col, k)
-      else blockArrow(prims, inner[0], inner[1], outer[0] - ux * 10 * k, outer[1] - uy * 10 * k, 30 * k, col, k)
     })
   }
-  if (mv === 'track-right' || mv === 'track-left') {
-    const dir = mv === 'track-right' ? 1 : -1
-    const y = fy + H * 0.5
-    let xs = dir > 0 ? fx + W - 70 * k : fx + 70 * k
-    let xe = dir > 0 ? fx + W + out + 40 * k : fx - out - 40 * k
-    if (opts.compact) { xs = dir > 0 ? fx + W * 0.6 : fx + W * 0.4; xe = dir > 0 ? fx + W - 8 * k : fx + 8 * k }
-    blockArrow(prims, xs, y, xe, y, 46 * k, col, k)
-  }
+
+  // Pan/Track/Tilt: grosser Pfeil, waechst offen aus der Bildkante (Start knapp ausserhalb, Spitze bei 46 % bzw. 54 %)
   let secondRect = null
-  if (TWO_FRAMES.includes(mv)) {
-    const d = secondOffset(move)
-    const off = 16 * k
-    if (opts.compact) {
-      // PDF: kein Endrahmen (wuerde in Nachbar-Boards ragen); ein Pfeil an der Kante, der knapp ueber den Rand hinausgeht
-      const inset = 14 * kl
-      if (mv === 'tilt') {
-        const up = d.dy < 0
-        lineArrow(prims, fx + W - inset, up ? fy + H * 0.85 : fy + H * 0.15, fx + W - inset, up ? fy + H * 0.06 : fy + H * 0.94, col, 4, kl)
-      } else {
-        const right = d.dx > 0
-        lineArrow(prims, right ? fx + W * 0.15 : fx + W * 0.85, fy + inset, right ? fx + W * 0.96 : fx + W * 0.04, fy + inset, col, 4, kl)
-      }
-    } else {
-      const sx = d.dx * W, sy = d.dy * H
-      secondRect = { x: fx + sx, y: fy + sy, w: W, h: H }
-      const S = [[fx + sx, fy + sy], [fx + sx + W, fy + sy], [fx + sx + W, fy + sy + H], [fx + sx, fy + sy + H]]
-      if (mv === 'pan') {
-        prims.push({ t: 'rect', x: S[0][0], y: S[0][1], w: W, h: H, fill: 'rgba(255,255,255,0.04)', stroke: '#9a9aa6', sw: 2 * k, dash: [10 * k, 7 * k] })
-      }
-      if (mv === 'tilt') {
-        prims.push({ t: 'rect', x: S[0][0], y: S[0][1], w: W, h: H, fill: 'rgba(255,255,255,0.04)', stroke: '#9a9aa6', sw: 2 * k, dash: [10 * k, 7 * k] })
-        // eine Kante an der hinteren, eine an der vorderen Ecke
-        if (d.dy < 0) {
-          lineArrow(prims, F[3][0] - off, F[3][1], S[3][0] - off, S[3][1], col, 4, kl)
-          lineArrow(prims, F[1][0] + off, F[1][1], S[1][0] + off, S[1][1], col, 4, kl)
-        } else {
-          lineArrow(prims, F[0][0] - off, F[0][1], S[0][0] - off, S[0][1], col, 4, kl)
-          lineArrow(prims, F[2][0] + off, F[2][1], S[2][0] + off, S[2][1], col, 4, kl)
-        }
-      } else {
-        const right = sx > 0
-        // wie misschatz: obere Kante Ecke -> Ecke, untere Kante Ecke -> Ecke, knapp ausserhalb des Bildes
-        lineArrow(prims, right ? F[1][0] : F[0][0], F[0][1] - off, right ? S[1][0] : S[0][0], S[0][1] - off, col, 4, kl)
-        lineArrow(prims, right ? F[3][0] : F[2][0], F[3][1] + off, right ? S[3][0] : S[2][0], S[3][1] + off, col, 4, kl)
-      }
-      if (mv !== 'pan-next') handles.push({ kind: 'second', x: S[0][0], y: S[0][1], w: W, h: H })
+  const d = TWO_FRAMES.includes(mv) ? secondOffset(move) : null
+  let dir = null // 'right' | 'left' | 'up' | 'down'
+  if (mv === 'track-right') dir = 'right'
+  if (mv === 'track-left') dir = 'left'
+  if (mv === 'pan' || mv === 'pan-next') dir = d.dx > 0 ? 'right' : 'left'
+  if (mv === 'tilt') dir = d.dy < 0 ? 'up' : 'down'
+  if (dir) {
+    const pan = sc(PAN), e = 2 * k // Start ragt kurz ueber die Kante und unterbricht die Rahmenlinie
+    const y = fy + H * 0.62, x = fx + W * 0.5
+    if (dir === 'right') blockArrow(prims, [fx - e, y], [fx + W * 0.46, y], pan, col, strokeW, true)
+    if (dir === 'left') blockArrow(prims, [fx + W + e, y], [fx + W * 0.54, y], pan, col, strokeW, true)
+    if (dir === 'up') blockArrow(prims, [x, fy + H + e], [x, fy + H * 0.5], pan, col, strokeW, true)
+    if (dir === 'down') blockArrow(prims, [x, fy - e], [x, fy + H * 0.5], pan, col, strokeW, true)
+  }
+  if (d && !opts.compact) {
+    const sx = d.dx * W, sy = d.dy * H
+    secondRect = { x: fx + sx, y: fy + sy, w: W, h: H }
+    if (mv === 'pan' || mv === 'tilt') {
+      prims.push({ t: 'rect', x: fx + sx, y: fy + sy, w: W, h: H, fill: 'rgba(255,255,255,0.04)', stroke: '#9a9aa6', sw: 2 * ko, dash: [10 * ko, 7 * ko] })
     }
+    if (mv !== 'pan-next') handles.push({ kind: 'second', x: fx + sx, y: fy + sy, w: W, h: H })
   }
   return { prims, handles, secondRect }
 }
 
 /* ---------- Ausgabe ---------- */
 const n = v => Math.round(v * 10) / 10
+const ptsAttr = pts => pts.map(q => n(q[0]) + ',' + n(q[1])).join(' ')
 const toSVG = prims => prims.map(p => {
   if (p.t === 'poly') {
-    return `<polygon points="${p.pts.map(q => n(q[0]) + ',' + n(q[1])).join(' ')}" fill="${p.fill}"` +
-      (p.stroke ? ` stroke="${p.stroke}" stroke-width="${n(p.sw)}" stroke-linejoin="round"` : '') +
+    return `<polygon points="${ptsAttr(p.pts)}" fill="${p.fill}"` +
+      (p.stroke ? ` stroke="${p.stroke}" stroke-width="${n(p.sw)}" stroke-linejoin="round"` : ' stroke="none"') +
       (p.opacity != null ? ` opacity="${p.opacity}"` : '') + '/>'
+  }
+  if (p.t === 'polyline') {
+    return `<polyline points="${ptsAttr(p.pts)}" fill="none" stroke="${p.stroke}" stroke-width="${n(p.sw)}" stroke-linejoin="round" stroke-linecap="round"/>`
   }
   if (p.t === 'line') {
     return `<line x1="${n(p.x1)}" y1="${n(p.y1)}" x2="${n(p.x2)}" y2="${n(p.y2)}" stroke="${p.stroke}" stroke-width="${n(p.sw)}" stroke-linecap="round"/>`
@@ -204,6 +200,10 @@ const toPDF = (doc, prims) => {
       if (p.stroke) doc.lineWidth(p.sw).lineJoin('round').fillAndStroke(p.fill, p.stroke)
       else doc.fill(p.fill)
       doc.fillOpacity(1)
+    } else if (p.t === 'polyline') {
+      doc.moveTo(p.pts[0][0], p.pts[0][1])
+      for (const q of p.pts.slice(1)) doc.lineTo(q[0], q[1])
+      doc.lineWidth(p.sw).lineJoin('round').lineCap('round').stroke(p.stroke)
     } else if (p.t === 'line') {
       doc.moveTo(p.x1, p.y1).lineTo(p.x2, p.y2).lineWidth(p.sw).lineCap('round').stroke(p.stroke)
     } else if (p.t === 'rect') {
@@ -231,10 +231,10 @@ const moveText = move => {
 
 // Unterkante aller Primitive (fuer die Beschriftung unter dem Board)
 const primsBottom = prims => prims.reduce((m, p) => {
-  if (p.t === 'poly') return Math.max(m, ...p.pts.map(q => q[1]))
+  if (p.t === 'poly' || p.t === 'polyline') return Math.max(m, ...p.pts.map(q => q[1]))
   if (p.t === 'line') return Math.max(m, p.y1, p.y2)
   if (p.t === 'rect') return Math.max(m, p.y + p.h)
   return m
 }, -Infinity)
 
-module.exports = { COLORS, MOVES, TWO_FRAMES, defaults, layout, toSVG, toPDF, moveText, autoText, primsBottom, secondOffset, clamp }
+module.exports = { COLORS, MOVES, TWO_FRAMES, SIZES, defaults, layout, toSVG, toPDF, moveText, autoText, primsBottom, secondOffset, clamp }

@@ -4,6 +4,9 @@ const CameraMove = require('../shared/camera-move')
 
 const NS = 'http://www.w3.org/2000/svg'
 const SHOW_KEY = 'sb.cameraMove.show'
+const SNAP_KEY = 'sb.cameraMove.snap'
+const SNAP_PX = 8 // Fangbereich in Bildschirm-Pixeln
+const SNAP_LINES = [[1 / 3, 'Thirds'], [0.5, 'Center'], [2 / 3, 'Thirds']]
 
 const ICONS = {
   'static': `<rect x="7" y="4" width="20" height="14" fill="none" stroke="#777"/>`,
@@ -20,6 +23,8 @@ const ICONS = {
 const icon = key => `<svg viewBox="0 0 34 22">${ICONS[key] || ''}</svg>`
 
 const readShow = () => { try { return localStorage.getItem(SHOW_KEY) !== '0' } catch (e) { return true } }
+const readSnap = () => { try { return localStorage.getItem(SNAP_KEY) !== '0' } catch (e) { return true } }
+const writeSnap = v => { try { localStorage.setItem(SNAP_KEY, v ? '1' : '0') } catch (e) {} }
 const writeShow = v => { try { localStorage.setItem(SHOW_KEY, v ? '1' : '0') } catch (e) {} }
 
 class CameraMoveView {
@@ -27,6 +32,9 @@ class CameraMoveView {
   constructor (opts) {
     this.opts = opts
     this.show = readShow()
+    this.snap = readSnap()
+    this.altDown = false
+    this.snapInfo = null
     this.moreOpen = false
     this.frameKey = ''
     this.drag = null
@@ -37,6 +45,10 @@ class CameraMoveView {
     this.svg.addEventListener('pointerdown', this.onPointerDown.bind(this))
     window.addEventListener('pointermove', this.onPointerMove.bind(this))
     window.addEventListener('pointerup', this.onPointerUp.bind(this))
+    // Alt = frei ziehen, ohne Einrasten (auch waehrend des Ziehens umschaltbar)
+    const alt = e => { if (e.key === 'Alt' && this.altDown !== (e.type === 'keydown')) { this.altDown = e.type === 'keydown'; if (this.drag) this.updateSnap() } }
+    window.addEventListener('keydown', alt)
+    window.addEventListener('keyup', alt)
 
     this.buildPanel()
 
@@ -48,6 +60,14 @@ class CameraMoveView {
       this.raf = requestAnimationFrame(tick)
     }
     this.raf = requestAnimationFrame(tick)
+  }
+
+  arrowSize () { return this.opts.getArrowSize ? this.opts.getArrowSize() : 'large' }
+
+  setSnap (v) {
+    this.snap = !!v
+    writeSnap(this.snap)
+    if (this.opts.onSnapChange) this.opts.onSnapChange(this.snap)
   }
 
   board () { return this.opts.getBoard() }
@@ -72,7 +92,7 @@ class CameraMoveView {
     const mv = this.move()
     const f = this.frame()
     if (!this.show || !mv || !f || f.w < 10) { svg.innerHTML = ''; return }
-    const { prims, handles, secondRect } = CameraMove.layout(mv, f)
+    const { prims, handles, secondRect } = CameraMove.layout(mv, f, { size: this.arrowSize() })
     let html = ''
     if (mv.type === 'pan-next' && secondRect) {
       // naechstes Board als zweiter Rahmen
@@ -82,7 +102,7 @@ class CameraMoveView {
       html += `<rect x="${secondRect.x}" y="${secondRect.y}" width="${secondRect.w}" height="${secondRect.h}" fill="none" stroke="#000" stroke-width="2"/>`
       if (next) html += `<text x="${secondRect.x + 6}" y="${secondRect.y + secondRect.h + 18}" class="camera-move-layer__label">→ ${next.shot}</text>`
     }
-    html += CameraMove.toSVG(prims)
+    html += this.snapHtml(f) + CameraMove.toSVG(prims)
     // Griffe nur, wenn bearbeitbar; Fuellung bleibt frei, damit man im Zielrahmen weiterzeichnen kann
     if (this.opts.canEdit()) {
       for (const h of handles) {
@@ -100,6 +120,7 @@ class CameraMoveView {
     e.stopPropagation()
     const mv = this.move()
     this.opts.beforeChange()
+    this.altDown = !!e.altKey
     this.drag = { kind, x: e.clientX, y: e.clientY, f: this.frame(), t: { ...CameraMove.defaults(mv.type).target, ...mv.target }, s: CameraMove.secondOffset(mv) }
   }
 
@@ -110,8 +131,9 @@ class CameraMoveView {
     if (!mv) return
     const dx = (e.clientX - d.x) / d.f.w, dy = (e.clientY - d.y) / d.f.h
     const { clamp } = CameraMove
-    if (d.kind === 'target') mv.target = { ...d.t, cx: clamp(d.t.cx + dx, 0.1, 0.9), cy: clamp(d.t.cy + dy, 0.1, 0.9) }
-    if (d.kind === 'corner') mv.target = { ...d.t, w: clamp(d.t.w + dx * 2, 0.12, 0.9) }
+    this.altDown = !!e.altKey
+    d.dx = dx; d.dy = dy
+    if (d.kind === 'target' || d.kind === 'corner') { this.updateSnap(); return }
     if (d.kind === 'second') {
       mv.second = mv.type === 'tilt'
         ? { dx: 0, dy: clamp(d.s.dy + dy, -1, 1) }
@@ -120,9 +142,67 @@ class CameraMoveView {
     this.renderLayer()
   }
 
+  // Einrasten des Zielrahmens (Kanten/Mitte auf Drittel-Linien und Bildmitte); Alt oder abgeschalteter Schalter = frei
+  updateSnap () {
+    const d = this.drag, mv = this.move()
+    this.snapInfo = null
+    if (!d || !mv || (d.kind !== 'target' && d.kind !== 'corner')) return
+    const { clamp } = CameraMove
+    const f = d.f // der Zielrahmen hat das Seitenverhaeltnis des Boards: Hoehenanteil = Breitenanteil w
+    let cx, cy, w
+    if (d.kind === 'target') { cx = d.t.cx + d.dx; cy = d.t.cy + d.dy; w = d.t.w } else { cx = d.t.cx; cy = d.t.cy; w = d.t.w + d.dx * 2 }
+    const snapping = this.snap && !this.altDown
+    if (snapping) {
+      const tolX = SNAP_PX / f.w, tolY = SNAP_PX / f.h
+      // Kandidaten { val, apply(line) }: naechste Linie im Fangbereich gewinnt
+      const pick = (cands, tol) => {
+        let best = null
+        for (const c of cands) for (const [line, name] of SNAP_LINES) { const dist = Math.abs(c.val - line); if (dist <= tol && (!best || dist < best.dist)) best = { dist, line, name, c } }
+        return best
+      }
+      if (d.kind === 'target') {
+        const h = w
+        const bx = pick([{ val: cx, apply: l => { cx = l } }, { val: cx - w / 2, apply: l => { cx = l + w / 2 } }, { val: cx + w / 2, apply: l => { cx = l - w / 2 } }], tolX)
+        const by = pick([{ val: cy, apply: l => { cy = l } }, { val: cy - h / 2, apply: l => { cy = l + h / 2 } }, { val: cy + h / 2, apply: l => { cy = l - h / 2 } }], tolY)
+        this.snapInfo = {}
+        if (bx) { bx.c.apply(bx.line); this.snapInfo.x = { line: bx.line, name: bx.name } }
+        if (by) { by.c.apply(by.line); this.snapInfo.y = { line: by.line, name: by.name } }
+      } else {
+        // Groesse ziehen: die vier Kanten rasten (Mitte bleibt fest), die Breite folgt
+        const bxs = pick([{ val: cx - w / 2, apply: l => { w = (cx - l) * 2 } }, { val: cx + w / 2, apply: l => { w = (l - cx) * 2 } }], tolX)
+        const bys = pick([{ val: cy - w / 2, apply: l => { w = (cy - l) * 2 } }, { val: cy + w / 2, apply: l => { w = (l - cy) * 2 } }], tolY)
+        const best = bxs && bys ? (bxs.dist <= bys.dist ? ['x', bxs] : ['y', bys]) : bxs ? ['x', bxs] : bys ? ['y', bys] : null
+        if (best) { best[1].c.apply(best[1].line); this.snapInfo = { [best[0]]: { line: best[1].line, name: best[1].name } } }
+      }
+    }
+    mv.target = { ...d.t, cx: clamp(cx, 0.1, 0.9), cy: clamp(cy, 0.1, 0.9), w: clamp(w, 0.12, 0.9) }
+    this.snapRaster = snapping
+    this.renderLayer()
+  }
+
+  // Drittel-Raster beim Greifen (weisse Linie mit dunkler Unterlinie), aktive Linie in Akzentfarbe mit Schild
+  snapHtml (f) {
+    if (!this.drag || !this.snapRaster || (this.drag.kind !== 'target' && this.drag.kind !== 'corner')) return ''
+    const X = u => f.x + f.w * u, Y = u => f.y + f.h * u
+    const ln = (x1, y1, x2, y2, st, sw, op) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${st}" stroke-width="${sw}" stroke-opacity="${op}"/>`
+    let g = ''
+    for (const u of [1 / 3, 2 / 3]) g += ln(X(u), f.y, X(u), f.y + f.h, '#000', 2.5, 0.35) + ln(f.x, Y(u), f.x + f.w, Y(u), '#000', 2.5, 0.35)
+    for (const u of [1 / 3, 2 / 3]) g += ln(X(u), f.y, X(u), f.y + f.h, '#fff', 1, 0.7) + ln(f.x, Y(u), f.x + f.w, Y(u), '#fff', 1, 0.7)
+    const si = this.snapInfo || {}
+    const tag = (x, y, text) => `<rect x="${x}" y="${y}" width="${text.length * 6 + 10}" height="15" rx="3" fill="#7c6aef"/><text x="${x + 5}" y="${y + 11}" font-size="10" fill="#fff" font-family="sans-serif">${text}</text>`
+    const mv = this.move(), t = Object.assign({ cx: 0.6, cy: 0.42, w: 0.42 }, mv && mv.target)
+    const bottom = Y(t.cy + t.w / 2)
+    if (si.x) g += ln(X(si.x.line), f.y, X(si.x.line), f.y + f.h, '#7c6aef', 2, 1) + tag(X(si.x.line) + 6, bottom + 4, si.x.name)
+    if (si.y) g += ln(f.x, Y(si.y.line), f.x + f.w, Y(si.y.line), '#7c6aef', 2, 1) + tag(f.x + 6, Y(si.y.line) + 4, si.y.name)
+    return `<g class="camera-move-layer__snap" pointer-events="none">${g}</g>`
+  }
+
   onPointerUp () {
     if (!this.drag) return
     this.drag = null
+    this.snapInfo = null
+    this.snapRaster = false
+    this.renderLayer()
     this.opts.afterChange()
   }
 
@@ -154,6 +234,7 @@ class CameraMoveView {
         ${chip('zoom-out', 'Zoom out', tip('zoom-out'))}
         ${chip('pan-next', 'Pan to next board', tip('pan-next'))}
       </div>
+      <div class="camera-move-panel__chips camera-move-panel__opts"><a href="#" class="chip" data-target-toggle title="Show or hide the marked area. The arrows stay.">Target frame</a></div>
       <div class="camera-move-panel__suggest" style="display:none">Suggested from Shot Generator</div>
       <div class="camera-move-panel__textrow">
         <textarea class="camera-move-panel__text" rows="2" spellcheck="false" title="Description under the board and in the PDF. Leave empty to use the automatic text."></textarea>
@@ -166,6 +247,7 @@ class CameraMoveView {
       if (a.dataset.more != null) { this.moreOpen = !this.moreOpen; this.render(); return }
       if (!this.opts.canEdit()) return
       if (a.dataset.auto != null) { this.setText(''); return }
+      if (a.dataset.targetToggle != null) { this.toggleTarget(); return }
       if (a.dataset.move) this.setType(a.dataset.move)
       if (a.dataset.color) this.setColor(a.dataset.color)
     })
@@ -228,6 +310,15 @@ class CameraMoveView {
     this.opts.afterChange()
   }
 
+  toggleTarget () {
+    const board = this.board()
+    if (!board || !board.cameraMove) return
+    this.opts.beforeChange()
+    if (board.cameraMove.hideTarget) delete board.cameraMove.hideTarget
+    else board.cameraMove.hideTarget = true
+    this.opts.afterChange()
+  }
+
   setColor (color) {
     const board = this.board()
     if (!board || !board.cameraMove) return
@@ -272,6 +363,10 @@ class CameraMoveView {
     this.panel.querySelector('[data-more]').textContent = open ? 'Less' : 'More…'
     this.panel.querySelectorAll('[data-color]').forEach(a => a.classList.toggle('active', !!mv && a.dataset.color === (mv.color || 'white')))
     this.panel.querySelector('.camera-move-panel__colors').style.display = mv ? '' : 'none'
+    const hasTarget = !!mv && !CameraMove.TWO_FRAMES.includes(mv.type) && !['track-left', 'track-right'].includes(mv.type)
+    const tt = this.panel.querySelector('[data-target-toggle]')
+    tt.parentNode.style.display = hasTarget ? '' : 'none'
+    tt.classList.toggle('on', !(mv && mv.hideTarget))
     const ta = this.panel.querySelector('.camera-move-panel__text')
     this.panel.querySelector('.camera-move-panel__textrow').style.display = mv ? '' : 'none'
     ta.placeholder = CameraMove.autoText(mv)
@@ -292,7 +387,7 @@ CameraMoveView.applyType = (board, type) => {
   else {
     const prev = board.cameraMove
     // eigener Text bleibt beim Typwechsel erhalten (↺ Auto setzt ihn zurueck)
-    board.cameraMove = { ...CameraMove.defaults(type), ...(prev ? { color: prev.color, target: prev.target } : {}), ...(prev && prev.text ? { text: prev.text } : {}), type }
+    board.cameraMove = { ...CameraMove.defaults(type), ...(prev ? { color: prev.color, target: prev.target } : {}), ...(prev && prev.hideTarget ? { hideTarget: true } : {}), ...(prev && prev.text ? { text: prev.text } : {}), type }
     if (prev && prev.second && type === 'pan' && prev.type === 'pan') board.cameraMove.second = prev.second
   }
 }

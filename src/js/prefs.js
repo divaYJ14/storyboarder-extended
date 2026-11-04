@@ -32,6 +32,9 @@ const defaultPrefs = {
   
   lastUsedFps: 24,
 
+  // Kamerapfeile am Board: 'medium' | 'large'
+  cameraArrowSize: 'large',
+
   // Shot Generator: Tooltips an den Shot-Chips - 'text' | 'picture' | 'preview'
   shotGeneratorShotHints: 'picture',
 
