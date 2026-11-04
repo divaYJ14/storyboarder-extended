@@ -298,7 +298,7 @@ app.on('ready', async () => {
     mainWindow.webContents.send('importWorksheets', [e.fileData])
   })
   appServer.on('error', err => {
-    if (err.errno === 'EADDRINUSE') {
+    if (err.code === 'EADDRINUSE' || err.errno === 'EADDRINUSE') {
       // dialog.showMessageBox(null, {
       //   type: 'error',
       //   message: 'Could not start the mobile web app server. The port was already in use. Is Storyboarder already open?'
