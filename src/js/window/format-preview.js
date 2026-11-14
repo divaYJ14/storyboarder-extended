@@ -10,7 +10,7 @@ const readOffsets = () => { try { return JSON.parse(localStorage.getItem(OFFSETS
 const writeOffsets = o => { try { localStorage.setItem(OFFSETS_KEY, JSON.stringify(o)) } catch (e) {} }
 
 class FormatPreview {
-  // opts: { paneEl, getFrame: () => {x,y,w,h}|null (Board in Pane-Koordinaten), getBoardUid: () => string, getCanvas: () => Element }
+  // opts: { paneEl, headEl? (Knopfreihe in die Buehnen-Kopfzeile), getFrame: () => {x,y,w,h}|null (Board in Pane-Koordinaten), getBoardUid: () => string, getCanvas: () => Element }
   constructor (opts) {
     this.opts = opts
     this.format = null // Format-Schluessel oder null (keine Maske)
@@ -29,7 +29,7 @@ class FormatPreview {
       e.preventDefault()
       this.choose(a.dataset.fmt)
     })
-    opts.paneEl.appendChild(bar)
+    ;(opts.headEl || opts.paneEl).appendChild(bar)
     this.bar = bar
 
     const svg = document.createElementNS(NS, 'svg')

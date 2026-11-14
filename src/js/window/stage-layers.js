@@ -18,7 +18,7 @@ const ITEMS = [
 const CARET = '<svg width="8" height="8" viewBox="0 0 8 8"><path d="M1 2.5 L4 5.5 L7 2.5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>'
 
 class StageLayers {
-  // opts: { paneEl, getState: () => ({ arrows, guides, captions, thirds, center, grid, perspective, onion, snap }),
+  // opts: { paneEl, headEl? (Knopfleiste in die Buehnen-Kopfzeile statt in die Pane), getState: () => ({ arrows, guides, captions, thirds, center, grid, perspective, onion, snap }),
   //         onToggle: key => void (arrows | guides | captions), onItem: key => void (Menueeintrag) }
   constructor (opts) {
     this.opts = opts
@@ -41,7 +41,7 @@ class StageLayers {
       if (a.dataset.menu != null) { this.toggleMenu(); return }
       opts.onToggle(a.dataset.layer)
     })
-    opts.paneEl.appendChild(el)
+    ;(opts.headEl || opts.paneEl).appendChild(el)
     this.el = el
 
     const menu = document.createElement('div')

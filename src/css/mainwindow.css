@@ -1362,3 +1362,71 @@ body.tt-reordering, body.tt-reordering * { cursor: grabbing !important; }
 /* Drehbuchspalte: Figurennamen nicht von Anti-Aliasing/Hinting zerhackt (Courier New bei 10,5 px) */
 #script-col #script { text-rendering: geometricPrecision; -webkit-font-smoothing: antialiased; font-size: 11px; }
 #script .item { font-size: 11px; }
+
+/* ======================================================================
+   Rahmen wie im Shot Generator (2026-11-14, Entwurf hauptfenster-v2b.png)
+   Body-Grid: Leiste oben 40 px | Liste 210 · Buehne · Inspector 280 | Fussleiste.
+   Timeline/Transport stehen nur unter der Buehne (#storyboarder-main), Liste und
+   Inspector laufen bis zur Fussleiste. Per Ansichtsmodus (Tab) ausgeblendete
+   Bereiche fallen weg, weil Spalten/Zeilen "auto" sind.
+   Platzhalter fuer spaetere Pakete: #topbar-layouts, #topbar-primary (Leiste),
+   #stage-head-mid (Kopfzeile), #project-line (Liste unten).
+   ====================================================================== */
+body { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto; position: relative; background: var(--bg-0); }
+#drag-handle { height: 40px; }
+body > #toolbar { grid-column: 1 / -1; grid-row: 1; }
+body > #script-col { grid-column: 1; grid-row: 2; width: 210px; height: auto; min-height: 0; }
+body > #storyboarder-main { grid-column: 2; grid-row: 2; min-height: 0; min-width: 0; }
+body > #board-metadata { grid-column: 3; grid-row: 2; width: 280px; min-height: 0; height: auto; }
+body > #nav-bar { grid-column: 1 / -1; grid-row: 3; }
+
+body.stage-max #script-col, body.stage-max #board-metadata, body.stage-max #thumbnail-container,
+body.stage-max #timeline, body.stage-max #track-timeline, body.stage-max #scene-timeline-container { display: none !important; }
+
+/* ---- Leiste oben: 40 px, eine Zeile ---- */
+body #toolbar { height: 40px; box-sizing: border-box; padding: 0 12px; align-items: center; gap: 0; background: var(--bg-1); border-bottom: 1px solid var(--line); }
+body #toolbar .column:last-child { flex: 1; align-items: center; height: 40px; padding: 0; }
+body #toolbar .column:last-child > .group:not(.group_colors) { height: 28px; padding: 0 0 0 8px; margin: 0 0 0 8px; }
+body #toolbar .column:last-child > .group:not(.group_colors) .button { width: 28px; height: 28px; }
+body #toolbar .column:last-child > .group:not(.group_colors) .button .icon { width: 18px; height: 18px; }
+body #toolbar .group_colors { padding: 0; align-items: center; }
+body #toolbar .toolbar-colors { margin: 0; align-items: center; gap: 6px; }
+body #toolbar .toolbar-colors_column { background: transparent; padding: 0; height: 28px; align-items: center; }
+body #toolbar .toolbar-colors_column:first-child { flex-direction: row; width: auto; height: 28px; padding: 0; gap: 6px; }
+body #toolbar .toolbar-colors_column:first-child > .button { width: 22px; height: 22px; flex: none; }
+body #toolbar .toolbar-colors_column:last-child { gap: 4px; padding: 0 0 0 8px; border-left: 1px solid var(--line); border-radius: 0; }
+body #toolbar .toolbar-colors_column:last-child:before, body #toolbar .toolbar-colors_column:last-child:after { display: none; }
+body #toolbar .toolbar-colors_column:last-child .button { width: 18px; height: 18px; margin: 0; }
+body #toolbar .toolbar-colors .icon.icon-toolbar-color_palette { width: 18px; height: 18px; border-radius: 3px; }
+body #toolbar .toolbar-colors .icon.icon-toolbar-color_current { border-radius: 3px; }
+body #toolbar .toolbar-brush-modifier-controls { position: static; order: -1; margin: 0; width: auto; gap: 2px; }
+body #toolbar .toolbar-brush-modifier-controls_size, body #toolbar .toolbar-brush-modifier-controls_stroke-opacity { width: auto; padding: 6px 4px; font-size: 12px; }
+#topbar-slots { order: 2; margin-left: auto; display: flex; align-items: center; gap: 8px; -webkit-app-region: no-drag; }
+#topbar-slots:empty, #topbar-layouts:empty, #topbar-primary:empty { display: none; }
+
+/* ---- Stifte: senkrechte Leiste am linken Buehnenrand, Spitzen nach rechts.
+   Bleiben im DOM in #toolbar (toolbar.js liest die Knoepfe dort); Feinschliff macht das Stifte-Paket. ---- */
+body #toolbar .column:first-child { position: fixed; z-index: 30; left: 8px; top: 80px; width: 330px; min-width: 0; max-width: none; height: 56px; max-height: none; margin: 0; overflow: visible; transform-origin: 0 0; transform: rotate(-90deg) translateX(-100%); -webkit-app-region: no-drag; }
+body.with-list-visible:not(.stage-max) #toolbar .column:first-child { left: 218px; }
+body #toolbar .group_tools { height: 100%; margin: 0; }
+body #toolbar .group_tools .button { padding: 0 4px; }
+
+/* ---- Liste links ---- */
+#script-empty { display: none; padding: 8px 12px; font-size: 11px; line-height: 1.5; color: var(--text-3); }
+body.without-script #script-empty { display: block; }
+body.without-script #script-col #script, body.without-script #script-file { display: none; }
+#project-line { margin-top: auto; padding: 8px 12px; border-top: 1px solid var(--line); font-size: 11px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#project-line:empty { display: none; }
+
+/* ---- Buehnen-Kopfzeile: Board · Szene | Format-Vorschau | Arrows/Guides/Captions ⤢ ⧉ ---- */
+#stage-head { flex: none; height: 32px; display: flex; align-items: center; gap: 10px; padding: 0 8px 0 12px; box-sizing: border-box; background: var(--bg-1); border-bottom: 1px solid var(--line); }
+#stage-board { flex: none; font-size: 12px; font-weight: 700; color: var(--text); white-space: nowrap; }
+#stage-head-mid { flex: 1; min-width: 0; display: flex; justify-content: center; }
+#stage-head-right { flex: none; display: flex; align-items: center; gap: 4px; }
+#stage-head .format-preview, #stage-head .stage-layers { position: static; z-index: auto; }
+#storyboarder-sketch-pane .stage-menu { top: 4px; right: 64px; } /* buendig unter Arrows/Guides/Captions in der Kopfzeile (rechts davon ⤢ ⧉) */
+.stage-head-btn { width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--r); background: transparent; color: var(--text-2); font-size: 14px; line-height: 24px; cursor: pointer; }
+.stage-head-btn:hover:not(:disabled) { background: var(--bg-3); color: var(--text); }
+.stage-head-btn.on { background: var(--bg-3); color: var(--text); }
+.stage-head-btn:disabled { opacity: .35; cursor: default; }
+body #toolbar .column:last-child > .group.group_editor { margin-left: auto; }

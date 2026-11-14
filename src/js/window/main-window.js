@@ -1006,6 +1006,7 @@ const loadBoardUI = async () => {
   // Ebenen-Schalter oben rechts auf der Buehne: Arrows / Guides / Captions
   stageLayers = new StageLayers({
     paneEl: document.getElementById('storyboarder-sketch-pane'),
+    headEl: document.getElementById('stage-head-layers'),
     getState: stageLayerState,
     onToggle: key => {
       if (key === 'arrows') cameraMoveView.setShow(!cameraMoveView.show)
@@ -1028,11 +1029,13 @@ const loadBoardUI = async () => {
   // Format-Vorschau: Knopfreihe oben links + Maske (nur Ansicht, nichts wird gespeichert)
   formatPreview = new FormatPreview({
     paneEl: document.getElementById('storyboarder-sketch-pane'),
+    headEl: document.getElementById('stage-head-mid'),
     getFrame: () => cameraMoveView.frame(),
     getBoardUid: () => (boardData && boardData.boards[currentBoard] && boardData.boards[currentBoard].uid) || '',
     getCanvas: () => storyboarderSketchPane.sketchPane.getDOMElement()
   })
   window.__formatPreview = formatPreview
+  document.querySelector('#stage-maximize').addEventListener('click', toggleStageMax)
   // Verbindung zweier Boards (Pan ohne Schnitt) direkt in der Thumbnail-Leiste
   document.querySelector('#thumbnail-drawer').addEventListener('pointerdown', e => {
     let link = e.target.closest && e.target.closest('.camera-move-link')
@@ -4032,6 +4035,23 @@ const renderCaption = () => {
   const el = document.querySelector('#stage-caption')
   el.innerHTML = stageFlags.captions ? boardInfo.captionHtml(board) : ''
   el.classList.toggle('off', !stageFlags.captions)
+  renderStageHead(board)
+}
+
+// Buehnen-Kopfzeile (Rahmen wie im Shot Generator): aktuelles Board links, Projekt unten in der Liste
+const renderStageHead = board => {
+  const head = document.querySelector('#stage-board')
+  if (head) head.textContent = `Board ${board.shot} · Scene ${currentScene + 1}`
+  const proj = document.querySelector('#project-line')
+  if (proj && boardFilename) proj.textContent = path.basename(boardFilename, path.extname(boardFilename))
+}
+
+// ⤢ Buehne maximieren: Liste, Inspector und Timeline aus/ein (nur Ansicht, wird nicht gespeichert)
+const toggleStageMax = () => {
+  const on = document.body.classList.toggle('stage-max')
+  const btn = document.querySelector('#stage-maximize')
+  if (btn) btn.classList.toggle('on', on)
+  window.dispatchEvent(new Event('resize'))
 }
 
 const renderMetaDataLineMileage = () => {
@@ -5103,13 +5123,10 @@ const resize = () => {
 
   const workspaceWidth = windowWidth - scenesWidth - scriptWidth
 
-  // toolbar buttons start getting smaller right away
-  let breakpointToolbar = 1895
-  toolbarEl.classList.toggle('with-toolbar-small', workspaceWidth <= breakpointToolbar)
-
-  // when the workspace is constrained, then the brush tools contract as well
-  let breakpointWorkspace = 1635
-  toolbarEl.classList.toggle('with-workspace-small', workspaceWidth <= breakpointWorkspace)
+  // Rahmen wie im Shot Generator: die Leiste ist eine feste 40-px-Zeile und die Stifte stehen
+  // senkrecht an der Buehne – die alten Schmal-Stufen (kleinere Knoepfe, gestauchte Stifte) entfallen
+  void workspaceWidth
+  toolbarEl.classList.remove('with-toolbar-small', 'with-workspace-small')
 }
 
 window.onkeydown = (e) => {
@@ -5563,10 +5580,14 @@ const renderViewMode = () => {
     'with-scenes-visible',
     document.querySelector('#scenes').style.display == 'block'
   )
-  // Szenen/Drehbuch stehen gemeinsam in einer Spalte, die nur mit Drehbuch und sichtbarer Ansicht da ist
-  document.querySelector('#script-col').style.display =
-    (document.querySelector('#script').style.display == 'block' || document.querySelector('#scenes').style.display == 'block')
-      ? 'flex' : 'none'
+  // Liste links (Szenen/Drehbuch): mit Drehbuch folgt sie den Ansichten; ohne Drehbuch steht sie
+  // wie im Shot Generator immer da (Hinweis + Projektzeile), solange der Inspector sichtbar ist
+  const listVisible = scriptData
+    ? (document.querySelector('#script').style.display == 'block' || document.querySelector('#scenes').style.display == 'block')
+    : document.querySelector('#board-metadata').style.display != 'none'
+  document.querySelector('#script-col').style.display = listVisible ? 'flex' : 'none'
+  document.body.classList.toggle('with-list-visible', listVisible)
+  document.body.classList.toggle('without-script', !scriptData)
 }
 
 // Seiten im Hauptfenster: 'board' oder 'export' (Shot ist ein eigenes Fenster)
