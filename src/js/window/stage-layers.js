@@ -66,6 +66,7 @@ class StageLayers {
     document.addEventListener('pointerdown', e => {
       if (this.menu.style.display === 'none') return
       if (this.menu.contains(e.target) || this.el.contains(e.target)) return
+      if (this.anchorEl && this.anchorEl.contains(e.target)) return
       this.closeMenu()
     }, true)
     document.addEventListener('keydown', e => {
@@ -75,17 +76,36 @@ class StageLayers {
 
   isMenuOpen () { return this.menu.style.display !== 'none' }
 
-  openMenu () {
+  // anchorEl: Menue unter diesem Knopf aufklappen (z. B. "Guides ▾" in der Kopfleiste), sonst an der Buehne
+  openMenu (anchorEl) {
+    this.anchorEl = anchorEl || null
+    if (anchorEl) {
+      const r = anchorEl.getBoundingClientRect()
+      document.body.appendChild(this.menu)
+      this.menu.classList.add('stage-menu--anchored')
+      this.menu.style.left = Math.round(r.left) + 'px'
+      this.menu.style.top = Math.round(r.bottom + 4) + 'px'
+      anchorEl.classList.add('open')
+    } else {
+      this.opts.paneEl.appendChild(this.menu)
+      this.menu.classList.remove('stage-menu--anchored')
+      this.menu.style.left = this.menu.style.top = ''
+      this.el.querySelector('[data-menu]').classList.add('open')
+    }
     this.menu.style.display = ''
-    this.el.querySelector('[data-menu]').classList.add('open')
   }
 
   closeMenu () {
     this.menu.style.display = 'none'
     this.el.querySelector('[data-menu]').classList.remove('open')
+    if (this.anchorEl) this.anchorEl.classList.remove('open')
   }
 
-  toggleMenu () { this.isMenuOpen() ? this.closeMenu() : this.openMenu() }
+  toggleMenu (anchorEl) {
+    const same = (anchorEl || null) === (this.anchorEl || null)
+    if (this.isMenuOpen() && same) this.closeMenu()
+    else { if (this.isMenuOpen()) this.closeMenu(); this.openMenu(anchorEl) }
+  }
 
   setState (state) {
     this.el.querySelectorAll('[data-layer]').forEach(a => a.classList.toggle('on', !!state[a.dataset.layer]))

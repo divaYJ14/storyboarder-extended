@@ -43,6 +43,11 @@ class MarqueeStrategy {
     this.strategy.startup()
   }
 
+  // Knopf "Fill": an die aktive Teil-Strategie weitergeben. false = keine fertige Auswahl
+  fill () {
+    return !!(this.strategy && this.strategy.fill && this.strategy.fill())
+  }
+
   fakePointerDown (event) {
     if (this.strategy) {
       this.strategy._onPointerDown(event)
@@ -129,7 +134,8 @@ class SelectionStrategy {
   }
 
   _onPointerDown (event) {
-    if (event.target.id === 'toolbar-marquee') return
+    // Lasso- und Fuellen-Knopf brechen die Auswahl nicht ab
+    if (event.target.closest && event.target.closest('#toolbar-marquee, #toolbar-fill')) return
 
     if (event.target !== this.context.sketchPaneDOMElement) {
       this.cancel()
@@ -378,20 +384,27 @@ class SelectionStrategy {
     }
 
     if (this.context.isCommandPressed('drawing:marquee:fill')) {
-      if (this.state.complete && this.parent.marqueePath) {
-        // let indices = this.context.visibleLayersIndices
-        let indices = [this.parent.findLayerByName('fill').index]
-        let state = this.context.store.getState()
-        let color = getFillColor(state)
-        let alpha = getFillAlpha(state)
-        this.context.emit('addToUndoStack', indices)
-        this.context.sketchPane.selectedArea.set(this.parent.marqueePath)
-        this.context.sketchPane.selectedArea.fill(indices, color, alpha)
-        this.context.sketchPane.selectedArea.unset()
-        this.context.emit('markDirty', indices)
-        this.deselect()
-      }
+      this.fill()
     }
+  }
+
+  // Auswahl mit aktueller Farbe/Deckkraft fuellen (Taste f oder Knopf "Fill" im Stift-Block). true = gefuellt
+  fill () {
+    if (this.state.complete && this.parent.marqueePath) {
+      // let indices = this.context.visibleLayersIndices
+      let indices = [this.parent.findLayerByName('fill').index]
+      let state = this.context.store.getState()
+      let color = getFillColor(state)
+      let alpha = getFillAlpha(state)
+      this.context.emit('addToUndoStack', indices)
+      this.context.sketchPane.selectedArea.set(this.parent.marqueePath)
+      this.context.sketchPane.selectedArea.fill(indices, color, alpha)
+      this.context.sketchPane.selectedArea.unset()
+      this.context.emit('markDirty', indices)
+      this.deselect()
+      return true
+    }
+    return false
   }
 
   _onKeyUp (event) {
@@ -623,6 +636,7 @@ class OperationStrategy {
   }
 
   _onPointerDown (event) {
+    if (event.target.closest && event.target.closest('#toolbar-fill')) return
     if (event.target !== this.context.sketchPaneDOMElement) {
       this.cancel()
       return
@@ -705,38 +719,44 @@ class OperationStrategy {
     }
 
     if (this.context.isCommandPressed('drawing:marquee:fill')) {
-      // setup a live preview of the fill
-
-      // we'll be doing a fill when we commit
-      this.state.commitOperation = 'fill'
-
-      // clear existing cut sprite
-      this.cutSprite.removeChildren()
-      this.cutSprite.texture.destroy()
-      this.cutSprite.texture = PIXI.Texture.EMPTY
-
-      let fillLayer = this.parent.findLayerByName('fill')
-
-      let indices = this.context.visibleLayersIndices
-
-      // all layer indexes _except_ for the fill layer
-      let filtered = indices.filter(n => n != fillLayer.index)
-      // associative array of layer index -> Sprite cutout
-      let sprites = this.context.sketchPane.selectedArea.copy(filtered)
-
-      // `fill` layer cutout sprite
-      let state = this.context.store.getState()
-      let color = getFillColor(state)
-      let alpha = getFillAlpha(state)
-      let texture = this.context.sketchPane.selectedArea.asFilledTexture(color, alpha)
-      let sprite = new PIXI.Sprite(texture)
-      // add the `fill` layer cutout sprite back in
-      sprites[fillLayer.index] = sprite
-
-      for (let index of indices) {
-        this.cutSprite.addChild(sprites[index])
-      }
+      this.fill()
     }
+  }
+
+  // Fuell-Vorschau fuer den verschobenen Ausschnitt; gefuellt wird beim Bestaetigen (Enter)
+  fill () {
+    // setup a live preview of the fill
+
+    // we'll be doing a fill when we commit
+    this.state.commitOperation = 'fill'
+
+    // clear existing cut sprite
+    this.cutSprite.removeChildren()
+    this.cutSprite.texture.destroy()
+    this.cutSprite.texture = PIXI.Texture.EMPTY
+
+    let fillLayer = this.parent.findLayerByName('fill')
+
+    let indices = this.context.visibleLayersIndices
+
+    // all layer indexes _except_ for the fill layer
+    let filtered = indices.filter(n => n != fillLayer.index)
+    // associative array of layer index -> Sprite cutout
+    let sprites = this.context.sketchPane.selectedArea.copy(filtered)
+
+    // `fill` layer cutout sprite
+    let state = this.context.store.getState()
+    let color = getFillColor(state)
+    let alpha = getFillAlpha(state)
+    let texture = this.context.sketchPane.selectedArea.asFilledTexture(color, alpha)
+    let sprite = new PIXI.Sprite(texture)
+    // add the `fill` layer cutout sprite back in
+    sprites[fillLayer.index] = sprite
+
+    for (let index of indices) {
+      this.cutSprite.addChild(sprites[index])
+    }
+    return true
   }
 
   _onKeyUp (event) {

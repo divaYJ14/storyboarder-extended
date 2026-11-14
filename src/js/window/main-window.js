@@ -1026,6 +1026,7 @@ const loadBoardUI = async () => {
     }
   })
   stageLayers.setState(stageLayerState())
+  setupStageFoot()
   // Format-Vorschau: Knopfreihe oben links + Maske (nur Ansicht, nichts wird gespeichert)
   formatPreview = new FormatPreview({
     paneEl: document.getElementById('storyboarder-sketch-pane'),
@@ -1451,6 +1452,20 @@ const loadBoardUI = async () => {
   toolbar.on('trash', () => {
     clearLayers()
   })
+  // Knopf "Fill" im Stift-Block: fertige Lasso-Auswahl fuellen (wie Taste f), sonst erst zum Lasso wechseln
+  toolbar.on('fill', () => {
+    if (storyboarderSketchPane.preventIfLocked()) return
+    if (store.getState().toolbar.mode === 'marquee' && storyboarderSketchPane.strategies.marquee.fill()) {
+      sfx.playEffect('metal')
+      return
+    }
+    if (store.getState().toolbar.mode !== 'marquee') {
+      store.dispatch({ type: 'TOOLBAR_MODE_SET', payload: 'marquee', meta: { scope: 'local' } })
+    }
+    notifications.notify({ message: 'Lasso an area first, then press Fill (or F).' })
+  })
+  // "Guides ▾" in der Kopfleiste oeffnet dasselbe Menue wie der Pfeil neben "Guides" auf der Buehne
+  toolbar.on('guides-menu', anchorEl => stageLayers && stageLayers.toggleMenu(anchorEl))
   toolbar.on('undo', () => {
     if (storyboarderSketchPane.preventIfLocked()) return
 
@@ -1642,7 +1657,8 @@ const loadBoardUI = async () => {
     getFile: () => boardFilename,
     guidesState: () => Object.assign({}, guides.state),
     toolbarState: () => Object.assign({}, store.getState().toolbar),
-    onionEnabled: () => onionSkin.state.enabled
+    onionEnabled: () => onionSkin.state.enabled,
+    sketchPane: () => storyboarderSketchPane
   }
 
   notifications.init(document.getElementById('notifications'), prefsModule.getPrefs()['enableNotifications'])
@@ -7445,6 +7461,37 @@ const closest = (arr, target) => {
   }
   // none larger
   return arr[arr.length - 1]
+}
+// Fussleiste der Buehne: links Tastenhilfe passend zum Werkzeug, rechts Zoom − / Fit / +
+function setupStageFoot () {
+  const STAGE_HELP = {
+    drawing: '<b>1–6</b> pens · <b>7</b> eraser · <b>[ ]</b> size · <b>Shift</b> straight line · <b>Alt</b> quick erase · <b>Space</b> drag pan · <b>← →</b> prev / next board',
+    eraser: '<b>Alt</b> erase only the current layer · <b>[ ]</b> size · <b>1–6</b> back to a pen · <b>Space</b> drag pan',
+    marquee: 'Draw to lasso · <b>Shift</b> add · <b>Alt</b> subtract · <b>F</b> fill · <b>Backspace</b> erase · drag inside to move · <b>Enter</b> commit · <b>Esc</b> cancel',
+    moving: 'Drag to move the drawing · hold <b>Ctrl</b> for a quick move · <b>Ctrl+Z</b> undo',
+    scaling: 'Drag to scale the drawing · hold <b>Ctrl+Alt</b> for a quick scale · <b>Ctrl+Z</b> undo'
+  }
+  const foot = document.getElementById('stage-foot')
+  if (!foot) return
+  foot.addEventListener('pointerdown', e => e.stopPropagation())
+  const paneCenter = () => {
+    const r = document.getElementById('storyboarder-sketch-pane').getBoundingClientRect()
+    return [r.left + r.width / 2, r.top + r.height / 2]
+  }
+  document.getElementById('stage-zoom-out').addEventListener('click', () => storyboarderSketchPane.zoomStep(-1, { x: paneCenter()[0], y: paneCenter()[1] }))
+  document.getElementById('stage-zoom-in').addEventListener('click', () => storyboarderSketchPane.zoomStep(+1, { x: paneCenter()[0], y: paneCenter()[1] }))
+  document.getElementById('stage-zoom-fit').addEventListener('click', () => zoomFit())
+  const help = document.getElementById('stage-help')
+  let last
+  const renderHelp = () => {
+    const { mode, activeTool } = store.getState().toolbar
+    const key = mode === 'drawing' && activeTool === 'eraser' ? 'eraser' : mode
+    if (key === last) return
+    last = key
+    help.innerHTML = STAGE_HELP[key] || STAGE_HELP.drawing
+  }
+  store.subscribe(renderHelp)
+  renderHelp()
 }
 // "Fit": Board passt in die Buehne (Menue View > Actual Size / zoom-reset); Kamerapfeile bleiben im Bild
 const zoomFit = () => {

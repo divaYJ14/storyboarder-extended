@@ -14,6 +14,8 @@ class Toolbar extends EventEmitter {
 
     this.store = store
     this.el = el
+    // Zweite Wurzel: Stift-Block in der Buehne (#tool-dock) – Stifte, Bewegen/Skalieren/Lasso/Fuellen/Radierer/Loeschen
+    this.roots = [el, document.getElementById('tool-dock')].filter(Boolean)
 
     this.swatchTimer = null
     this.swatchDelay = 2000
@@ -31,9 +33,21 @@ class Toolbar extends EventEmitter {
     observeStore(this.store, state => state.toolbar, this.render.bind(this), true)
   }
 
+  q (sel) {
+    for (let root of this.roots) {
+      let found = root.querySelector(sel)
+      if (found) return found
+    }
+    return null
+  }
+
+  qa (sel) {
+    return [].concat(...this.roots.map(root => [...root.querySelectorAll(sel)]))
+  }
+
   attachedCallback () {
-    const immediateButtons = [...this.el.querySelectorAll('.button:not([id^="toolbar-palette-color"])')]
-    const swatchButtons = [...this.el.querySelectorAll('.button[id^="toolbar-palette-color"]')]
+    const immediateButtons = this.qa('.button:not([id^="toolbar-palette-color"])')
+    const swatchButtons = this.qa('.button[id^="toolbar-palette-color"]')
     const overableControls = [].concat(
       immediateButtons,
       swatchButtons
@@ -106,7 +120,11 @@ class Toolbar extends EventEmitter {
 
   getEventTargetSelection (target) {
     // interpret brush tool icon div clicks
-    if (target.classList.contains('icon')) {
+    // Klick auf Symbol/Text im Knopf (svg, use, span) zaehlt fuer den Knopf
+    let button = target.closest && target.closest('.button')
+    if (button) {
+      target = button
+    } else if (target.classList.contains('icon')) {
       target = target.parentNode
     }
 
@@ -136,9 +154,19 @@ class Toolbar extends EventEmitter {
       case 'trash':
         this.emit('trash')
         break
-      // case 'fill':
-      //   this.emit('fill', this.state.brushes[this.state.brush].color)
-      //   break
+      case 'fill':
+        this.emit('fill')
+        break
+      case 'guides-menu':
+        this.emit('guides-menu', this.q('#toolbar-guides-menu'))
+        break
+      case 'onion-skin':
+        this.store.dispatch({ type: 'TOOLBAR_ONION_TOGGLE' })
+        sfx.playEffect('metal')
+        break
+      case 'lightbox':
+        // kommt spaeter
+        break
 
       case 'move':
         // attempt change
@@ -300,13 +328,13 @@ class Toolbar extends EventEmitter {
   render () {
     const state = this.store.getState()
 
-    for (let brushEl of this.el.querySelectorAll('.button[data-group=brushes]')) {
+    for (let brushEl of this.qa('.button[data-group=brushes]')) {
       brushEl.classList.toggle('active', brushEl.id === `toolbar-${state.toolbar.activeTool}`)
     }
 
-    let btnMove = this.el.querySelector('#toolbar-move')
-    let btnScale = this.el.querySelector('#toolbar-scale')
-    let btnMarquee = this.el.querySelector('#toolbar-marquee')
+    let btnMove = this.q('#toolbar-move')
+    let btnScale = this.q('#toolbar-scale')
+    let btnMarquee = this.q('#toolbar-marquee')
 
     switch (state.toolbar.mode) {
       case 'moving':
@@ -331,24 +359,40 @@ class Toolbar extends EventEmitter {
         break
     }
 
-    let btnCaptions = this.el.querySelector('#toolbar-captions')
+    let btnCaptions = this.q('#toolbar-captions')
     if (state.toolbar.captions) {
       btnCaptions.classList.add('active')
     } else {
       btnCaptions.classList.remove('active')
     }
 
-    // Guide- und Onion-Symbole gibt es nicht mehr (Menue "Guides" auf der Buehne, stage-layers.js)
+    // Guides ▾ / Onion skin in der Kopfleiste (Menue selbst: stage-layers.js)
+    let btnOnion = this.q('#toolbar-onion-skin')
+    if (btnOnion) btnOnion.classList.toggle('active', !!state.toolbar.onion)
+
+    // Name und Bild des aktiven Werkzeugs vorne in der Kopfleiste
+    let activeEl = this.q('#toolbar-active-tool')
+    if (activeEl) {
+      let modeNames = { moving: 'Move', scaling: 'Scale', marquee: 'Lasso' }
+      let toolBtn = this.q(`#toolbar-${state.toolbar.activeTool}`)
+      let name = modeNames[state.toolbar.mode] ||
+        (toolBtn ? toolBtn.dataset.tooltipTitle : state.toolbar.activeTool)
+      activeEl.querySelector('.toolbar-active-tool_name').textContent = name || ''
+      activeEl.dataset.tool = modeNames[state.toolbar.mode] ? state.toolbar.mode : state.toolbar.activeTool
+      let icons = { moving: 'icon-move', scaling: 'icon-scale', marquee: 'icon-marquee', eraser: 'icon-eraser' }
+      let use = activeEl.querySelector('use')
+      if (use) use.setAttribute('xlink:href', './img/symbol-defs.svg#' + (icons[activeEl.dataset.tool] || 'icon-pencil'))
+    }
 
     if (state.toolbar.activeTool && state.toolbar.activeTool !== 'eraser') {
-      this.el.querySelector('#toolbar-current-color .icon').style.backgroundColor = Color(
+      this.q('#toolbar-current-color .icon').style.backgroundColor = Color(
         util.numberToColor(
           state.toolbar.tools[state.toolbar.activeTool].color
         )
       )
 
       let palette = state.toolbar.tools[state.toolbar.activeTool].palette
-      const paletteIcons = ['A', 'B', 'C'].map(letter => this.el.querySelector(`#toolbar-palette-color${letter} .icon`))
+      const paletteIcons = ['A', 'B', 'C'].map(letter => this.q(`#toolbar-palette-color${letter} .icon`))
       paletteIcons[0].style.backgroundColor = Color(util.numberToColor(palette[0])).toCSS()
       paletteIcons[1].style.backgroundColor = Color(util.numberToColor(palette[1])).toCSS()
       paletteIcons[2].style.backgroundColor = Color(util.numberToColor(palette[2])).toCSS()

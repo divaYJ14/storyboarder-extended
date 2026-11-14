@@ -1404,13 +1404,6 @@ body #toolbar .toolbar-brush-modifier-controls_size, body #toolbar .toolbar-brus
 #topbar-slots { order: 2; margin-left: auto; display: flex; align-items: center; gap: 8px; -webkit-app-region: no-drag; }
 #topbar-slots:empty, #topbar-layouts:empty, #topbar-primary:empty { display: none; }
 
-/* ---- Stifte: senkrechte Leiste am linken Buehnenrand, Spitzen nach rechts.
-   Bleiben im DOM in #toolbar (toolbar.js liest die Knoepfe dort); Feinschliff macht das Stifte-Paket. ---- */
-body #toolbar .column:first-child { position: fixed; z-index: 30; left: 8px; top: 80px; width: 330px; min-width: 0; max-width: none; height: 56px; max-height: none; margin: 0; overflow: visible; transform-origin: 0 0; transform: rotate(-90deg) translateX(-100%); -webkit-app-region: no-drag; }
-body.with-list-visible:not(.stage-max) #toolbar .column:first-child { left: 218px; }
-body #toolbar .group_tools { height: 100%; margin: 0; }
-body #toolbar .group_tools .button { padding: 0 4px; }
-
 /* ---- Liste links ---- */
 #script-empty { display: none; padding: 8px 12px; font-size: 11px; line-height: 1.5; color: var(--text-3); }
 body.without-script #script-empty { display: block; }
@@ -1430,3 +1423,62 @@ body.without-script #script-col #script, body.without-script #script-file { disp
 .stage-head-btn.on { background: var(--bg-3); color: var(--text); }
 .stage-head-btn:disabled { opacity: .35; cursor: default; }
 body #toolbar .column:last-child > .group.group_editor { margin-left: auto; }
+
+/* ======================================================================
+   Stifte an der Buehne, Werkzeug-Optionen oben (2026-11-14, Entwurf hauptfenster-v2b.png)
+   #tool-dock schwebt oben links in der Buehne: Original-Stiftbilder (Spitze zur Zeichnung,
+   aktiver hinterlegt und vorgeschoben), darunter Bewegen/Skalieren/Lasso | Fuellen/Radierer/Loeschen.
+   Kopfleiste: aktives Werkzeug, Size, Opacity, Farben, Undo/Redo, Guides ▾, Onion skin, Light box.
+   #stage-foot: Tastenhilfe links, Zoom − Fit + rechts.
+   ====================================================================== */
+#stage-col { position: relative; }
+#tool-dock { position: absolute; z-index: 20; left: 8px; top: 40px; width: 92px; padding: 4px 0 6px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 6px; background: var(--bg-1); border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 4px 14px rgba(0,0,0,.35); -webkit-app-region: no-drag; user-select: none; }
+#toolbar[style*="display: none"] ~ #storyboarder-main #tool-dock, #toolbar[style*="display: none"] ~ #storyboarder-main #stage-foot { display: none; }
+/* Stifte: Reihe mit Spitzen nach unten, als Ganzes um -90° gedreht -> Spalte, Spitzen nach rechts.
+   row-reverse, damit die DOM-Reihenfolge (1 oben … 6 unten) nach dem Drehen von oben nach unten laeuft. */
+#tool-dock .tool-dock_pens { position: relative; width: 84px; height: 168px; flex: none; }
+#tool-dock .tool-dock_pens-rot { position: absolute; left: 0; top: 0; width: 168px; height: 84px; display: flex; flex-direction: row-reverse; transform-origin: 0 0; transform: rotate(-90deg) translateX(-100%); }
+#tool-dock .tool-dock_pens .button { flex: none; width: 28px; height: 84px; box-sizing: border-box; padding: 0 2px; display: flex; align-items: flex-start; justify-content: center; border-radius: 3px; cursor: pointer; }
+#tool-dock .tool-dock_pens .button:hover { background: var(--bg-2); }
+#tool-dock .tool-dock_pens .button.active { background: var(--bg-3); }
+#tool-dock .icon-toolbar-tool { width: 100%; height: 80%; background-position: bottom center; background-repeat: no-repeat; background-size: cover; filter: brightness(100%) drop-shadow(0 0 3px rgba(0,0,0,.45)); transition: height .15s ease-out; pointer-events: none; }
+#tool-dock .button:hover .icon-toolbar-tool { height: 88%; filter: brightness(125%) drop-shadow(0 0 3px rgba(0,0,0,.45)); }
+#tool-dock .button.active .icon-toolbar-tool { height: 100%; filter: brightness(150%) drop-shadow(0 0 3px rgba(0,0,0,.45)); }
+#tool-dock .icon-toolbar-tool_light-pencil { background-image: url(../img/toolbar-brush-tools-0.png); }
+#tool-dock .icon-toolbar-tool_pencil { background-image: url(../img/toolbar-brush-tools-1.png); }
+#tool-dock .icon-toolbar-tool_pen { background-image: url(../img/toolbar-brush-tools-2.png); }
+#tool-dock .icon-toolbar-tool_brush { background-image: url(../img/toolbar-brush-tools-3.png); }
+#tool-dock .icon-toolbar-tool_note-pen { background-image: url(../img/toolbar-brush-tools-4.png); }
+#tool-dock .icon-toolbar-tool_tone { background-image: url(../img/toolbar-brush-tools-6.png); }
+#tool-dock .tool-dock_grid { display: grid; grid-template-columns: repeat(3, 26px); gap: 3px; padding-top: 6px; border-top: 1px solid var(--line); }
+#tool-dock .tool-dock_grid .button { width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; border-radius: 3px; cursor: pointer; }
+#tool-dock .tool-dock_grid .button .icon { width: 18px; height: 18px; pointer-events: none; --color1: #bbb; --color2: var(--line); fill: #bbb; }
+#tool-dock .tool-dock_grid .button:hover { background: var(--bg-2); }
+#tool-dock .tool-dock_grid .button.active { background: var(--bg-3); }
+#tool-dock .tool-dock_grid .button.active .icon { --color1: #fff; --color2: var(--accent); fill: #fff; }
+
+/* Kopfleiste: aktives Werkzeug, Beschriftungen, Guides ▾ / Onion skin / Light box */
+.toolbar-active-tool { flex: none; display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px 0 8px; margin-right: 10px; border-radius: var(--r); background: var(--bg-2); color: var(--text); font-size: 12px; white-space: nowrap; }
+body #toolbar .toolbar-active-tool { width: auto; max-width: 180px; }
+body #toolbar .toolbar-active-tool .icon { flex: none; width: 16px; height: 16px; min-width: 0; min-height: 0; max-width: 16px; max-height: 16px; margin: 0; --color1: #ddd; --color2: var(--line); fill: #ddd; }
+body #toolbar .toolbar-brush-modifier-controls_size::before { content: 'Size'; margin-right: 6px; color: var(--text-3); }
+body #toolbar .toolbar-brush-modifier-controls_size::after { content: ' px'; color: var(--text-3); }
+body #toolbar .toolbar-brush-modifier-controls_stroke-opacity::before { content: 'Opacity'; margin-right: 6px; color: var(--text-3); }
+body #toolbar .toolbar-brush-modifier-controls_size, body #toolbar .toolbar-brush-modifier-controls_stroke-opacity { padding: 6px 8px; color: var(--text); white-space: nowrap; }
+body #toolbar .column:last-child > .group_view .button.button-text { width: auto; padding: 0 8px; gap: 6px; font-size: 12px; color: var(--text-2); white-space: nowrap; cursor: pointer; }
+body #toolbar .column:last-child > .group_view .button.button-text .icon { width: 16px; height: 16px; }
+body #toolbar .column:last-child > .group_view .button.button-text span { pointer-events: none; }
+body #toolbar .column:last-child > .group_view .button.button-text .caret { font-size: 9px; color: var(--text-3); }
+body #toolbar .column:last-child > .group_view .button.button-text.active, body #toolbar .column:last-child > .group_view .button.button-text.open { color: var(--text); }
+body #toolbar .column:last-child > .group_view .button.button-text.disabled { opacity: .4; cursor: default; }
+body #toolbar .column:last-child > .group_view .button.button-text.disabled:hover { background: transparent; }
+.stage-menu.stage-menu--anchored { position: fixed; right: auto; z-index: 1000; }
+
+/* Fussleiste der Buehne */
+#stage-foot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 34px; padding: 0 8px 6px; box-sizing: border-box; }
+#stage-help { min-width: 0; padding: 5px 10px; border-radius: var(--r); background: var(--bg-1); font-size: 11px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#stage-help b { font-weight: 600; color: var(--text-2); }
+#stage-zoom { flex: none; display: flex; align-items: center; gap: 2px; padding: 2px; border-radius: var(--r); background: var(--bg-1); }
+.stage-zoom-btn { min-width: 24px; height: 22px; padding: 0 6px; border: 0; border-radius: 3px; background: transparent; color: var(--text-2); font-size: 12px; line-height: 22px; cursor: pointer; }
+.stage-zoom-btn:hover { background: var(--bg-3); color: var(--text); }
+.stage-zoom-fit { background: var(--bg-3); color: var(--text); }

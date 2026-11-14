@@ -20,65 +20,13 @@
   <body>
     <div id="drag-handle"></div>
     <div id="toolbar">
-      <div class="column">
-        <div class="group group_tools">
-          <div id="toolbar-light-pencil" data-group="brushes" class="button" data-tooltip
-            data-tooltip-title="Light Pencil"
-            data-tooltip-description="Draw rough ideas with this tool. Feel free to make mistakes. This tool draws on the reference layer, so you can easily erase these lines."
-            data-tooltip-keys="1"
-            data-tooltip-position="bottom center">
-            <div class="icon icon-toolbar-tool icon-toolbar-tool_light-pencil"></div>
-          </div>
-          <div id="toolbar-brush" data-group="brushes" class="button" data-tooltip
-            data-tooltip-title="Fill Brush Pen"
-            data-tooltip-description="Paint and fill with this tool. The brush pen is a steady stream of ink. This tool draws on the fill layer."
-            data-tooltip-keys="2"
-            data-tooltip-position="bottom center">
-            <div class="icon icon-toolbar-tool icon-toolbar-tool_brush"></div>
-          </div>
-          <div id="toolbar-tone" data-group="brushes" class="button" data-tooltip
-            data-tooltip-title="Tone Pastel"
-            data-tooltip-description="Tone and shade with this tool. This tool draws on the tone layer."
-            data-tooltip-keys="3"
-            data-tooltip-position="bottom center">
-            <div class="icon icon-toolbar-tool icon-toolbar-tool_tone"></div>
-          </div>
-          <div id="toolbar-pencil" data-group="brushes" class="button" data-tooltip
-            data-tooltip-title="Pencil"
-            data-tooltip-description="Draw and shade details with this tool. It's lighter and softer than the pen. This tool draws on the pencil layer."
-            data-tooltip-keys="4"
-            data-tooltip-position="bottom center">
-            <div class="icon icon-toolbar-tool icon-toolbar-tool_pencil"></div>
-          </div>
-          <div id="toolbar-pen" data-group="brushes" class="button" data-tooltip
-            data-tooltip-title="Ink Marker"
-            data-tooltip-description="This tool is for hard thicker lines. Use this tool for final inking and outlining. This tool draws on the ink layer."
-            data-tooltip-keys="5"
-            data-tooltip-position="bottom center">
-            <div class="icon icon-toolbar-tool icon-toolbar-tool_pen"></div>
-          </div>
-          <div id="toolbar-note-pen" data-group="brushes" class="button" data-tooltip
-            data-tooltip-title="Note Pen"
-            data-tooltip-description="Revise boards with this tool. Have a note? Draw right on top of the board. This tool draws on the notes layer, so it is easy to erase. This tool draws on the notes layer."
-            data-tooltip-keys="6"
-            data-tooltip-position="bottom center">
-            <div class="icon icon-toolbar-tool icon-toolbar-tool_note-pen"></div>
-          </div>
-          <div id="toolbar-eraser" data-group="brushes" class="button" data-tooltip
-            data-tooltip-title="Eraser"
-            data-tooltip-description="Made a mistake? Use the eraser. When holding option (or alt), it will only erase the tool’s layer you’re on. Otherwise, will erase all layers."
-            data-tooltip-keys="7|Option"
-            data-tooltip-position="bottom center">
-            <div class="icon icon-toolbar-tool icon-toolbar-tool_eraser"></div>
-          </div>
-        </div>
-      </div>
       <div id="topbar-slots">
         <!-- Platz fuer Layout-Vorlagen (Draw/Edit/Grid) und Primaerknopf -->
         <div id="topbar-layouts"></div>
         <div id="topbar-primary"></div>
       </div>
       <div class="column">
+        <div id="toolbar-active-tool" class="toolbar-active-tool"><svg class="icon"><use xlink:href="./img/symbol-defs.svg#icon-pencil"></use></svg><span class="toolbar-active-tool_name"></span></div>
         <div class="group group_colors">
           <div class="toolbar-colors">
             <div class="toolbar-colors_column">
@@ -129,49 +77,6 @@
             </div>
           </div>
         </div>
-        <div class="group">
-          <div id="toolbar-move" class="button" data-tooltip
-            data-tooltip-title="Move Mode"
-            data-tooltip-description="Drag the image to move."
-            data-tooltip-keys="CmdOrCtrl"
-            data-tooltip-position="bottom center">
-            <svg class="icon"><use xlink:href="./img/symbol-defs.svg#icon-move"></use></svg>
-          </div>
-          <div id="toolbar-scale" class="button" data-tooltip
-            data-tooltip-title="Scale Mode"
-            data-tooltip-description="Drag the image to scale."
-            data-tooltip-keys="Option+CmdOrCtrl"
-            data-tooltip-position="bottom center">
-            <svg class="icon"><use xlink:href="./img/symbol-defs.svg#icon-scale"></use></svg>
-          </div>
-
-          <div id="toolbar-marquee" class="button" data-tooltip
-            data-tooltip-title="Lasso Tool"
-            data-tooltip-description="Lasso an area of art to manipulate.
-            <p>
-              Draw to lasso an area. Add to area with SHIFT + draw. Subtract with ALT/OPTION + draw.
-              Press 'f' to fill area with current brush color and opacity. Press DELETE/BACKSPACE to erase area.
-            </p>
-            <p>
-              Press and hold inside lasso’d area to begin moving, then drag. Fill and erase work after move also.
-            </p>
-            <p>
-              ENTER to commit. ESCAPE to cancel.
-            </p>
-            "
-            data-tooltip-keys="l"
-            data-tooltip-position="bottom center">
-            <svg class="icon"><use xlink:href="./img/symbol-defs.svg#icon-marquee"></use></svg>
-          </div>
-          <div id="toolbar-trash" class="button" data-tooltip
-            data-tooltip-title="Clear Canvas"
-            data-tooltip-description="Press this to clear the whole drawing! Don't worry! You can always undo."
-            data-tooltip-keys="Backspace"
-            data-tooltip-position="bottom center">
-            <svg class="icon"><use xlink:href="./img/symbol-defs.svg#icon-trash"></use></svg>
-          </div>
-
-        </div>
         <div class="group group_undo_redo">
           <div id="toolbar-undo" class="button" data-tooltip
             data-tooltip-title="Undo"
@@ -186,6 +91,27 @@
             data-tooltip-keys="Shift+CmdOrCtrl+Z"
             data-tooltip-position="bottom center">
             <svg class="icon"><use xlink:href="./img/symbol-defs.svg#icon-redo"></use></svg>
+          </div>
+        </div>
+        <div class="group group_view">
+          <div id="toolbar-guides-menu" class="button button-text" data-tooltip
+            data-tooltip-title="Guides"
+            data-tooltip-description="Thirds, center, grid and the other drawing guides."
+            data-tooltip-position="bottom center">
+            <svg class="icon"><use xlink:href="./img/symbol-defs.svg#icon-grid"></use></svg><span>Guides</span><span class="caret">▾</span>
+          </div>
+          <div id="toolbar-onion-skin" class="button button-text" data-tooltip
+            data-tooltip-title="Onion skin"
+            data-tooltip-description="Show the previous and next board faintly behind the drawing."
+            data-tooltip-keys="o"
+            data-tooltip-position="bottom center">
+            <svg class="icon"><use xlink:href="./img/symbol-defs.svg#icon-onion"></use></svg><span>Onion skin</span>
+          </div>
+          <div id="toolbar-lightbox" class="button button-text disabled" data-tooltip
+            data-tooltip-title="Light box"
+            data-tooltip-description="Coming later."
+            data-tooltip-position="bottom center">
+            <svg class="icon"><use xlink:href="./img/symbol-defs.svg#icon-lightbox"></use></svg><span>Light box</span>
           </div>
         </div>
         <div class="group" style="display: none;">
@@ -245,6 +171,117 @@
           </div>
           <div id="storyboarder-sketch-pane"></div>
           <div id="stage-caption"></div>
+          <div id="stage-foot">
+            <div id="stage-help"></div>
+            <div id="stage-zoom">
+              <button id="stage-zoom-out" class="stage-zoom-btn" title="Zoom out">−</button>
+              <button id="stage-zoom-fit" class="stage-zoom-btn stage-zoom-fit" title="Fit to stage">Fit</button>
+              <button id="stage-zoom-in" class="stage-zoom-btn" title="Zoom in">+</button>
+            </div>
+          </div>
+          <div id="tool-dock">
+            <div class="tool-dock_pens">
+              <div class="tool-dock_pens-rot">
+              <div id="toolbar-light-pencil" data-group="brushes" class="button" data-tooltip
+                data-tooltip-title="Light Pencil"
+                data-tooltip-description="Draw rough ideas with this tool. Feel free to make mistakes. This tool draws on the reference layer, so you can easily erase these lines."
+                data-tooltip-keys="1"
+                data-tooltip-position="right middle">
+                <div class="icon icon-toolbar-tool icon-toolbar-tool_light-pencil"></div>
+              </div>
+              <div id="toolbar-brush" data-group="brushes" class="button" data-tooltip
+                data-tooltip-title="Fill Brush Pen"
+                data-tooltip-description="Paint and fill with this tool. The brush pen is a steady stream of ink. This tool draws on the fill layer."
+                data-tooltip-keys="2"
+                data-tooltip-position="right middle">
+                <div class="icon icon-toolbar-tool icon-toolbar-tool_brush"></div>
+              </div>
+              <div id="toolbar-tone" data-group="brushes" class="button" data-tooltip
+                data-tooltip-title="Tone Pastel"
+                data-tooltip-description="Tone and shade with this tool. This tool draws on the tone layer."
+                data-tooltip-keys="3"
+                data-tooltip-position="right middle">
+                <div class="icon icon-toolbar-tool icon-toolbar-tool_tone"></div>
+              </div>
+              <div id="toolbar-pencil" data-group="brushes" class="button" data-tooltip
+                data-tooltip-title="Pencil"
+                data-tooltip-description="Draw and shade details with this tool. It's lighter and softer than the pen. This tool draws on the pencil layer."
+                data-tooltip-keys="4"
+                data-tooltip-position="right middle">
+                <div class="icon icon-toolbar-tool icon-toolbar-tool_pencil"></div>
+              </div>
+              <div id="toolbar-pen" data-group="brushes" class="button" data-tooltip
+                data-tooltip-title="Ink Marker"
+                data-tooltip-description="This tool is for hard thicker lines. Use this tool for final inking and outlining. This tool draws on the ink layer."
+                data-tooltip-keys="5"
+                data-tooltip-position="right middle">
+                <div class="icon icon-toolbar-tool icon-toolbar-tool_pen"></div>
+              </div>
+              <div id="toolbar-note-pen" data-group="brushes" class="button" data-tooltip
+                data-tooltip-title="Note Pen"
+                data-tooltip-description="Revise boards with this tool. Have a note? Draw right on top of the board. This tool draws on the notes layer, so it is easy to erase. This tool draws on the notes layer."
+                data-tooltip-keys="6"
+                data-tooltip-position="right middle">
+                <div class="icon icon-toolbar-tool icon-toolbar-tool_note-pen"></div>
+              </div>
+              </div>
+            </div>
+            <div class="tool-dock_grid">
+              <div id="toolbar-move" class="button" data-tooltip
+                data-tooltip-title="Move Mode"
+                data-tooltip-description="Drag the image to move."
+                data-tooltip-keys="CmdOrCtrl"
+                data-tooltip-position="right middle">
+                <svg class="icon"><use xlink:href="./img/symbol-defs.svg#icon-move"></use></svg>
+              </div>
+              <div id="toolbar-scale" class="button" data-tooltip
+                data-tooltip-title="Scale Mode"
+                data-tooltip-description="Drag the image to scale."
+                data-tooltip-keys="Option+CmdOrCtrl"
+                data-tooltip-position="right middle">
+                <svg class="icon"><use xlink:href="./img/symbol-defs.svg#icon-scale"></use></svg>
+              </div>
+              <div id="toolbar-marquee" class="button" data-tooltip
+                data-tooltip-title="Lasso Tool"
+                data-tooltip-description="Lasso an area of art to manipulate.
+                <p>
+                  Draw to lasso an area. Add to area with SHIFT + draw. Subtract with ALT/OPTION + draw.
+                  Press 'f' to fill area with current brush color and opacity. Press DELETE/BACKSPACE to erase area.
+                </p>
+                <p>
+                  Press and hold inside lasso’d area to begin moving, then drag. Fill and erase work after move also.
+                </p>
+                <p>
+                  ENTER to commit. ESCAPE to cancel.
+                </p>
+                "
+                data-tooltip-keys="l"
+                data-tooltip-position="right middle">
+                <svg class="icon"><use xlink:href="./img/symbol-defs.svg#icon-marquee"></use></svg>
+              </div>
+              <div id="toolbar-fill" class="button" data-tooltip
+                data-tooltip-title="Fill"
+                data-tooltip-description="Fills the lasso selection with the current color and opacity. Without a selection it switches to the lasso first."
+                data-tooltip-keys="f"
+                data-tooltip-position="right middle">
+                <svg class="icon"><use xlink:href="./img/symbol-defs.svg#icon-fill"></use></svg>
+              </div>
+              <div id="toolbar-eraser" data-group="brushes" class="button" data-tooltip
+                data-tooltip-title="Eraser"
+                data-tooltip-description="Made a mistake? Use the eraser. When holding option (or alt), it will only erase the tool’s layer you’re on. Otherwise, will erase all layers."
+                data-tooltip-keys="7|Option"
+                data-tooltip-position="right middle">
+                <svg class="icon"><use xlink:href="./img/symbol-defs.svg#icon-eraser"></use></svg>
+              </div>
+              <div id="toolbar-trash" class="button" data-tooltip
+                data-tooltip-title="Clear Canvas"
+                data-tooltip-description="Press this to clear the whole drawing! Don't worry! You can always undo."
+                data-tooltip-keys="Backspace"
+                data-tooltip-position="right middle">
+                <svg class="icon"><use xlink:href="./img/symbol-defs.svg#icon-trash"></use></svg>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
       <div id="thumbnail-container">
