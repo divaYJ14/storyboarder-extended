@@ -13,8 +13,9 @@ import PanelHead from './PanelHead'
 import PanelIcon from './PanelIcon'
 import { getSceneObjects, getSelections } from '../../../shared/reducers/shot-generator'
 import {
-  LAYOUTS, VIEWS, usePanelPrefs, currentViews, showsView, getPrefs, setLayout, setPanelView, setShare
+  LAYOUTS, VIEWS, DEFAULT_LAYOUT, usePanelPrefs, currentViews, showsView, getPrefs, setLayout, setPanelView, setShare
 } from '../../utils/panelLayout'
+import { HUD_HEIGHT } from '../ShotHud'
 
 const PANELS = ['shot', 'p1', 'p2']
 const isFreeish = v => v === 'free' || v === 'cameras'
@@ -42,6 +43,25 @@ const PanelSystem = ({ store, sourceData, overlayRef, children }) => {
   const gridRef = useRef(null)
   const bodyRefs = useRef({})
   const explorerPrev = useRef(null)
+  const aspectRatio = useSelector(state => state.aspectRatio)
+  const [gridSize, setGridSize] = useState({ w: 0, h: 0 })
+  const [headH, setHeadH] = useState(25)
+
+  // Rastergroesse und Kopfhoehe messen (fuer die formatgenaue Shot-Zeile in Build)
+  useEffect(() => {
+    const grid = gridRef.current
+    if (!grid) return
+    const measure = () => {
+      const r = grid.getBoundingClientRect()
+      setGridSize(s => (s.w === Math.round(r.width) && s.h === Math.round(r.height)) ? s : { w: Math.round(r.width), h: Math.round(r.height) })
+      const head = grid.querySelector('.panel[data-panel=shot] .panel__head')
+      if (head && head.offsetHeight) setHeadH(head.offsetHeight)
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(grid)
+    return () => ro.disconnect()
+  }, [])
 
   // Shot Explorer (Toolbar, Strg+J, Knopf im Inspector): p2 zeigt ihn bzw. wieder die vorige Ansicht
   useEffect(() => {
@@ -140,11 +160,21 @@ const PanelSystem = ({ store, sourceData, overlayRef, children }) => {
   }
 
   const rowLeft = layout.rowCol === 0
+  // Build: Shot-Zeile = Kopf + Spaltenbreite / Bildformat + Infozeile, damit das Shot-Bild ohne Balken sitzt
+  let fitRow = null
+  if (layout.fitShot && gridSize.w > 0 && gridSize.h > 0 && aspectRatio) {
+    const colW = (gridSize.w - 1) * (1 - share.col)
+    const want = headH + Math.ceil(colW / aspectRatio) + HUD_HEIGHT
+    fitRow = Math.round(Math.min(want, gridSize.h * 0.72))
+  }
   const gridStyle = {
     gridTemplateAreas: layout.areas.map(r => '"' + r.join(' ') + '"').join(' '),
     gridTemplateColumns: 'minmax(0, ' + share.col + 'fr) minmax(0, ' + (1 - share.col) + 'fr)',
-    gridTemplateRows: 'minmax(0, ' + share.row + 'fr) minmax(0, ' + (1 - share.row) + 'fr)'
+    gridTemplateRows: fitRow
+      ? fitRow + 'px minmax(0, 1fr)'
+      : 'minmax(0, ' + share.row + 'fr) minmax(0, ' + (1 - share.row) + 'fr)'
   }
+  const showRowHandle = !maxed && !layout.fitShot
   // Fenster fuer abgeloeste Panels
   const detachedWindows = PANELS.slice(1).filter(pid => isFreeish(views[pid]) && detached[pid])
 
@@ -171,7 +201,7 @@ const PanelSystem = ({ store, sourceData, overlayRef, children }) => {
         )
       }) }
       { !maxed && <div className="panel-handle panel-handle--col" style={{ left: 'calc(' + share.col * 100 + '% - 2px)' }} onMouseDown={ startDrag('col') }/> }
-      { !maxed && <div className="panel-handle panel-handle--row"
+      { showRowHandle && <div className="panel-handle panel-handle--row"
           style={ rowLeft
             ? { left: 0, width: 'calc(' + share.col * 100 + '% - 1px)', top: 'calc(' + share.row * 100 + '% - 2px)' }
             : { left: 'calc(' + share.col * 100 + '% + 1px)', right: 0, top: 'calc(' + share.row * 100 + '% - 2px)' } }
@@ -185,9 +215,9 @@ const PanelSystem = ({ store, sourceData, overlayRef, children }) => {
         </DetachedWindow>
       )) }
       { prefs.layout === 'monitors' && <DetachedWindow name="sg-layout-window" title="Shot Generator – All cameras"
-          storageKey="sg.layout.window" onClose={ () => setLayout('shoot') }>
+          storageKey="sg.layout.window" onClose={ () => setLayout(DEFAULT_LAYOUT) }>
         { win => <FreeView store={ store } sourceData={ sourceData } mode="cameras" ownerWindow={ win }
-                   onAttach={ () => setLayout('shoot') }/> }
+                   onAttach={ () => setLayout(DEFAULT_LAYOUT) }/> }
       </DetachedWindow> }
     </div>
   )

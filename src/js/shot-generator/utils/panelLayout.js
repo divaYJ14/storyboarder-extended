@@ -3,14 +3,15 @@
 import { useState, useEffect } from 'react'
 
 // areas: Grid-Zeilen (2 Spalten x 2 Zeilen), colSide: in welcher Spalte die waagerechte Trennlinie liegt
+// fitShot: die Zeile des Shot-Bilds folgt exakt dem Projektformat (keine Balken) statt einer ziehbaren Trennlinie
 export const LAYOUTS = {
+  build: {
+    label: 'Build', areas: [['p1', 'shot'], ['p1', 'p2']], rowCol: 1, fitShot: true,
+    views: { p1: 'free', p2: 'top' }, share: { col: 0.64, row: 0.5 }
+  },
   shoot: {
     label: 'Shoot', areas: [['shot', 'p1'], ['shot', 'p2']], rowCol: 1,
     views: { p1: 'top', p2: 'free' }, share: { col: 0.62, row: 0.45 }
-  },
-  block: {
-    label: 'Block', areas: [['p1', 'p2'], ['p1', 'shot']], rowCol: 1,
-    views: { p1: 'free', p2: 'top' }, share: { col: 0.62, row: 0.6 }
   },
   compare: {
     label: 'Compare', areas: [['p1', 'p2'], ['shot', 'p2']], rowCol: 0,
@@ -21,7 +22,10 @@ export const LAYOUTS = {
     views: { p1: 'top', p2: 'free' }, share: { col: 0.62, row: 0.45 }
   }
 }
-export const LAYOUT_ORDER = ['shoot', 'block', 'compare', 'monitors']
+export const LAYOUT_ORDER = ['build', 'shoot', 'compare', 'monitors']
+export const DEFAULT_LAYOUT = 'build'
+// Version des gespeicherten Zustands: aeltere Staende starten einmal in Build (Block ist in Build aufgegangen)
+const VERSION = 2
 
 // Ansichten, die ein Panel zeigen kann (shot ist fest)
 export const VIEWS = {
@@ -38,7 +42,8 @@ const clamp = v => Math.min(0.8, Math.max(0.2, v))
 const load = () => {
   let saved = {}
   try { saved = JSON.parse(localStorage.getItem(KEY)) || {} } catch (e) {}
-  const prefs = { layout: LAYOUTS[saved.layout] ? saved.layout : 'shoot', views: {}, shares: {} }
+  const layout = saved.v === VERSION && LAYOUTS[saved.layout] ? saved.layout : DEFAULT_LAYOUT
+  const prefs = { v: VERSION, layout, views: {}, shares: {} }
   LAYOUT_ORDER.forEach(n => {
     const sv = (saved.views && saved.views[n]) || {}
     const ok = v => VIEWS[v] ? v : null
