@@ -3241,3 +3241,27 @@ a.panel__head-name:hover, a.panel__head-name.open { background: var(--bg-3); }
 .recovery-notice { border-left-color: var(--accent); }
 .recovery-notice__restore { background: var(--accent); }
 .recovery-notice__restore:hover { background: var(--accent); filter: brightness(1.12); }
+
+/* UI-3 Figuren-Inspector (Entwurf shotgenerator-v2c): Pose-Karte, Emotion-Chips, Position X/Y/Z offen, Body */
+.insp-pose__lib { margin-left: auto; font-size: 11px; font-weight: 400; color: var(--text-2); cursor: pointer; }
+.insp-pose__lib:hover { color: var(--text); }
+.insp-pose__card { display: flex; gap: 10px; align-items: center; padding: 2px 0; cursor: pointer; border-radius: var(--r); }
+.insp-pose__card:hover .insp-pose__thumb { box-shadow: inset 0 0 0 1px var(--accent); }
+.insp-pose__thumb {
+  flex: none; width: 56px; height: 72px; border-radius: var(--r); overflow: hidden;
+  background: var(--bg-2); box-shadow: inset 0 0 0 1px var(--line);
+}
+.insp-pose__thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.insp-pose__text { min-width: 0; }
+.insp-pose__name { font-size: 12px; font-weight: 700; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.insp-pose__cat { font-size: 11px; color: var(--text-2); margin-top: 3px; }
+.insp-pose > .insp-lib { margin: 8px -4px 0; }
+.insp .insp-position .number-slider { grid-template-columns: 40px minmax(0, 1fr); }
+.insp .insp-position .number-slider:nth-child(2) .number-slider__label { color: #e0605a; font-weight: 700; }
+.insp .insp-position .number-slider:nth-child(3) .number-slider__label { color: #7cbf5a; font-weight: 700; }
+.insp .insp-position .number-slider:nth-child(4) .number-slider__label { color: #5a8de0; font-weight: 700; }
+.insp-pose__thumb--none { display: flex; align-items: center; justify-content: center; }
+.insp-pose__thumb--none img, .insp-pose__thumb--none svg { width: 28px; height: 28px; opacity: .45; object-fit: contain; }
+.insp-btns--end { justify-content: flex-end; margin: 2px 0 0; }
+.insp .insp-body .number-slider, .insp .insp-body .insp-row { grid-template-columns: 56px minmax(0, 1fr); }
+.insp .insp-body .insp-row { height: auto; min-height: var(--row); }
