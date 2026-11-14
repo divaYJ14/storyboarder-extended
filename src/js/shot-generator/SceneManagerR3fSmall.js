@@ -13,6 +13,7 @@ import IconsComponent from './components/IconsComponent'
 import CameraIcon from './components/Three/Icons/CameraIcon'
 import CameraMoveGhost from './components/Three/Icons/CameraMoveGhost'
 import useFontLoader from './hooks/use-font-loader'
+import { topViewColors } from './components/IconsComponent/labelLayout'
 import path from 'path'
 import ModelObject from './components/Three/ModelObject'
 import Arrow from './components/Three/Arrow'
@@ -92,7 +93,27 @@ const SceneManagerR3fSmall = connect(
 
     useEffect(() => {
       if(!scene) return
-      scene.background = new THREE.Color('#FFFFFF')
+      // Draufsicht dunkel mit feinem Raster (1 m, alle 5 m etwas heller). Der Board-Export "Camera plot"
+      // schaltet beides fuer sein Bild auf das alte helle Aussehen um (use-save-to-storyboarder).
+      const c = topViewColors()
+      scene.background = c.bg.clone()
+      let grid = scene.getObjectByName('top-view-grid')
+      if (!grid) {
+        grid = new THREE.Group()
+        grid.name = 'top-view-grid'
+        grid.userData.type = 'grid'
+        const fine = new THREE.GridHelper(200, 200, c.grid, c.grid)
+        const major = new THREE.GridHelper(200, 40, c.gridMajor, c.gridMajor)
+        ;[fine, major].forEach((g, i) => {
+          g.position.y = -0.05 + i * 0.001
+          g.material.depthWrite = false
+          g.renderOrder = -10 + i
+          g.raycast = () => {} // Klicks gehen durch das Raster hindurch
+          grid.add(g)
+        })
+        scene.add(grid)
+      }
+      return () => { if (grid.parent) grid.parent.remove(grid) }
     }, [scene])
 
     useEffect(() => { 

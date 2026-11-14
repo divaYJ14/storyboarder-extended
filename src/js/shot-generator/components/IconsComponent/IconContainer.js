@@ -44,7 +44,28 @@ const generateSprite = ( color, sprite ) => {
     })
 }
 
-const loadIconPromise = (file, sprite, compensatescaling) => {
+// Texturen je Symboltyp: normal und in Akzentfarbe (gewaehltes Objekt in der Draufsicht, siehe IconSprites.setSelected)
+export const iconMaps = {}
+
+// Kopie des Symbols in Akzentfarbe: Helligkeit des Originals bleibt (Details sichtbar), Farbton wird --accent
+const accentTexture = (img) => {
+    const size = 128
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = size
+    const ctx = canvas.getContext('2d')
+    ctx.drawImage(img, 0, 0, size, size)
+    ctx.globalCompositeOperation = 'color'
+    const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#7c6aef'
+    ctx.fillStyle = accent
+    ctx.fillRect(0, 0, size, size)
+    ctx.globalCompositeOperation = 'destination-in'
+    ctx.drawImage(img, 0, 0, size, size)
+    const tex = new THREE.CanvasTexture(canvas)
+    tex.needsUpdate = true
+    return tex
+}
+
+const loadIconPromise = (file, sprite, compensatescaling, type) => {
     return new Promise((resolve, reject) => {
         let img = new Image
         img.crossOrigin = 'anonymous'
@@ -58,11 +79,16 @@ const loadIconPromise = (file, sprite, compensatescaling) => {
                 computedHeightScale = computedWidthScale * ratio
             let tex = new THREE.Texture(img)
             tex.needsUpdate = true
-            
+            let accent = null
+            try { accent = accentTexture(img) } catch (e) { accent = null }
+            if (type) iconMaps[type] = { normal: tex, accent }
+
             sprite.scale.set( computedHeightScale/100,computedWidthScale/100, 1)
             if (sprite.clones) for (let s of sprite.clones) {
                 s.scale.copy(sprite.scale)
-                s.material.map = tex
+                const selected = s.userData && s.userData.selected
+                if (accent) s.material.color.set(0xffffff)
+                s.material.map = (selected && accent) ? accent : tex
                 s.material.needsUpdate = true
                 s.material.depthTest = false
                 s.material.renderOrder = 4
@@ -81,12 +107,12 @@ const loadIconPromise = (file, sprite, compensatescaling) => {
 }
 
 const loadIcons = () => {
-    const character = loadIconPromise("data/shot-generator/icons/character.svg", allSprites.character, 0.07)
-    const camera = loadIconPromise("data/shot-generator/icons/camera.svg", allSprites.camera, 0.07)
-    const light = loadIconPromise("data/shot-generator/icons/light.svg", allSprites.light, 0.07)
+    const character = loadIconPromise("data/shot-generator/icons/character.svg", allSprites.character, 0.07, "character")
+    const camera = loadIconPromise("data/shot-generator/icons/camera.svg", allSprites.camera, 0.07, "camera")
+    const light = loadIconPromise("data/shot-generator/icons/light.svg", allSprites.light, 0.07, "light")
     const object = generateSprite("#000000", allSprites.object)
-    const volume = loadIconPromise("data/shot-generator/icons/volume.svg", allSprites.volume, 0.07)
-    const image = loadIconPromise('data/shot-generator/icons/image.svg', allSprites.image, 0.07)
+    const volume = loadIconPromise("data/shot-generator/icons/volume.svg", allSprites.volume, 0.07, "volume")
+    const image = loadIconPromise('data/shot-generator/icons/image.svg', allSprites.image, 0.07, 'image')
 
     return Promise.all( [ character, camera, light, object, image ] ).then(( values ) => {
         

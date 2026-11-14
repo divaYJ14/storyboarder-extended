@@ -72,7 +72,18 @@ const renderCameraPlot = (renderer, scene, originalCamera) => {
   setCameraAspectFromRendererSize(renderer, camera)
   camera.updateProjectionMatrix()
 
-  renderer.render(scene, camera)
+  // Camera plot bleibt hell wie bisher (Board/PDF): dunklen Grund und Raster der Draufsicht nur fuer dieses Bild abschalten
+  const background = scene.background
+  const grid = scene.getObjectByName('top-view-grid')
+  const gridVisible = grid ? grid.visible : false
+  scene.background = new THREE.Color('#FFFFFF')
+  if (grid) grid.visible = false
+  try {
+    renderer.render(scene, camera)
+  } finally {
+    scene.background = background
+    if (grid) grid.visible = gridVisible
+  }
 }
 
 const saveCurrentShot = (shotRenderer, cameraPlotRenderer, largeCanvasData, smallCanvasData, shotSize, cameraPlotSize, aspectRatio) => (dispatch, getState) => {
