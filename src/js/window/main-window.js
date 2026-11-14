@@ -1648,6 +1648,16 @@ const loadBoardUI = async () => {
   })
   window.__trackTimeline = trackTimeline
   // Pruef-Haken fuer Evals (.claude/pruefung/evals/timeline-m1.js)
+  // Filterfeld der Liste links: Tasten gehen ins Feld, nicht an Stifte/Menue; Esc leert es
+  const listFilter = document.querySelector('#list-filter-input')
+  listFilter.addEventListener('focus', () => { textInputMode = true; textInputAllowAdvance = false })
+  listFilter.addEventListener('blur', () => { textInputMode = false })
+  listFilter.addEventListener('input', () => applyListFilter())
+  listFilter.addEventListener('keydown', e => {
+    e.stopPropagation()
+    if (e.key === 'Escape') { listFilter.value = ''; applyListFilter(); listFilter.blur() }
+  })
+
   window.__mw = {
     saveNow: () => { boardFileDirty = true; saveBoardFile({ force: true }) },
     undo: () => undoStack.undo(),
@@ -1658,7 +1668,24 @@ const loadBoardUI = async () => {
     guidesState: () => Object.assign({}, guides.state),
     toolbarState: () => Object.assign({}, store.getState().toolbar),
     onionEnabled: () => onionSkin.state.enabled,
-    sketchPane: () => storyboarderSketchPane
+    sketchPane: () => storyboarderSketchPane,
+    // Evals: Boards mit Text anlegen, ohne Klickstrecke
+    addBoard: async fields => {
+      await gotoBoard(await newBoard())
+      Object.assign(boardData.boards[currentBoard], fields)
+      markBoardFileDirty()
+      renderThumbnailDrawer()
+      renderMetaData()
+      renderSceneTimeline()
+    },
+    setBoard: fields => {
+      Object.assign(boardData.boards[currentBoard], fields)
+      markBoardFileDirty()
+      renderMetaData()
+    },
+    gotoBoard: i => gotoBoard(i),
+    boardCount: () => boardData.boards.length,
+    getScene: () => currentScene
   }
 
   notifications.init(document.getElementById('notifications'), prefsModule.getPrefs()['enableNotifications'])
@@ -4058,8 +4085,7 @@ const renderCaption = () => {
 const renderStageHead = board => {
   const head = document.querySelector('#stage-board')
   if (head) head.textContent = `Board ${board.shot} · Scene ${currentScene + 1}`
-  const proj = document.querySelector('#project-line')
-  if (proj && boardFilename) proj.textContent = path.basename(boardFilename, path.extname(boardFilename))
+  if (scriptData) markScriptLines()
 }
 
 // ⤢ Buehne maximieren: Liste, Inspector und Timeline aus/ein (nur Ansicht, wird nicht gespeichert)
@@ -4737,7 +4763,7 @@ let renderTimeline = () => {
 }
 
 // Szenenliste links: "4 boards · 0:09 s" je Szene. Die aktuelle Szene kommt live aus boardData, die anderen aus ihrer .storyboarder-Datei.
-const sceneStatsText = node => {
+const sceneBoardDurations = node => {
   let boards = null
   if (Number(node.scene_number) - 1 === currentScene && boardData) {
     boards = boardData.boards.map(b => boardModel.boardDuration(boardData, b))
@@ -4751,6 +4777,10 @@ const sceneStatsText = node => {
       }
     } catch (e) {}
   }
+  return boards
+}
+const sceneStatsText = node => {
+  const boards = sceneBoardDurations(node)
   if (!boards || !boards.length) return 'no boards yet'
   const sec = Math.round(boards.reduce((a, d) => a + Number(d), 0) / 1000)
   return `${boards.length} ${util.pluralize(boards.length, 'board')} · ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')} s`
@@ -4763,14 +4793,80 @@ const renderSceneListMeta = () => {
     if (Number(node.scene_number) - 1 !== currentScene) continue
     const el = document.querySelector(`#scenes .scene[data-node="${currentScene}"] .m`)
     if (el) {
-      el.textContent = sceneStatsText(node)
-      el.parentNode.classList.toggle('empty', el.textContent === 'no boards yet')
+      const stats = sceneStatsText(node)
+      el.textContent = stats === 'no boards yet' ? '–' : String(boardData.boards.length)
+      el.parentNode.title = stats
+      el.parentNode.classList.toggle('empty', stats === 'no boards yet')
     }
+  }
+  renderProjectLine()
+}
+
+// Projektzeile unten in der Liste: „16:9 · 24 fps · 6 boards“ (mit Drehbuch: Boards aller Szenen)
+const renderProjectLine = () => {
+  const el = document.querySelector('#project-line')
+  if (!el || !boardData) return
+  let count = boardData.boards.length
+  if (scriptData) {
+    count = 0
+    for (const node of scriptData) {
+      if (node.type !== 'scene' || node.scene_number === 0) continue
+      const b = sceneBoardDurations(node)
+      count += b ? b.length : 0
+    }
+  }
+  el.innerHTML = `<span class="k">Project</span><span class="v">${NavBar.formatAspect(boardData.aspectRatio)} · ${boardData.fps} fps · ${count} ${util.pluralize(count, 'board')}</span>`
+}
+
+// Filterfeld oben in der Liste: blendet Szenen und Drehbuchzeilen aus, die den Text nicht enthalten
+const applyListFilter = () => {
+  const input = document.querySelector('#list-filter-input')
+  const term = input ? input.value.trim().toLowerCase() : ''
+  for (const el of document.querySelectorAll('#scenes .scene, #script .item')) {
+    el.classList.toggle('filtered-out', !!term && !el.textContent.toLowerCase().includes(term))
+  }
+  document.querySelector('#script-col').classList.toggle('filtering', !!term)
+}
+
+// Drehbuchzeile -> Board der aktuellen Szene: Dialog „FIGUR: Text“ bzw. Action-Text im Board
+const normScriptText = t => String(t || '').toLowerCase().replace(/<[^>]+>/g, ' ').replace(/[^a-z0-9äöüß]+/g, ' ').trim()
+const boardForScriptItem = item => {
+  if (!boardData || !item) return -1
+  const ds = item.dataset
+  let want, field
+  if (ds.dialogue !== undefined) { want = normScriptText(ds.character + ' ' + ds.dialogue); field = 'dialogue' }
+  else if (ds.action !== undefined) { want = normScriptText(ds.action); field = 'action' }
+  else return -1
+  if (!want) return -1
+  const short = normScriptText(field === 'dialogue' ? ds.dialogue : ds.action)
+  let idx = boardData.boards.findIndex(b => normScriptText(b[field]) === want)
+  if (idx < 0 && short.length > 3) idx = boardData.boards.findIndex(b => b[field] && normScriptText(b[field]).includes(short))
+  return idx
+}
+// aktuelle Zeile (gehoert zum aktuellen Board) mit Akzentbalken markieren, verknuepfte Zeilen klickbar
+const markScriptLines = () => {
+  const items = document.querySelectorAll('#script .item')
+  let first = null
+  for (const el of items) {
+    const idx = boardForScriptItem(el)
+    el.classList.toggle('linked', idx >= 0)
+    el.title = idx >= 0
+      ? `Board ${boardData.boards[idx].shot} – click to go there, double-click copies the text into the current board`
+      : 'Double-click copies the text into the current board'
+    const cur = idx >= 0 && idx === currentBoard
+    el.classList.toggle('current', cur)
+    if (cur && !first) first = el
+  }
+  if (first) {
+    const box = document.querySelector('#script')
+    const r = first.getBoundingClientRect(), b = box.getBoundingClientRect()
+    if (r.top < b.top || r.bottom > b.bottom) first.scrollIntoView({ block: 'nearest' })
   }
 }
 
 let renderScenes = () => {
   let html = []
+  let sceneCount = 0
   document.querySelector('#script-file').textContent = scriptFilePath ? path.basename(scriptFilePath) : ''
   for (var node of scriptData ) {
     switch (node.type) {
@@ -4781,10 +4877,12 @@ let renderScenes = () => {
         if (node.scene_number !== 0) {
           const active = currentScene == (Number(node.scene_number) - 1)
           const stats = sceneStatsText(node)
-          html.push(`<div class="scene node${active ? ' active' : ''}${stats === 'no boards yet' ? ' empty' : ''}" data-node="${Number(node.scene_number) - 1}">`)
+          const boards = sceneBoardDurations(node)
+          sceneCount++
+          html.push(`<div class="scene node${active ? ' active' : ''}${stats === 'no boards yet' ? ' empty' : ''}" data-node="${Number(node.scene_number) - 1}" title="${stats}">`)
           html.push(`<span class="no">${node.scene_number}</span>`)
           html.push(`<span class="t">${node.slugline ? stripTags(node.slugline) : 'Scene ' + node.scene_number}</span>`)
-          html.push(`<span class="m">${stats}</span>`)
+          html.push(`<span class="m">${boards && boards.length ? boards.length : '–'}</span>`)
           html.push('</div>')
         }
         break
@@ -4792,6 +4890,9 @@ let renderScenes = () => {
   }
 
   document.querySelector('#scenes').innerHTML = html.join('')
+  document.querySelector('#scenes-count').textContent = sceneCount
+  applyListFilter()
+  renderProjectLine()
 
   let sceneNodes = document.querySelectorAll('#scenes .scene')
   for (var node of sceneNodes) {
@@ -4874,6 +4975,12 @@ let renderScript = () => {
 
   let scriptNodes = document.querySelectorAll('#script .item')
   for (let node of scriptNodes) {
+    node.addEventListener('click', event => {
+      const idx = boardForScriptItem(node)
+      if (idx >= 0 && idx !== currentBoard) {
+        saveImageFile().then(() => gotoBoard(idx))
+      }
+    })
     node.addEventListener('dblclick', event => {
       let duration, dialogue, action, notes
       let shouldConfirm = false
@@ -4893,6 +5000,10 @@ let renderScript = () => {
 
       if (duration || dialogue || action || notes) {
         let board = boardData.boards[currentBoard]
+
+        // Zeile gehoert schon zu diesem Board (Klick hat dorthin gesprungen) -> nichts ersetzen
+        if ((!dialogue || board.dialogue === dialogue) && (!action || board.action === action) &&
+            (!notes || board.notes === notes) && (!duration || String(board.duration) === String(duration))) return
 
         if (duration && board.duration) shouldConfirm = true
         if (dialogue && board.dialogue) shouldConfirm = true
@@ -4914,6 +5025,8 @@ let renderScript = () => {
       }
     }, true, true)
   }
+  applyListFilter()
+  markScriptLines()
 }
 
 let assignColors = function () {

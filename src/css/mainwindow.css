@@ -1301,28 +1301,43 @@ body.tt-reordering, body.tt-reordering * { cursor: grabbing !important; }
 .format-mask__grab { fill: transparent; pointer-events: all; cursor: grab; }
 .format-mask.dragging .format-mask__grab { cursor: grabbing; }
 
-/* ---- Szenen und Drehbuch links ---- */
+/* ---- Szenen und Drehbuch links (UI-7, Look wie die Szenenliste im Shot Generator) ---- */
 #script-col { display: none; flex: none; flex-direction: column; width: 220px; height: 100vh; box-sizing: border-box; background: var(--bg-1); border-right: 1px solid var(--line); z-index: 2; }
-#script-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px 6px; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
+#list-filter { flex: none; padding: 8px; }
+#list-filter input { width: 100%; box-sizing: border-box; height: var(--row); background: var(--bg-2); color: var(--text); border: 0; border-radius: var(--r); padding: 0 8px; font-size: 12px; font-family: var(--font); outline: none; }
+#list-filter input:focus { box-shadow: inset 0 0 0 1px var(--accent); }
+#list-filter input::placeholder { color: var(--text-3); }
+.list-group-head { flex: none; display: flex; justify-content: space-between; align-items: center; height: 24px; padding: 4px 12px 0; box-sizing: content-box; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
+#scenes-count { font-weight: 400; letter-spacing: 0; }
+#script-head { margin-top: 6px; }
 #script-file { text-transform: none; letter-spacing: 0; font-size: 11px; font-weight: 300; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-left: 8px; }
-#script-col #scenes { flex: none; width: 100%; min-width: 0; max-width: none; height: auto; max-height: 45%; overflow-y: auto; background: transparent; box-shadow: none; z-index: auto; }
-#script-col #scenes .scene.node { display: grid; grid-template-columns: 22px 1fr; gap: 2px 6px; padding: 7px 12px 7px 10px; margin: 0; background: transparent; border: 0; border-left: 2px solid transparent; filter: none !important; font-size: 12px; font-weight: 400; color: var(--text); cursor: pointer; }
+#script-col #scenes { flex: none; width: 100%; min-width: 0; max-width: none; height: auto; max-height: 40%; overflow-y: auto; background: transparent; box-shadow: none; z-index: auto; }
+#script-col #scenes .scene.node { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: 0 6px; height: 26px; box-sizing: border-box; padding: 0 10px 0 12px; margin: 0; background: transparent; border: 0; filter: none !important; font-size: 12px; font-weight: 400; color: var(--text); cursor: pointer; }
 #script-col #scenes .scene.node:hover { background: var(--bg-2); }
-#script-col #scenes .scene.node.active { background: var(--bg-2); border-left-color: var(--accent); }
+#script-col #scenes .scene.node.active { background: var(--accent); }
+#script-col #scenes .scene.node * { pointer-events: none; }
 #scenes .scene .no { color: var(--text-2); font-weight: 700; }
-#scenes .scene .t { color: var(--text); }
-#scenes .scene .m { grid-column: 2; color: var(--text-3); font-size: 11px; }
+#scenes .scene .t { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#scenes .scene .m { color: var(--text-3); font-size: 11px; text-align: right; }
 #scenes .scene.empty .t { color: var(--text-3); }
+#script-col #scenes .scene.node.active .no, #script-col #scenes .scene.node.active .t, #script-col #scenes .scene.node.active .m { color: #fff; }
 #script-col #scenes .section.node { padding: 8px 12px 2px; background: transparent; border: 0; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
-#script-col #script { flex: 1; min-height: 0; width: auto; height: auto; margin: 10px 12px 12px; padding: 10px; background: #f3f1ea; color: #222; font: 10.5px/1.45 "Courier New", monospace; border: 0; border-radius: 2px; overflow-y: auto; }
-#script .item { padding: 0; margin: 0 0 6px; border: 0; color: #222; font-size: 10.5px; font-weight: 400; text-shadow: none; }
-#script .item.slugline { font-weight: 700; font-size: 10.5px; }
-#script .item.slugline .number { color: #777; font-weight: 400; font-size: 10px; }
-#script .item.slugline .synopsis { font-size: 10.5px; font-weight: 400; margin-top: 4px; }
-#script .item .dialogue { color: #222; text-shadow: none; font-weight: 400; margin: 0 14px 0 -20px; }
-#script .item[data-character] { padding-left: 48px; }
+#script-col .filtered-out { display: none !important; }
+
+/* Drehbuch dunkel in Monospace; aktuelle Zeile (gehoert zum aktuellen Board) mit Akzentbalken */
+#script-col #script { flex: 1; min-height: 0; width: auto; min-width: 0; max-width: none; height: auto; margin: 4px 8px 8px; padding: 10px 8px 10px 10px; background: var(--bg-0); color: var(--text-2); font: 11px/1.45 var(--mono); border: 0; border-radius: var(--r); overflow-y: auto; }
+#script .item { position: relative; padding: 1px 4px; margin: 0 0 8px -4px; border: 0; border-radius: 2px; color: var(--text-2); font-family: var(--mono); font-size: 11px; font-weight: 400; text-shadow: none; }
+#script .item.slugline { color: var(--text); font-weight: 700; }
+#script .item.slugline .number { color: var(--text-3); font-weight: 400; font-size: 10px; }
+#script .item.slugline .synopsis { font-weight: 400; margin-top: 4px; color: var(--text-2); }
+#script .item[data-character] { padding-left: 52px; color: var(--text); font-weight: 700; }
+#script .item .dialogue { color: var(--text-2); text-shadow: none; font-weight: 400; margin: 0 14px 0 -28px; }
 #script .item.transition { text-align: right; }
-#script .item:hover { background: #e3defd; }
+#script .item:hover { background: var(--bg-2); }
+#script .item.linked { cursor: pointer; }
+#script .item.linked:hover { background: var(--bg-3); }
+#script .item.current { background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--accent); }
+#script .item.current, #script .item.current .dialogue { color: var(--text); }
 
 /* ---- Toolbar oben: Gruppen mit Trennlinien ---- */
 #toolbar { justify-content: flex-start; padding-left: 12px; padding-right: 0; background: var(--stage); }
@@ -1359,9 +1374,8 @@ body.tt-reordering, body.tt-reordering * { cursor: grabbing !important; }
 /* Toolbar: Pinselgroesse und Deckkraft ("20  100%") rechts neben den Farbfeldern, nicht darunter (dort wurden sie abgeschnitten) */
 #toolbar .toolbar-brush-modifier-controls { margin: 0; left: 190px; top: 7px; width: auto; justify-content: flex-start; gap: 4px; }
 #toolbar .toolbar-brush-modifier-controls_size, #toolbar .toolbar-brush-modifier-controls_stroke-opacity { padding: 8px 6px; font-size: 12px; color: var(--text-2); }
-/* Drehbuchspalte: Figurennamen nicht von Anti-Aliasing/Hinting zerhackt (Courier New bei 10,5 px) */
-#script-col #script { text-rendering: geometricPrecision; -webkit-font-smoothing: antialiased; font-size: 11px; }
-#script .item { font-size: 11px; }
+/* Drehbuchspalte: Monospace ohne Hinting-Zerhacken */
+#script-col #script { text-rendering: geometricPrecision; -webkit-font-smoothing: antialiased; }
 
 /* ======================================================================
    Rahmen wie im Shot Generator (2026-11-14, Entwurf hauptfenster-v2b.png)
@@ -1408,7 +1422,10 @@ body #toolbar .toolbar-brush-modifier-controls_size, body #toolbar .toolbar-brus
 #script-empty { display: none; padding: 8px 12px; font-size: 11px; line-height: 1.5; color: var(--text-3); }
 body.without-script #script-empty { display: block; }
 body.without-script #script-col #script, body.without-script #script-file { display: none; }
-#project-line { margin-top: auto; padding: 8px 12px; border-top: 1px solid var(--line); font-size: 11px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#project-line { flex: none; margin-top: auto; display: flex; align-items: center; gap: 8px; height: 32px; box-sizing: border-box; padding: 0 12px; border-top: 1px solid var(--line); font-size: 11px; color: var(--text-2); white-space: nowrap; overflow: hidden; }
+#project-line .k { color: var(--text); font-weight: 700; }
+#project-line .v { margin-left: auto; overflow: hidden; text-overflow: ellipsis; }
+body.without-script #list-filter, body.without-script #scenes-head { display: none; }
 #project-line:empty { display: none; }
 
 /* ---- Buehnen-Kopfzeile: Board · Szene | Format-Vorschau | Arrows/Guides/Captions ⤢ ⧉ ---- */
