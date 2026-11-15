@@ -119,6 +119,18 @@ class TrackTimeline {
     if (v) this.render()
   }
 
+  // Layout-Vorlage Edit: hoehere Boards- und Audiospur (Bild bleibt im Seitenverhaeltnis)
+  setTall (tall) {
+    ROW.v1 = tall ? 120 : 60
+    ROW.a1 = tall ? 72 : 44
+    const heads = this.el.querySelectorAll('.tt__heads .tt__head')
+    heads[1].style.height = this.rows.v1.style.height = ROW.v1 + 'px'
+    heads[4].style.height = this.rows.a1.style.height = ROW.a1 + 'px'
+    this.dropEl.style.height = ROW.v1 + 'px'
+    this.sig = null
+    if (this.visible) this.render()
+  }
+
   // Zoom um die Mitte der sichtbaren Zeit
   zoom (dir) {
     const centerMs = (this.scrollEl.scrollLeft + this.scrollEl.clientWidth / 2) / this.pxPerMs

@@ -1677,6 +1677,7 @@ const loadBoardUI = async () => {
     }
   })
   window.__trackTimeline = trackTimeline
+  initLayoutPresets()
   // Pruef-Haken fuer Evals (.claude/pruefung/evals/timeline-m1.js)
   // Filterfeld der Liste links: Tasten gehen ins Feld, nicht an Stifte/Menue; Esc leert es
   const listFilter = document.querySelector('#list-filter-input')
@@ -5795,13 +5796,51 @@ const showPage = page => {
 }
 
 const toggleTimeline = () => {
-  shouldRenderThumbnailDrawer = !shouldRenderThumbnailDrawer
-  // renderTimelineModeControlView({
-  //   mode: shouldRenderThumbnailDrawer
-  //     ? 'sequence'
-  //     : 'time'
-  // })
-  renderThumbnailDrawer()
+  // Menue-Umschalter: Grid <-> Draw, ueber die Layout-Vorlagen (UI-10)
+  applyLayout(shouldRenderThumbnailDrawer ? 'draw' : 'grid')
+}
+
+// Layout-Vorlagen in der Leiste oben (UI-10): Draw = grosse Buehne, Edit = grosse Timeline
+// mit kleinerer Buehne, Grid = altes Boards-Raster. Die Wahl bleibt in localStorage (sb.layout).
+const LAYOUTS = [
+  ['draw', 'Draw', 'Draw: large stage, compact timeline'],
+  ['edit', 'Edit', 'Edit: large timeline, smaller stage'],
+  ['grid', 'Grid', 'Grid: board thumbnails instead of the timeline']
+]
+let currentLayout = 'draw'
+const applyLayout = (name, { save = true } = {}) => {
+  if (!LAYOUTS.find(l => l[0] === name)) name = 'draw'
+  currentLayout = name
+  document.body.classList.toggle('layout-edit', name === 'edit')
+  document.body.classList.toggle('layout-grid', name === 'grid')
+  shouldRenderThumbnailDrawer = name === 'grid'
+  trackTimeline && trackTimeline.setTall(name === 'edit')
+  if (save) { try { localStorage.setItem('sb.layout', name) } catch (e) {} }
+  if (boardData) renderThumbnailDrawer()
+  document.querySelectorAll('#topbar-layouts [data-layout]').forEach(b => b.classList.toggle('on', b.dataset.layout === name))
+  window.dispatchEvent(new Event('resize'))
+}
+const initLayoutPresets = () => {
+  const box = document.getElementById('topbar-layouts')
+  box.innerHTML = '<span class="layouts__label">Layout</span><div class="layouts__seg">' +
+    LAYOUTS.map(([k, t, tip]) => `<button data-layout="${k}" title="${tip}">${t}</button>`).join('') + '</div>'
+  box.addEventListener('click', e => {
+    const b = e.target.closest('[data-layout]')
+    if (b) { applyLayout(b.dataset.layout); b.blur() }
+  })
+  const prim = document.getElementById('topbar-primary')
+  prim.innerHTML = '<button id="new-board-btn" title="Add a new board after the current one"><span>+</span>New board</button>'
+  prim.querySelector('#new-board-btn').addEventListener('click', e => {
+    e.currentTarget.blur()
+    if (textInputMode) return
+    newBoard().then(index => {
+      gotoBoard(index)
+      ipcRenderer.send('analyticsEvent', 'Board', 'new')
+    }).catch(err => log.error(err))
+  })
+  let saved = 'draw'
+  try { saved = localStorage.getItem('sb.layout') || 'draw' } catch (e) {}
+  applyLayout(saved, { save: false })
 }
 
 ipcRenderer.on('newBoard', (event, args)=>{

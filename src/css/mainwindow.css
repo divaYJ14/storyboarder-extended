@@ -1574,3 +1574,21 @@ body #toolbar .column:last-child > .group_view .button.button-text.disabled:hove
 /* Szenenmarken im Lineal: aktuelle Szene am Anfang, naechste Szene hinter dem Ende (klickbar) */
 .tt__scene--next { background: var(--bg-2); border-left-color: var(--text-3); color: var(--text-2); font-weight: 500; pointer-events: auto; cursor: pointer; }
 .tt__scene--next:hover { background: var(--bg-3); color: var(--text); }
+
+/* ======================================================================
+   Layout-Vorlagen Draw/Edit/Grid + "New board" in der Leiste oben (UI-10)
+   ersetzen den Boards/Timeline-Umschalter in der Timeline-Kopfzeile
+   ====================================================================== */
+#timeline-mode-control-view { display: none !important; }
+#tt-summary { margin-left: auto; }
+#topbar-layouts { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-3); }
+.layouts__seg { display: flex; gap: 2px; padding: 2px; background: var(--bg-2); border-radius: var(--r); }
+.layouts__seg button { all: unset; height: 22px; line-height: 22px; padding: 0 12px; border-radius: var(--r); font-size: 11px; color: var(--text-2); cursor: pointer; }
+.layouts__seg button:hover { color: var(--text); }
+.layouts__seg button.on { background: var(--bg-3); color: var(--text); font-weight: 600; }
+#topbar-primary { margin-left: 8px; }
+#new-board-btn { all: unset; display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 12px 0 10px; border-radius: var(--r); background: var(--accent); color: #fff; font-size: 12px; font-weight: 600; cursor: pointer; }
+#new-board-btn span { font-size: 15px; line-height: 1; font-weight: 400; }
+#new-board-btn:hover { filter: brightness(1.12); }
+/* Edit: Timeline nimmt fast die halbe Hoehe, die Buehne wird kleiner */
+body.layout-edit .tt { height: 42vh; }
