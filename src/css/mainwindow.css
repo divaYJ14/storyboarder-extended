@@ -1499,3 +1499,52 @@ body #toolbar .column:last-child > .group_view .button.button-text.disabled:hove
 .stage-zoom-btn { min-width: 24px; height: 22px; padding: 0 6px; border: 0; border-radius: 3px; background: transparent; color: var(--text-2); font-size: 12px; line-height: 22px; cursor: pointer; }
 .stage-zoom-btn:hover { background: var(--bg-3); color: var(--text); }
 .stage-zoom-fit { background: var(--bg-3); color: var(--text); }
+
+/* ======================================================================
+   Hauptfenster UI-8: Inspector rechts (hauptfenster-v2b) – Kopf in einer Zeile,
+   Ablauf Shot -> Kamerabewegung -> Zeit -> Text, Seltenes eingeklappt mit Wert in der Zeile
+   ====================================================================== */
+#board-metadata .bm-title { display: flex; align-items: center; gap: 8px; min-height: 22px; }
+#board-metadata .bm-title .smallicon { width: 14px; height: 14px; margin: 0; top: 0; filter: none; --color1: var(--text-2); --color2: var(--line); flex: none; }
+#board-metadata .bm-title .number { font-size: 15px; font-weight: 700; }
+#board-metadata .bm-title .sp { flex: 1; }
+#board-metadata .bm-title .bm-sub { margin: 0; white-space: nowrap; }
+/* Abschnittskoepfe wie im Entwurf ohne Symbol */
+#board-metadata .bm-sec > .bm-h > .smallicon { display: none; }
+.bm-link { display: inline-flex; align-items: center; gap: 5px; color: var(--text-2); font-size: 11px; font-weight: 300; text-decoration: none; cursor: pointer; }
+.bm-link:hover { color: var(--text); }
+.bm-link .bm-caret, .bm-fold-head .bm-caret { border-width: 3px 0 3px 4px; }
+#bm-sg .shot-generator-open { display: none; }
+.bm-sg-cap { line-height: 1.4; }
+.bm-sg-cap #sg-desc::before { content: "\0020\00b7\0020"; } /* Escape frisst sonst das folgende Leerzeichen */
+.bm-sg-cap #sg-meta:empty + #sg-desc::before { content: none; }
+.bm-sg-cap:empty, .bm-sg-cap.empty { display: none; }
+/* Timing als Zeilen: Beschriftung links, Wert rechts */
+.bm-row { display: flex; align-items: center; gap: 8px; min-height: var(--row); }
+.bm-row .bm-k { width: 64px; flex: none; color: var(--text-2); font-size: 11px; font-weight: 300; cursor: default; }
+#board-metadata .bm-row .bm-dur { flex: 1; display: flex; align-items: center; justify-content: flex-end; gap: 4px; height: var(--row); padding: 0 8px; background: var(--bg-2); border-radius: var(--r); }
+#board-metadata .bm-row .bm-dur:focus-within { box-shadow: inset 0 0 0 1px var(--accent); }
+#board-metadata .bm-row .bm-num { background: transparent; padding: 0; height: auto; flex: none; }
+#board-metadata .bm-row .bm-num:focus-within { box-shadow: none; }
+#board-metadata .bm-row .bm-num input[type=text] { width: 4.5ch; flex: none; }
+#board-metadata .bm-row .bm-num input[type=text]:focus { color: #fff; }
+.bm-dot { color: var(--text-3); font: 11px var(--mono); }
+/* New shot als Schalter (Checkbox bleibt das Datenfeld) */
+#new-shot input[type=checkbox] { position: absolute; opacity: 0; width: 0; height: 0; margin: 0; pointer-events: none; }
+#new-shot label.bm-switch { display: block; position: relative; width: 26px; height: 14px; border-radius: 7px; background: var(--bg-3); cursor: pointer; }
+#new-shot label.bm-switch span, #new-shot input[type="checkbox"] + label.bm-switch span { position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--text-2); margin: 0; transition: left .12s; }
+#new-shot input:checked + label.bm-switch { background: var(--accent); }
+#new-shot input:checked + label.bm-switch span { left: 14px; background: #fff; }
+#new-shot input:checked + label.bm-switch span::after { content: none; }
+#new-shot input:disabled + label.bm-switch { opacity: .4; cursor: default; }
+/* Dialogue / Action: normale Schrift, kompakte Felder */
+#board-metadata .bm-sec textarea { font-family: var(--font); font-size: 12px; height: 32px; min-height: 32px; padding: 7px 8px; }
+/* Eingeklappte Zeilen: Name links, aktueller Wert rechts */
+#board-metadata .bm-fold > .bm-fold-head { font-size: 12px; font-weight: 300; color: var(--text-2); }
+#board-metadata .bm-fold > .bm-fold-head > span[id$="-title"] { color: var(--text-2); }
+.bm-val { color: var(--text); font-size: 12px; font-weight: 300; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px; }
+.bm-val.dim { color: var(--text-3); }
+#board-metadata .bm-fold-body .row { margin: 0; }
+#caption-hint { line-height: 1.4; }
+#bm-caption.has-text #caption-hint { display: none; }
+#bm-audio .audiofile_container { margin: 0; }

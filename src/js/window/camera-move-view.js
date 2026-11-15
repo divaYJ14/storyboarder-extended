@@ -240,7 +240,11 @@ class CameraMoveView {
         <textarea class="camera-move-panel__text" rows="2" spellcheck="false" title="Description under the board and in the PDF. Leave empty to use the automatic text."></textarea>
         <a href="#" class="camera-move-panel__auto" data-auto title="Back to the automatic text">↺ Auto</a>
       </div>`
-    el.addEventListener('click', e => {
+    // eigener Text der Bildunterschrift: sitzt auf Wunsch in einem eigenen Abschnitt (Inspector "Caption")
+    this.textRow = el.querySelector('.camera-move-panel__textrow')
+    this.textEl = this.textRow.querySelector('textarea')
+    this.autoEl = this.textRow.querySelector('[data-auto]')
+    const onClick = e => {
       const a = e.target.closest('a')
       if (!a) return
       e.preventDefault()
@@ -250,16 +254,21 @@ class CameraMoveView {
       if (a.dataset.targetToggle != null) { this.toggleTarget(); return }
       if (a.dataset.move) this.setType(a.dataset.move)
       if (a.dataset.color) this.setColor(a.dataset.color)
-    })
+    }
+    el.addEventListener('click', onClick)
+    if (this.opts.captionAnchorEl) {
+      this.opts.captionAnchorEl.appendChild(this.textRow)
+      this.textRow.addEventListener('click', onClick)
+    }
     // eigener Text: ein Undo-Schritt pro Bearbeitung (erste Eingabe bis Verlassen des Feldes)
-    const ta = el.querySelector('textarea')
+    const ta = this.textEl
     ta.addEventListener('input', () => {
       const board = this.board()
       if (!board || !board.cameraMove || !this.opts.canEdit()) return
       if (!this.typing) { this.opts.beforeChange(); this.typing = true }
       board.cameraMove.text = ta.value
       if (!ta.value.trim()) delete board.cameraMove.text
-      this.panel.querySelector('.camera-move-panel__auto').style.visibility = board.cameraMove.text ? '' : 'hidden'
+      this.autoEl.style.visibility = board.cameraMove.text ? '' : 'hidden'
       this.renderLayer()
       if (this.opts.onTextChange) this.opts.onTextChange()
     })
@@ -367,12 +376,12 @@ class CameraMoveView {
     const tt = this.panel.querySelector('[data-target-toggle]')
     tt.parentNode.style.display = hasTarget ? '' : 'none'
     tt.classList.toggle('on', !(mv && mv.hideTarget))
-    const ta = this.panel.querySelector('.camera-move-panel__text')
-    this.panel.querySelector('.camera-move-panel__textrow').style.display = mv ? '' : 'none'
+    const ta = this.textEl
+    this.textRow.style.display = mv ? '' : 'none'
     ta.placeholder = CameraMove.autoText(mv)
     ta.disabled = !editable
     if (document.activeElement !== ta) ta.value = (mv && mv.text) || ''
-    this.panel.querySelector('.camera-move-panel__auto').style.visibility = mv && mv.text ? '' : 'hidden'
+    this.autoEl.style.visibility = mv && mv.text ? '' : 'hidden'
     this.renderLayer()
     if (this.opts.onRender) this.opts.onRender()
   }

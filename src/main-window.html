@@ -397,12 +397,14 @@
     <div id="board-metadata">
       <div class="board-metadata-container">
         <div class="bm-title">
+          <svg class="smallicon"><use xlink:href="./img/symbol-defs.svg#icon-board"></use></svg>
           <div class="number"><span id="shot"></span></div>
+          <span class="sp"></span>
           <div class="bm-sub" id="board-numbers">12 of 76</div>
         </div>
 
         <div class="bm-sec" id="bm-sg">
-          <div class="bm-h"><svg class="smallicon"><use xlink:href="./img/symbol-defs.svg#icon-camera"></use></svg>Shot Generator<span class="sp"></span><span class="bm-lbl" id="sg-meta"></span></div>
+          <div class="bm-h"><svg class="smallicon"><use xlink:href="./img/symbol-defs.svg#icon-camera"></use></svg>Shot Generator<span class="sp"></span><a href="#" class="bm-link" id="sg-open" title="Open Shot Generator for this board">Open<span class="bm-caret"></span></a></div>
           <div class="row" id="shot-generator-container"
             data-tooltip
             data-tooltip-title="Open"
@@ -411,34 +413,40 @@
             data-tooltip-position="left middle"
           >
           </div>
-          <div class="bm-lbl" id="sg-desc"></div>
+          <div class="bm-lbl bm-sg-cap"><span id="sg-meta"></span><span id="sg-desc"></span></div>
         </div>
 
         <div id="camera-move-container"></div>
 
         <div class="bm-sec" id="bm-timing">
-          <div class="bm-h"><svg class="smallicon" id="duration-icon"><use xlink:href="./img/symbol-defs.svg#icon-duration"></use></svg>Timing<span class="sp"></span>
+          <div class="bm-h"><svg class="smallicon" id="duration-icon"><use xlink:href="./img/symbol-defs.svg#icon-duration"></use></svg>Timing</div>
+          <div id="duration" hidden></div>
+          <div class="bm-row">
+            <span class="bm-k">Duration</span>
+            <div class="bm-dur">
+              <label class="bm-num"><input type="text" name="duration" placeholder="s" data-tooltip
+                id="duration-ms"
+                data-tooltip-title="Set the board duration"
+                data-tooltip-description="Enter the duration of the board in seconds, for example 2.5. 2 seconds is the default."
+                data-tooltip-keys=""
+                data-tooltip-position="left middle"><em>s</em></label>
+              <span class="bm-dot">&middot;</span>
+              <label class="bm-num"><input type="text" name="frames" placeholder="fr" data-tooltip
+                id="duration-fps"
+                data-tooltip-title="Set the board duration"
+                data-tooltip-description="Enter the number of frames for a board."
+                data-tooltip-keys=""
+                data-tooltip-position="left middle"><em>fr</em></label>
+            </div>
+          </div>
+          <div class="bm-row">
+            <label class="bm-k" for="newShot">New shot</label>
             <span id="new-shot"
               data-tooltip
               data-tooltip-title="Is this board a new shot?"
               data-tooltip-description="Check this box if the board is a new shot. You can have multiple boards per shot. This way you can animate or make a transition in a shot."
               data-tooltip-keys="/"
-              data-tooltip-position="left middle"><input type="checkbox" name="newShot" id="newShot" /><label for="newShot" id="new-shot-label"><span></span>New shot</label></span>
-          </div>
-          <div id="duration" hidden></div>
-          <div class="bm-dur">
-            <label class="bm-num"><input type="text" name="duration" placeholder="s" data-tooltip
-              id="duration-ms"
-              data-tooltip-title="Set the board duration"
-              data-tooltip-description="Enter the duration of the board in seconds, for example 2.5. 2 seconds is the default."
-              data-tooltip-keys=""
-              data-tooltip-position="left middle"><em>s</em></label>
-            <label class="bm-num"><input type="text" name="frames" placeholder="fr" data-tooltip
-              id="duration-fps"
-              data-tooltip-title="Set the board duration"
-              data-tooltip-description="Enter the number of frames for a board."
-              data-tooltip-keys=""
-              data-tooltip-position="left middle"><em>fr</em></label>
+              data-tooltip-position="left middle"><input type="checkbox" name="newShot" id="newShot" /><label for="newShot" id="new-shot-label" class="bm-switch"><span></span></label></span>
           </div>
         </div>
 
@@ -464,8 +472,49 @@
           data-tooltip-keys=""
           data-tooltip-position="left middle"></textarea>
         </div>
+        <div class="bm-sec bm-fold" id="bm-layers">
+          <div class="bm-h bm-fold-head" id="layers-head"><span id="layers-title">Layers</span><span class="sp"></span><span class="bm-val" id="layers-count"></span><span class="bm-caret"></span></div>
+          <div class="bm-fold-body">
+            <div class="row">
+              <div class="inline"><svg class="smallicon"><use xlink:href="./img/symbol-defs.svg#icon-lightbox"></use></svg><span id="reference-layer-title">Reference Layer</span></div>
+              <div class="layers-ui-reference-clear flatbutton small" data-tooltip
+              id="reference-layer-tooltip"
+              data-tooltip-title="Clear reference drawing layer"
+              data-tooltip-description="Clear the reference layer for this board. You can also clear it when you are on the light pencil drawing tool and you press:"
+              data-tooltip-keys="Alt+Backspace"
+              data-tooltip-position="left middle"> <svg class="smallericon"><use xlink:href="./img/symbol-defs.svg#icon-trash"></use></svg><span id="clear-title">Clear</span></div>
+              <div>
+                <div class="col">
+                  <div class="layers-ui-fill-merge flatbutton" data-tooltip
+                  id="merge-down-tooltip"
+                  data-tooltip-title="Merge the fill layer down to the reference layer"
+                  data-tooltip-description="This is useful if you want to take your existing fill layer and redraw for cleanup. This will combine both layers to the reference layer. The fill layer will be blank."
+                  data-tooltip-keys=""
+                  data-tooltip-position="left middle"><svg class="smallicon"><use xlink:href="./img/symbol-defs.svg#icon-mergedown"></use></svg><span id="merge-down-title">Merge Down</span></div>
+                </div>
+                <div class="col">
+                  <div class="layers-ui-reference-merge flatbutton" data-tooltip
+                  id="merge-up-tooltip"
+                  data-tooltip-title="Merge the reference layer up to the fill layer"
+                  data-tooltip-description="This is useful if you draw on the reference layer and you want to keep it in your drawing. This will combine both layers to the fill layer. The reference layer will be blank."
+                  data-tooltip-keys=""
+                  data-tooltip-position="left middle"><svg class="smallicon"><use xlink:href="./img/symbol-defs.svg#icon-mergeup"></use></svg><span id="merge-up-title">Merge Up</span></div>
+                </div>
+              </div>
+              <div>
+                <input class="layers-ui-reference-opacity" data-tooltip
+                  id="layer-opacity-tooltip"
+                  data-tooltip-title="Change Reference and Shot Generator Layer Opacity"
+                  data-tooltip-description="Change the opacity of the reference layer and Shot Generator layer. You will only be able to see the change if there is a saved Shot Generator shot, or something on the reference layer."
+                  data-tooltip-keys=""
+                  data-tooltip-position="left middle" type="range" min="0" max="100" step="25" value="100">
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div class="bm-sec bm-fold" id="bm-notes">
-          <div class="bm-h bm-fold-head" id="notes-head"><svg class="smallicon"><use xlink:href="./img/symbol-defs.svg#icon-notes"></use></svg><span id="note-title">Notes</span><span class="bm-lbl" id="notes-count"></span><span class="sp"></span><span class="bm-caret"></span></div>
+          <div class="bm-h bm-fold-head" id="notes-head"><span id="note-title">Notes</span><span class="sp"></span><span class="bm-val" id="notes-count"></span><span class="bm-caret"></span></div>
           <div class="bm-fold-body">
             <div class="layers-ui-notes-clear flatbutton small" data-tooltip
             id="clear-note-tooltip"
@@ -482,94 +531,69 @@
           </div>
         </div>
 
-        <div class="row">
-          <div class="audiofile_container">
-
-            <div class="recording_container">
-              <div class="record_button">
-                <div class="flatbutton">
-                  <div class="record_icon">
-                    <span style="color: red; font-weight: bold">R</span>
-                  </div>
-                </div>
-              </div>
-
-              <div class="record_visualization">
-                <canvas></canvas>
-              </div>
-            </div>
-
-            <div class="audiofile_button">
-              <div class="flatbutton">
-                <div class="audiofile_icon">
-                  <svg class="smallicon">
-                    <use xlink:href="./img/symbol-defs.svg#icon-speaker-on"></use>
-                  </svg>
-                </div>
-
-                <span class="audiofile_text">
-                  <span class="paren">(</span><a>no audio</a><span class="paren">)</span>
-                </span>
-              </div>
-            </div>
-
-            <div class="audiofile_clear">
-              <div class="flatbutton"
-                   data-tooltip
-                   id="remove-audio"
-                   data-tooltip-title="Remove audio"
-                   data-tooltip-description="Remove audio reference from this board. The file will remain on disk unless Clean Up Scene is used."
-                   data-tooltip-keys=""
-                   data-tooltip-position="left middle">
-                <svg class="smallicon">
-                  <use xlink:href="./img/symbol-defs.svg#icon-trash"></use>
-                </svg>
-              </div>
-            </div>
-
-            <input
-              hidden="true"
-              type="text"
-              name="audiofile"
-              id="audiofile" />
+        <div class="bm-sec bm-fold" id="bm-caption">
+          <div class="bm-h bm-fold-head" id="caption-head"><span id="caption-title">Caption</span><span class="sp"></span><span class="bm-val" id="caption-mode"></span><span class="bm-caret"></span></div>
+          <div class="bm-fold-body">
+            <div id="caption-text-container"></div>
+            <div class="bm-lbl" id="caption-hint">Camera move and dialogue appear under the board. Pick a camera move to write your own text.</div>
           </div>
         </div>
 
-        <div class="hardrule"></div>
+        <div class="bm-sec bm-fold" id="bm-audio">
+          <div class="bm-h bm-fold-head" id="audio-head"><span id="audio-title">Audio</span><span class="sp"></span><span class="bm-val" id="audio-name"></span><span class="bm-caret"></span></div>
+          <div class="bm-fold-body">
+            <div class="row">
+              <div class="audiofile_container">
 
-        <div class="row">
-          <div class="inline"><svg class="smallicon"><use xlink:href="./img/symbol-defs.svg#icon-lightbox"></use></svg><span id="reference-layer-title">Reference Layer</span></div>
-          <div class="layers-ui-reference-clear flatbutton small" data-tooltip
-          id="reference-layer-tooltip"
-          data-tooltip-title="Clear reference drawing layer"
-          data-tooltip-description="Clear the reference layer for this board. You can also clear it when you are on the light pencil drawing tool and you press:"
-          data-tooltip-keys="Alt+Backspace"
-          data-tooltip-position="left middle"> <svg class="smallericon"><use xlink:href="./img/symbol-defs.svg#icon-trash"></use></svg><span id="clear-title">Clear</span></div>
-          <div>
-            <div class="col">
-              <div class="layers-ui-fill-merge flatbutton" data-tooltip
-              id="merge-down-tooltip"
-              data-tooltip-title="Merge the fill layer down to the reference layer"
-              data-tooltip-description="This is useful if you want to take your existing fill layer and redraw for cleanup. This will combine both layers to the reference layer. The fill layer will be blank."
-              data-tooltip-keys=""
-              data-tooltip-position="left middle"><svg class="smallicon"><use xlink:href="./img/symbol-defs.svg#icon-mergedown"></use></svg><span id="merge-down-title">Merge Down</span></div>
+                <div class="recording_container">
+                  <div class="record_button">
+                    <div class="flatbutton">
+                      <div class="record_icon">
+                        <span style="color: red; font-weight: bold">R</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="record_visualization">
+                    <canvas></canvas>
+                  </div>
+                </div>
+
+                <div class="audiofile_button">
+                  <div class="flatbutton">
+                    <div class="audiofile_icon">
+                      <svg class="smallicon">
+                        <use xlink:href="./img/symbol-defs.svg#icon-speaker-on"></use>
+                      </svg>
+                    </div>
+
+                    <span class="audiofile_text">
+                      <span class="paren">(</span><a>no audio</a><span class="paren">)</span>
+                    </span>
+                  </div>
+                </div>
+
+                <div class="audiofile_clear">
+                  <div class="flatbutton"
+                       data-tooltip
+                       id="remove-audio"
+                       data-tooltip-title="Remove audio"
+                       data-tooltip-description="Remove audio reference from this board. The file will remain on disk unless Clean Up Scene is used."
+                       data-tooltip-keys=""
+                       data-tooltip-position="left middle">
+                    <svg class="smallicon">
+                      <use xlink:href="./img/symbol-defs.svg#icon-trash"></use>
+                    </svg>
+                  </div>
+                </div>
+
+                <input
+                  hidden="true"
+                  type="text"
+                  name="audiofile"
+                  id="audiofile" />
+              </div>
             </div>
-            <div class="col">
-              <div class="layers-ui-reference-merge flatbutton" data-tooltip
-              id="merge-up-tooltip"
-              data-tooltip-title="Merge the reference layer up to the fill layer"
-              data-tooltip-description="This is useful if you draw on the reference layer and you want to keep it in your drawing. This will combine both layers to the fill layer. The reference layer will be blank."
-              data-tooltip-keys=""
-              data-tooltip-position="left middle"><svg class="smallicon"><use xlink:href="./img/symbol-defs.svg#icon-mergeup"></use></svg><span id="merge-up-title">Merge Up</span></div>
-            </div>
-          </div>
-          <div>
-            <input class="layers-ui-reference-opacity" data-tooltip
-              id="layer-opacity-tooltip"
-              data-tooltip-title="Change Reference and Shot Generator Layer Opacity"
-              data-tooltip-description="Change the opacity of the reference layer and Shot Generator layer. You will only be able to see the change if there is a saved Shot Generator shot, or something on the reference layer."
-              data-tooltip-keys=""
-              data-tooltip-position="left middle" type="range" min="0" max="100" step="25" value="100">
           </div>
         </div>
 

@@ -978,6 +978,8 @@ const loadBoardUI = async () => {
   cameraMoveView = new CameraMoveView({
     paneEl: document.getElementById('storyboarder-sketch-pane'),
     panelAnchorEl: document.getElementById('camera-move-container'),
+    // eigener Text der Bildunterschrift sitzt im eingeklappten Abschnitt "Caption"
+    captionAnchorEl: document.getElementById('caption-text-container'),
     sketchPane: storyboarderSketchPane,
     getBoard: () => boardData && boardData.boards[currentBoard],
     getNextBoard: () => boardData && boardData.boards[currentBoard + 1],
@@ -999,6 +1001,8 @@ const loadBoardUI = async () => {
     onSnapChange: () => stageLayers && stageLayers.setState(stageLayerState()),
     getArrowSize: () => prefsModule.getPrefs().cameraArrowSize === 'medium' ? 'medium' : 'large',
     onRender: () => renderCaption(),
+    // Bildunterschrift beim Tippen live mitziehen (vorher erst beim Verlassen des Feldes)
+    onTextChange: () => { renderCaption(); markBoardFileDirty() },
     onMoveSet: message => notifyUndo(message)
   })
   window.__cameraMove = cameraMoveView
@@ -1317,6 +1321,15 @@ const loadBoardUI = async () => {
       try { localStorage.setItem(key, open ? '1' : '0') } catch (e) {}
     })
   }
+
+  // Shot Generator: "Open" als Textlink im Abschnittskopf (ersetzt die Taste unter dem Bild)
+  document.querySelector('#sg-open').addEventListener('click', e => {
+    e.preventDefault()
+    const el = e.currentTarget
+    el.style.cursor = 'wait'
+    setTimeout(() => { el.style.cursor = '' }, 2000)
+    ipcRenderer.send('shot-generator:open')
+  })
 
   for (var item of document.querySelectorAll('.board-metadata-container input, .board-metadata-container textarea')) {
     item.addEventListener('pointerdown', (e)=>{
@@ -2402,6 +2415,11 @@ const loadBoardUI = async () => {
       notifications.notify(...rest)
     }
   })
+  // Zeile "Audio" im Inspector zeigt den Dateinamen: bei jeder Aenderung mitziehen
+  {
+    const setAudioState = audioFileControlView.setState.bind(audioFileControlView)
+    audioFileControlView.setState = state => { setAudioState(state); renderFoldValues() }
+  }
 
   menu.setMenu(i18n)
   // HACK initialize the menu to match the value in preferences
@@ -3903,7 +3921,7 @@ const renderShotGeneratorPanel = () => {
     event.preventDefault()
 
     // briefly show loading cursor while we load the Shot Generator window
-    let el = document.querySelector('#shot-generator-container a')
+    let el = (event && event.currentTarget && event.currentTarget.style) ? event.currentTarget : document.querySelector('#shot-generator-container a')
     let prev = el.style.cursor
     el.style.cursor = 'wait'
     setTimeout(() => {
@@ -3954,12 +3972,14 @@ let renderMarkerPosition = () => {
 const renderShotMetadata = () => {
   const board = boardData.boards[currentBoard]
   document.querySelector('#board-metadata #shot').innerHTML = `${i18n.t('main-window.board-information.shot')} ` + board.shot
-  // "Board 2 of 6 · Scene 1 · INT. WAREHOUSE – NIGHT" (Szene nur mit Drehbuch)
-  let sub = `${i18n.t('main-window.board-information.board')} ` + board.number + ` ${i18n.t("main-window.board-information.of")} ` + boardData.boards.length
+  // Kopf in einer Zeile: "Shot 1B ... Board 2 of 6"; die Szene steht in der Buehnen-Kopfzeile, hier nur als Tooltip
+  const sub = `${i18n.t('main-window.board-information.board')} ` + board.number + ` ${i18n.t("main-window.board-information.of")} ` + boardData.boards.length
   const scene = getSceneObjectByIndex(currentScene)
-  if (scene) sub += ` \u00B7 Scene ${scene.scene_number}` + (scene.slugline ? ` \u00B7 ${stripTags(scene.slugline)}` : '')
-  document.querySelector('#board-metadata #board-numbers').textContent = sub
+  const numEl = document.querySelector('#board-metadata #board-numbers')
+  numEl.textContent = sub
+  numEl.title = scene ? `Scene ${scene.scene_number}` + (scene.slugline ? ` \u00B7 ${stripTags(scene.slugline)}` : '') : ''
   renderShotGeneratorInfo()
+  renderFoldValues()
 }
 
 const stripTags = t => String(t).replace(/<[^>]+>/g, '')
@@ -3971,11 +3991,38 @@ const renderShotGeneratorInfo = () => {
   const desc = document.querySelector('#sg-desc')
   desc.textContent = (info && info.text) || ''
   desc.style.display = desc.textContent ? '' : 'none'
+  document.querySelector('.bm-sg-cap').classList.toggle('empty', !desc.textContent && !document.querySelector('#sg-meta').textContent)
+}
+
+// Eingeklappte Zeilen im Inspector zeigen ihren aktuellen Wert: Layers, Caption, Audio (Notes: renderNotesCount)
+const LAYER_NAMES = ['reference', 'fill', 'tone', 'pencil', 'ink', 'notes', 'shot-generator']
+const renderFoldValues = () => {
+  if (!boardData || !boardData.boards[currentBoard]) return
+  const board = boardData.boards[currentBoard]
+  const used = LAYER_NAMES.filter(n => board.layers && board.layers[n]).length
+  const lc = document.querySelector('#layers-count')
+  if (lc) { lc.textContent = used ? `${used} in use` : 'Empty'; lc.classList.toggle('dim', !used) }
+  const au = document.querySelector('#audio-name')
+  const file = board.audio && board.audio.filename
+  if (au) { au.textContent = file ? path.basename(file) : 'None'; au.title = file || ''; au.classList.toggle('dim', !file) }
+  renderCaptionMode()
+}
+
+const renderCaptionMode = () => {
+  const board = boardData && boardData.boards[currentBoard]
+  const el = document.querySelector('#caption-mode')
+  if (!board || !el) return
+  const custom = !!(board.cameraMove && board.cameraMove.text)
+  el.textContent = !stageFlags.captions ? 'Off' : custom ? 'Custom' : 'Auto'
+  el.classList.toggle('dim', !stageFlags.captions)
+  document.querySelector('#bm-caption').classList.toggle('has-text', !!board.cameraMove)
 }
 
 const renderNotesCount = () => {
   const n = boardInfo.notesCount(boardData.boards[currentBoard].notes)
-  document.querySelector('#notes-count').textContent = n ? `\u00B7 ${n}` : ''
+  const el = document.querySelector('#notes-count')
+  el.textContent = n ? String(n) : 'None'
+  el.classList.toggle('dim', !n)
 }
 
 let renderMetaData = () => {
@@ -4079,6 +4126,7 @@ const renderCaption = () => {
   el.innerHTML = stageFlags.captions ? boardInfo.captionHtml(board) : ''
   el.classList.toggle('off', !stageFlags.captions)
   renderStageHead(board)
+  renderCaptionMode()
 }
 
 // Buehnen-Kopfzeile (Rahmen wie im Shot Generator): aktuelles Board links, Projekt unten in der Liste
