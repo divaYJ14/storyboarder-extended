@@ -159,7 +159,7 @@ class TrackTimeline {
 
   signature (scene) {
     return JSON.stringify([
-      scene.aspectRatio, this.pxPerMs, this.scrollEl.clientWidth, this.opts.getSceneLabel(), this.opts.getSceneCount(),
+      scene.aspectRatio, this.pxPerMs, this.scrollEl.clientWidth, this.opts.getSceneLabel(), this.opts.getSceneCount(), this.opts.getNextSceneLabel && this.opts.getNextSceneLabel(),
       scene.boards.map(b => [b.uid, b.time, b.duration, b.dialogue, b.cameraMove, b.audio && [b.audio.filename, b.audio.duration], b.shot, this.opts.getThumbSrc(b), b.sg && b.sg.data && b.sg.data.activeCamera])
     ])
   }
@@ -223,9 +223,12 @@ class TrackTimeline {
     if (!scene) return
     const total = Math.max(1, this.totalMs())
     const avail = this.scrollEl.clientWidth || 800
-    if (this.fit) this.pxPerMs = Math.max(MIN_PPM, Math.min(MAX_PPM, (avail - PAD_END - 8) / total))
+    // Marke der naechsten Szene steht hinter dem Ende im Lineal und braucht mehr Platz als das „+“
+    const nextLabel = this.opts.getNextSceneLabel ? this.opts.getNextSceneLabel() : null
+    const padEnd = nextLabel ? Math.max(PAD_END, 40 + Math.min(220, nextLabel.length * 6.5)) : PAD_END
+    if (this.fit) this.pxPerMs = Math.max(MIN_PPM, Math.min(MAX_PPM, (avail - padEnd - 8) / total))
     const ppm = this.pxPerMs
-    const width = Math.max(avail, Math.ceil(total * ppm) + PAD_END + 8)
+    const width = Math.max(avail, Math.ceil(total * ppm) + padEnd + 8)
     this.contentEl.style.width = width + 'px'
     this.zoomEl.querySelector('[data-z="fit"]').classList.toggle('on', this.fit)
     const cur = this.opts.getCurrentIndex()
@@ -240,6 +243,8 @@ class TrackTimeline {
     }
     const label = this.opts.getSceneLabel()
     if (label) ticks += `<div class="tt__scene" title="${esc(label)}">${esc(label)}</div>`
+    // Szenengrenze am Ende: naechste Szene, Klick wechselt dorthin
+    if (nextLabel) ticks += `<div class="tt__scene tt__scene--next" style="left:${Math.round(total * ppm) + 4}px" title="Go to ${esc(nextLabel)}">${esc(nextLabel)} ›</div>`
     this.rows.ruler.innerHTML = ticks
     const mark = this.rows.ruler.querySelector('.tt__scene')
     if (mark) {
@@ -391,6 +396,11 @@ class TrackTimeline {
       this.drag = { index, startX: e.clientX, dur0: this.durationOf(board), clip: handle.parentNode, dur: this.durationOf(board) }
       e.preventDefault()
       e.stopPropagation()
+      return
+    }
+    if (e.target.closest('.tt__scene--next')) {
+      e.preventDefault()
+      this.opts.onNextScene && this.opts.onNextScene()
       return
     }
     if (e.target.closest('.tt__add')) {

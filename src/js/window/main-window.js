@@ -1569,6 +1569,23 @@ const loadBoardUI = async () => {
       if (scene) return `SC ${scene.scene_number} · ${scene.slugline}`
       return boardFilename ? path.basename(boardFilename, path.extname(boardFilename)) : null
     },
+    // Szenenmarke am Ende des Lineals (nur Drehbuch-Projekte): naechste Szene, Klick laedt sie
+    getNextSceneLabel: () => {
+      let scene = getSceneObjectByIndex(currentScene + 1)
+      return scene ? `SC ${scene.scene_number} · ${scene.slugline}` : null
+    },
+    onNextScene: () => {
+      if (!getSceneObjectByIndex(currentScene + 1)) return
+      saveBoardFile()
+      currentScene++
+      loadScene(currentScene).then(() => {
+        migrateScene()
+        verifyScene().then(() => {
+          renderScript()
+          renderScene()
+        })
+      })
+    },
     getPlayheadMs: () => {
       if (!boardData || !boardData.boards[currentBoard]) return 0
       return playbackMode
