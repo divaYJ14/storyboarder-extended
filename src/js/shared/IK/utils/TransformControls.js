@@ -5,7 +5,8 @@ require("../utils/axisUtils");
 /**
  * @author arodic / https://github.com/arodic
  */
-const isScaleDisabled = true;
+// Fork: Skalier-Gizmo wird immer gebaut, aber nur bei mode 'scale' eingehaengt (Werkzeugleiste W/E/R im freien Blick)
+const isScaleDisabled = false;
 
 const axis = {
 	X_axis: 0x0001,
@@ -1094,9 +1095,9 @@ const TransformControlsGizmo = function (shownAxis) {
 	this.picker[ "rotate" ].name = "Helper";
 	if(!isScaleDisabled)
 	{
-		this.add( this.gizmo[ "scale" ] = setupGizmo( gizmoScale ) );
-		this.add( this.picker[ "scale" ] = setupGizmo( pickerScale ) );
-		this.add( this.helper[ "scale" ] = setupGizmo( helperScale ) );
+		this.gizmo[ "scale" ] = setupGizmo( gizmoScale );
+		this.picker[ "scale" ] = setupGizmo( pickerScale );
+		this.helper[ "scale" ] = setupGizmo( helperScale );
 	}
 	// Pickers should be hidden always
 
@@ -1138,6 +1139,22 @@ const TransformControlsGizmo = function (shownAxis) {
 			this.remove(this.gizmo[ "translate" ] );
 			this.remove(this.picker[ "translate" ]);
 			this.remove(this.helper[ "translate" ]);
+		}
+		// Fork: Skalieren ein-/aushaengen (translate/rotate regeln die Bloecke oben)
+		if(this.gizmo[ "scale" ])
+		{
+			const scaleOn = this.mode === 'scale';
+			[ this.gizmo, this.picker, this.helper ].forEach(group => {
+				const g = group[ "scale" ];
+				if(scaleOn && g.parent !== this) this.add(g);
+				if(!scaleOn && g.parent === this) this.remove(g);
+			});
+			if(scaleOn)
+			{
+				[ "translate", "rotate" ].forEach(m => {
+					[ this.gizmo, this.picker, this.helper ].forEach(group => { if(group[ m ].parent === this) this.remove(group[ m ]) });
+				});
+			}
 		}
 
 		var handles = [];

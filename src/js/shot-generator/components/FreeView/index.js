@@ -27,6 +27,7 @@ import {
 } from '../../../shared/reducers/shot-generator'
 import { SHOT_LAYERS } from '../../utils/ShotLayers'
 import { focalLengthMm } from '../../utils/shotChips'
+import { getGizmoMode, setGizmoMode, subscribeGizmoMode, gizmoModesFor } from '../../utils/gizmoMode'
 
 const ACTIVE_COLOR = 0x7c6aef
 const CAMERA_COLOR = 0xe07a7a
@@ -329,6 +330,35 @@ const FreeViewScene = connect(
 }))
 
 // ownerWindow: Fenster, in dem die Ansicht liegt (eigenes Fenster per DetachedWindow), onDetach/onAttach: Knopf dafuer
+// Werkzeugleiste oben links: Verschieben / Drehen / Skalieren des gewaehlten Objekts (Tasten W / E / R)
+const GIZMO_TOOLS = [
+  { mode: 'translate', key: 'w', icon: '\u2725', label: 'Move' },
+  { mode: 'rotate', key: 'e', icon: '\u27F3', label: 'Rotate' },
+  { mode: 'scale', key: 'r', icon: '\u2921', label: 'Scale' }
+]
+
+// Eigene Komponente: nur sie haengt an der Auswahl. Wuerde der ganze freie Blick bei jeder Auswahl neu rendern,
+// reisst das Ziehen eines IK-Punkts im eigenen Fenster ab (Eval seitenansicht-fenster-figur).
+const FreeViewTools = connect(state => {
+  const selections = getSelections(state), sceneObjects = getSceneObjects(state)
+  return { selectedType: selections.length === 1 && sceneObjects[selections[0]] ? sceneObjects[selections[0]].type : null }
+})(({ selectedType, below }) => {
+  const { t } = useTranslation()
+  const [gizmoMode, setGizmoModeState] = React.useState(getGizmoMode)
+  useEffect(() => subscribeGizmoMode(setGizmoModeState), [])
+  const toolModes = selectedType ? gizmoModesFor(selectedType) : []
+  return <div className={ 'free-view__tools' + (below ? ' free-view__tools--below' : '') }>
+    { GIZMO_TOOLS.map(tool => {
+      const usable = !selectedType || toolModes.includes(tool.mode)
+      return <a key={ tool.mode } href="#"
+        className={ 'free-view__tool' + (gizmoMode === tool.mode ? ' on' : '') + (usable ? '' : ' unusable') }
+        data-mode={ tool.mode }
+        title={ `${t(`shot-generator.free-view.tool-${tool.mode}`, tool.label)} (${tool.key.toUpperCase()})` + (usable ? '' : ` – ${t("shot-generator.free-view.tool-unusable", "not available for this object")}`) }
+        onClick={ e => { e.preventDefault(); setGizmoMode(tool.mode) } }>{ tool.icon }</a>
+    }) }
+  </div>
+})
+
 const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera, aspectRatio, ownerWindow = window, onDetach, onAttach, mode: controlledMode }) => {
   const dispatch = store.dispatch
   // Ansicht: 'free' = freier Blick, 'cameras' = alle Shot-Kameras nebeneinander
@@ -347,6 +377,8 @@ const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera,
   const apiRef = useRef({})
   if (process.env.NODE_ENV === 'development') { window.__freeView = apiRef; window.__ik = SGIkHelper.getInstance(); Object.defineProperty(window, '__bones', { configurable: true, get: () => BonesHelper.getInstance() }); Object.defineProperty(window, '__orc', { configurable: true, get: () => sourceData.current && sourceData.current.scene && sourceData.current.scene.userData.objectRotationControl }) } // Pruef-Zugriff
   const hover = useRef(false)
+  const activeCam = sceneObjects && sceneObjects[activeCamera]
+  const camName = activeCam ? (activeCam.name || `Camera ${cameraList.indexOf(activeCam) + 1}`) : 'Camera'
   useEffect(() => {
     const ro = new ownerWindow.ResizeObserver(([e]) => setBox({ w: e.contentRect.width, h: e.contentRect.height }))
     ro.observe(containerRef.current)
@@ -427,7 +459,7 @@ const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera,
   // Maus: links auf Objekt = auswaehlen/verschieben, links ins Leere = drehen,
   // rechts/Mitte/Shift im Leeren = Ansicht verschieben, Rad = naeher/weiter
   const onPointerDown = useCallback(e => {
-    if (e.target.closest('.free-view__bar') || e.target.closest('.free-view__modes')) return
+    if (e.target.closest('.free-view__bar') || e.target.closest('.free-view__modes') || e.target.closest('.free-view__tools')) return
     if (modeRef.current === 'cameras') return // Kacheln haben eigene Klicks
     e.preventDefault()
     const el = containerRef.current
@@ -486,10 +518,11 @@ const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera,
   // Mauszeiger zeigt, ob etwas greifbar ist
   const lastHover = useRef(0)
   const onHoverMove = useCallback(e => {
+    hover.current = true // auch wenn die Maus schon drin war, als die Ansicht aufging
     if (e.buttons || e.timeStamp - lastHover.current < 50 || modeRef.current !== 'free') return
     lastHover.current = e.timeStamp
     if (apiRef.current.bindHere) apiRef.current.bindHere() // Gizmos hierher (guenstig, wenn schon gebunden)
-    const over = !e.target.closest('.free-view__bar') && apiRef.current.pick && apiRef.current.pick(ndc(e))
+    const over = !e.target.closest('.free-view__bar') && !e.target.closest('.free-view__tools') && apiRef.current.pick && apiRef.current.pick(ndc(e))
     containerRef.current.classList.toggle('is-over-object', !!over)
   }, [])
 
@@ -499,12 +532,30 @@ const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera,
       e.preventDefault()
       view.distance = THREE.Math.clamp(view.distance * Math.pow(1.0015, e.deltaY), 0.3, 200)
     }
+    // Ueber dem freien Blick gehoeren W/E/R (Werkzeug) und F (Fokus) dieser Ansicht: in der Capture-Phase abfangen,
+    // sonst faehrt die Shot-Kamera mit (Upstream-CameraControls: W vor, R hoch, F runter)
+    const ours = new Set()
     const onKey = e => {
-      if (!hover.current || e.target.tagName === 'INPUT') return
-      if (e.key === 'f' || e.key === 'F') apiRef.current.focusSelection()
+      if (!hover.current || modeRef.current !== 'free' || e.ctrlKey || e.metaKey || e.altKey) return
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable) return
+      const k = e.key.toLowerCase()
+      const tool = GIZMO_TOOLS.find(t => t.key === k)
+      if (!tool && k !== 'f') return
+      e.stopPropagation()
+      e.preventDefault()
+      ours.add(e.code)
+      if (e.repeat) return
+      if (tool) setGizmoMode(tool.mode)
+      else apiRef.current.focusSelection()
+    }
+    const onKeyUp = e => {
+      if (!ours.has(e.code)) return
+      ours.delete(e.code)
+      e.stopPropagation()
     }
     el.addEventListener('wheel', onWheel, { passive: false })
-    ownerWindow.addEventListener('keydown', onKey)
+    ownerWindow.addEventListener('keydown', onKey, true)
+    ownerWindow.addEventListener('keyup', onKeyUp, true)
     // Maus kommt ins Shot-Bild: Gizmos dorthin zurueck (Canvas existiert evtl. erst spaeter -> am Dokument lauschen)
     const backToMain = e => {
       const src = sourceData.current
@@ -514,7 +565,8 @@ const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera,
     document.addEventListener('pointerover', backToMain)
     return () => {
       el.removeEventListener('wheel', onWheel)
-      ownerWindow.removeEventListener('keydown', onKey)
+      ownerWindow.removeEventListener('keydown', onKey, true)
+      ownerWindow.removeEventListener('keyup', onKeyUp, true)
       document.removeEventListener('pointerover', backToMain)
       const src = sourceData.current
       if (src && src.gl) bindGizmos(src.scene, src.gl.domElement, src.camera) // Panel zu: alles zurueck
@@ -578,10 +630,13 @@ const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera,
       { mode === 'cameras' && <div className="free-view__bar">
         <span className="free-view__hint">{t("shot-generator.free-view.cameras-hint", "Click a camera to make it the active shot camera")}</span>
       </div> }
+      { mode === 'free' && <FreeViewTools below={ !controlled || onAttach } /> }
       { mode === 'free' && <div className="free-view__bar">
-        <span className="free-view__hint">{t("shot-generator.free-view.hint", "Click: select · Drag object: move (Shift: height) · Drag empty: orbit · Right drag: pan · Wheel: zoom · F: focus")}</span>
-        <a href="#" onClick={onToShot}>{t("shot-generator.free-view.to-shot", "Go to shot camera")}</a>
-        <a href="#" className="primary" onClick={onCameraHere}>{t("shot-generator.free-view.camera-here", "Move shot camera here")}</a>
+        <span className="free-view__hint">
+          <b>{t("shot-generator.free-view.hint-drag", "Drag")}</b> {t("shot-generator.free-view.hint-orbit", "orbit")} · <b>{t("shot-generator.free-view.hint-right-drag", "Right drag")}</b> {t("shot-generator.free-view.hint-pan", "pan")} · <b>{t("shot-generator.free-view.hint-wheel", "Wheel")}</b> {t("shot-generator.free-view.hint-zoom", "zoom")} · <b>F</b> {t("shot-generator.free-view.hint-focus", "focus")} · <b>W E R</b> {t("shot-generator.free-view.hint-tools", "move / rotate / scale")}
+        </span>
+        <a href="#" className="free-view__look" onClick={onToShot}>{t("shot-generator.free-view.look-through", "Look through")} { camName }</a>
+        <a href="#" className="primary" onClick={onCameraHere}>{t("shot-generator.free-view.move-camera", "Move")} { camName } {t("shot-generator.free-view.here", "here")}</a>
       </div> }
     </div>
   )

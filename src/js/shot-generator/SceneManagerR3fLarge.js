@@ -1,4 +1,5 @@
 import { connect } from 'react-redux'
+import { getGizmoMode, subscribeGizmoMode, gizmoModesFor } from './utils/gizmoMode'
 import ModelObject from './components/Three/ModelObject'
 import Environment from './components/Three/Environment'
 import React, { useRef, useEffect, useMemo, useCallback, useState, useContext } from 'react'
@@ -211,8 +212,24 @@ const SceneManagerR3fLarge = connect(
       objectRotationControl.current.isEnabled = true
       // fuer den freien Blick: Drehgizmo dort an Kamera/Canvas haengen koennen
       scene.userData.objectRotationControl = objectRotationControl.current
+      // Werkzeugleiste W/E/R (freier Blick): Werkzeug folgen, Verschieben/Skalieren in den Store schreiben
+      const orc = objectRotationControl.current
+      orc.modesFor = gizmoModesFor
+      orc.onTransformEnd = (object, mode) => {
+        const id = object.userData.id
+        if(!id) return
+        if(mode === 'translate') {
+          updateObject(id, { x: object.position.x, y: object.position.z, z: object.position.y })
+        } else if(mode === 'scale') {
+          const s = v => Math.max(0.01, Math.abs(v))
+          updateObject(id, { width: s(object.scale.x), height: s(object.scale.y), depth: s(object.scale.z) })
+        }
+      }
+      orc.setRequestedMode(getGizmoMode())
+      const unsubscribeGizmoMode = subscribeGizmoMode(m => orc.setRequestedMode(m))
       //#endregion
       return () => {
+        unsubscribeGizmoMode()
         if(objectRotationControl.current) {
           objectRotationControl.current.cleanUp()
           objectRotationControl.current = null

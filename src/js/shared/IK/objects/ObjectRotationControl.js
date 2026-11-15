@@ -20,6 +20,34 @@ class ObjectRotationControl
         this.offsetObject = new THREE.Object3D()
         this.scene.add(this.offsetObject)
         this.offsetObject.userData.type = 'controlTarget'
+        // Fork (Werkzeugleiste W/E/R): gewuenschtes Werkzeug; modesFor(type) sagt, was das Objekt kann
+        this.requestedMode = 'rotate'
+        this.modesFor = null
+        this.onTransformEnd = null
+    }
+
+    // Fork: Werkzeug setzen ('translate' | 'rotate' | 'scale'), gilt sofort fuer das gewaehlte Objekt
+    setRequestedMode(mode)
+    {
+        this.requestedMode = mode
+        this.applyMode()
+    }
+
+    effectiveMode()
+    {
+        const type = this.object && this.object.userData && this.object.userData.type
+        const allowed = this.modesFor ? this.modesFor(type) : ['rotate']
+        return allowed.includes(this.requestedMode) ? this.requestedMode : 'rotate'
+    }
+
+    applyMode()
+    {
+        if(!this.control) return
+        const mode = this.object ? this.effectiveMode() : 'rotate'
+        // setMode nur bei Wechsel: TransformControls tauscht die Gizmos ueber prevMode
+        if(this.control.getMode() !== mode) this.control.setMode(mode)
+        this.control.rotationOnly = mode === 'rotate'
+        this.control.setSpace(mode === 'translate' ? 'world' : 'local')
     }
     
     set IsEnabled(value) 
@@ -34,7 +62,12 @@ class ObjectRotationControl
 
     onMouseUp = event => {
         this.customOnMouseUpAction && this.customOnMouseUpAction();
-        this.updateCharacter && this.updateCharacter(this.object.name, this.object.rotation);
+        const mode = this.control.getMode();
+        if(mode !== 'rotate' && this.onTransformEnd) {
+            this.onTransformEnd(this.object, mode);
+        } else {
+            this.updateCharacter && this.updateCharacter(this.object.name, this.object.rotation);
+        }
         this.object.isRotated = false;
     };
     //#enderegion
@@ -65,6 +98,7 @@ class ObjectRotationControl
         }
         this.control.attach(object);
         this.object = object;
+        this.applyMode();
         this.control.addEventListener("transformMouseDown", this.onMouseDown, false);
         this.control.addEventListener("transformMouseUp", this.onMouseUp, false);
     }
