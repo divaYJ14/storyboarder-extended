@@ -28,6 +28,7 @@ import {
 import { SHOT_LAYERS } from '../../utils/ShotLayers'
 import { focalLengthMm } from '../../utils/shotChips'
 import { getGizmoMode, setGizmoMode, subscribeGizmoMode, gizmoModesFor } from '../../utils/gizmoMode'
+import { withGround } from '../../utils/groundMode'
 
 const ACTIVE_COLOR = 0x7c6aef
 const CAMERA_COLOR = 0xe07a7a
@@ -318,7 +319,7 @@ const FreeViewScene = connect(
     const cam = camera.current
     if (src.camera) cam.layers.mask = src.camera.layers.mask
     placeCamera(cam)
-    renderer.current.render(src.scene, cam)
+    withGround(src.scene, () => renderer.current.render(src.scene, cam)) // dunkler Boden nur in diesem Durchgang
     const autoClear = gl.autoClear
     gl.autoClear = false
     gl.clearDepth()

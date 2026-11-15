@@ -2762,6 +2762,11 @@ a.panel__head-name:hover, a.panel__head-name.open { background: var(--bg-3); }
 .panel__btn { display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: var(--r); color: var(--text-2); font-size: 12px; }
 .panel__btn:hover { background: var(--bg-3); color: var(--text); }
 .panel__btn.active { color: var(--text); background: var(--accent-soft); }
+.panel__seg { display: flex; align-items: center; gap: 1px; height: 20px; margin-right: 4px; font-size: 11px; }
+.panel__seg-label { color: var(--text-3); padding: 0 5px 0 2px; }
+.panel__seg-item { height: 18px; line-height: 18px; padding: 0 6px; border-radius: var(--r); color: var(--text-2); background: var(--bg-2); }
+.panel__seg-item:hover { color: var(--text); background: var(--bg-3); }
+.panel__seg-item.active { color: var(--text); background: var(--accent-soft); }
 .panel__menu { position: absolute; left: 0; top: 22px; z-index: 30; min-width: 200px; padding: 4px; background: var(--bg-0); border: 1px solid var(--line); border-radius: var(--r); box-shadow: 0 8px 24px rgba(0,0,0,.55); }
 .panel__menu-title { padding: 6px 8px 2px; font-size: 10px; letter-spacing: .08em; color: var(--text-3); }
 .panel__menu-item { display: flex; justify-content: space-between; align-items: center; padding: 4px 8px; border-radius: var(--r); color: var(--text); font-size: 12px; }
