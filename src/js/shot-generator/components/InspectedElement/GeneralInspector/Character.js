@@ -1,5 +1,5 @@
 import { ipcRenderer } from 'electron'
-import React, {useCallback, useMemo, useState} from 'react'
+import React, {useCallback, useContext, useMemo, useState} from 'react'
 import { useSelector, useDispatch } from 'react-redux'
 import {Math as _Math} from 'three'
 import path from 'path'
@@ -8,6 +8,8 @@ import {formatters, NumberSlider, transforms, textFormatters, textConstraints} f
 import ColorSelect from '../../ColorSelect'
 import {initialState, undoGroupStart as undoGroupStartAction, undoGroupEnd as undoGroupEndAction} from '../../../../shared/reducers/shot-generator'
 import defaultPosePresets from '../../../../shared/reducers/shot-generator-presets/poses.json'
+import systemEmotions from '../../../../shared/reducers/shot-generator-presets/emotions.json'
+import FilepathsContext from '../../../contexts/filepaths'
 import CharacterPresetEditor from '../CharacterPresetEditor'
 import BoneInspector from '../BoneInspector'
 import PosePresetsInspector from '../PosePresetsInspector/index'
@@ -89,6 +91,35 @@ const PoseSection = ({ pose }) => {
   )
 }
 
+// Emotion als Gesichter-Raster: Vorschaubild je Emotion, gewaehlte mit Akzentrahmen, nochmal klicken = keine
+const toFileUrl = p => 'file:///' + p.replace(/\\/g, '/')
+const EmotionTiles = ({ emotions, activeId, onSelect }) => {
+  const { getAssetPath, getUserPresetPath } = useContext(FilepathsContext)
+  const thumb = id => systemEmotions[id]
+    ? getAssetPath('emotion', `${id}-thumbnail.jpg`)
+    : getUserPresetPath('emotions', `${id}-thumbnail.jpg`)
+  const tile = (id, name) => {
+    const active = (activeId || null) === id
+    const src = id && thumb(id)
+    return (
+      <div key={id || 'none'} className={'insp-emo__tile' + (active ? ' insp-emo__tile--active' : '')}
+        title={active && id ? 'Click again for no emotion' : name}
+        onClick={() => onSelect(active ? undefined : (id || undefined))}>
+        <div className="insp-emo__img">
+          {src && fs.existsSync(src) ? <img src={toFileUrl(src)}/> : <span>–</span>}
+        </div>
+        <div className="insp-emo__name">{name}</div>
+      </div>
+    )
+  }
+  return (
+    <div className="insp-emo__grid">
+      {tile(null, 'None')}
+      {emotions.map(e => tile(e.id, e.name))}
+    </div>
+  )
+}
+
 const CharacterInspector = React.memo(({updateObject, sceneObject, selectedBone, updateCharacterSkeleton}) => {
   const {id, ...props} = sceneObject
   const { t } = useTranslation()
@@ -161,20 +192,11 @@ const CharacterInspector = React.memo(({updateObject, sceneObject, selectedBone,
 
   return (
     <React.Fragment>
-      {/* Absicht zuerst: Pose (Vorschaubild, Bibliothek auf Klick) und Emotion als Chips */}
+      {/* Absicht zuerst: Pose (Vorschaubild, Bibliothek auf Klick) und Emotion als Gesichter-Raster */}
       <PoseSection pose={pose}/>
 
       <Section title="Emotion" className="insp-emotion">
-        <div className="cam-chips">
-          {emotions.map(e => {
-            const active = props.emotionPresetId === e.id
-            return (
-              <div key={e.id} className={'sg-chip' + (active ? ' sg-chip--active' : '')}
-                title={active ? 'Click again for no emotion' : undefined}
-                onClick={() => setEmotion(active ? undefined : e.id)}>{e.name}</div>
-            )
-          })}
-        </div>
+        <EmotionTiles emotions={emotions} activeId={props.emotionPresetId} onSelect={setEmotion}/>
       </Section>
 
       {/* Zahlen offen: X/Y = Boden, Z = Hoehe ueber dem Boden, Drehung */}

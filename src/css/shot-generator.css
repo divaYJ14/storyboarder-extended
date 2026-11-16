@@ -3287,3 +3287,18 @@ a.panel__head-name:hover, a.panel__head-name.open { background: var(--bg-3); }
 .insp-btns--end { justify-content: flex-end; margin: 2px 0 0; }
 .insp .insp-body .number-slider, .insp .insp-body .insp-row { grid-template-columns: 56px minmax(0, 1fr); }
 .insp .insp-body .insp-row { height: auto; min-height: var(--row); }
+
+/* Emotion-Bibliothek: Link zur Gesichtsvorlage */
+#inspector .emotion-template-row { padding: 0 0 6px 0; }
+#inspector .emotion-template-link { font-size: 12px; color: #a99cf5; text-decoration: none; }
+#inspector .emotion-template-link:hover { color: #c8bfff; text-decoration: underline; }
+
+/* Figuren-Inspector: Emotion als Gesichter-Raster (6 pro Zeile) */
+.insp-emo__grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px 4px; }
+.insp-emo__tile { cursor: pointer; text-align: center; min-width: 0; }
+.insp-emo__img { aspect-ratio: 1; border-radius: var(--r, 3px); overflow: hidden; background: #3a3a3a; box-shadow: inset 0 0 0 1px #444; display: flex; align-items: center; justify-content: center; color: #777; font-size: 16px; }
+.insp-emo__img img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; display: block; }
+.insp-emo__tile:hover .insp-emo__img { box-shadow: inset 0 0 0 1px var(--accent, #7c6aef); }
+.insp-emo__tile--active .insp-emo__img { box-shadow: 0 0 0 2px var(--accent, #7c6aef); }
+.insp-emo__name { font-size: 10px; color: var(--text-2, #999); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.insp-emo__tile--active .insp-emo__name { color: var(--text, #fff); font-weight: 700; }
