@@ -286,6 +286,14 @@ const EmotionInspector = connect(mapStateToProps)(
         }
         return thumbnailRenderer.current
       }
+      // Pruef-Zugriff: Vorschaubild (JPG, base64) fuer ein Emotionsbild erzeugen, wie beim Hinzufuegen
+      if (process.env.NODE_ENV === 'development') window.__emotionThumbnail = async (pngPath) => {
+        const faceTexture = await new Promise((res, rej) => new THREE.TextureLoader().load(pngPath, res, null, rej))
+        getThumbnailRenderer().render({ faceTexture })
+        const b64 = getThumbnailRenderer().toBase64('image/jpg')
+        getThumbnailRenderer().clear()
+        return b64
+      }
       useEffect(() => {
         return function cleanup () {
           if (thumbnailRenderer.current) {

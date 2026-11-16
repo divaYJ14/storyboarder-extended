@@ -34,5 +34,71 @@
     "name": "Neutral",
     "keywords": "Neutral",
     "priority": 0
+  },
+  "93BE6CA1-730A-44D7-9A20-E34B01953B16": {
+    "id": "93BE6CA1-730A-44D7-9A20-E34B01953B16",
+    "name": "Happy",
+    "keywords": "Happy smile glad",
+    "priority": 0
+  },
+  "CBDEF2D5-96F0-41AC-89AD-97CBB23FF2AB": {
+    "id": "CBDEF2D5-96F0-41AC-89AD-97CBB23FF2AB",
+    "name": "Laughing",
+    "keywords": "Laughing laugh joy",
+    "priority": 0
+  },
+  "AAA1B109-80BE-4481-9BEB-B75D43C5F7C3": {
+    "id": "AAA1B109-80BE-4481-9BEB-B75D43C5F7C3",
+    "name": "Smirk",
+    "keywords": "Smirk smug sly",
+    "priority": 0
+  },
+  "26358E7E-443E-4FA2-86FE-FD7D1654BA90": {
+    "id": "26358E7E-443E-4FA2-86FE-FD7D1654BA90",
+    "name": "Sad",
+    "keywords": "Sad unhappy",
+    "priority": 0
+  },
+  "AE541D06-2793-4DA6-81EC-B9FA6D6255E1": {
+    "id": "AE541D06-2793-4DA6-81EC-B9FA6D6255E1",
+    "name": "Worried",
+    "keywords": "Worried nervous anxious",
+    "priority": 0
+  },
+  "EFAAFA37-99D5-40FC-8199-4F67D26A24A7": {
+    "id": "EFAAFA37-99D5-40FC-8199-4F67D26A24A7",
+    "name": "Scared",
+    "keywords": "Scared afraid fear",
+    "priority": 0
+  },
+  "E5175A5B-5024-411D-BCC0-04735471EA34": {
+    "id": "E5175A5B-5024-411D-BCC0-04735471EA34",
+    "name": "Surprised",
+    "keywords": "Surprised shocked astonished",
+    "priority": 0
+  },
+  "0F25E2EA-611E-4293-AB4B-66C77EF632BD": {
+    "id": "0F25E2EA-611E-4293-AB4B-66C77EF632BD",
+    "name": "Shouting",
+    "keywords": "Shouting yell scream furious",
+    "priority": 0
+  },
+  "E35D32D2-36BD-4BC4-88EA-9E44F6513DC2": {
+    "id": "E35D32D2-36BD-4BC4-88EA-9E44F6513DC2",
+    "name": "Disgusted",
+    "keywords": "Disgusted gross",
+    "priority": 0
+  },
+  "0198AAEA-DDBE-446A-8848-79CC2F2B19B5": {
+    "id": "0198AAEA-DDBE-446A-8848-79CC2F2B19B5",
+    "name": "Thinking",
+    "keywords": "Thinking pondering doubt",
+    "priority": 0
+  },
+  "4E3B0A94-512F-4066-8869-F73DDE3C70C6": {
+    "id": "4E3B0A94-512F-4066-8869-F73DDE3C70C6",
+    "name": "Sleepy",
+    "keywords": "Sleepy tired bored",
+    "priority": 0
   }
 }
