@@ -376,7 +376,7 @@ const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera,
   const { t } = useTranslation()
   const containerRef = useRef()
   const apiRef = useRef({})
-  if (process.env.NODE_ENV === 'development') { window.__freeView = apiRef; window.__ik = SGIkHelper.getInstance(); Object.defineProperty(window, '__bones', { configurable: true, get: () => BonesHelper.getInstance() }); Object.defineProperty(window, '__orc', { configurable: true, get: () => sourceData.current && sourceData.current.scene && sourceData.current.scene.userData.objectRotationControl }) } // Pruef-Zugriff
+  if (process.env.NODE_ENV === 'development') { window.__freeView = apiRef; window.__ik = SGIkHelper.getInstance(); Object.defineProperty(window, '__bones', { configurable: true, get: () => BonesHelper.getInstance() }); Object.defineProperty(window, '__sgScene', { configurable: true, get: () => sourceData.current && sourceData.current.scene }); Object.defineProperty(window, '__orc', { configurable: true, get: () => sourceData.current && sourceData.current.scene && sourceData.current.scene.userData.objectRotationControl }) } // Pruef-Zugriff
   const hover = useRef(false)
   const activeCam = sceneObjects && sceneObjects[activeCamera]
   const camName = activeCam ? (activeCam.name || `Camera ${cameraList.indexOf(activeCam) + 1}`) : 'Camera'
