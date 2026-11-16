@@ -54,6 +54,23 @@ import systemEmotions from '../../../../shared/reducers/shot-generator-presets/e
 
 const HELP_URI = 'https://github.com/wonderunit/storyboarder/wiki/Creating-Emotions-for-Characters-in-Shot-Generator'
 
+// Vorlage liegt im Programm (im Paket ggf. in app.asar) -> in den Nutzerordner kopieren und dort zeigen
+const openEmotionTemplate = (getAssetPath, getUserPresetPath) => {
+  // getAssetPath kuerzt auf den Dateinamen, daher Ordner selbst anhaengen
+  const src = path.join(getAssetPath('emotion'), 'vorlage', 'emotion-template.png')
+  const dir = path.join(path.dirname(getUserPresetPath('emotions')), 'emotion-template')
+  const dest = path.join(dir, 'emotion-template.png')
+  try {
+    fs.mkdirpSync(dir)
+    fs.writeFileSync(dest, fs.readFileSync(src))
+    remote.shell.showItemInFolder(dest)
+  } catch (err) {
+    console.error(err)
+    remote.dialog.showMessageBox({ type: 'error', message: `Could not open the emotion template.
+${err.message}` })
+  }
+}
+
 const shortId = (id) => id.toString().substr(0, 7).toLowerCase()
 
 const promptForFilepath = async () => remote.dialog.showOpenDialog(null, {})
@@ -407,6 +424,12 @@ const EmotionInspector = connect(mapStateToProps)(
                 url={HELP_URI}
                 title={t("shot-generator.inspector.emotions.emotion-creation-help")}/>
             </div>
+          </div>
+          <div className="row emotion-template-row">
+            <a href="#" className="emotion-template-link"
+              title="Copies a 512×512 guide (eyes, brows, mouth, chin) to your presets folder and shows it. Draw on a layer above it, hide the guide, save as transparent PNG, then add it with +."
+              onClick={e => { e.preventDefault(); openEmotionTemplate(getAssetPath, getUserPresetPath) }}
+            >Create own emotion – open template</a>
           </div>
           <div className="thumbnail-search__list">
             <Scrollable>
