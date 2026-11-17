@@ -419,6 +419,28 @@
 
         <div id="camera-move-container"></div>
 
+        <div class="bm-sec">
+          <div class="bm-h"><svg class="smallicon"><use xlink:href="./img/symbol-defs.svg#icon-dialogue"></use></svg><span id="dialog-title">Dialogue</span> <span id="suggested-dialogue-duration" data-tooltip
+          data-tooltip-title="Suggested board duration"
+          data-tooltip-description="Click to set the duration based on the dialogue text."
+          data-tooltip-keys=""
+          data-tooltip-position="left middle"></span></div>
+          <textarea name="dialogue" placeholder="Who says what, e.g. MARCUS: Hello?" data-tooltip
+          id="dialogue-tooltip"
+          data-tooltip-title="Dialogue for board"
+          data-tooltip-description="Write some really sweet dialogue, like, ''As you know, I am your father.'' It will show up as a caption if you have it toggled on."
+          data-tooltip-keys=""
+          data-tooltip-position="left middle"></textarea>
+        </div>
+        <div class="bm-sec">
+          <div class="bm-h"><svg class="smallicon"><use xlink:href="./img/symbol-defs.svg#icon-action"></use></svg><span id="action-title">Action</span></div>
+          <textarea name="action" placeholder="What happens, e.g. Jonah opens the crate" data-tooltip
+          id="action-tooltip"
+          data-tooltip-title="Action for board"
+          data-tooltip-description="Describe what happens in this board, like an action line in a script. It is printed under the board in the PDF export and comes from the script when you import one."
+          data-tooltip-keys=""
+          data-tooltip-position="left middle"></textarea>
+        </div>
         <div class="bm-sec" id="bm-timing">
           <div class="bm-h"><svg class="smallicon" id="duration-icon"><use xlink:href="./img/symbol-defs.svg#icon-duration"></use></svg>Timing</div>
           <div id="duration" hidden></div>
@@ -449,29 +471,6 @@
               data-tooltip-keys="/"
               data-tooltip-position="left middle"><input type="checkbox" name="newShot" id="newShot" /><label for="newShot" id="new-shot-label" class="bm-switch"><span></span></label></span>
           </div>
-        </div>
-
-        <div class="bm-sec">
-          <div class="bm-h"><svg class="smallicon"><use xlink:href="./img/symbol-defs.svg#icon-dialogue"></use></svg><span id="dialog-title">Dialogue</span> <span id="suggested-dialogue-duration" data-tooltip
-          data-tooltip-title="Suggested board duration"
-          data-tooltip-description="Click to set the duration based on the dialogue text."
-          data-tooltip-keys=""
-          data-tooltip-position="left middle"></span></div>
-          <textarea name="dialogue" placeholder="Who says what, e.g. MARCUS: Hello?" data-tooltip
-          id="dialogue-tooltip"
-          data-tooltip-title="Dialogue for board"
-          data-tooltip-description="Write some really sweet dialogue, like, ''As you know, I am your father.'' It will show up as a caption if you have it toggled on."
-          data-tooltip-keys=""
-          data-tooltip-position="left middle"></textarea>
-        </div>
-        <div class="bm-sec">
-          <div class="bm-h"><svg class="smallicon"><use xlink:href="./img/symbol-defs.svg#icon-action"></use></svg><span id="action-title">Action</span></div>
-          <textarea name="action" placeholder="What happens, e.g. Jonah opens the crate" data-tooltip
-          id="action-tooltip"
-          data-tooltip-title="Action for board"
-          data-tooltip-description="Describe what happens in this board, like an action line in a script. It is printed under the board in the PDF export and comes from the script when you import one."
-          data-tooltip-keys=""
-          data-tooltip-position="left middle"></textarea>
         </div>
         <div class="bm-sec bm-fold" id="bm-layers">
           <div class="bm-h bm-fold-head" id="layers-head"><span id="layers-title">Layers</span><span class="sp"></span><span class="bm-val" id="layers-count"></span><span class="bm-caret"></span></div>
