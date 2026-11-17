@@ -57,13 +57,14 @@ const HELP_URI = 'https://github.com/wonderunit/storyboarder/wiki/Creating-Emoti
 // Vorlage liegt im Programm (im Paket ggf. in app.asar) -> in den Nutzerordner kopieren und dort zeigen
 const openEmotionTemplate = (getAssetPath, getUserPresetPath) => {
   // getAssetPath kuerzt auf den Dateinamen, daher Ordner selbst anhaengen
-  const src = path.join(getAssetPath('emotion'), 'vorlage', 'emotion-template.png')
+  // zwei Fassungen: nur Hilfslinien (zum Drueberzeichnen) und beschriftet (zum Nachlesen)
+  const srcDir = path.join(getAssetPath('emotion'), 'vorlage')
   const dir = path.join(path.dirname(getUserPresetPath('emotions')), 'emotion-template')
-  const dest = path.join(dir, 'emotion-template.png')
+  const files = ['emotion-template-lines.png', 'emotion-template.png']
   try {
     fs.mkdirpSync(dir)
-    fs.writeFileSync(dest, fs.readFileSync(src))
-    remote.shell.showItemInFolder(dest)
+    for (const f of files) fs.writeFileSync(path.join(dir, f), fs.readFileSync(path.join(srcDir, f)))
+    remote.shell.showItemInFolder(path.join(dir, files[0]))
   } catch (err) {
     console.error(err)
     remote.dialog.showMessageBox({ type: 'error', message: `Could not open the emotion template.
@@ -435,7 +436,7 @@ const EmotionInspector = connect(mapStateToProps)(
           </div>
           <div className="row emotion-template-row">
             <a href="#" className="emotion-template-link"
-              title="Copies a 512×512 guide (eyes, brows, mouth, chin) to your presets folder and shows it. Draw on a layer above it, hide the guide, save as transparent PNG, then add it with +."
+              title="Copies a 512×512 guide (eyes, brows, mouth, chin) to your presets folder and shows it: one with guide lines only on a transparent background, one with labels. Draw on a layer above it, hide the guide, save as transparent PNG, then add it with +."
               onClick={e => { e.preventDefault(); openEmotionTemplate(getAssetPath, getUserPresetPath) }}
             >Create own emotion – open template</a>
           </div>
