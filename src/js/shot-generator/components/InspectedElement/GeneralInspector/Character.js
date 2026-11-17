@@ -73,17 +73,17 @@ const PoseSection = ({ pose }) => {
   const category = pose ? categoryOf(pose, !defaultPosePresets[pose.id]).label : ''
   return (
     <div className="cam-section insp-pose">
-      <div className="cam-section-title">
-        Pose
-        <span className="insp-pose__lib" onClick={toggle}>Library {libOpen ? '▾' : '▸'}</span>
-      </div>
-      <div className="insp-pose__card" onClick={toggle} title="Choose a pose from the library">
+      <div className="cam-section-title">Pose</div>
+      {/* Genau ein Einstieg: die ganze Karte oeffnet/schliesst die Bibliothek (Rundgang Teil 2, Punkt 8) */}
+      <div className={'insp-pose__card' + (libOpen ? ' insp-pose__card--open' : '')} onClick={toggle}
+        title={libOpen ? 'Close the pose library' : 'Open the pose library'}>
         <div className={'insp-pose__thumb' + (hasThumb ? '' : ' insp-pose__thumb--none')}>
           {hasThumb ? <img src={'file:///' + src.replace(/\\/g, '/')}/> : <Icon src="icon-toolbar-character"/>}
         </div>
         <div className="insp-pose__text">
           <div className="insp-pose__name">{pose ? pose.name : 'Custom'}</div>
-          <div className="insp-pose__cat">{pose ? 'Category: ' + category : 'Joints edited by hand'}</div>
+          <div className="insp-pose__cat">{pose ? category : 'Joints edited by hand'}</div>
+          <div className="insp-pose__open">{libOpen ? 'Close library ▾' : 'Pose library ▸'}</div>
         </div>
       </div>
       {libOpen && <Lib tall><PosePresetsInspector/></Lib>}
