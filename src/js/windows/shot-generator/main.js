@@ -16,6 +16,31 @@ let memento = {
   height: windowSize.height,
 }
 
+// Fensterlage: zuletzt genutzte Position wiederherstellen; beim ersten Start oder wenn der Monitor
+// nicht mehr da ist, mittig auf dem Monitor des Hauptfensters (Rundgang Teil 2, Punkt 5)
+const placeBounds = saved => {
+  const { screen } = electron
+  const width = saved.width || 1505
+  const height = saved.height || 1080
+  const hasPos = typeof saved.x === 'number' && typeof saved.y === 'number'
+  if (hasPos) {
+    const r = { x: saved.x, y: saved.y, width, height }
+    const visible = screen.getAllDisplays().some(d => {
+      const a = d.workArea
+      const ix = Math.min(r.x + r.width, a.x + a.width) - Math.max(r.x, a.x)
+      const iy = Math.min(r.y + r.height, a.y + a.height) - Math.max(r.y, a.y)
+      return ix >= 200 && iy >= 100
+    })
+    if (visible) return r
+  }
+  const main = BrowserWindow.getFocusedWindow() ||
+    BrowserWindow.getAllWindows().find(w => !w.isDestroyed() && /main-window\.html/.test(w.webContents.getURL()))
+  const display = main ? screen.getDisplayMatching(main.getBounds()) : screen.getPrimaryDisplay()
+  const a = display.workArea
+  const w = Math.min(width, a.width), h = Math.min(height, a.height)
+  return { x: Math.round(a.x + (a.width - w) / 2), y: Math.round(a.y + (a.height - h) / 2), width: w, height: h }
+}
+
 const reveal = onComplete => {
   win.show()
   win.focus()
@@ -28,7 +53,7 @@ const show = async (onComplete) => {
     return
   }
 
-  let { x, y, width, height } = memento
+  let { x, y, width, height } = placeBounds(memento)
   win = new BrowserWindow({
     minWidth:  isDev ? undefined : 1024 - 30,
     minHeight: isDev ? undefined :  768 - 30,
@@ -39,7 +64,6 @@ const show = async (onComplete) => {
     height,
 
     show: false,
-    center: true,
     frame: true,
 
     backgroundColor: '#333333',
