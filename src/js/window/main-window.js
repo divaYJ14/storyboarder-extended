@@ -5804,9 +5804,9 @@ const toggleTimeline = () => {
 // Layout-Vorlagen in der Leiste oben (UI-10): Draw = grosse Buehne, Edit = grosse Timeline
 // mit kleinerer Buehne, Grid = altes Boards-Raster. Die Wahl bleibt in localStorage (sb.layout).
 const LAYOUTS = [
-  ['draw', 'Draw', 'Draw: large stage, compact timeline'],
-  ['edit', 'Edit', 'Edit: large timeline, smaller stage'],
-  ['grid', 'Grid', 'Grid: board thumbnails instead of the timeline']
+  ['draw', 'Draw', 'Draw – for drawing: large stage, compact timeline below'],
+  ['edit', 'Edit', 'Edit – for timing: large timeline with taller tracks, smaller stage'],
+  ['grid', 'Grid', 'Grid – the classic Storyboarder view: all boards as thumbnails instead of the timeline. Drag thumbnails to reorder, select several to copy, duplicate or delete them.']
 ]
 let currentLayout = 'draw'
 const applyLayout = (name, { save = true } = {}) => {
