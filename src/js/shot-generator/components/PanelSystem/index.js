@@ -13,7 +13,8 @@ import PanelHead from './PanelHead'
 import PanelIcon from './PanelIcon'
 import { getSceneObjects, getSelections } from '../../../shared/reducers/shot-generator'
 import {
-  LAYOUTS, VIEWS, DEFAULT_LAYOUT, usePanelPrefs, currentViews, showsView, getPrefs, setLayout, setPanelView, setShare
+  LAYOUTS, VIEWS, DEFAULT_LAYOUT, usePanelPrefs, currentViews, showsView, getPrefs, setLayout, setPanelView, setShare,
+  chooseViewAt, areaOf
 } from '../../utils/panelLayout'
 import { HUD_HEIGHT } from '../ShotHud'
 
@@ -159,10 +160,13 @@ const PanelSystem = ({ store, sourceData, overlayRef, children }) => {
     }
   }
 
+  // Hat ein Panel mit dem Shot-Bild getauscht, gilt die formatgenaue Shot-Zeile nicht mehr (Trennlinie ziehbar)
+  const swapped = !!(prefs.swaps && prefs.swaps[prefs.layout])
+  const fitShot = layout.fitShot && !swapped
   const rowLeft = layout.rowCol === 0
   // Build: Shot-Zeile = Kopf + Spaltenbreite / Bildformat + Infozeile, damit das Shot-Bild ohne Balken sitzt
   let fitRow = null
-  if (layout.fitShot && gridSize.w > 0 && gridSize.h > 0 && aspectRatio) {
+  if (fitShot && gridSize.w > 0 && gridSize.h > 0 && aspectRatio) {
     const colW = (gridSize.w - 1) * (1 - share.col)
     const want = headH + Math.ceil(colW / aspectRatio) + HUD_HEIGHT
     fitRow = Math.round(Math.min(want, gridSize.h * 0.72))
@@ -174,7 +178,7 @@ const PanelSystem = ({ store, sourceData, overlayRef, children }) => {
       ? fitRow + 'px minmax(0, 1fr)'
       : 'minmax(0, ' + share.row + 'fr) minmax(0, ' + (1 - share.row) + 'fr)'
   }
-  const showRowHandle = !maxed && !layout.fitShot
+  const showRowHandle = !maxed && !fitShot
   // Fenster fuer abgeloeste Panels
   const detachedWindows = PANELS.slice(1).filter(pid => isFreeish(views[pid]) && detached[pid])
 
@@ -186,11 +190,11 @@ const PanelSystem = ({ store, sourceData, overlayRef, children }) => {
         return (
           <div key={ pid } className={ 'panel' + (active === pid ? ' active' : '') + (isMax ? ' is-max' : '') }
                data-panel={ pid } data-view={ view }
-               style={ isMax ? undefined : { gridArea: pid } }
+               style={ isMax ? undefined : { gridArea: areaOf(prefs, pid) } }
                onPointerDownCapture={ () => setActive(pid) }>
             <PanelHead id={ pid } view={ view } maximized={ isMax }
               canDetach={ isFreeish(view) } detached={ !!detached[pid] }
-              onView={ v => setPanelView(pid, v) }
+              onView={ v => chooseViewAt(pid, v) }
               onMaximize={ () => setMaxed(isMax ? null : pid) }
               onDetach={ () => setDetached(d => ({ ...d, [pid]: !d[pid] })) }
               onActivate={ () => setActive(pid) }/>

@@ -158,7 +158,25 @@ const SceneManagerR3fSmall = connect(
         directionalLightRef.current.rotateX(world.directional.tilt+Math.PI/2)
     }, [world])
 
+    // Ausschnitt, den der Nutzer per Mausrad/Ziehen gewaehlt hat ({ cx, cz, scale } in Metern bzw. Pixel pro Meter).
+    // Solange gesetzt, passt sich die Draufsicht nicht mehr automatisch ein; "Fit" im Panelkopf hebt das auf.
+    const userView = useRef(null)
+    const applyUserView = useCallback(() => {
+      const v = userView.current
+      const w = Math.max(size.width, 100), h = Math.max(size.height, 100)
+      camera.position.x = v.cx
+      camera.position.z = v.cz
+      camera.left = -w / 2 / v.scale
+      camera.right = w / 2 / v.scale
+      camera.top = h / 2 / v.scale
+      camera.bottom = -h / 2 / v.scale
+      camera.near = -1000
+      camera.far = 1000
+      camera.updateProjectionMatrix()
+    }, [camera, size.width, size.height])
+
     const autofitOrtho = useCallback(() => {
+      if (!renderData && userView.current) { applyUserView(); return }
       let minMax = [9999,-9999,9999,-9999]
         
       // go through all appropriate objects and get the min max
@@ -258,7 +276,63 @@ const SceneManagerR3fSmall = connect(
       camera.near = -1000
       camera.far = 1000
       camera.updateProjectionMatrix()
-    }, [scene, camera, renderData, size.width, size.height, sceneObjects])
+    }, [scene, camera, renderData, size.width, size.height, sceneObjects, applyUserView])
+
+    // Zoom um den Mauszeiger (Mausrad), Verschieben mit rechter oder mittlerer Maustaste, "Fit" per Ereignis
+    useEffect(() => {
+      if (renderData) return
+      const el = actualGL.domElement
+      const current = () => {
+        const w = Math.max(size.width, 100)
+        return userView.current || { cx: camera.position.x, cz: camera.position.z, scale: w / (camera.right - camera.left) }
+      }
+      const onWheel = e => {
+        e.preventDefault()
+        const v = current()
+        const r = el.getBoundingClientRect()
+        // Weltpunkt unter dem Mauszeiger bleibt stehen
+        const wx = v.cx + (e.clientX - r.left - r.width / 2) / v.scale
+        const wz = v.cz + (e.clientY - r.top - r.height / 2) / v.scale
+        const factor = Math.exp(-e.deltaY * 0.0015)
+        const scale = Math.min(2000, Math.max(2, v.scale * factor))
+        userView.current = {
+          cx: wx - (e.clientX - r.left - r.width / 2) / scale,
+          cz: wz - (e.clientY - r.top - r.height / 2) / scale,
+          scale
+        }
+        applyUserView()
+      }
+      let pan = null
+      const onDown = e => {
+        if (e.button !== 1 && e.button !== 2) return
+        e.preventDefault()
+        pan = { x: e.clientX, y: e.clientY, v: current() }
+        el.setPointerCapture && el.setPointerCapture(e.pointerId)
+      }
+      const onMove = e => {
+        if (!pan) return
+        const { v } = pan
+        userView.current = { ...v, cx: v.cx - (e.clientX - pan.x) / v.scale, cz: v.cz - (e.clientY - pan.y) / v.scale }
+        applyUserView()
+      }
+      const onUp = e => { if (pan && (e.button === 1 || e.button === 2)) pan = null }
+      const noMenu = e => e.preventDefault()
+      const onFit = () => { userView.current = null; autofitOrtho() }
+      el.addEventListener('wheel', onWheel, { passive: false })
+      el.addEventListener('pointerdown', onDown)
+      window.addEventListener('pointermove', onMove)
+      window.addEventListener('pointerup', onUp)
+      el.addEventListener('contextmenu', noMenu)
+      window.addEventListener('sg:top-view-fit', onFit)
+      return () => {
+        el.removeEventListener('wheel', onWheel)
+        el.removeEventListener('pointerdown', onDown)
+        window.removeEventListener('pointermove', onMove)
+        window.removeEventListener('pointerup', onUp)
+        el.removeEventListener('contextmenu', noMenu)
+        window.removeEventListener('sg:top-view-fit', onFit)
+      }
+    }, [actualGL, renderData, camera, size.width, size.height, applyUserView, autofitOrtho])
 
     useEffect(() => {
         camera.position.y = 900
@@ -285,6 +359,7 @@ const SceneManagerR3fSmall = connect(
 
     const raycaster = useRef(new THREE.Raycaster())
     const intersectLogic = useCallback((e) => {
+      if (!renderData && e.button !== undefined && e.button !== 0) return // rechts/mitte: verschieben
       const { x, y } = mouse(e)
       raycaster.current.setFromCamera({x, y}, camera)
       var intersects = raycaster.current.intersectObjects( getIntersectable(), true )
@@ -321,7 +396,7 @@ const SceneManagerR3fSmall = connect(
         return
       }
       onPointerDown({ clientX: e.clientX, clientY: e.clientY, object: target.object })
-    }, [onPointerDown, actualGL])
+    }, [onPointerDown, actualGL, renderData])
 
     const deselect = () => {
         selectObject(null)

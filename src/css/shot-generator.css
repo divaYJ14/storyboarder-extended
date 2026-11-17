@@ -2758,6 +2758,7 @@ body.detached-window { margin: 0; overflow: hidden; background: var(--bg-0); }
 .panel__head-name i { font-style: normal; font-size: 10px; color: var(--text-3); }
 a.panel__head-name:hover, a.panel__head-name.open { background: var(--bg-3); }
 .panel__head-name--static { cursor: default; }
+.panel__head-shot { display: flex; align-items: center; gap: 6px; }
 .panel__head-sub { color: var(--text-3); font-size: 11px; margin-left: 4px; }
 .panel__btn { display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: var(--r); color: var(--text-2); font-size: 12px; }
 .panel__btn:hover { background: var(--bg-3); color: var(--text); }
@@ -2767,6 +2768,8 @@ a.panel__head-name:hover, a.panel__head-name.open { background: var(--bg-3); }
 .panel__seg-item { height: 18px; line-height: 18px; padding: 0 6px; border-radius: var(--r); color: var(--text-2); background: var(--bg-2); }
 .panel__seg-item:hover { color: var(--text); background: var(--bg-3); }
 .panel__seg-item.active { color: var(--text); background: var(--accent-soft); }
+.panel__text-btn { height: 18px; line-height: 18px; padding: 0 8px; border-radius: var(--r); color: var(--text-2); background: var(--bg-2); font-size: 11px; }
+.panel__text-btn:hover { color: var(--text); background: var(--bg-3); }
 .panel__menu { position: absolute; left: 0; top: 22px; z-index: 30; min-width: 200px; padding: 4px; background: var(--bg-0); border: 1px solid var(--line); border-radius: var(--r); box-shadow: 0 8px 24px rgba(0,0,0,.55); }
 .panel__menu-title { padding: 6px 8px 2px; font-size: 10px; letter-spacing: .08em; color: var(--text-3); }
 .panel__menu-item { display: flex; justify-content: space-between; align-items: center; padding: 4px 8px; border-radius: var(--r); color: var(--text); font-size: 12px; }

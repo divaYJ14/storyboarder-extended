@@ -20,7 +20,7 @@ const ShotLabel = () => {
   const i = cams.findIndex(c => c.id === activeId)
   const c = cams[i]
   return (
-    <span className="panel__head-name panel__head-name--static">
+    <span className="panel__head-shot">
       Shot camera
       { c && <span className="panel__head-sub">{ c.name || `Camera ${i + 1}` } · { focalLengthMm(c.fov) } mm</span> }
     </span>
@@ -58,16 +58,16 @@ const PanelHead = ({ id, view, maximized, canDetach, detached, onView, onMaximiz
   return (
     <div className="panel__head" onPointerDown={ onActivate }>
       <div className="panel__head-left" ref={ ref }>
-        { isShot
-          ? <ShotLabel/>
-          : <a href="#" className={ 'panel__head-name' + (open ? ' open' : '') }
-               onClick={ e => { e.preventDefault(); setOpen(!open) } }>{ VIEWS[view].label } <PanelIcon name="caret"/></a> }
+        <a href="#" className={ 'panel__head-name' + (open ? ' open' : '') } title="Choose what this panel shows"
+           onClick={ e => { e.preventDefault(); setOpen(!open) } }>
+          { isShot ? <ShotLabel/> : VIEWS[view].label } <PanelIcon name="caret"/>
+        </a>
         { open && <div className="panel__menu">
           { GROUPS.map(g => (
             <div key={ g.key }>
               <div className="panel__menu-title">{ g.title }</div>
               { g.items.map(name => {
-                const disabled = name === 'shot'
+                const disabled = false
                 const item = label(name)
                 return (
                   <a href="#" key={ name }
@@ -84,6 +84,8 @@ const PanelHead = ({ id, view, maximized, canDetach, detached, onView, onMaximiz
       <div className="panel__head-right">
         { isShot && <FrameMenu/> }
         { view === 'free' && <GroundSwitch/> }
+        { view === 'top' && <a href="#" className="panel__text-btn" title="Fit all objects (wheel zooms around the pointer, right or middle drag pans)"
+             onClick={ e => { e.preventDefault(); window.dispatchEvent(new Event('sg:top-view-fit')) } }>Fit</a> }
         { canDetach && <a href="#" className={ 'panel__btn' + (detached ? ' active' : '') } title="Open in own window (e.g. second monitor)"
              onClick={ e => { e.preventDefault(); onDetach() } }><PanelIcon name="window"/></a> }
         <a href="#" className={ 'panel__btn' + (maximized ? ' active' : '') } title={ maximized ? 'Back (Esc)' : 'Fill the whole viewport area' }
