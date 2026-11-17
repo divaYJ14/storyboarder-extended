@@ -1541,7 +1541,8 @@ body #toolbar .column:last-child > .group_view .button.button-text.disabled:hove
 #new-shot input:checked + label.bm-switch span::after { content: none; }
 #new-shot input:disabled + label.bm-switch { opacity: .4; cursor: default; }
 /* Dialogue / Action: normale Schrift, kompakte Felder */
-#board-metadata .bm-sec textarea { font-family: var(--font); font-size: 12px; height: 32px; min-height: 32px; padding: 7px 8px; }
+#board-metadata .bm-sec textarea { font-family: var(--font); font-size: 12px; height: 32px; min-height: 32px; max-height: 240px; padding: 7px 8px; overflow-y: auto; }
+#board-metadata .bm-sec textarea::placeholder { color: var(--text-3, #777); font-style: italic; }
 /* Eingeklappte Zeilen: Name links, aktueller Wert rechts */
 #board-metadata .bm-fold > .bm-fold-head { font-size: 12px; font-weight: 300; color: var(--text-2); }
 #board-metadata .bm-fold > .bm-fold-head > span[id$="-title"] { color: var(--text-2); }

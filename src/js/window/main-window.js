@@ -4114,6 +4114,7 @@ let renderMetaData = () => {
     document.querySelector('textarea[name="notes"]').value = boardData.boards[currentBoard].notes
   }
   renderNotesCount()
+  autoGrowTextareas()
   // erst nach dem Zuruecksetzen der Felder, sonst verschwindet der eigene Kamera-Text
   cameraMoveView && cameraMoveView.render()
   renderSceneListMeta()
@@ -7679,6 +7680,17 @@ const closest = (arr, target) => {
   // none larger
   return arr[arr.length - 1]
 }
+// Rundgang 7: Textfelder im Inspector wachsen mit dem Text (bis 240 px), damit man die Zeile darin findet
+const autoGrow = el => {
+  if (!el || !el.offsetParent) return
+  el.style.height = '0px'
+  el.style.height = Math.min(240, el.scrollHeight + 2) + 'px'
+}
+const autoGrowTextareas = () => document.querySelectorAll('#board-metadata .bm-sec textarea').forEach(autoGrow)
+document.addEventListener('input', e => { if (e.target.matches && e.target.matches('#board-metadata .bm-sec textarea')) autoGrow(e.target) })
+document.addEventListener('focusin', e => { if (e.target.matches && e.target.matches('#board-metadata .bm-sec textarea')) autoGrow(e.target) })
+window.addEventListener('resize', () => autoGrowTextareas())
+
 // Fussleiste der Buehne: links Tastenhilfe passend zum Werkzeug, rechts Zoom − / Fit / +
 function setupStageFoot () {
   const STAGE_HELP = {
