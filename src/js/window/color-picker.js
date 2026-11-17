@@ -198,7 +198,9 @@ class ColorPicker extends EventEmitter {
         target: this.target,
         attachment: 'top center',
         targetAttachment: 'bottom center',
-        offset: '-18px 0'
+        offset: '-18px 0',
+        // Rundgang 4: nie aus dem Fenster ragen
+        constraints: [{ to: 'window', attachment: 'together', pin: true }]
       })
     }
     ipcRenderer.send('textInputMode', true)
