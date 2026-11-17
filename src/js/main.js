@@ -642,6 +642,19 @@ let openDialogue = () => {
   .catch(err => log.error(err))
 }
 
+// Rundgang 9: File > Import Script… – nur Drehbuecher im Filter, oeffnet das Skript als Projekt mit Szenen
+let importScriptDialogue = () => {
+  dialog.showOpenDialog({
+    title: 'Import Script',
+    buttonLabel: 'Import',
+    filters: [
+      { name: 'Screenplay (Fountain, Final Draft)', extensions: ['fountain', 'fdx'] }
+    ]
+  }).then(({ filePaths }) => {
+    if (filePaths.length) openFile(filePaths[0])
+  }).catch(err => log.error(err))
+}
+
 let importImagesDialogue = (shouldReplace = false) => {
   dialog.showOpenDialog(
     {
@@ -1343,6 +1356,8 @@ ipcMain.on('openFile', (e, arg)=> {
 // openDialogue (ipc and menu)
 ipcMain.on('openDialogue', () => openDialogue())
 menuBus.on('openDialogue', () => openDialogue())
+menuBus.on('importScriptDialogue', () => importScriptDialogue())
+ipcMain.on('importScriptDialogue', () => importScriptDialogue())
 
 // importImagesDialogue (ipc and menu)
 ipcMain.on('importImagesDialogue', (e, arg) => {

@@ -7680,6 +7680,11 @@ const closest = (arr, target) => {
   // none larger
   return arr[arr.length - 1]
 }
+// Rundgang 9: Link in der leeren Skript-Spalte oeffnet File > Import Script…
+document.addEventListener('click', e => {
+  if (e.target.closest && e.target.closest('#script-import-link')) { e.preventDefault(); ipcRenderer.send('importScriptDialogue') }
+})
+
 // Rundgang 7: Textfelder im Inspector wachsen mit dem Text (bis 240 px), damit man die Zeile darin findet
 const autoGrow = el => {
   if (!el || !el.offsetParent) return

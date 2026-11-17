@@ -38,8 +38,9 @@
       "clean-up-scene": "Clean Up Scene…",
       "print-pdf": "Print or Export to PDF…",
       "print-storyboarder-worksheet": "Print a Storyboarder worksheet…",
-      "import-worksheets": "Import worksheets…",
-      "import-images-to-new-boards": "Import Images to New Boards…",
+      "import-script": "Import Script (Fountain / Final Draft)…",
+      "import-worksheets": "Import Scanned Worksheets…",
+      "import-images-to-new-boards": "Import Image Files as New Boards…",
       "import-image-and-replace": "Replace Reference Layer Image…",
       "export-glTF": "Export glTF…"
     },

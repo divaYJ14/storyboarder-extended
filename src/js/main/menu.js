@@ -175,6 +175,13 @@ const createMenu = ({ store, send }) => {
           send('printWorksheet')
         }
       },
+      // Rundgang 9: Drehbuch direkt importieren (wird als Projekt mit Szenen geoeffnet)
+      {
+        label: i18n.t('menu.file.import-script'),
+        click (item, focusedWindow, event) {
+          send('importScriptDialogue')
+        }
+      },
       {
         label: i18n.t('menu.file.import-worksheets'),
         accelerator: keystrokeFor("menu:file:import-worksheets"),

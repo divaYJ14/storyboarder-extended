@@ -1423,6 +1423,8 @@ body #toolbar .toolbar-brush-modifier-controls_size, body #toolbar .toolbar-brus
 /* ---- Liste links ---- */
 #script-empty { display: none; padding: 8px 12px; font-size: 11px; line-height: 1.5; color: var(--text-3); }
 body.without-script #script-empty { display: block; }
+#script-import-link { color: var(--accent); text-decoration: none; font-weight: 600; }
+#script-import-link:hover { text-decoration: underline; }
 body.without-script #script-col #script, body.without-script #script-file { display: none; }
 #project-line { flex: none; margin-top: auto; display: flex; align-items: center; gap: 8px; height: 32px; box-sizing: border-box; padding: 0 12px; border-top: 1px solid var(--line); font-size: 11px; color: var(--text-2); white-space: nowrap; overflow: hidden; }
 #project-line .k { color: var(--text); font-weight: 700; }
