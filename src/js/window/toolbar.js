@@ -145,6 +145,10 @@ class Toolbar extends EventEmitter {
       case 'pen':
       case 'note-pen':
       case 'eraser':
+        // Stift waehlen beendet Bewegen/Skalieren (Rundgang 3: sonst bleibt die Markierung haengen)
+        if (state.toolbar.mode === 'moving' || state.toolbar.mode === 'scaling') {
+          this.store.dispatch({ type: 'TOOLBAR_MODE_SET', payload: 'drawing', meta: { scope: 'local' } })
+        }
         if (state.toolbar.activeTool !== selection) {
           this.store.dispatch({ type: 'TOOLBAR_TOOL_CHANGE', payload: selection, meta: { scope: 'local' } })
           sfx.playEffect('tool-' + selection)
@@ -329,7 +333,9 @@ class Toolbar extends EventEmitter {
     const state = this.store.getState()
 
     for (let brushEl of this.qa('.button[data-group=brushes]')) {
-      brushEl.classList.toggle('active', brushEl.id === `toolbar-${state.toolbar.activeTool}`)
+      // Bei Bewegen/Skalieren/Lasso ist kein Stift markiert, nur das aktive Werkzeug unten
+      let modeActive = ['moving', 'scaling', 'marquee'].includes(state.toolbar.mode)
+      brushEl.classList.toggle('active', !modeActive && brushEl.id === `toolbar-${state.toolbar.activeTool}`)
     }
 
     let btnMove = this.q('#toolbar-move')

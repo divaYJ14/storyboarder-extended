@@ -1388,8 +1388,9 @@ body.tt-reordering, body.tt-reordering * { cursor: grabbing !important; }
    ====================================================================== */
 body { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto; position: relative; background: var(--bg-0); }
 #drag-handle { height: 40px; }
-body > #toolbar { grid-column: 1 / -1; grid-row: 1; }
-body > #script-col { grid-column: 1; grid-row: 2; width: 210px; height: auto; min-height: 0; }
+/* Rundgang 1: linke Spalte reicht bis ganz oben, die Leiste beginnt erst ueber der Buehne. */
+body > #toolbar { grid-column: 2 / -1; grid-row: 1; }
+body > #script-col { grid-column: 1; grid-row: 1 / 3; width: 210px; height: auto; min-height: 0; }
 body > #storyboarder-main { grid-column: 2; grid-row: 2; min-height: 0; min-width: 0; }
 body > #board-metadata { grid-column: 3; grid-row: 2; width: 280px; min-height: 0; height: auto; }
 body > #nav-bar { grid-column: 1 / -1; grid-row: 3; }
@@ -1398,7 +1399,8 @@ body.stage-max #script-col, body.stage-max #board-metadata, body.stage-max #thum
 body.stage-max #timeline, body.stage-max #track-timeline, body.stage-max #scene-timeline-container { display: none !important; }
 
 /* ---- Leiste oben: 40 px, eine Zeile ---- */
-body #toolbar { height: 40px; box-sizing: border-box; padding: 0 12px; align-items: center; gap: 0; background: var(--bg-1); border-bottom: 1px solid var(--line); }
+/* Optionen beginnen eine Stift-Feld-Breite (92 px) rechts vom Trennstrich der linken Spalte. */
+body #toolbar { height: 40px; box-sizing: border-box; padding: 0 12px 0 92px; align-items: center; gap: 0; background: var(--bg-1); border-bottom: 1px solid var(--line); }
 body #toolbar .column:last-child { flex: 1; align-items: center; height: 40px; padding: 0; }
 body #toolbar .column:last-child > .group:not(.group_colors) { height: 28px; padding: 0 0 0 8px; margin: 0 0 0 8px; }
 body #toolbar .column:last-child > .group:not(.group_colors) .button { width: 28px; height: 28px; }
@@ -1471,7 +1473,7 @@ body #toolbar .column:last-child > .group.group_editor { margin-left: auto; }
 #tool-dock .tool-dock_grid .button { width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; border-radius: 3px; cursor: pointer; }
 #tool-dock .tool-dock_grid .button .icon { width: 18px; height: 18px; pointer-events: none; --color1: #bbb; --color2: var(--line); fill: #bbb; }
 #tool-dock .tool-dock_grid .button:hover { background: var(--bg-2); }
-#tool-dock .tool-dock_grid .button.active { background: var(--bg-3); }
+#tool-dock .tool-dock_grid .button.active { background: var(--accent); }
 #tool-dock .tool-dock_grid .button.active .icon { --color1: #fff; --color2: var(--accent); fill: #fff; }
 
 /* Kopfleiste: aktives Werkzeug, Beschriftungen, Guides ▾ / Onion skin / Light box */
