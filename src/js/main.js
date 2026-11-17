@@ -392,6 +392,12 @@ let openKeyCommandWindow = () => {
   keyCommandWindow.on('close', () => {
     keyCommandWindow = null
   })
+  // Rundgang 10: rahmenloses Fenster schliesst beim Wegklicken, statt im Hintergrund offen zu bleiben
+  keyCommandWindow.on('blur', () => {
+    setTimeout(() => {
+      if (keyCommandWindow && !keyCommandWindow.isDestroyed() && !keyCommandWindow.isFocused()) keyCommandWindow.close()
+    }, 150)
+  })
 }
 
 app.on('activate', ()=> {

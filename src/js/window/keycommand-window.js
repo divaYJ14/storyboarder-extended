@@ -393,6 +393,16 @@ let renderCommands = () => {
 
 }
 
+// Rundgang 10: Fenster ist rahmenlos und hatte keinen Schliessen-Weg – jetzt ×, Esc und Schliessen beim Wegklicken
+{
+  const closeWin = () => window.close()
+  document.addEventListener('click', e => { if (e.target.id === 'kc-close') closeWin() })
+  window.addEventListener('keydown', e => { if (e.key === 'Escape') closeWin() })
+  let shown = false
+  window.addEventListener('focus', () => { shown = true })
+  window.addEventListener('blur', () => { if (shown) setTimeout(() => { if (!document.hasFocus()) closeWin() }, 150) })
+}
+
 window.ondragover = () => { return false }
 window.ondragleave = () => { return false }
 window.ondragend = () => { return false }
