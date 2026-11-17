@@ -195,6 +195,7 @@ const FreeViewScene = connect(
   // Steuerung von aussen (Maus, Tasten, Knoepfe im Panel)
   useEffect(() => {
     apiRef.current = {
+      view, // Pruef-Zugriff: Blickzustand des freien Blicks
       focusSelection: () => {
         const o = sceneObjects[selections[0]]
         if (!o) return false
@@ -486,10 +487,20 @@ const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera,
     if (hit) return startObjectDrag(e, hit)
     // Werte sofort sichern: React 16 leert das (gepoolte) Event nach dem Handler
     const plainClick = e.button === 0 && !e.shiftKey
-    const pan = e.button !== 0 || e.shiftKey
+    let pan = e.button !== 0 || e.shiftKey
+    const shift = e.shiftKey
     const sx = e.clientX, sy = e.clientY
     let lx = e.clientX, ly = e.clientY
+    let lastButtons = e.buttons
     const move = ev => {
+      // Zweite Taste dazu/losgelassen (kommt bei Pointer-Events als pointermove): Steuerung folgt der Taste,
+      // die noch gehalten wird. Solange beide gehalten sind, bleibt es beim bisherigen Modus.
+      if (ev.buttons !== lastButtons) {
+        lastButtons = ev.buttons
+        const left = !!(ev.buttons & 1), other = !!(ev.buttons & 6)
+        if (left && !other) pan = shift
+        else if (other && !left) pan = true
+      }
       const dx = ev.clientX - lx, dy = ev.clientY - ly
       lx = ev.clientX; ly = ev.clientY
       if (pan) {
