@@ -1627,6 +1627,17 @@ const loadBoardUI = async () => {
       renderMetaData()
       notifyUndo(`Duration of board ${boardData.boards[index].shot || index + 1}: ${(duration / 1000).toFixed(1)} s`)
     },
+    // Rollschnitt am Board-Anfang: beide Dauern in einem Undo-Schritt
+    onSetDurations: pairs => {
+      storeUndoStateForScene(true)
+      pairs.forEach(([index, duration]) => { boardData.boards[index].duration = duration })
+      storeUndoStateForScene(false)
+      markBoardFileDirty()
+      renderThumbnailDrawer()
+      renderMetaData()
+      const b = boardData.boards[pairs[pairs.length - 1][0]]
+      notifyUndo(`Cut moved: board ${b.shot} now starts at ${((b.time || 0) / 1000).toFixed(2)} s`)
+    },
     // Auswahl (zusammenhaengend) vor die Einfuegeposition verschieben; gleiche Logik wie das Thumbnail-Raster
     onMoveBoards: async position => {
       if (!selections.size) return false
@@ -5473,7 +5484,8 @@ window.onkeydown = (e) => {
     }
 
     if (!storyboarderSketchPane.getIsDrawingOrStabilizing()) {
-      if (storyboarderSketchPane.sketchPane.zoom === 1) {
+      // Rundgang 11: Leertaste spielt ab, solange nicht hineingezoomt ist (darueber verschiebt sie die Ansicht)
+      if (storyboarderSketchPane.sketchPane.zoom <= 1) {
         if (isCommandPressed('menu:navigation:play')) {
           e.preventDefault()
           togglePlayback()

@@ -91,14 +91,34 @@ class TrackTimeline {
     this.timecodeEl = document.createElement('div')
     this.timecodeEl.id = 'tt-timecode'
     tr.appendChild(this.timecodeEl)
+    // Rundgang 11: Leertaste sichtbar erklaeren
+    this.keyHintEl = document.createElement('div')
+    this.keyHintEl.id = 'tt-keyhint'
+    this.keyHintEl.innerHTML = '<kbd>Space</kbd> play / pause'
+    this.keyHintEl.title = 'Space bar starts and stops playback. Drag in the ruler to scrub; the magnet on the right decides whether the playhead snaps to the board start.'
+    tr.appendChild(this.keyHintEl)
     this.summaryEl = document.createElement('div')
     this.summaryEl.id = 'tt-summary'
     tr.appendChild(this.summaryEl)
     this.zoomEl = document.createElement('div')
     this.zoomEl.id = 'tt-zoom'
-    this.zoomEl.innerHTML = '<a href="#" data-z="out">−</a><a href="#" data-z="fit" class="on">Fit</a><a href="#" data-z="in">+</a>'
+    // Rundgang 12: Magnet an = Playhead rastet auf den Board-Anfang, Dauer in 0,1 s; aus = bleibt stehen, Dauer in Frames
+    this.magnet = true
+    try { this.magnet = localStorage.getItem('sb.tt.magnet') !== 'off' } catch (e) {}
+    this.zoomEl.innerHTML = '<a href="#" data-m class="tt-magnet' + (this.magnet ? ' on' : '') + '" title="Snap (magnet). On: the playhead jumps to the start of the board, durations snap to 0.1 s (Shift: 1 s). Off: the playhead stays where you let go, durations snap to single frames.">' +
+      '<svg viewBox="0 0 16 16" width="12" height="12"><path d="M3 2v6a5 5 0 0 0 10 0V2h-3v6a2 2 0 0 1-4 0V2z" fill="currentColor"/></svg></a>' +
+      '<a href="#" data-z="out">−</a><a href="#" data-z="fit" class="on">Fit</a><a href="#" data-z="in">+</a>'
     tr.appendChild(this.zoomEl)
     this.zoomEl.addEventListener('pointerdown', e => {
+      if (e.target.closest('[data-m]')) {
+        e.preventDefault()
+        this.magnet = !this.magnet
+        try { localStorage.setItem('sb.tt.magnet', this.magnet ? 'on' : 'off') } catch (err) {}
+        this.zoomEl.querySelector('[data-m]').classList.toggle('on', this.magnet)
+        if (this.magnet) this.free = null
+        this.movePlayhead()
+        return
+      }
       const a = e.target.closest('[data-z]')
       if (!a) return
       e.preventDefault()
@@ -114,6 +134,7 @@ class TrackTimeline {
     this.el.style.display = v ? 'flex' : 'none'
     this.timecodeEl.style.display = v ? 'block' : 'none'
     this.summaryEl.style.display = v ? 'block' : 'none'
+    this.keyHintEl.style.display = v ? 'block' : 'none'
     this.zoomEl.style.display = v ? 'flex' : 'none'
     if (!v) this.closeMenu()
     if (v) this.render()
@@ -275,7 +296,8 @@ class TrackTimeline {
       v1 += `<div class="tt__clip tt__clip--board${i === cur ? ' sel' : (sels.has(i) ? ' msel' : '')}" data-index="${i}" style="left:${left}px;width:${w}px">` +
         (src ? `<img draggable="false" src="${esc(src)}" style="width:${thumbW}px">` : `<div class="tt__noimg" style="width:${thumbW}px"></div>`) +
         (w - thumbW > 34 ? `<div class="tt__label"><b>${esc(b.shot)}</b><span>${(this.durationOf(b) / 1000).toFixed(1)}s</span></div>` : '') +
-        `<div class="tt__handle" data-handle="${i}" title="Drag to change duration"></div></div>`
+        (i > 0 ? `<div class="tt__handle tt__handle--start" data-handle="${i}" data-edge="start" title="Drag to move the cut: this board starts earlier or later, the board before gets shorter or longer"></div>` : '') +
+        `<div class="tt__handle" data-handle="${i}" title="Drag to change duration (magnet on: 0.1 s steps, Shift 1 s)"></div></div>`
     })
     const endLeft = Math.round(total * ppm) + 4
     v1 += `<div class="tt__add" style="left:${endLeft}px" title="New board">+</div>`
@@ -355,7 +377,17 @@ class TrackTimeline {
     } catch (e) { /* Audio noch nicht geladen */ }
   }
 
-  displayMs () { return this.scrubMs != null ? this.scrubMs : this.opts.getPlayheadMs() }
+  displayMs () {
+    if (this.scrubMs != null) return this.scrubMs
+    const base = this.opts.getPlayheadMs()
+    // Magnet aus: freie Position halten, solange das Board stillsteht (Abspielen/Boardwechsel loescht sie)
+    if (this.free) {
+      const b = this.opts.getScene().boards[this.free.index]
+      if (b && base === (b.time || 0) && this.indexAtMs(this.free.ms) === this.free.index) return this.free.ms
+      this.free = null
+    }
+    return base
+  }
 
   updateReadout () {
     this.timecodeEl.innerHTML = `${tc(this.displayMs())} <span>/ ${tc(this.totalMs())}</span>`
@@ -404,8 +436,16 @@ class TrackTimeline {
     const handle = e.target.closest('.tt__handle')
     if (handle) {
       const index = Number(handle.dataset.handle)
-      const board = this.opts.getScene().boards[index]
-      this.drag = { index, startX: e.clientX, dur0: this.durationOf(board), clip: handle.parentNode, dur: this.durationOf(board) }
+      const boards = this.opts.getScene().boards
+      const board = boards[index]
+      this.drag = { index, startX: e.clientX, dur0: this.durationOf(board), clip: handle.parentNode, dur: this.durationOf(board), handle }
+      if (handle.dataset.edge === 'start') {
+        const prevClip = this.rows.v1.querySelector(`.tt__clip--board[data-index="${index - 1}"]`)
+        Object.assign(this.drag, { edge: 'start', prevDur0: this.durationOf(boards[index - 1]), prevDur: this.durationOf(boards[index - 1]), prevClip, left0: parseFloat(handle.parentNode.style.left) || 0 })
+      }
+      // Rundgang 14: Griff bleibt waehrend des ganzen Ziehens hervorgehoben
+      handle.classList.add('active')
+      document.body.classList.add('tt-resizing')
       e.preventDefault()
       e.stopPropagation()
       return
@@ -465,18 +505,35 @@ class TrackTimeline {
     if (this.reorder) { this.moveReorder(e); return }
     if (!this.drag) return
     const d = this.drag
-    // auf 100 ms einrasten, 1 s-Stufen mit Shift
-    const raw = d.dur0 + (e.clientX - d.startX) / this.pxPerMs
-    const snap = e.shiftKey ? 1000 : 100
-    d.dur = Math.max(MIN_DURATION, Math.round(raw / snap) * snap)
-    d.clip.style.width = Math.max(4, Math.round(d.dur * this.pxPerMs) - 2) + 'px'
+    // Magnet an: 100 ms, Shift 1 s; Magnet aus: einzelne Frames
+    const fps = this.opts.getScene().fps || 24
+    const snap = this.magnet ? (e.shiftKey ? 1000 : 100) : 1000 / fps
+    const q = v => Math.round(Math.round(v / snap) * snap)
+    const delta = (e.clientX - d.startX) / this.pxPerMs
+    const setLabel = (clip, ms) => { const l = clip && clip.querySelector('.tt__label span'); if (l) l.textContent = (ms / 1000).toFixed(this.magnet ? 1 : 2) + 's' }
+    if (d.edge === 'start') {
+      // Rollschnitt: Schnitt verschieben, Gesamtlaenge bleibt gleich
+      const sum = d.prevDur0 + d.dur0
+      d.prevDur = Math.min(sum - MIN_DURATION, Math.max(MIN_DURATION, q(d.prevDur0 + delta)))
+      d.dur = sum - d.prevDur
+      const shift = (d.prevDur - d.prevDur0) * this.pxPerMs
+      d.clip.style.left = Math.round(d.left0 + shift) + 'px'
+      d.clip.style.width = Math.max(4, Math.round(d.dur * this.pxPerMs) - 2) + 'px'
+      if (d.prevClip) d.prevClip.style.width = Math.max(4, Math.round(d.prevDur * this.pxPerMs) - 2) + 'px'
+      setLabel(d.prevClip, d.prevDur)
+    } else {
+      d.dur = Math.max(MIN_DURATION, q(d.dur0 + delta))
+      d.clip.style.width = Math.max(4, Math.round(d.dur * this.pxPerMs) - 2) + 'px'
+    }
+    setLabel(d.clip, d.dur)
   }
 
   onPointerUp (e) {
     if (this.scrub) {
       this.scrub = false
       const ms = this.scrubMs
-      this.scrubMs = null // Playhead rastet auf den Anfang des gewaehlten Boards ein
+      this.scrubMs = null // Magnet an: Playhead rastet auf den Anfang des gewaehlten Boards ein
+      this.free = this.magnet ? null : { ms, index: this.indexAtMs(ms) }
       this.lastX = -1
       this.seekTo(ms)
       return
@@ -486,7 +543,12 @@ class TrackTimeline {
     if (!this.drag) return
     const d = this.drag
     this.drag = null
-    if (d.dur !== d.dur0) this.opts.onSetDuration(d.index, d.dur)
+    d.handle.classList.remove('active')
+    document.body.classList.remove('tt-resizing')
+    if (d.edge === 'start') {
+      if (d.prevDur !== d.prevDur0) this.opts.onSetDurations([[d.index - 1, d.prevDur], [d.index, d.dur]])
+      else this.render()
+    } else if (d.dur !== d.dur0) this.opts.onSetDuration(d.index, d.dur)
     else this.render()
   }
 

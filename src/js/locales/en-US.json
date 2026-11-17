@@ -377,8 +377,8 @@
         "description": "Use the arrow keys to flip between boards quickly to see how the story is flowing."
       },
       "play-tooltip": {
-        "title": "Play/Pause",
-        "description": "This will toggle between playing automatically and not. The playback timing is default 2 seconds per board, or whatever is set as the board duration."
+        "title": "Play / Pause (Space)",
+        "description": "Space bar plays and pauses (while the board is not zoomed in). This will toggle between playing automatically and not. The playback timing is default 2 seconds per board, or whatever is set as the board duration."
       },
       "next-board-tooltip": {
         "title": "Next Board",
