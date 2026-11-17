@@ -1266,8 +1266,8 @@ body.tt-reordering, body.tt-reordering * { cursor: grabbing !important; }
 #stage-col #storyboarder-sketch-pane { flex: 1; min-height: 0; height: auto; }
 #stage-caption { height: 28px; flex: none; display: flex; align-items: center; justify-content: center; padding: 0 12px; background: var(--stage); color: #ddd; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #stage-caption b { color: #fff; font-weight: 700; }
-/* Platz bleibt erhalten, sonst springt die Zeichenflaeche beim Umschalten von Captions */
-#stage-caption.off { visibility: hidden; }
+/* Rundgang 2: aus oder ohne Text keine Zeile und kein reservierter Platz (Board passt sich an) */
+#stage-caption.off, #stage-caption:empty { display: none; }
 .stage-layers { position: absolute; top: 10px; right: 12px; z-index: 20; display: flex; gap: 2px; padding: 2px; background: var(--bg-0); border-radius: var(--r); cursor: default; }
 .stage-layers a { height: 20px; line-height: 20px; padding: 0 8px; border-radius: 2px; color: var(--text-2); font-size: 11px; text-decoration: none; }
 .stage-layers a:hover { color: var(--text); }
