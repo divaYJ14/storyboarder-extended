@@ -670,16 +670,31 @@ const createMenu = ({ store, send }) => {
           send('zoomReset')
         }
       },
+      // Rundgang 5: Strg+Plus/Minus zoomen das Board (wie − / + unter der Buehne), nicht mehr die ganze Oberflaeche
+      {
+        label: 'Zoom In',
+        accelerator: process.platform === 'darwin' ? 'CommandOrControl+=' : 'CommandOrControl+Plus',
+        click (item, focusedWindow, event) {
+          send('stageZoom', 1)
+        }
+      },
+      {
+        label: 'Zoom Out',
+        accelerator: keystrokeFor("menu:view:zoom-out"),
+        click (item, focusedWindow, event) {
+          send('stageZoom', -1)
+        }
+      },
+      { label: 'Zoom In', visible: false, accelerator: 'CommandOrControl+numadd', click () { send('stageZoom', 1) } },
+      { label: 'Zoom Out', visible: false, accelerator: 'CommandOrControl+numsub', click () { send('stageZoom', -1) } },
       {
         label: i18n.t('menu.view.scale-ui-up'),
-        accelerator: process.platform === 'darwin' ? 'CommandOrControl+=' : 'CommandOrControl+Plus',
         click (item, focusedWindow, event) {
           send('scale-ui-by', 0.1)
         }
       },
       {
         label: i18n.t('menu.view.scale-ui-down'),
-        accelerator: keystrokeFor("menu:view:zoom-out"),
         click (item, focusedWindow, event) {
           send('scale-ui-by', -0.1)
         }

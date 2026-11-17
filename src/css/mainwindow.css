@@ -1501,6 +1501,7 @@ body #toolbar .column:last-child > .group_view .button.button-text.disabled:hove
 .stage-zoom-btn { min-width: 24px; height: 22px; padding: 0 6px; border: 0; border-radius: 3px; background: transparent; color: var(--text-2); font-size: 12px; line-height: 22px; cursor: pointer; }
 .stage-zoom-btn:hover { background: var(--bg-3); color: var(--text); }
 .stage-zoom-fit { background: var(--bg-3); color: var(--text); }
+.stage-zoom-pct { min-width: 38px; padding: 0 4px; color: var(--text-3, var(--text-2)); font-size: 11px; text-align: right; font-variant-numeric: tabular-nums; }
 
 /* ======================================================================
    Hauptfenster UI-8: Inspector rechts (hauptfenster-v2b) – Kopf in einer Zeile,

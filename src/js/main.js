@@ -1660,6 +1660,8 @@ menuBus.on('revealShotGenerator',
 
 menuBus.on('zoomReset',
   event => mainWindow.webContents.send('zoomReset'))
+menuBus.on('stageZoom',
+  (event, value) => mainWindow.webContents.send('stageZoom', value))
 menuBus.on('scale-ui-by',
   (event, value) => mainWindow.webContents.send('scale-ui-by', value))
 menuBus.on('scale-ui-reset',

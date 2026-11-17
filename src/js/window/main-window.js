@@ -7698,6 +7698,18 @@ function setupStageFoot () {
   document.getElementById('stage-zoom-out').addEventListener('click', () => storyboarderSketchPane.zoomStep(-1, { x: paneCenter()[0], y: paneCenter()[1] }))
   document.getElementById('stage-zoom-in').addEventListener('click', () => storyboarderSketchPane.zoomStep(+1, { x: paneCenter()[0], y: paneCenter()[1] }))
   document.getElementById('stage-zoom-fit').addEventListener('click', () => zoomFit())
+  // Rundgang 5: Strg+Plus/Minus (Menue View > Zoom In/Out) zoomen dasselbe wie − / +
+  ipcRenderer.on('stageZoom', (event, dir) => storyboarderSketchPane.zoomStep(dir, { x: paneCenter()[0], y: paneCenter()[1] }))
+  // Prozentanzeige, damit klar ist, dass − Fit + das Board meinen (nicht die Timeline)
+  const pct = document.getElementById('stage-zoom-pct')
+  if (pct) {
+    let lastZ
+    const tick = () => {
+      const z = storyboarderSketchPane.sketchPane && storyboarderSketchPane.sketchPane.zoom
+      if (z && z !== lastZ) { lastZ = z; pct.textContent = Math.round(z * 100) + '%' }
+    }
+    setInterval(tick, 200)
+  }
   const help = document.getElementById('stage-help')
   let last
   const renderHelp = () => {
