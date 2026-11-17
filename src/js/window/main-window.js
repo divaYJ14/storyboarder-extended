@@ -1323,13 +1323,16 @@ const loadBoardUI = async () => {
   }
 
   // Shot Generator: "Open" als Textlink im Abschnittskopf (ersetzt die Taste unter dem Bild)
-  document.querySelector('#sg-open').addEventListener('click', e => {
+  // Rundgang Teil 2, 4: zusaetzlich deutlicher Knopf in voller Breite unter dem Vorschaubild
+  const openSg = e => {
     e.preventDefault()
     const el = e.currentTarget
     el.style.cursor = 'wait'
     setTimeout(() => { el.style.cursor = '' }, 2000)
     ipcRenderer.send('shot-generator:open')
-  })
+  }
+  document.querySelector('#sg-open').addEventListener('click', openSg)
+  document.querySelector('#sg-open-btn').addEventListener('click', openSg)
 
   for (var item of document.querySelectorAll('.board-metadata-container input, .board-metadata-container textarea')) {
     item.addEventListener('pointerdown', (e)=>{

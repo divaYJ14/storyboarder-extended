@@ -1527,6 +1527,13 @@ body #toolbar .column:last-child > .group_view .button.button-text.disabled:hove
 .bm-link .bm-caret, .bm-fold-head .bm-caret { border-width: 3px 0 3px 4px; }
 #bm-sg .shot-generator-open { display: none; }
 .bm-sg-cap { line-height: 1.4; }
+#bm-sg #sg-open { display: none; }
+.bm-sg-btn { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 30px; margin-top: 8px; border: 0; border-radius: var(--r); background: var(--accent); color: #fff; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.bm-sg-btn:hover { filter: brightness(1.12); }
+.bm-sg-btn .bm-caret { border-left-color: #fff; }
+#bm-sg .shot-generator-layer-thumbnail a { display: block; position: absolute; inset: 0; }
+#bm-sg .shot-generator-layer-thumbnail a::after { content: "Open in Shot Generator"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(20, 18, 30, .55); color: #fff; font-size: 12px; font-weight: 700; opacity: 0; transition: opacity .12s; }
+#bm-sg .shot-generator-layer-thumbnail a:hover::after { opacity: 1; }
 .bm-sg-cap #sg-desc::before { content: "\0020\00b7\0020"; } /* Escape frisst sonst das folgende Leerzeichen */
 .bm-sg-cap #sg-meta:empty + #sg-desc::before { content: none; }
 .bm-sg-cap:empty, .bm-sg-cap.empty { display: none; }
