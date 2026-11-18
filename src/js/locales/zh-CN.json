@@ -37,7 +37,7 @@
       "export-project-as-zip": "将项目导出到ZIP",
       "clean-up-scene": "清除场景...",
       "print-pdf": "打印或导出为PDF ...",
-      "print-storyboarder-worksheet": "打印 Storyboarder 工作表...",
+      "print-storyboarder-worksheet": "打印 Storyboarder Extended 工作表...",
       "import-worksheets": "导入工作表...",
       "import-images-to-new-boards": "将图像导入到新板...",
       "import-image-and-replace": "导入图像并替换...",
@@ -135,7 +135,7 @@
   "welcome-window": {
     "recentStoryboards": "最近的故事板",
     "new-storyboard": "创建新的故事板…",
-    "welcome-line-1": "Storyboarder可以让您尽快形象化您的故事。",
+    "welcome-line-1": "Storyboarder Extended可以让您尽快形象化您的故事。",
     "welcome-line-2": "您可以使用编写的故事，也可以创建一个全新的文件。创建一个绘板，在其上绘制，并观看您的故事成真。您还可以打印出工作表（大雾）， 利用它们并轻松将它们重新导入。",
     "welcome-line-3": "开始吧..."
   },
@@ -254,7 +254,7 @@
       "externals": {
         "toolbar-open-in-editor": {
           "title": "在Photoshop中编辑",
-          "description": "单击以开始在Photoshop中编辑当前板。 完成编辑后，只需将文件保存在Photoshop中即可。 该文件将在Storyboarder中自动更新。"
+          "description": "单击以开始在Photoshop中编辑当前板。 完成编辑后，只需将文件保存在Photoshop中即可。 该文件将在Storyboarder Extended中自动更新。"
         }
       },
       "pomodoro": {
@@ -656,19 +656,19 @@
   },
   "preferences": {
     "title": "设置",
-    "restart-hint": "请重新启动Storyboarder以应用更改。",
+    "restart-hint": "请重新启动Storyboarder Extended以应用更改。",
     "show-tooltips": "显示工具提示",
     "save-automatically": "自动保存项目",
     "saving-hint": "如果禁用，请使用'File> Save'保存项目。提醒：对图像的更改将自动保存。",
-    "force-psd-reload": "当Storyboarder重新获得焦点时，强制扫描的PSD重新加载",
-    "psd-reload-hint": "如果使用网络驱动器，则启用。\n在\nStoryboarder和其他应用程序之间切换时，不能提高性能。禁用时，Storyboarder \n仅在后台查看PSD文件（不支持所有计算机）。",
+    "force-psd-reload": "当Storyboarder Extended重新获得焦点时，强制扫描的PSD重新加载",
+    "psd-reload-hint": "如果使用网络驱动器，则启用。\n在\nStoryboarder Extended和其他应用程序之间切换时，不能提高性能。禁用时，Storyboarder Extended \n仅在后台查看PSD文件（不支持所有计算机）。",
     "default-timing": "默认绘板时间（以毫秒为单位）",
     "external-psd-editor": "外部PSD编辑器",
     "psd-editor-hint": "选择一个应用程序（例如：.exe或.app）。默认情况下，这是与您的操作系统关联的应用程序，用于打开PSD文件。\n要重置为默认值，请取消文件请求。",
     "reveal-keymap-file": "显示关键图文件",
-    "reveal-keymap-file-hint": "您可以通过在源编辑器（例如Atom或VS Code）中编辑Keymap JSON文件，来选择将哪些键绑定到Storyboarder命令。",
+    "reveal-keymap-file-hint": "您可以通过在源编辑器（例如Atom或VS Code）中编辑Keymap JSON文件，来选择将哪些键绑定到Storyboarder Extended命令。",
     "show-diagnostics": "显示诊断",
-    "show-diagnostics-hint": "显示Storyboarder在一段时间内每秒可以运行的速度，以每秒帧数为单位。对于解决问题很有用。",
+    "show-diagnostics-hint": "显示Storyboarder Extended在一段时间内每秒可以运行的速度，以每秒帧数为单位。对于解决问题很有用。",
     "line-delay": "线路延迟",
     "line-delay-hint": "在此期间停止绘制以进入直线模式。<br/> \n按住<kbd> Shift </ kbd>绘制直线。<br/>按住<kbd> Alt / Option </ kbd>，同时绘制直线以对齐角。",
     "notifications": "通知",
@@ -676,7 +676,7 @@
     "aspirational-message": "显示每小时确认信息",
     "notifications-line-mileage": "允许线路里程注释",
     "sounds": "音效",
-    "sounds-hint": "声音可能会使某些计算机上的Storyboarder变慢。<br /> 您可以将其关闭以提高性能。",
+    "sounds-hint": "声音可能会使某些计算机上的Storyboarder Extended变慢。<br /> 您可以将其关闭以提高性能。",
     "drawing-sound-effect": "绘图声音效果",
     "drawing-melodies": "绘画旋律",
     "ui-sound-effect": "用户界面的声音效果",
@@ -721,7 +721,7 @@
   "new-window": {
     "creation-title": "有两种创建新情节提要的方法。 你更倾向哪个？",
     "script-based-title": "通过脚本创建",
-    "script-based-description": "如果您正在使用脚本编写故事，则可以指定\n脚本，Storyboarder会帮助您为每个场景登机，并在登机时向您显示脚本。 登机时随时更改\n脚本。 脚本可以是源泉（.fountain）\n最终稿（.fdx）格式。",
+    "script-based-description": "如果您正在使用脚本编写故事，则可以指定\n脚本，Storyboarder Extended会帮助您为每个场景登机，并在登机时向您显示脚本。 登机时随时更改\n脚本。 脚本可以是源泉（.fountain）\n最终稿（.fdx）格式。",
     "blank-title": "空白情节提要",
     "blank-description": "您可以简单地创建一个完全空白的情节提要。只是做绘板和涂鸦。\n如果您只是刚开始，为什么不创建一个新的空白情节提要有趣呢？",
     "new-script": "新脚本...",

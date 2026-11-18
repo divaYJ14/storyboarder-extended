@@ -798,7 +798,7 @@ const migrateScene = () => {
   if (foldernameContainsStringBackup && isAlongside) {
     // we don't need to migrate
     remote.dialog.showMessageBox({
-      message: "This appears to be a backup of a scene created with an older version of Storyboarder. It will not be migrated. Some layers won’t appear correctly in this version of Storyboarder."
+      message: "This appears to be a backup of a scene created with an older version of Storyboarder. It will not be migrated. Some layers won’t appear correctly in this version of Storyboarder Extended."
     })
     return false
   }
@@ -953,7 +953,7 @@ const loadBoardUI = async () => {
   if (!SketchPane.canInitialize()) {
     remote.dialog.showMessageBox({
       type: 'error',
-      message: 'Sorry, Storyboarder is not supported on your device because WebGL could not be initialized.'
+      message: 'Sorry, Storyboarder Extended is not supported on your device because WebGL could not be initialized.'
     })
     window.close()
     return
@@ -965,7 +965,7 @@ const loadBoardUI = async () => {
     store
   )
   storyboarderSketchPane.onWebGLContextLost = () => {
-    alert('An unexpected WebGL error occurred and Storyboarder could not continue.')
+    alert('An unexpected WebGL error occurred and Storyboarder Extended could not continue.')
     window.close()
   }
   await storyboarderSketchPane.load()
@@ -1087,7 +1087,7 @@ const loadBoardUI = async () => {
 
     for (let file of files) {
       if (path.extname(file.name).match(/\.aif*/)) {
-        notifications.notify({ message: `Whoops! Sorry, Storyboarder can’t read AIFF files (yet).`, timing: 5 })
+        notifications.notify({ message: `Whoops! Sorry, Storyboarder Extended can’t read AIFF files (yet).`, timing: 5 })
         return
       }
 
@@ -1906,7 +1906,7 @@ const loadBoardUI = async () => {
         message: 'It was edited in Photoshop and is linked to a PSD file. What would you like to do?',
         buttons: [
           { label: 'Cancel', value: 2 },
-          { label: 'Draw in Storyboarder', value: 1 },
+          { label: 'Draw in Storyboarder Extended', value: 1 },
           { label: 'Open in Photoshop', value: 0, kind: 'primary' }
         ],
         focus: 2
@@ -1917,7 +1917,7 @@ const loadBoardUI = async () => {
         } else if (response === 1) {
           dialogs.choice({
             title: 'Unlink the PSD and draw?',
-            message: 'If you draw, Storyboarder will stop watching Photoshop for changes and unlink the PSD from this board.',
+            message: 'If you draw, Storyboarder Extended will stop watching Photoshop for changes and unlink the PSD from this board.',
             buttons: [
               { label: 'Cancel', value: false },
               { label: 'Unlink and draw', value: true, kind: 'danger' }
@@ -2822,7 +2822,7 @@ const onDrawIdle = () => {
   if (!hasWarnedOnceAboutFps && storyboarderSketchPane.shouldWarnAboutFps()) {
     hasWarnedOnceAboutFps = true
     notifications.notify({
-      message:  'Hmm, looks like Storyboarder is running a little slow. ' +
+      message:  'Hmm, looks like Storyboarder Extended is running a little slow. ' +
                 'For a speed boost, try disabling the “High Quality Drawing Engine” in Preferences.',
       timing: 30
     })
@@ -6278,7 +6278,7 @@ let save = () => {
   sfx.positive()
 
   if (prefsModule.getPrefs()['enableAutoSave']) {
-    notifications.notify({ message: 'Saved. Storyboarder saves automatically.', level: 'ok' })
+    notifications.notify({ message: 'Saved. Storyboarder Extended saves automatically.', level: 'ok' })
   } else {
     notifications.notify({ message: "Saved." })
   }
@@ -6936,13 +6936,13 @@ const welcomeMessage = () => {
     "It's time to board!",
     "Let's tell some great stories!",
     "I love storyboarding! Let's make something great together!",
-    "If you like Storyboarder, maybe like tell your friends on Twitter.",
+    "If you like Storyboarder Extended, maybe like tell your friends on Twitter.",
   ]
   message.push(otherMessages[Math.floor(Math.random()*otherMessages.length)])
   otherMessages = [
     "Here's a quote I totally did not just download from the internet:",
     "I think you're the best.",
-    "If you have ideas for Storyboarder, let us know! We'd love to hear from you.",
+    "If you have ideas for Storyboarder Extended, let us know! We'd love to hear from you.",
     "",
   ]
   message.push(otherMessages[Math.floor(Math.random()*otherMessages.length)])

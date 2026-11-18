@@ -168,7 +168,7 @@ const patchPDFDocument = doc => {
 }
 
 const newDoc = (o, title) => {
-  const doc = new PDFDocument({ autoFirstPage: false, size: o.paperSize, info: { Title: title, Creator: `Storyboarder v${pkg.version}` } })
+  const doc = new PDFDocument({ autoFirstPage: false, size: o.paperSize, info: { Title: title, Creator: `Storyboarder Extended v${pkg.version}` } })
   patchPDFDocument(doc)
   doc.registerFont(THIN, THIN)
   doc.registerFont(BOLD, BOLD)
@@ -296,7 +296,7 @@ const drawChrome = (doc, ctx, pageIndex, total) => {
   }
   if (o.header) {
     doc.font(THIN).fontSize(7).fillColor('#777')
-    doc.text('Storyboarder Extended', MARGIN, H - MARGIN - 8, { width: w / 2, lineBreak: false })
+    doc.text('Storyboarder Extended – based on Storyboarder by Wonder Unit', MARGIN, H - MARGIN - 8, { width: w / 2, lineBreak: false })
     doc.text(ctx.fileLabel || '', MARGIN + w / 2, H - MARGIN - 8, { width: w / 2, align: 'right', lineBreak: false })
   }
   doc.restore()

@@ -1065,7 +1065,7 @@ let loadStoryboarderWindow = (filename, scriptData, locations, characters, board
     width: Math.min(width, 2480),
     height: Math.min(height, 1350),
 
-    title: path.basename(filename),
+    title: `${path.basename(filename)} – Storyboarder Extended`,
 
     minWidth: 1024,
     minHeight: 640,

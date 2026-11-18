@@ -260,7 +260,7 @@ view.calibration = (model) => {
 
   return ({
     overview: `Woot. You made beautiful drawings on this worksheet. 
-                  Now let’s get them into Storyboarder. 
+                  Now let’s get them into Storyboarder Extended. 
                   If the boxes, look lined up, click import! 
                   Otherwise mess with the offset.`,
     form:

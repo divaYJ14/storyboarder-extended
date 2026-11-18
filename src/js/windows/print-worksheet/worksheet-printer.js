@@ -176,10 +176,13 @@ class WorksheetPrinter extends EventEmitter {
     // draw instructions
     doc.fontSize(13)
     doc.font('bold')
-    doc.text('Storyboarder', doc.page.width-headerHeight-margin[2]-150-6, margin[1], {align: 'left'})
+    doc.text('Storyboarder Extended', doc.page.width-headerHeight-margin[2]-150-6, margin[1], {align: 'left'})
     doc.fontSize(7)
     doc.font('regular')
     doc.text('STORYBOARD WORKSHEET')
+    doc.fontSize(5)
+    doc.font('thin')
+    doc.text('Based on Storyboarder by Wonder Unit')
     doc.moveDown()
     doc.font('thin')
     doc.fontSize(6)
@@ -187,7 +190,7 @@ class WorksheetPrinter extends EventEmitter {
     doc.text('2. Draw as many boards as you need.')
     doc.text('3. Go to this address on your phone:')
     doc.text('      ' + this.ipString)
-    doc.text('4. Or import in Storyboarder [CMD+I]')
+    doc.text('4. Or import in Storyboarder Extended [CMD+I]')
 
     // draw boxes
     let boxesDim = [cols,rows]

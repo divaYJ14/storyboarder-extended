@@ -37,7 +37,7 @@
       "export-project-as-zip": "Export Project as ZIP",
       "clean-up-scene": "Clean Up Scene…",
       "print-pdf": "Print or Export to PDF…",
-      "print-storyboarder-worksheet": "Print a Storyboarder worksheet…",
+      "print-storyboarder-worksheet": "Print a Storyboarder Extended worksheet…",
       "import-script": "Import Script (Fountain / Final Draft)…",
       "import-worksheets": "Import Scanned Worksheets…",
       "import-images-to-new-boards": "Import Image Files as New Boards…",
@@ -136,7 +136,7 @@
   "welcome-window": {
     "recentStoryboards": "Recent Storyboards",
     "new-storyboard": "Create New Storyboard…",
-    "welcome-line-1": "Storyboarder simply allows you to visually board your stories as fast as you possibly can.",
+    "welcome-line-1": "Storyboarder Extended simply allows you to visually board your stories as fast as you possibly can.",
     "welcome-line-2": "Either work from a written story, or create a completely new board file. Create a board, draw in it, create a board, draw in it, and start to see your story come to life. You can also print out worksheets, draw on them, and easily import them.",
     "welcome-line-3": "Let's get started..."
   },
@@ -255,7 +255,7 @@
       "externals": {
         "toolbar-open-in-editor": {
           "title": "Edit in Photoshop",
-          "description": "Click here to edit the board in Photoshop. When you're done editing, just save the file in Photoshop. It will update in Storyboarder automatically."
+          "description": "Click here to edit the board in Photoshop. When you're done editing, just save the file in Photoshop. It will update in Storyboarder Extended automatically."
         }
       },
       "pomodoro": {
@@ -657,19 +657,19 @@
   },
   "preferences": {
     "title": "Preferences",
-    "restart-hint": "Please restart Storyboarder to apply changes.",
+    "restart-hint": "Please restart Storyboarder Extended to apply changes.",
     "show-tooltips": "Show Tooltips",
     "save-automatically": "Save Project Data Automatically",
     "saving-hint": "When disabled, use 'File > Save' to save project data. Note that changes to image data are always saved automatically.",
-    "force-psd-reload": "Force reload watched PSD when Storyboarder regains focus",
-    "psd-reload-hint": "Enable if working from a network drive.\nDisable to improve performance when switching between\nStoryboarder and other apps. When disabled, Storyboarder only\nwatches PSD files in the background (which is not supported on all computers).",
+    "force-psd-reload": "Force reload watched PSD when Storyboarder Extended regains focus",
+    "psd-reload-hint": "Enable if working from a network drive.\nDisable to improve performance when switching between\nStoryboarder Extended and other apps. When disabled, Storyboarder Extended only\nwatches PSD files in the background (which is not supported on all computers).",
     "default-timing": "Default Board Timing (in msecs)",
     "external-psd-editor": "External PSD Editor",
     "psd-editor-hint": "Select an application (e.g.: .exe or .app). By default this will be the application associated in your operating system for opening PSD files.\nTo reset to default, cancel the file prompt.",
     "reveal-keymap-file": "Reveal Keymap File",
-    "reveal-keymap-file-hint": "You can choose which keys are bound to which Storyboarder commands by editing\nthe Keymap JSON file in a source code editor like Atom or VS Code.",
+    "reveal-keymap-file-hint": "You can choose which keys are bound to which Storyboarder Extended commands by editing\nthe Keymap JSON file in a source code editor like Atom or VS Code.",
     "show-diagnostics": "Show Diagnostics",
-    "show-diagnostics-hint": "Displays how fast Storyboarder is able to run in frames-per-second over time. Useful for troubleshooting.",
+    "show-diagnostics-hint": "Displays how fast Storyboarder Extended is able to run in frames-per-second over time. Useful for troubleshooting.",
     "line-delay": "Straight Line Delay",
     "line-delay-hint": "Pause for this long while drawing to switch to straight line mode.<br/>\nHold <kbd>Shift</kbd> to draw a straight line.<br/>Hold <kbd>Alt/Option</kbd> while drawing a straight line to snap angles.",
     "notifications": "Notifications",
@@ -677,7 +677,7 @@
     "aspirational-message": "Show Hourly Affirmations",
     "notifications-line-mileage": "Allow Comments on Line Mileage",
     "sounds": "Sounds",
-    "sounds-hint": "Sounds might slow down Storyboarder on some computers.<br />You can turn them off for better performance.",
+    "sounds-hint": "Sounds might slow down Storyboarder Extended on some computers.<br />You can turn them off for better performance.",
     "drawing-sound-effect": "Drawing Sound Effects",
     "drawing-melodies": "Drawing Melodies",
     "ui-sound-effect": "User Interface Sound Effects",
@@ -754,7 +754,7 @@
   },
   "print-worksheet": {
     "worksheet-title": "Print a worksheet",
-    "worksheet-intro": "Draw thumbnail boards on this printed worksheet and magically import them back into your Storyboarder file!",
+    "worksheet-intro": "Draw thumbnail boards on this printed worksheet and magically import them back into your Storyboarder Extended file!",
     "paper-size": "Paper Size",
     "letter": "Letter",
     "format": "A4",
@@ -774,7 +774,7 @@
   "new-window": {
     "creation-title": "There are 2 ways to create a new storyboard. Which would you like?",
     "script-based-title": "Based on a script",
-    "script-based-description": "If you are working on a story\nwith a script, you can specify the\nscript, and Storyboarder will help you board for each scene and\nshow you the script while you are boarding. Feel free to change the\nscript while boarding. Scripts can be in Fountain (.fountain)\nor Final Draft (.fdx) format.",
+    "script-based-description": "If you are working on a story\nwith a script, you can specify the\nscript, and Storyboarder Extended will help you board for each scene and\nshow you the script while you are boarding. Feel free to change the\nscript while boarding. Scripts can be in Fountain (.fountain)\nor Final Draft (.fdx) format.",
     "blank-title": "Blank Storyboard",
     "blank-description": "You can simply create a totally blank storyboard. Just make boards and draw. If you'd like to import your storyboard into a script\nbased one later, it's easy.\n\nIf you are just starting, why not create a new blank storyboard for fun?",
     "new-script": "Select Script...",

@@ -684,7 +684,7 @@ const drawBoardColumn = (doc, { rect, container, scene, board, imagesPath }, cfg
 const drawFooter = (doc, { rect }, cfg) => {
   let inner = rect.copy()
 
-  let text = "Storyboarder by \\\\ wonder unit"
+  let text = "Storyboarder Extended – based on Storyboarder by Wonder Unit"
   doc
     .save()
     .font(THIN)
@@ -723,7 +723,7 @@ function generate ({ project }, cfg) {
     size: cfg.paperSize,
     info: {
       Title: project.title || project.scenes[0].title,
-      Creator: `Storyboarder v${pkg.version}`
+      Creator: `Storyboarder Extended v${pkg.version}`
     }
   })
   patchPDFDocument(doc)

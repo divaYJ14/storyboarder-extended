@@ -73,10 +73,10 @@ let view = {
     let message = ''
     if (representation.connected) {
       if (!representation.canImport) {
-        message = 'Please open a project in Storyboarder before importing.'
+        message = 'Please open a project in Storyboarder Extended before importing.'
       }
     } else {
-      message = 'Please open the Storyboarder app.'
+      message = 'Please open the Storyboarder Extended app.'
     }
 
     document.querySelector('.message').innerHTML = message
@@ -101,7 +101,7 @@ socket.on('connect', () => actions.setConnected(true))
 socket.on('disconnect', () => actions.setConnected(true))
 
 socket.on('connect_error', function (error) {
-  console.log("connect error - are you sure Storyboarder is running on your computer?")
+  console.log("connect error - are you sure Storyboarder Extended is running on your computer?")
   // console.log(error)
   actions.setConnected(false)
 })

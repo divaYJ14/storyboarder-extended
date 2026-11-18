@@ -203,7 +203,7 @@ const generateFinalCutProXData = async (boardData, { projectFileAbsolutePath, ou
 
     width,
     height,
-    eventName: 'Storyboarder',
+    eventName: 'Storyboarder Extended',
     projectName: basenameWithoutExt, // TODO arg for board name
     assets,
     videos,

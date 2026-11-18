@@ -325,7 +325,7 @@ class PomodorTimerView extends EventEmitter {
   }
 
   tweet() {
-    shell.openExternal('https://twitter.com/intent/tweet?text=' + encodeURIComponent('I just finished a sketch sprint with Storyboarder! #sketchsprint'))
+    shell.openExternal('https://twitter.com/intent/tweet?text=' + encodeURIComponent('I just finished a sketch sprint with Storyboarder Extended! #sketchsprint'))
   }
   
   getStartTimeFriendly() {
