@@ -53,7 +53,6 @@
   },
   "build": {
     "beforeBuild": "scripts/electron-builder-before-build.js",
-    "afterSign": "scripts/notarize.js",
     "asar": true,
     "appId": "com.storyboarder-extended.app",
     "buildDependenciesFromSource": true,

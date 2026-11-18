@@ -42,7 +42,7 @@ Storyboarder Extended is a free storyboard and previs tool for people who want t
 - **No analytics, no license check, no auto-updater.** The program does not send anything over the internet on its own; it only opens web pages when you click a link.
 - The hidden upload of saved poses to a Wonder Unit server is removed, and so is *Export to Web*.
 - **Own settings folder** (`Storyboarder Extended`), so it can be installed next to the original. On first start it offers to import your settings, presets and key map from Storyboarder; the original stays untouched.
-- **Log file** for bug reports (*Help › Show Log File*), including errors from crashes.
+- **Log file** for bug reports (*Help › Show Log File*), including errors from crashes. After an unexpected error a small dialog offers to open the log folder or to report the bug.
 - Preferences reorganised into categories with search, changes apply immediately.
 
 ![Welcome window](docs/screenshots/welcome.png)
@@ -51,7 +51,7 @@ Everything Storyboarder already did — drawing with pens and a tablet, Fountain
 
 ## Run from source
 
-You need **Node.js 18** (tested with 18.20.4) and npm. Newer Node versions don't work with the bundled webpack 4. Windows is what this fork has been tested on; macOS and Linux should work like the original but are untested.
+You need **Node.js 18** (tested with 18.20.4) and npm. Newer Node versions don't work with the bundled webpack 4. Windows is what this fork has been tested on; macOS and Linux should work like the original but are untested (see *macOS* below).
 
 ```sh
 # 1. install dependencies (takes a few minutes)
@@ -74,11 +74,23 @@ On Windows, `SETUP.bat` (install) and `START.bat` (start) in this folder do the 
 
 Building an installer (`npm run dist:win`, `dist:mac`, `dist:linux`) uses electron-builder as in the original. It has not been tested for this fork yet; a Windows installer will follow.
 
+## macOS
+
+There is **no ready-made Mac version yet** — for now, Mac users can run Storyboarder Extended from source as described above.
+
+A Mac version is planned. It will be built automatically on GitHub (on a macOS build machine), but only signed "ad hoc", not by Apple. Because of that, macOS will warn you the first time you open it. To open it anyway: try to open the app once, then go to **System Settings › Privacy & Security**, scroll down to the message about Storyboarder Extended and click **Open Anyway**.
+
+Opening without any warning needs an Apple Developer account (about $99 per year) so the app can be notarized by Apple. If enough support comes together (see *Support* below), that's what it will be used for. Help from Mac users with testing is very welcome.
+
 ## Feedback & bug reports
 
-Feedback, ideas and bug reports are very welcome — please use the issue forms of this repository: <https://github.com/REPLACE-WITH-OWN-ACCOUNT/storyboarder-extended/issues/new/choose>
+Feedback, ideas and bug reports are very welcome — please use the issue forms of this repository (in the program: *Help › Report a Bug…*): <https://github.com/REPLACE-WITH-OWN-ACCOUNT/storyboarder-extended/issues/new/choose>
 
 For a bug, please attach your log file: in the program, open **Help › Show Log File** and drag the file into the issue (or paste its contents). It contains the program version, your operating system and error messages. Have a quick look before posting: it can contain file paths from your computer.
+
+## Support
+
+Storyboarder Extended is and stays free. If you'd like to support the work, you can make a voluntary donation via Ko-fi — use the **Sponsor** button at the top of this repository. Donations go for example towards the Apple Developer account needed for a Mac version without warnings.
 
 ## Roadmap
 
