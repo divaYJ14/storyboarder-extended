@@ -60,7 +60,6 @@ const exporter = require('./exporter')
 const exporterCommon = require('../exporters/common')
 const exporterCopyProject = require('../exporters/copy-project')
 const exporterArchive = require('../exporters/archive')
-const exporterWeb = require('../exporters/web')
 const exporterPsd = require('../exporters/psd')
 
 const importerPsd = require('../importers/psd')
@@ -346,8 +345,6 @@ let sceneTimelineView
 
 let storyboarderSketchPane
 let fakePosterFrameCanvas
-
-let exportWebWindow
 
 let dragMode = false
 let preventDragMode = false
@@ -7152,86 +7149,6 @@ const saveAsFolder = async () => {
   }
 }
 
-const exportWeb = async () => {
-  if (!prefsModule.getPrefs().auth) {
-    showSignInWindow()
-  } else {
-    await startWebUpload()
-  }
-}
-const showSignInWindow = () => {
-  if (exportWebWindow) {
-    exportWebWindow.destroy()
-  }
-
-  textInputMode = true
-  textInputAllowAdvance = false
-
-  exportWebWindow = new remote.BrowserWindow({
-    width: 1200,
-    height: 800,
-    minWidth: 600,
-    minHeight: 600,
-    backgroundColor: '#333333',
-    show: false,
-    center: true,
-    parent: remote.getCurrentWindow(),
-    resizable: true,
-    frame: false,
-    modal: true,
-    webPreferences: {
-      webgl: true,
-      experimentalFeatures: true,
-      experimentalCanvasFeatures: true,
-      devTools: true,
-      plugins: true,
-      nodeIntegration: true,
-      contextIsolation: false
-    }
-  })
-  remoteMain.enable(exportWebWindow.webContents)
-  exportWebWindow.loadURL(`file://${__dirname}/../../upload.html`)
-  exportWebWindow.once('ready-to-show', () => {
-    exportWebWindow.show()
-  })
-  exportWebWindow.on('hide', () => {
-    ipcRenderer.send('textInputMode', false)
-  })
-}
-ipcRenderer.on('signInSuccess', (event, response) => {
-  notifications.notify({ message: 'Success! You’re Signed In!' })
-
-  prefsModule.set('auth', { token: response.token })
-
-  exportWeb()
-})
-const startWebUpload = async () => {
-  // ensure the current board and data is saved
-  await saveImageFile()
-  saveBoardFile()
-
-  notifications.notify({ message: 'Uploading to Storyboarders.com. This might take a while …' })
-
-  // let the notification appear
-  await new Promise(resolve => setTimeout(resolve, 1000))
-
-  try {
-    let result = await exporterWeb.uploadToWeb(boardFilename)
-    notifications.notify({ message: 'Upload complete!' })
-    log.info('Uploaded to', result.link)
-    remote.shell.openExternal(result.link)
-  } catch (err) {
-    if (err.name === 'StatusCodeError' && err.statusCode === 403) {
-      notifications.notify({ message: 'Oops! Your credentials are invalid or have expired. Please try signing in again to upload.' })
-      prefsModule.set('auth', undefined)
-      showSignInWindow()
-    } else {
-      log.error(err)
-      notifications.notify({ message: 'Whoops! An error occurred while attempting to upload.' })
-    }
-  }
-}
-
 const exportZIP = async () => {
   let srcFilePath = scriptFilePath
     ? scriptFilePath // use the .fountain/.fdx file, if it is defined …
@@ -7594,7 +7511,6 @@ ipcRenderer.on('save', (event, args) => {
 
 ipcRenderer.on('saveAs', (event, args) => saveAsFolder())
 
-ipcRenderer.on('exportWeb', (event, args) => exportWeb())
 
 ipcRenderer.on('exportZIP', (event, args) => exportZIP())
 

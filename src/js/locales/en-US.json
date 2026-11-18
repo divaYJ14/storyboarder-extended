@@ -33,7 +33,6 @@
       "export-scene-final-cut-proX-and-premiere": "Export Scene for Final Cut Pro X and Premiere",
       "export-scene-as-images": "Export Scene as Images",
       "export-video": "Export Video",
-      "export-to-web": "Export to Web …",
       "export-project-as-zip": "Export Project as ZIP",
       "clean-up-scene": "Clean Up Scene…",
       "print-pdf": "Print or Export to PDF…",
@@ -689,10 +688,6 @@
     "languages": "Languages",
     "languages-hint": "Select a language, or create your own.",
     "open-language-editor": "Open Language Editor",
-    "sign-out": "Sign Out",
-    "sign-out-hint": "You are Signed In to your Storyboarders.com account",
-    "thanks-for-support": "Thanks for supporting Storyboarder!",
-    "additional-features-for-support": "Here are some additional features for supporters.",
     "add-watermark": "Add watermark to exported images and video.",
     "custom-watermark": "Custom watermark image (leave blank for default)"
   },

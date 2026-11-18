@@ -5,6 +5,7 @@ const { createMachine, interpret, assign } = require('xstate')
 
 const i18n = require('../services/i18next.config')
 const log = require('../shared/storyboarder-electron-log')
+const { REPORT_BUG_URL, isReportBugAvailable } = require('../shared/report-bug')
 
 const createMenu = ({ store, send }) => {
   const keystrokeFor = command => store.getState().entities.keymap[command]
@@ -51,14 +52,20 @@ const createMenu = ({ store, send }) => {
     {
       type: 'separator'
     },
-    // Storyboarder Extended: der Fehlerbericht-Link zeigte auf das Repo von Wonder Unit.
-    // TODO eigenes Repo eintragen, sobald es die Adresse gibt.
     {
       label: i18n.t('menu.help.show-log-file'),
       click () {
         shell.showItemInFolder(log.transports.file.getFile().path)
       }
     },
+    // Storyboarder Extended: Issue-Formular im eigenen Repo (Adresse in shared/report-bug.js);
+    // ausgeblendet, solange dort noch der Platzhalter steht
+    ...isReportBugAvailable()
+      ? [{
+          label: 'Report a Bug…',
+          click () { shell.openExternal(REPORT_BUG_URL) }
+        }]
+      : [],
     // Info-Fenster (auf macOS zusaetzlich im App-Menue)
     ...process.platform !== 'darwin'
       ? [
@@ -139,7 +146,6 @@ const createMenu = ({ store, send }) => {
           send('exportVideo')
         }
       },
-      // Storyboarder Extended: "Export to Web" laedt zu storyboarders.com (Dienst von Wonder Unit) hoch -> ausgeblendet
       {
         label: i18n.t('menu.file.export-project-as-zip'),
         click (item, focusedWindow, event) {

@@ -4,7 +4,6 @@
 require('electron-redux/preload')
 const { ipcRenderer, shell } = require('electron')
 const remote = require('@electron/remote')
-const jwt = require('jsonwebtoken')
 const path = require('path')
 const fs = require('fs-extra')
 
@@ -71,7 +70,6 @@ const SETTINGS = [
   { cat: 'General', type: 'toggle', key: 'enableDiagnostics', name: 'Show diagnostics', hint: 'Displays the frame rate over time. Useful for troubleshooting.', words: 'fps performance' },
   { cat: 'General', type: 'toggle', key: 'enableUISoundEffects', name: 'Interface sounds', hint: 'Short sounds when you click and arrange. Can slow down older computers.', words: 'sound audio' },
   { cat: 'General', type: 'toggle', key: 'enableHighQualityAudio', name: 'High quality audio', hint: 'Full-quality sound playback. Turn off if audio stutters.', words: 'sound' },
-  { cat: 'General', type: 'account', name: 'Storyboarders.com account', hint: 'You are signed in to your Storyboarders.com account.', words: 'sign out login', when: p => !!p.auth },
 
   // Drawing
   { cat: 'Drawing', type: 'toggle', key: 'enableHighQualityDrawingEngine', name: 'High quality drawing engine', hint: 'Advanced brushes. Turn off for the faster Efficiency Mode if drawing feels slow.', words: 'performance brush', restart: true },
@@ -229,11 +227,6 @@ const control = (s, prefs) => {
     b.title = 'Open language editor'
     b.addEventListener('click', () => ipcRenderer.send('openLanguagePreferences'))
     wrap.appendChild(b)
-  } else if (s.type === 'account') {
-    const b = el('button', 'pf-btn', 'Sign out')
-    b.type = 'button'
-    b.addEventListener('click', () => { prefsModule.set('auth', undefined); renderBody() })
-    wrap.appendChild(b)
   }
   return wrap
 }
@@ -248,9 +241,6 @@ const rowFor = (s, prefs, q) => {
   name.appendChild(marked(s.name, q))
   label.appendChild(name)
   let hint = s.hint
-  if (s.type === 'account' && prefs.auth) {
-    try { hint = `Signed in as ${jwt.decode(prefs.auth.token).user.email}.` } catch (e) {}
-  }
   const h = el('span', 'pf-row__hint')
   h.appendChild(marked(hint, q))
   label.appendChild(h)

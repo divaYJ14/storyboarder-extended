@@ -4,7 +4,6 @@ import * as THREE from 'three'
 import { useTranslation } from 'react-i18next'
 const remote = require('@electron/remote')
 
-import pkg from '../../../../../../package.json'
 import {
   updateObject,
   createPosePreset,
@@ -148,7 +147,6 @@ React.memo(({
 
         // add it to state
         createPosePreset(newPreset)
-
 
         undoGroupStart()
         // select the preset in the list

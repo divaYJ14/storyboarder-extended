@@ -2,7 +2,6 @@ import React from 'react'
 const  { useState, useEffect, useMemo, useRef, useCallback } = React
 import { connect } from 'react-redux'
 import * as THREE from 'three'
-import pkg from '../../../../../../../package.json'
 import { useTranslation } from 'react-i18next'
 const remote = require('@electron/remote')
 
@@ -161,8 +160,7 @@ React.memo(({
       }
       // add it to state
       createHandPosePreset(newPreset)
-    
-    
+
       // select the preset in the list
       updateObject(id, { handPosePresetId: newPreset.id })
     

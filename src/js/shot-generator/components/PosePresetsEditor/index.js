@@ -2,7 +2,6 @@ import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { connect } from 'react-redux'
 import * as THREE from 'three'
 
-import pkg from '../../../../../package.json'
 import { FixedSizeGrid } from 'react-window'
 import {
   updateObject,
@@ -136,7 +135,6 @@ React.memo(({
 
         // add it to state
         createPosePreset(newPreset)
-
 
         // select the preset in the list
         updateObject(id, { posePresetId: newPreset.id })

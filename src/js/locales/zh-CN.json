@@ -33,7 +33,6 @@
       "export-scene-final-cut-proX-and-premiere": "导出Final Cut Pro X和Premiere的导出场景",
       "export-scene-as-images": "“将场景导出为图像",
       "export-video": "导出视频",
-      "export-to-web": "导出到Web ...",
       "export-project-as-zip": "将项目导出到ZIP",
       "clean-up-scene": "清除场景...",
       "print-pdf": "打印或导出为PDF ...",
@@ -688,10 +687,6 @@
     "languages": "语言",
     "languages-hint": "选择一种语言或添加您自己的语言",
     "open-language-editor": "开放语言编辑器",
-    "sign-out": "退出",
-    "sign-out-hint": "您已登录Storyboarders.com帐户",
-    "thanks-for-support": "感谢支持Storyboarder！",
-    "additional-features-for-support": "以下是支持者的一些其他功能。",
     "add-watermark": "为导出的图像和视频添加水印。",
     "custom-watermark": "自定义水印图像（默认为空白）"
   },

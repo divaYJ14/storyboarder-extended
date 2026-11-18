@@ -26,25 +26,13 @@ log.info('==========')
 log.info(`${pkgInfo.productName} ${pkgInfo.version} | Electron ${process.versions.electron} | Chrome ${process.versions.chrome} | Node ${process.versions.node}`)
 log.info(`OS: ${os.type()} ${os.release()} ${os.arch()} (${process.platform}) | Log: ${log.transports.file.getFile().path}`)
 
-// Unbehandelte Fehler im Hauptprozess loggen und einmal auf die Log-Datei hinweisen
-let hasShownErrorHint = false
-const showLogHint = (title, message) => {
-  if (hasShownErrorHint || !app.isReady()) return
-  hasShownErrorHint = true
-  try {
-    dialog.showMessageBox({
-      type: 'error',
-      title,
-      message,
-      detail: `Details were written to the log file:\n${log.transports.file.getFile().path}\n\n(Help > Show Log File)`
-    })
-  } catch (err) {
-    log.error(err)
-  }
-}
+// Unbehandelte Fehler und Abstuerze loggen und mit einem kleinen Dialog darauf hinweisen
+// (Log-Ordner oeffnen / Fehler melden), siehe main/error-popup.js
+const { showErrorPopup } = require('./main/error-popup')
+const firstLine = value => String(value && value.stack ? value.stack : value).split('\n')[0]
 process.on('uncaughtException', err => {
   log.error('uncaughtException (main):', err && err.stack ? err.stack : err)
-  showLogHint('Error', `${pkgInfo.productName} ran into an unexpected error.`)
+  showErrorPopup({ where: 'main process', summary: firstLine(err) })
 })
 process.on('unhandledRejection', reason => {
   log.error('unhandledRejection (main):', reason && reason.stack ? reason.stack : reason)
@@ -54,14 +42,33 @@ app.on('web-contents-created', (event, contents) => {
   contents.on('console-message', (e, level, message, line, sourceId) => {
     if (level === 3 && /^Uncaught/.test(message)) {
       log.error('renderer:', message, sourceId ? `${sourceId}:${line}` : '')
+      // nur echte Fehlerobjekte melden, nicht z. B. abgelehnte Promises mit Events
+      if (/^Uncaught (\(in promise\) )?\w*Error\b/.test(message)) {
+        showErrorPopup({ where: windowNameFor(contents), summary: message.replace(/^Uncaught (\(in promise\) )?/, '') })
+      }
     }
   })
   contents.on('render-process-gone', (e, details) => {
     log.error('render-process-gone:', details && details.reason, details && details.exitCode, contents.getURL())
     if (details && details.reason !== 'clean-exit') {
-      showLogHint('Window crashed', `A ${pkgInfo.productName} window stopped unexpectedly (${details.reason}).`)
+      showErrorPopup({ where: windowNameFor(contents), summary: `The window stopped unexpectedly (${details.reason}).` })
     }
   })
+})
+// Fenstername aus der geladenen Seite, fuer den Dialog
+const windowNameFor = contents => {
+  let url = ''
+  try { url = contents.getURL() } catch (err) {}
+  if (/main-window\.html/.test(url)) return 'main window'
+  if (/shot-generator\.html/.test(url)) return 'Shot Generator'
+  if (/shot-explorer\.html/.test(url)) return 'Shot Explorer'
+  if (/preferences\.html/.test(url)) return 'Preferences'
+  const m = url.match(/([\w-]+)\.html/)
+  return m ? m[1] : 'window'
+}
+// Shot Generator (electron-log catchErrors) meldet seine Fehler hierher
+ipcMain.on('storyboarder:report-error', (event, { where, summary } = {}) => {
+  showErrorPopup({ where: where || windowNameFor(event.sender), summary })
 })
 
 
@@ -1113,13 +1120,8 @@ let loadStoryboarderWindow = (filename, scriptData, locations, characters, board
         mainWindow.webContents.openDevTools()
       }
     }
-    dialog.showMessageBox({
-      title: 'Error',
-      type: 'error',
-      message: message,
-      detail: 'In file: ' + source + '#' + lineno + ':' + colno +
-        '\n\nDetails were written to the log file:\n' + log.transports.file.getFile().path
-    })
+    // "Script error." (ohne Details) meldet der console-message-Weg oben mit dem echten Text
+    if (!/^Script error\.?$/.test(message)) showErrorPopup({ where: 'main window', summary: message })
     log.error(message, source, lineno, colno)
     analytics.exception(message, source, lineno)
   }
@@ -1464,9 +1466,6 @@ menuBus.on('exportImages', (event, arg) => {
   mainWindow.webContents.send('exportImages', arg)
 })
 
-menuBus.on('exportWeb', (event, arg) => {
-  mainWindow.webContents.send('exportWeb', arg)
-})
 menuBus.on('exportZIP', (event, arg) => {
   mainWindow.webContents.send('exportZIP', arg)
 })
@@ -1651,11 +1650,6 @@ ipcMain.on('exportPrintableWorksheetPdf', (event, sourcePath) =>
 
 menuBus.on('toggleAudition', (event) => {
   mainWindow.webContents.send('toggleAudition')
-})
-
-// uploader > main-window
-ipcMain.on('signInSuccess', (event, response) => {
-  mainWindow.webContents.send('signInSuccess', response)
 })
 
 menuBus.on('revealShotGenerator',
