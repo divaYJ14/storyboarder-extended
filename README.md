@@ -1,110 +1,102 @@
-# Storyboarder
+# Storyboarder Extended
 
-Storyboarder makes it easy to visualize a story as fast you can draw stick figures. Quickly draw to test if a story idea works. Create and show animatics to others. Express your story idea without making a movie.
+Storyboarder Extended is a free storyboard and previs tool for people who want to get from a script to a planned film on their own or in a small team: draw boards, block shots in 3D, mark camera moves, cut an animatic in a timeline and export boards and shot lists.
 
-[![screenshot](https://user-images.githubusercontent.com/441117/27712058-4404e214-5cf3-11e7-8fa3-b88ae924d154.gif)](https://www.wonderunit.com/storyboarder)
+**It is based on [Storyboarder](https://wonderunit.com/storyboarder) by [Wonder Unit](https://wonderunit.com).** Almost everything that makes it work — the drawing engine, the Shot Generator, the file format, the exporters — comes from Storyboarder. This fork reworks the interface and adds tools on top. Thank you to Wonder Unit for releasing Storyboarder for free and making its source available.
 
-Whether you are a story artist, writer, director, in advertising, or just a person with an idea, you can use this to quickly make storyboards.
+> Storyboarder Extended is an independent fork. It is **not affiliated with, endorsed by or supported by Wonder Unit.** Please don't report problems with this fork to Wonder Unit.
 
-## Download
+**Status: early release.** This is the first public version of the source code. There is **no installer yet** — for now you run it from source (see below). Expect rough edges.
 
-### [Click here to download the latest release](https://wonderunit.com/storyboarder/)
+![Main window: board with camera move arrows, inspector and timeline](docs/screenshots/main-window.png)
 
-[PLEASE PLEASE PLEASE submit issues with bugs, ideas, suggestions, or any feedback! Thanks!](https://github.com/wonderunit/storyboarder/issues)
+## What's new compared to Storyboarder
 
-Also, if this project seems interesting, could you press that star button at the top right? Thanks!!!!
+### Main window
+- **New layout:** toolbar on top, scenes and script on the left, the board in the middle with the pens docked to it, an inspector on the right and the timeline at the bottom. Layout presets *Draw*, *Edit* and *Grid*; the choice is remembered.
+- **Camera move arrows on the board:** mark a push in, pull out, pan, tilt, track or zoom with arrows drawn on the edge of the frame, in their own layer, with an editable caption under the board. Panning across several boards without a cut is shown as one move in the timeline.
+- **Inspector:** one camera block (Shot Generator preview, camera move, target frame), one text block for caption, dialogue, action and notes (each shows where the text ends up), timing in seconds and frames.
+- **Timeline with tracks:** boards, camera moves, dialogue and audio as separate tracks with an audio waveform; scrub the playhead, drag boards to reorder (with undo), drag clip edges to change duration, zoom, scene markers.
+- **Script view:** scenes with board counts, a filter field, and clicking a line of the script jumps to its board.
 
-## It's easy...
+### Shot Generator
+- **Free view:** a second viewport where you can walk around the set freely and move objects, characters (with IK), joints and 3D arrows, while the shot camera stays where it is. Dark or light ground; move / rotate / scale with W / E / R.
+- **Panel layouts:** *Build*, *Shoot*, *Compare* and *2 monitors*; each panel can show the free view, the shot camera, the top view or all cameras live. Views can be popped out into their own window, for example on a second monitor.
+- **Dark top view** with grid, zoom and pan, and labels that avoid overlapping.
+- **Shot chips:** set shot size, angle and framing (including two shot, POV and over-the-shoulder) with one click, with hint images.
+- **Shot Explorer** as a panel with filters (Ctrl+J).
+- **3D band arrows** to show movement inside the set.
+- **Character inspector:** pose card with a pose library (categories and search), emotions as a grid of faces, position and body build at a glance.
+- **More emotions:** 17 drawn facial expressions, plus a face template to draw your own (*Create own emotion – open template*).
+- **Camera keyframes:** mark start and end of a camera move.
+- **Recovery** of the scene after closing or a crash; a set library.
 
-1. Start a blank storyboard or open a Fountain screenplay.
-2. Start drawing boards using a mouse or wacom open. Or print out
-3. Flip through the boards, play it back, pitch it, make changes.
+![Shot Generator: free view, shot camera, top view and character inspector](docs/screenshots/shot-generator.png)
 
-Don't get slowed down by too many buttons or options. You're here to board stories, not make the next Moner Lisa.
+### Export
+- **One export page** with a live preview: storyboard PDF (templates Review, Notes, Shooting and a custom grid, arrows inside or outside the image, camera data, header and footer), shooting board, shot list (PDF and CSV), animatic video, images, Premiere / Final Cut XML and animated GIF.
 
-Works with Pens on any tablet or Cintiq or even a Microsoft Surface. Also works with a mouse.
+![Export page with live PDF preview](docs/screenshots/export-page.png)
 
-## Features:
+### Privacy and housekeeping
+- **No analytics, no license check, no auto-updater.** The program does not send anything over the internet on its own; it only opens web pages when you click a link.
+- The hidden upload of saved poses to a Wonder Unit server is removed, and so is *Export to Web*.
+- **Own settings folder** (`Storyboarder Extended`), so it can be installed next to the original. On first start it offers to import your settings, presets and key map from Storyboarder; the original stays untouched.
+- **Log file** for bug reports (*Help › Show Log File*), including errors from crashes.
+- Preferences reorganised into categories with search, changes apply immediately.
 
-* Simple, Smooth Drawing
-* Super Simple Interface
-* Printed Worksheets
-* Works with Wacom
-* Easy Organization
-* Draw Straight Lines
-* Works with Fountain
-* Open in Photoshop
-* Measure Line Mileage
-* Guides to Help Drawing
-* Reference Layer
-* Onion Skin
-* Track changes
-* Collaborate on Github
-* Export to various Formats
+![Welcome window](docs/screenshots/welcome.png)
 
-## We have 4 brush types which are all you need to draw fast:
+Everything Storyboarder already did — drawing with pens and a tablet, Fountain scripts, onion skin, guides, editing in Photoshop, the Shot Generator's characters, poses and objects — is still there.
 
-* **Light pencil** for roughing
-* **Pencil** for fast sketching
-* **Pen** for inking strong lines
-* **Brush** for filling in some shading
+## Run from source
 
-You can also specificy 3 brush sizes for each type.
+You need **Node.js 18** (tested with 18.20.4) and npm. Newer Node versions don't work with the bundled webpack 4. Windows is what this fork has been tested on; macOS and Linux should work like the original but are untested.
 
-Each brush has its own 5 color pallete. You can set all the colors as you like.
+```sh
+# 1. install dependencies (takes a few minutes)
+cd server
+npm install
+cd ..
+npm install
 
-There are no layers. Again, you're boarding story ideas. Managing layers creates so much unneeded complexity and UI mess. A board artist that uses layers probably voted for Trump - or paid way too much for "Pro" storyboard software.
+# 2. start (webpack watchers + Electron in one go)
+#    webpack 4 on Node 18 needs the legacy OpenSSL provider:
+#    Windows (cmd):        set NODE_OPTIONS=--openssl-legacy-provider
+#    Windows (PowerShell): $env:NODE_OPTIONS="--openssl-legacy-provider"
+#    macOS / Linux:        export NODE_OPTIONS=--openssl-legacy-provider
+npm start
+```
 
-Made a mistake? You can erase that shit.
+`npm start` runs all webpack watchers (Shot Generator, export page and others) and Electron in parallel. The first start takes a moment until the bundles are built; after a code change, reload the window with Ctrl+R.
 
-You can undo and redo.
+On Windows, `SETUP.bat` (install) and `START.bat` (start) in this folder do the same steps.
 
-Made a big mistake? You can clear the whole thing.
+Building an installer (`npm run dist:win`, `dist:mac`, `dist:linux`) uses electron-builder as in the original. It has not been tested for this fork yet; a Windows installer will follow.
 
-If it's off center or too big or too small, you can shift your drawing around or scale it.
+## Feedback & bug reports
 
-Need a straight line? Hold shift while you're drawing and you got straight lines.
+Feedback, ideas and bug reports are very welcome — please use the issue forms of this repository: <https://github.com/REPLACE-WITH-OWN-ACCOUNT/storyboarder-extended/issues/new/choose>
 
-## There are 5 guide overlays to toggle:
+For a bug, please attach your log file: in the program, open **Help › Show Log File** and drag the file into the issue (or paste its contents). It contains the program version, your operating system and error messages. Have a quick look before posting: it can contain file paths from your computer.
 
-*  Grid
-*  Center Marks
-*  Thirds
-*  Angles
-*  Onion skin (previous and next board in shot)
+## Roadmap
 
-## We got mad simple key commands:
+What's planned next (a lighting system first) is in [ROADMAP.md](ROADMAP.md). Changes per version are in [CHANGELOG.md](CHANGELOG.md).
 
-* Light Pencil: <kbd>1</kbd>
-* Pencil: <kbd>2</kbd>
-* Pen: <kbd>3</kbd>
-* Brush: <kbd>4</kbd>
-* Eraser: <kbd>5</kbd>
-* Clear: <kbd>Delete</kbd> or <kbd>Backspace</kbd>
-* Undo: <kbd>Cmd</kbd>+<kbd>z</kbd>
-* Redo: <kbd>Cmd</kbd>+<kbd>y</kbd>
-* Smaller Brush: <kbd>[</kbd>
-* Bigger Brush: <kbd>]</kbd>
-* Straight Lines: <kbd>Hold shift while drawing</kbd>
-* Move Contents: <kbd>Hold command</kbd>
-* Scale Contents: <kbd>Cmd</kbd>+<kbd>Option</kbd>
-* Color Pick: <kbd>Hold Option</kbd>
+## How this was made
 
-## FAQ
+Storyboarder Extended was built by one person together with an AI coding assistant (Claude Opus 5.5, "vibe coding"): ideas, mockups and testing by hand, most of the code written and checked by the assistant with automated test runs. If you find something odd in the code, that's probably why — issues and pull requests are welcome.
 
-**"CHARLES, I RESPEKT UR OPINIONATED SOFTWARE DESIGN GANGSTER, BUT I NEED TO POLISH MY DRAWINGS TIGHTER."**
-No problem, needy bruh. You can click a button to edit in photoshop, and when you save, it updates in Storyboarder.
+## License
 
-**"CHARLES, STORYBOARDER IS REVOLUTIONARY. PERHAPS BIGGER THAN JESUS AND WRESTLING. - Saul Bass"**
-Fuck you, Saul Bass. Absolutely bigger than Jesus and wrestling. Also, your work output has really dropped off in recent years.
+Storyboarder Extended is shared under the same terms Wonder Unit gave for Storyboarder: MIT-style, with two exceptions — **it may not be sold**, and **credit to Wonder Unit with a link to <https://wonderunit.com/storyboarder> must be kept** wherever the program or its code is shared. See [NOTICE](NOTICE) for the full text and [Wonder Unit's notes on the license](https://wonderunit.com/thoughts-on-free-and-open-source/).
 
-**"HOW COME WHEN I'M DRAWING, I HEAR THE IMPERIAL MARCH?"**
-You're probably boarding on the Simpsons. You might want to escape North Korea through China. If not shot crossing the river, you will probably be sold into slavery by the Chinese. Work for 5 years, buy your freedom and make your way to Seoul. This should fix your issue. You're welcome.
+The original Storyboarder repository has no separate license file; these terms follow Wonder Unit's own statement. Third-party components keep their own licenses.
 
-## Notes on Open Source License
+## Credits
 
-https://wonderunit.com/thoughts-on-free-and-open-source/
+- **Storyboarder** by [Wonder Unit](https://wonderunit.com) — the program this fork is built on.
+- **Storyboarder Extended** changes by [REPLACE-WITH-OWN-ACCOUNT](https://github.com/REPLACE-WITH-OWN-ACCOUNT), made with Claude Opus 5.5.
 
-## Contributers
-
-We would love help on this project. If you are interested in helping out feel free to email charles@wonderunit.com or submit a PR.
+Wonder Unit is welcome to take any part of this fork back into Storyboarder, as long as the work of this fork is credited.

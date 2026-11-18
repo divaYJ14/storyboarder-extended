@@ -1,0 +1,35 @@
+Storyboarder Extended
+
+Storyboarder Extended is based on Storyboarder by Wonder Unit
+(https://wonderunit.com/storyboarder).
+
+Storyboarder Extended is an independent fork. It is not made, endorsed or
+supported by Wonder Unit. Thank you to Wonder Unit for releasing Storyboarder
+for free and making its source code available.
+
+Terms
+
+Storyboarder is shared by Wonder Unit under MIT-style terms with two
+exceptions (see https://wonderunit.com/thoughts-on-free-and-open-source/),
+and Storyboarder Extended is shared under the same terms:
+
+  1. It may not be sold. Storyboarder Extended is free of charge.
+  2. Credit to Wonder Unit, with a link to https://wonderunit.com/storyboarder,
+     must be kept wherever the program or its code is shared.
+
+Apart from these exceptions, the following applies:
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Third-party components included in the program keep their own licenses.
+The original Storyboarder repository does not contain a license file; these
+terms follow Wonder Unit's published statement linked above.
+
+Wonder Unit is welcome to take any part of Storyboarder Extended back into
+Storyboarder. The program ships the same terms in build/notice_en.txt.

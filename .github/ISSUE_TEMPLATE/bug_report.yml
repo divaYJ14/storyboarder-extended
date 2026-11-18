@@ -1,0 +1,70 @@
+name: Bug report
+description: Something doesn't work or crashes. Please attach your log file.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time! This is the issue tracker of **Storyboarder Extended**, a fork of Storyboarder.
+        Please don't send reports about this fork to Wonder Unit.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe the problem in a few sentences. Screenshots or a short screen recording help a lot (drag them in here).
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: What did you do right before it happened?
+      placeholder: |
+        1. Open the Shot Generator
+        2. Add a character
+        3. Click ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Help › About Storyboarder Extended (also in the first lines of the log file).
+      placeholder: "3.0.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows 11
+        - Windows 10
+        - macOS
+        - Linux
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: os-details
+    attributes:
+      label: More about your system (optional)
+      description: For example exact OS version, graphics card, pen tablet, and whether you run it from source or from an installer.
+  - type: textarea
+    id: log
+    attributes:
+      label: Log file
+      description: |
+        In Storyboarder Extended open **Help › Show Log File**.
+        Drag the log file into this box, or open it in a text editor and paste its contents here.
+        Please look it over first: it can contain file paths from your computer.
+      placeholder: Drag the log file here or paste its contents.
+    validations:
+      required: true
