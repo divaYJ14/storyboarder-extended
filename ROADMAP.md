@@ -1,6 +1,6 @@
 # Roadmap
 
-This is the plan for Storyboarder Extended, shared openly. It can change; ideas and feedback are welcome in the [issues](https://github.com/REPLACE-WITH-OWN-ACCOUNT/storyboarder-extended/issues).
+This is the plan for Storyboarder Extended, shared openly. It can change; ideas and feedback are welcome in the [issues](https://github.com/divaYJ14/storyboarder-extended/issues).
 
 The guiding rule for every new feature: it has to make building a shot faster or more expressive. Previs depth, not a second 3D program. Anything that only gets more realistic but slower stays out.
 

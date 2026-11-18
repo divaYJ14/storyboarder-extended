@@ -84,7 +84,7 @@ Opening without any warning needs an Apple Developer account (about $99 per year
 
 ## Feedback & bug reports
 
-Feedback, ideas and bug reports are very welcome — please use the issue forms of this repository (in the program: *Help › Report a Bug…*): <https://github.com/REPLACE-WITH-OWN-ACCOUNT/storyboarder-extended/issues/new/choose>
+Feedback, ideas and bug reports are very welcome — please use the issue forms of this repository (in the program: *Help › Report a Bug…*): <https://github.com/divaYJ14/storyboarder-extended/issues/new/choose>
 
 For a bug, please attach your log file: in the program, open **Help › Show Log File** and drag the file into the issue (or paste its contents). It contains the program version, your operating system and error messages. Have a quick look before posting: it can contain file paths from your computer.
 
@@ -109,6 +109,6 @@ The original Storyboarder repository has no separate license file; these terms f
 ## Credits
 
 - **Storyboarder** by [Wonder Unit](https://wonderunit.com) — the program this fork is built on.
-- **Storyboarder Extended** changes by [REPLACE-WITH-OWN-ACCOUNT](https://github.com/REPLACE-WITH-OWN-ACCOUNT), made with Claude Opus 5.5.
+- **Storyboarder Extended** changes by [divaYJ14](https://github.com/divaYJ14), made with Claude Opus 5.5.
 
-Wonder Unit is welcome to take any part of this fork back into Storyboarder, as long as the work of this fork is credited.
+Wonder Unit is welcome to take any part of this fork back into Storyboarder, as long as the work of this fork is credited. Commercial use of the Storyboarder Extended additions (for example in a paid or licensed version) needs prior agreement with the author — see [NOTICE](NOTICE).

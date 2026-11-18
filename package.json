@@ -41,8 +41,13 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/REPLACE-WITH-OWN-ACCOUNT/storyboarder-extended.git"
+    "url": "git+https://github.com/divaYJ14/storyboarder-extended.git"
   },
+  "homepage": "https://github.com/divaYJ14/storyboarder-extended",
+  "bugs": {
+    "url": "https://github.com/divaYJ14/storyboarder-extended/issues"
+  },
+  "license": "SEE LICENSE IN LICENSE",
   "keywords": [
     "fountain",
     "storyboard",
@@ -162,7 +167,6 @@
     "electron": "18.0.2",
     "electron-devtools-installer": "3.1.1",
     "electron-mocha": "^11.0.2",
-    "electron-notarize": "^1.1.1",
     "electron-osx-sign": "^0.4.11",
     "esm": "3.2.25",
     "floss": "^2.2.0",
@@ -222,7 +226,6 @@
     "infix-to-postfix": "0.0.3",
     "inherits": "^2.0.4",
     "jsfeat": "0.0.8",
-    "jsonwebtoken": "8.1.1",
     "layout-bmfont-text": "^1.3.4",
     "liquidmetal": "1.3.0",
     "load-bmfont": "^1.4.0",
@@ -232,7 +235,6 @@
     "lodash.throttle": "4.1.1",
     "moment": "2.19.3",
     "node-fetch": "^2.6.1",
-    "node-machine-id": "1.1.10",
     "object-assign": "^4.1.1",
     "paper": "0.11.5",
     "pdfjs-dist": "^2.13.216",
@@ -260,7 +262,6 @@
     "redux-thunk": "2.3.0",
     "redux-undo": "1.0.0-beta9-9-7",
     "request": "2.83.0",
-    "request-promise-native": "1.0.5",
     "reselect": "4.0.0",
     "seview": "0.10.0",
     "socket.io": "^2.3.0",
