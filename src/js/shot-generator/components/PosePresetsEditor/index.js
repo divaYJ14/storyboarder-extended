@@ -2,9 +2,7 @@ import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { connect } from 'react-redux'
 import * as THREE from 'three'
 
-import { machineIdSync } from 'node-machine-id'
 import pkg from '../../../../../package.json'
-import request from 'request'
 import { FixedSizeGrid } from 'react-window'
 import {
   updateObject,
@@ -139,17 +137,6 @@ React.memo(({
         // add it to state
         createPosePreset(newPreset)
 
-        // save to server
-        // for pose harvesting (maybe abstract this later?)
-        request.post('https://storyboarders.com/api/create_pose', {
-          form: {
-            name: name,
-            json: JSON.stringify(skeleton),
-            model_type: model,
-            storyboarder_version: pkg.version,
-            machine_id: machineIdSync()
-          }
-        })
 
         // select the preset in the list
         updateObject(id, { posePresetId: newPreset.id })

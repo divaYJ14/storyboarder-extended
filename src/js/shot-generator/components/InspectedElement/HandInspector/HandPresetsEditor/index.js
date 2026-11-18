@@ -2,9 +2,7 @@ import React from 'react'
 const  { useState, useEffect, useMemo, useRef, useCallback } = React
 import { connect } from 'react-redux'
 import * as THREE from 'three'
-import { machineIdSync } from 'node-machine-id'
 import pkg from '../../../../../../../package.json'
-import request from 'request'
 import { useTranslation } from 'react-i18next'
 const remote = require('@electron/remote')
 
@@ -164,17 +162,6 @@ React.memo(({
       // add it to state
       createHandPosePreset(newPreset)
     
-      // save to server
-      // for pose harvesting (maybe abstract this later?)
-      request.post('https://storyboarders.com/api/create_pose', {
-          form: {
-            name: name,
-            json: JSON.stringify(skeleton),
-            model_type: model,
-            storyboarder_version: pkg.version,
-            machine_id: machineIdSync()
-          }
-      })
     
       // select the preset in the list
       updateObject(id, { handPosePresetId: newPreset.id })
