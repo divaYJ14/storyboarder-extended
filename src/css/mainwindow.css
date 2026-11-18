@@ -1659,6 +1659,9 @@ body.layout-edit .tt { height: 42vh; }
 #board-metadata .bm-fold-body .bm-layer-notes .flatbutton.small { align-self: auto; }
 .bm-fh { min-width: 0; }
 .bm-fh .bm-dest { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* Caption: lange Marke ("Auto from Push in" + Auto-Schalter) -> Zielhinweis rutscht in eine zweite Zeile statt abgeschnitten zu werden */
+#bm-caption .bm-fh { flex-wrap: wrap; row-gap: 2px; }
+#bm-caption .bm-fh .bm-dest { flex: 0 0 auto; overflow: visible; margin-left: auto; }
 .bm-fps-row .bm-k { display: none; }
 .bm-fps-row { min-width: 0; }
 .bm-fps-row .bm-mini { min-width: 0; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; }
