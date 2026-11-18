@@ -404,7 +404,7 @@
         </div>
 
         <div class="bm-sec" id="bm-sg">
-          <div class="bm-h"><svg class="smallicon"><use xlink:href="./img/symbol-defs.svg#icon-camera"></use></svg>Shot Generator<span class="sp"></span><a href="#" class="bm-link" id="sg-open" title="Open Shot Generator for this board">Open<span class="bm-caret"></span></a></div>
+          <div class="bm-h">Camera</div>
           <div class="row" id="shot-generator-container"
             data-tooltip
             data-tooltip-title="Open"
@@ -413,33 +413,47 @@
             data-tooltip-position="left middle"
           >
           </div>
-          <button type="button" id="sg-open-btn" class="bm-sg-btn" title="Open this board in the Shot Generator (3D scene, camera, characters)">Open Shot Generator<span class="bm-caret"></span></button>
-          <div class="bm-lbl bm-sg-cap"><span id="sg-meta"></span><span id="sg-desc"></span></div>
+          <div class="bm-sg-row">
+            <div class="bm-lbl bm-sg-cap"><span id="sg-meta"></span><span id="sg-desc"></span></div>
+            <button type="button" id="sg-open-btn" class="bm-mini" title="Open this board in the Shot Generator (3D scene, camera, characters)">Open &#8599;</button>
+          </div>
+          <div id="camera-move-container"></div>
         </div>
 
-        <div id="camera-move-container"></div>
-
-        <div class="bm-sec">
-          <div class="bm-h"><svg class="smallicon"><use xlink:href="./img/symbol-defs.svg#icon-dialogue"></use></svg><span id="dialog-title">Dialogue</span> <span id="suggested-dialogue-duration" data-tooltip
-          data-tooltip-title="Suggested board duration"
-          data-tooltip-description="Click to set the duration based on the dialogue text."
-          data-tooltip-keys=""
-          data-tooltip-position="left middle"></span></div>
-          <textarea name="dialogue" placeholder="Who says what, e.g. MARCUS: Hello?" data-tooltip
-          id="dialogue-tooltip"
-          data-tooltip-title="Dialogue for board"
-          data-tooltip-description="Write some really sweet dialogue, like, ''As you know, I am your father.'' It will show up as a caption if you have it toggled on."
-          data-tooltip-keys=""
-          data-tooltip-position="left middle"></textarea>
-        </div>
-        <div class="bm-sec">
-          <div class="bm-h"><svg class="smallicon"><use xlink:href="./img/symbol-defs.svg#icon-action"></use></svg><span id="action-title">Action</span></div>
-          <textarea name="action" placeholder="What happens, e.g. Jonah opens the crate" data-tooltip
-          id="action-tooltip"
-          data-tooltip-title="Action for board"
-          data-tooltip-description="Describe what happens in this board, like an action line in a script. It is printed under the board in the PDF export and comes from the script when you import one."
-          data-tooltip-keys=""
-          data-tooltip-position="left middle"></textarea>
+        <div class="bm-sec" id="bm-text">
+          <div class="bm-h bm-caps">Text</div>
+          <div class="bm-field" id="bm-caption">
+            <div class="bm-fh"><span class="bm-fl" id="caption-title">Caption</span><span class="bm-mark" id="caption-mode"></span><span id="caption-auto-slot"></span><span class="sp"></span><span class="bm-dest">&rarr; under image &middot; PDF</span></div>
+            <div id="caption-text-container"></div>
+            <div class="bm-lbl" id="caption-hint">Pick a camera move to write your own caption text. Dialogue appears under the board too.</div>
+          </div>
+          <div class="bm-field">
+            <div class="bm-fh"><span class="bm-fl" id="dialog-title">Dialogue</span><span class="sp"></span><span class="bm-dest">&rarr; timeline &middot; PDF</span></div>
+            <textarea name="dialogue" placeholder="Who says what, e.g. MARCUS: Hello?" data-tooltip
+            id="dialogue-tooltip"
+            data-tooltip-title="Dialogue for board"
+            data-tooltip-description="Write some really sweet dialogue, like, ''As you know, I am your father.'' It will show up as a caption if you have it toggled on."
+            data-tooltip-keys=""
+            data-tooltip-position="left middle"></textarea>
+          </div>
+          <div class="bm-field">
+            <div class="bm-fh"><span class="bm-fl" id="action-title">Action</span><span class="sp"></span><span class="bm-dest">&rarr; PDF</span></div>
+            <textarea name="action" placeholder="What happens, e.g. Jonah opens the crate" data-tooltip
+            id="action-tooltip"
+            data-tooltip-title="Action for board"
+            data-tooltip-description="Describe what happens in this board, like an action line in a script. It is printed under the board in the PDF export and comes from the script when you import one."
+            data-tooltip-keys=""
+            data-tooltip-position="left middle"></textarea>
+          </div>
+          <div class="bm-field">
+            <div class="bm-fh"><span class="bm-fl" id="note-title">Notes</span><span class="sp"></span><span class="bm-dest">&rarr; only you</span></div>
+            <textarea name="notes" data-tooltip
+            id="note-tooltip"
+            data-tooltip-title="Notes for the board"
+            data-tooltip-description="Write some notes. Could be board notes for changes, or just some notes for the shot."
+            data-tooltip-keys=""
+            data-tooltip-position="left middle"></textarea>
+          </div>
         </div>
         <div class="bm-sec" id="bm-timing">
           <div class="bm-h"><svg class="smallicon" id="duration-icon"><use xlink:href="./img/symbol-defs.svg#icon-duration"></use></svg>Timing</div>
@@ -462,6 +476,27 @@
                 data-tooltip-position="left middle"><em>fr</em></label>
             </div>
           </div>
+          <div class="bm-row bm-fps-row">
+            <span class="bm-k"></span>
+            <span class="bm-fps">at <select class="sidebar-scene-settings_fps" title="Scene frame rate (applies to the whole project)">
+              <option value="12">12 fps</option>
+              <option value="15">15 fps</option>
+              <option value="24">24 fps</option>
+              <option value="23.976">23.98 fps</option>
+              <option value="25">25 fps</option>
+              <option value="29.97">29.97 fps</option>
+              <option value="30">30 fps</option>
+              <option value="50">50 fps</option>
+              <option value="59.94">59.94 fps</option>
+              <option value="60">60 fps</option>
+            </select></span>
+            <span class="sp"></span>
+            <button type="button" id="suggested-dialogue-duration" class="bm-mini" data-tooltip
+            data-tooltip-title="Suggested board duration"
+            data-tooltip-description="Click to set the duration based on the dialogue text."
+            data-tooltip-keys=""
+            data-tooltip-position="left middle"></button>
+          </div>
           <div class="bm-row">
             <label class="bm-k" for="newShot">New shot</label>
             <span id="new-shot"
@@ -475,6 +510,15 @@
         <div class="bm-sec bm-fold" id="bm-layers">
           <div class="bm-h bm-fold-head" id="layers-head"><span id="layers-title">Layers</span><span class="sp"></span><span class="bm-val" id="layers-count"></span><span class="bm-caret"></span></div>
           <div class="bm-fold-body">
+            <div class="row bm-layer-notes">
+              <div class="inline"><svg class="smallicon"><use xlink:href="./img/symbol-defs.svg#icon-pencil"></use></svg><span>Notes Layer</span></div>
+              <div class="layers-ui-notes-clear flatbutton small" data-tooltip
+            id="clear-note-tooltip"
+            data-tooltip-title="Clear notes drawing layer"
+            data-tooltip-description="Clear the notes layer for this board. You can also clear it when you are on the notes drawing tool and you press:"
+            data-tooltip-keys="Alt+Backspace"
+            data-tooltip-position="left middle"> <svg class="smallericon"><use xlink:href="./img/symbol-defs.svg#icon-trash"></use></svg><span id="clear-note-title">Clear Notes Layer</span></div>
+            </div>
             <div class="row">
               <div class="inline"><svg class="smallicon"><use xlink:href="./img/symbol-defs.svg#icon-lightbox"></use></svg><span id="reference-layer-title">Reference Layer</span></div>
               <div class="layers-ui-reference-clear flatbutton small" data-tooltip
@@ -510,32 +554,6 @@
                   data-tooltip-position="left middle" type="range" min="0" max="100" step="25" value="100">
               </div>
             </div>
-          </div>
-        </div>
-
-        <div class="bm-sec bm-fold" id="bm-notes">
-          <div class="bm-h bm-fold-head" id="notes-head"><span id="note-title">Notes</span><span class="sp"></span><span class="bm-val" id="notes-count"></span><span class="bm-caret"></span></div>
-          <div class="bm-fold-body">
-            <div class="layers-ui-notes-clear flatbutton small" data-tooltip
-            id="clear-note-tooltip"
-            data-tooltip-title="Clear notes drawing layer"
-            data-tooltip-description="Clear the notes layer for this board. You can also clear it when you are on the notes drawing tool and you press:"
-            data-tooltip-keys="Alt+Backspace"
-            data-tooltip-position="left middle"> <svg class="smallericon"><use xlink:href="./img/symbol-defs.svg#icon-trash"></use></svg><span id="clear-note-title">Clear Notes Layer</span></div>
-            <textarea name="notes" data-tooltip
-            id="note-tooltip"
-            data-tooltip-title="Notes for the board"
-            data-tooltip-description="Write some notes. Could be board notes for changes, or just some notes for the shot."
-            data-tooltip-keys=""
-            data-tooltip-position="left middle"></textarea>
-          </div>
-        </div>
-
-        <div class="bm-sec bm-fold" id="bm-caption">
-          <div class="bm-h bm-fold-head" id="caption-head"><span id="caption-title">Caption</span><span class="sp"></span><span class="bm-val" id="caption-mode"></span><span class="bm-caret"></span></div>
-          <div class="bm-fold-body">
-            <div id="caption-text-container"></div>
-            <div class="bm-lbl" id="caption-hint">Camera move and dialogue appear under the board. Pick a camera move to write your own text.</div>
           </div>
         </div>
 
@@ -620,56 +638,6 @@
               data-tooltip-description="Click to refine data for generated shot image. Double-click to use generated shot image as reference layer."
               data-tooltip-keys=""
               data-tooltip-position="left middle"></div>
-          </div>
-        </div>
-
-        <div class="bm-sec bm-fold" id="bm-details">
-          <div class="bm-h bm-fold-head" id="details-head"><span id="details-title">Details</span><span class="sp"></span><span class="bm-caret"></span></div>
-          <div class="bm-fold-body">
-        <div class="row" id="line-mileage"
-          data-tooltip
-          data-tooltip-title="Line Mileage"
-          data-tooltip-description="As you draw, the line miles for the shot add up."
-          data-tooltip-keys=""
-          data-tooltip-position="left middle">
-          <svg class="smallericon"><use xlink:href="./img/symbol-defs.svg#icon-linemileage"></use></svg><span id="line-miles"></span>
-        </div>
-
-        <div class="row sidebar-scene-settings">
-
-          <div style="margin-bottom:0.5rem" id="scene">Scene</div>
-
-          <div class="row">
-            <div class="col">
-              <label style="color: #777" id="frame-rate">Frame Rate </label>
-            </div>
-            <div class="col">
-              <select class="sidebar-scene-settings_fps">
-                <option value="12">12</option>
-                <option value="15">15</option>
-                <option value="24">24</option>
-                <option value="23.976">23.98 (23.976)</option>
-                <option value="25">25</option>
-                <option value="29.97">29.97</option>
-                <option value="30">30</option>
-                <option value="50">50</option>
-                <option value="59.94">59.94</option>
-                <option value="60">60</option>
-              </select>
-              <span style="color: #777; margin-left: 0.25rem">fps</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="hardrule"></div>
-
-        <div class="row">
-          <div class="flatbutton" id="show-in-finder-button" data-tooltip
-          data-tooltip-title="Show board in file system"
-          data-tooltip-description="Click here to show the board image file in the file system. This is useful for external editors."
-          data-tooltip-keys=""
-          data-tooltip-position="left middle"><svg class="smallicon"><use xlink:href="./img/symbol-defs.svg#icon-showfile"></use></svg><span id="show-in-finder-title">Show in Folder</span></div>
-        </div>
           </div>
         </div>
       </div>

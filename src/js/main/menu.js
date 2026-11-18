@@ -429,6 +429,12 @@ const createMenu = ({ store, send }) => {
         type: 'separator'
       },
       {
+        label: 'Show Board in Folder',
+        click (item, focusedWindow, event) {
+          send('showBoardInFolder')
+        }
+      },
+      {
         accelerator: keystrokeFor("menu:boards:add-audio-file"),
         label: i18n.t('menu.boards.add-audio-file'),
         click (item, focusedWindow, event) {

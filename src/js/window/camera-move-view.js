@@ -209,16 +209,11 @@ class CameraMoveView {
   /* ---------- Leiste rechts (Board-Metadaten) ---------- */
   buildPanel () {
     const el = document.createElement('div')
-    el.className = 'bm-sec camera-move-panel'
+    el.className = 'camera-move-panel'
     const chip = (key, label, title) => `<a href="#" class="chip" data-move="${key}" title="${title}">${label}</a>`
     const t = key => (CameraMove.MOVES.find(m => m.key === key) || {}).text || ''
     const tip = t
     el.innerHTML = `
-      <div class="bm-h camera-move-panel__title">Camera move<span class="sp"></span>
-        <span class="camera-move-panel__colors">
-          ${Object.keys(CameraMove.COLORS).map(k => `<a href="#" data-color="${k}" style="background:${CameraMove.COLORS[k].fill}" title="${k}"></a>`).join('')}
-        </span>
-      </div>
       <div class="camera-move-panel__chips">
         ${chip('static', 'Static', 'Static – no camera move')}
         ${chip('push-in', 'Push in', tip('push-in'))}
@@ -234,8 +229,15 @@ class CameraMoveView {
         ${chip('zoom-out', 'Zoom out', tip('zoom-out'))}
         ${chip('pan-next', 'Pan to next board', tip('pan-next'))}
       </div>
-      <div class="camera-move-panel__chips camera-move-panel__opts"><a href="#" class="chip" data-target-toggle title="Show or hide the marked area. The arrows stay.">Target frame</a></div>
-      <div class="camera-move-panel__suggest" style="display:none">Suggested from Shot Generator</div>
+      <div class="camera-move-panel__suggest" style="display:none">Suggested: <b data-sug-name></b><a href="#" class="bm-mini" data-use title="Use the camera move the Shot Generator suggests">Use</a></div>
+      <div class="camera-move-panel__opts">
+        <span class="bm-k">Arrow</span>
+        <span class="camera-move-panel__colors">
+          ${Object.keys(CameraMove.COLORS).map(k => `<a href="#" data-color="${k}" style="background:${CameraMove.COLORS[k].fill}" title="${k}"></a>`).join('')}
+        </span>
+        <span class="sp"></span>
+        <span class="camera-move-panel__tgt"><span class="bm-k">Target frame</span><a href="#" class="bm-sw" data-target-toggle title="Show or hide the marked area. The arrows stay."><span></span></a></span>
+      </div>
       <div class="camera-move-panel__textrow">
         <textarea class="camera-move-panel__text" rows="2" spellcheck="false" title="Description under the board and in the PDF. Leave empty to use the automatic text."></textarea>
         <a href="#" class="camera-move-panel__auto" data-auto title="Back to the automatic text">↺ Auto</a>
@@ -251,6 +253,7 @@ class CameraMoveView {
       if (a.dataset.more != null) { this.moreOpen = !this.moreOpen; this.render(); return }
       if (!this.opts.canEdit()) return
       if (a.dataset.auto != null) { this.setText(''); return }
+      if (a.dataset.use != null) { const sug = this.suggestedMove(); if (sug) this.setType(sug); return }
       if (a.dataset.targetToggle != null) { this.toggleTarget(); return }
       if (a.dataset.move) this.setType(a.dataset.move)
       if (a.dataset.color) this.setColor(a.dataset.color)
@@ -259,6 +262,11 @@ class CameraMoveView {
     if (this.opts.captionAnchorEl) {
       this.opts.captionAnchorEl.appendChild(this.textRow)
       this.textRow.addEventListener('click', onClick)
+    }
+    // "Auto"-Knopf sitzt in der Kopfzeile des Caption-Feldes (Inspector, Block Text)
+    if (this.opts.captionHeadEl) {
+      this.opts.captionHeadEl.appendChild(this.autoEl)
+      this.autoEl.addEventListener('click', onClick)
     }
     // eigener Text: ein Undo-Schritt pro Bearbeitung (erste Eingabe bis Verlassen des Feldes)
     const ta = this.textEl
@@ -365,6 +373,7 @@ class CameraMoveView {
     const sug = this.suggestedMove()
     this.panel.querySelectorAll('[data-move]').forEach(a => a.classList.toggle('suggested', a.dataset.move === sug))
     this.panel.querySelector('.camera-move-panel__suggest').style.display = sug ? '' : 'none'
+    if (sug) this.panel.querySelector('[data-sug-name]').textContent = CameraMoveView.moveLabel(sug)
     // weitere Bewegungen aufgeklappt: auf Wunsch oder wenn die aktive Bewegung dort liegt
     const extra = ['track-left', 'zoom-out', 'pan-next'].includes(type) || ['track-left', 'zoom-out'].includes(sug)
     const open = this.moreOpen || extra
@@ -372,9 +381,11 @@ class CameraMoveView {
     this.panel.querySelector('[data-more]').textContent = open ? 'Less' : 'More…'
     this.panel.querySelectorAll('[data-color]').forEach(a => a.classList.toggle('active', !!mv && a.dataset.color === (mv.color || 'white')))
     this.panel.querySelector('.camera-move-panel__colors').style.display = mv ? '' : 'none'
+    this.panel.querySelector('.camera-move-panel__opts').style.display = mv ? '' : 'none'
     const hasTarget = !!mv && !CameraMove.TWO_FRAMES.includes(mv.type) && !['track-left', 'track-right'].includes(mv.type)
     const tt = this.panel.querySelector('[data-target-toggle]')
     tt.parentNode.style.display = hasTarget ? '' : 'none'
+    tt.setAttribute('aria-checked', String(!(mv && mv.hideTarget)))
     tt.classList.toggle('on', !(mv && mv.hideTarget))
     const ta = this.textEl
     this.textRow.style.display = mv ? '' : 'none'

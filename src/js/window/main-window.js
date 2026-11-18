@@ -188,7 +188,6 @@ const updateHTMLText = () => {
   renderShotMetadata()
 
   translateCheckbox("#duration", "main-window.board-information.duration")
-  translateTooltip("#line-mileage", "main-window.board-information.line-mileage")
   translateTooltip("#shot-generator-container", "main-window.board-information.shot-generator-container")
   translateTooltip("#new-shot", "main-window.board-information.new-shot-tooltip")
   translateTooltip("#duration-ms", "main-window.board-information.duration-ms")
@@ -218,10 +217,6 @@ const updateHTMLText = () => {
   translateTooltip("#sts-select", "main-window.board-information.sts-select")
   translateTooltip("#sts-shots", "main-window.board-information.sts-shots")
   
-  translateHtml("#scene", "main-window.board-information.scene")
-  translateHtml("#frame-rate", "main-window.board-information.frame-rate")
-  translateTooltip("#show-in-finder-button", "main-window.board-information.show-in-finder-button")
-  translateHtml("#show-in-finder-title", "main-window.board-information.show-in-finder-title")
   
   translateTooltip("#prev-scene-tooltip", "main-window.playback.prev-scene-tooltip")
   translateTooltip("#prev-board-tooltip", "main-window.playback.prev-board-tooltip")
@@ -337,6 +332,7 @@ let lastPointer = { x: null, y: null }
 
 let toolbar
 let contextMenu
+let showBoardInFolder = () => {} // gesetzt in der Inspector-Initialisierung
 let colorPicker
 let transport
 let guides
@@ -978,8 +974,9 @@ const loadBoardUI = async () => {
   cameraMoveView = new CameraMoveView({
     paneEl: document.getElementById('storyboarder-sketch-pane'),
     panelAnchorEl: document.getElementById('camera-move-container'),
-    // eigener Text der Bildunterschrift sitzt im eingeklappten Abschnitt "Caption"
+    // eigener Text der Bildunterschrift sitzt im Block "Text" (Feld "Caption"), "Auto" in dessen Kopfzeile
     captionAnchorEl: document.getElementById('caption-text-container'),
+    captionHeadEl: document.getElementById('caption-auto-slot'),
     sketchPane: storyboarderSketchPane,
     getBoard: () => boardData && boardData.boards[currentBoard],
     getNextBoard: () => boardData && boardData.boards[currentBoard + 1],
@@ -1260,7 +1257,6 @@ const loadBoardUI = async () => {
           break
         case 'notes':
           boardData.boards[currentBoard].notes = (e.target.value)
-          renderNotesCount()
           break
       }
       markBoardFileDirty()
@@ -1322,8 +1318,7 @@ const loadBoardUI = async () => {
     })
   }
 
-  // Shot Generator: "Open" als Textlink im Abschnittskopf (ersetzt die Taste unter dem Bild)
-  // Rundgang Teil 2, 4: zusaetzlich deutlicher Knopf in voller Breite unter dem Vorschaubild
+  // Shot Generator: kleiner Knopf "Open" rechts neben der Kamera-Zeile (Bild-Klick oeffnet ebenfalls)
   const openSg = e => {
     e.preventDefault()
     const el = e.currentTarget
@@ -1331,7 +1326,6 @@ const loadBoardUI = async () => {
     setTimeout(() => { el.style.cursor = '' }, 2000)
     ipcRenderer.send('shot-generator:open')
   }
-  document.querySelector('#sg-open').addEventListener('click', openSg)
   document.querySelector('#sg-open-btn').addEventListener('click', openSg)
 
   for (var item of document.querySelectorAll('.board-metadata-container input, .board-metadata-container textarea')) {
@@ -1371,7 +1365,7 @@ const loadBoardUI = async () => {
       }
     }
   }
-  document.querySelector('#show-in-finder-button').addEventListener('pointerdown', event => {
+  showBoardInFolder = () => {
     let filepath = getActiveLayerFilePath()
     if (filepath) {
       log.info('revealing', filepath)
@@ -1390,7 +1384,7 @@ const loadBoardUI = async () => {
       // just show the images folder
       shell.showItemInFolder(path.join(boardPath, 'images'))
     }
-  })
+  }
 
   window.addEventListener('pointermove', (e)=>{
     lastPointer = { x: e.clientX, y: e.clientY }
@@ -2818,8 +2812,7 @@ const addToLineMileage = value => {
 const onDrawIdle = () => {
   clearTimeout(drawIdleTimer)
 
-  // update the line mileage in two places
-  renderMetaDataLineMileage()
+  // update the line mileage (Statistik)
   renderStats()
 
   // update the thumbnail
@@ -4026,7 +4019,7 @@ const renderShotGeneratorInfo = () => {
   document.querySelector('.bm-sg-cap').classList.toggle('empty', !desc.textContent && !document.querySelector('#sg-meta').textContent)
 }
 
-// Eingeklappte Zeilen im Inspector zeigen ihren aktuellen Wert: Layers, Caption, Audio (Notes: renderNotesCount)
+// Eingeklappte Zeilen im Inspector zeigen ihren aktuellen Wert: Layers, Audio
 const LAYER_NAMES = ['reference', 'fill', 'tone', 'pencil', 'ink', 'notes', 'shot-generator']
 const renderFoldValues = () => {
   if (!boardData || !boardData.boards[currentBoard]) return
@@ -4045,16 +4038,11 @@ const renderCaptionMode = () => {
   const el = document.querySelector('#caption-mode')
   if (!board || !el) return
   const custom = !!(board.cameraMove && board.cameraMove.text)
-  el.textContent = !stageFlags.captions ? 'Off' : custom ? 'Custom' : 'Auto'
+  const mv = board.cameraMove
+  el.textContent = !stageFlags.captions ? 'Off' : !mv ? '' : custom ? 'Custom' : 'Auto from ' + CameraMoveView.moveLabel(mv.type)
   el.classList.toggle('dim', !stageFlags.captions)
-  document.querySelector('#bm-caption').classList.toggle('has-text', !!board.cameraMove)
-}
-
-const renderNotesCount = () => {
-  const n = boardInfo.notesCount(boardData.boards[currentBoard].notes)
-  const el = document.querySelector('#notes-count')
-  el.textContent = n ? String(n) : 'None'
-  el.classList.toggle('dim', !n)
+  el.style.display = el.textContent ? '' : 'none'
+  document.querySelector('#bm-caption').classList.toggle('has-text', !!mv)
 }
 
 let renderMetaData = () => {
@@ -4116,8 +4104,9 @@ let renderMetaData = () => {
     document.querySelector('textarea[name="dialogue"]').value = boardData.boards[currentBoard].dialogue
     let suggestionDuration = document.querySelector('#suggested-dialogue-duration')
     let duration = util.durationOfWords(boardData.boards[currentBoard].dialogue, 300)+300
-    suggestionDuration.innerHTML = "// about " + (duration/1000) + " seconds"
+    suggestionDuration.innerHTML = "Fit dialogue &middot; " + (duration/1000) + " s"
     suggestionDuration.dataset.duration = duration
+    suggestionDuration.disabled = selections.size > 1
   }
   renderCaption()
 
@@ -4127,12 +4116,10 @@ let renderMetaData = () => {
   if (boardData.boards[currentBoard].notes) {
     document.querySelector('textarea[name="notes"]').value = boardData.boards[currentBoard].notes
   }
-  renderNotesCount()
   autoGrowTextareas()
   // erst nach dem Zuruecksetzen der Felder, sonst verschwindet der eigene Kamera-Text
   cameraMoveView && cameraMoveView.render()
   renderSceneListMeta()
-  renderMetaDataLineMileage()
 
   // TODO how to regenerate tooltips?
   // if (boardData.defaultBoardTiming) {
@@ -4175,15 +4162,6 @@ const toggleStageMax = () => {
   const btn = document.querySelector('#stage-maximize')
   if (btn) btn.classList.toggle('on', on)
   window.dispatchEvent(new Event('resize'))
-}
-
-const renderMetaDataLineMileage = () => {
-  let board = boardData.boards[currentBoard]
-  if (board.lineMileage){
-    document.querySelector('#line-miles').innerHTML = (board.lineMileage/5280).toFixed(1) + ' line miles'
-  } else {
-    document.querySelector('#line-miles').innerHTML = '0 line miles'
-  }
 }
 
 const renderStats = () => {
@@ -4686,6 +4664,7 @@ let renderThumbnailDrawer = () => {
       // TODO could move the dialog code out of main.js and call it directly here via remote.dialog
       ipcRenderer.send('importImagesDialogue')
     })
+    contextMenu.on('show-in-folder', () => showBoardInFolder())
     contextMenu.on('reorder-left', () => {
       reorderBoardsLeft()
     })
@@ -7501,6 +7480,8 @@ ipcRenderer.on('toggleOnionSkin', (event, arg) => {
     sfx.playEffect('metal')
   }
 })
+
+ipcRenderer.on('showBoardInFolder', () => showBoardInFolder())
 
 ipcRenderer.on('toggleNewShot', (event, args) => {
   if (!textInputMode) {

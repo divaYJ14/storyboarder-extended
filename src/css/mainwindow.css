@@ -1613,3 +1613,52 @@ body #toolbar .column:last-child > .group_view .button.button-text.disabled:hove
 #new-board-btn:hover { filter: brightness(1.12); }
 /* Edit: Timeline nimmt fast die halbe Hoehe, die Buehne wird kleiner */
 body.layout-edit .tt { height: 42vh; }
+
+/* Inspector aufgeraeumt (Variante B): Block Camera, Block Text, Timing mit Frame Rate */
+.bm-mini { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border: 0; border-radius: var(--r); background: var(--bg-2); color: var(--text); font: inherit; font-size: 11px; font-weight: 300; text-decoration: none; white-space: nowrap; cursor: pointer; flex: none; }
+.bm-mini:hover { background: var(--bg-3); }
+.bm-mini:disabled { opacity: .4; cursor: default; }
+.bm-mini:empty { display: none; }
+#bm-sg { gap: 8px; }
+.bm-sg-row { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
+.bm-sg-row .bm-sg-cap { flex: 1; min-width: 0; margin: 0; }
+.bm-sg-row .bm-sg-cap:empty, .bm-sg-row .bm-sg-cap.empty { visibility: hidden; }
+.bm-sg-row .bm-mini { margin-left: auto; }
+.camera-move-panel { display: flex; flex-direction: column; gap: 8px; }
+.camera-move-panel__suggest { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 11px; color: var(--text-2); }
+.camera-move-panel__suggest b { font-weight: 600; color: var(--text); }
+.camera-move-panel__opts { display: flex; align-items: center; gap: 8px; min-height: var(--row); }
+.camera-move-panel__opts .bm-k { color: var(--text-2); font-size: 11px; font-weight: 300; }
+.camera-move-panel__opts .sp { flex: 1; }
+.camera-move-panel__opts .camera-move-panel__colors { margin-right: 0; }
+.camera-move-panel__tgt { display: flex; align-items: center; gap: 8px; }
+.bm-sw, a.bm-sw { display: block; position: relative; width: 26px; height: 14px; border-radius: 7px; background: var(--bg-3); cursor: pointer; flex: none; }
+.bm-sw span { position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--text-2); transition: left .12s; }
+.bm-sw.on { background: var(--accent); }
+.bm-sw.on span { left: 14px; background: #fff; }
+#bm-text { gap: 12px; }
+.bm-caps { font-size: 10px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); }
+.bm-field { display: flex; flex-direction: column; gap: 4px; }
+.bm-fh { display: flex; align-items: center; gap: 6px; min-height: 16px; }
+.bm-fh .sp { flex: 1; }
+.bm-fl { font-size: 12px; font-weight: 700; color: var(--text); }
+.bm-dest { font-size: 10px; font-weight: 300; color: var(--text-3); white-space: nowrap; }
+.bm-mark { font-size: 10px; font-weight: 300; color: var(--text-2); background: var(--bg-2); border-radius: var(--r); padding: 1px 6px; white-space: nowrap; }
+.bm-mark.dim { color: var(--text-3); }
+#caption-auto-slot { display: inline-flex; }
+#caption-auto-slot .camera-move-panel__auto { margin: 0; }
+#bm-caption .camera-move-panel__textrow { margin: 0; }
+#bm-caption.has-text #caption-hint { display: none; }
+.bm-fps-row { gap: 8px; }
+.bm-fps-row .sp { flex: 1; }
+.bm-fps { color: var(--text-2); font-size: 11px; font-weight: 300; display: inline-flex; align-items: center; gap: 4px; }
+#board-metadata .bm-fps select { -webkit-appearance: none; appearance: none; width: auto; height: 20px; padding: 0 16px 0 2px; border: 0; background: transparent url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='8' height='5'><path d='M0 0 L8 0 L4 5Z' fill='%23888'/></svg>") no-repeat right 3px center; color: var(--text-2); font: inherit; font-size: 11px; cursor: pointer; box-shadow: none; }
+#board-metadata .bm-fps select:hover { color: var(--text); }
+#board-metadata .bm-fps select option { background: var(--bg-2); color: var(--text); }
+.bm-layer-notes { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#board-metadata .bm-fold-body .bm-layer-notes .flatbutton.small { align-self: auto; }
+.bm-fh { min-width: 0; }
+.bm-fh .bm-dest { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.bm-fps-row .bm-k { display: none; }
+.bm-fps-row { min-width: 0; }
+.bm-fps-row .bm-mini { min-width: 0; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; }
