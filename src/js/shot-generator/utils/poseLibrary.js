@@ -1,5 +1,5 @@
-// Posen-Bibliothek: Kategorien aus Name/Stichworten ableiten und Suche auf Deutsch + Englisch.
-// Die mitgelieferten Posen haben keine Kategorien – die Regeln unten ordnen fast alle 342 Posen zu
+// Pose library: derive categories from name/keywords and search in German + English.
+// The bundled poses have no categories – the rules below assign almost all 342 poses
 // (erste passende Regel gewinnt). Eigene Posen landen in "Eigene".
 
 const CATEGORIES = [
@@ -40,9 +40,9 @@ const categoryOf = (preset, isCustom) => {
   return CATEGORIES.find(c => c.re.test(text)) || OTHER
 }
 
-// Alle Woerter der Suche muessen passen – im Namen, in den Stichworten oder in der Kategorie,
-// direkt oder ueber die deutsche Uebersetzung (auch als Wortanfang, ab 3 Buchstaben).
-// Treffer nur am Wortanfang ("sit" findet "sitting", aber nicht "hesitant")
+// All search words must match – in the name, the keywords or the category,
+// directly or via the German translation (also as a word prefix, from 3 letters).
+// Matches only at word starts ("sit" finds "sitting", but not "hesitant")
 const escape = w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const hasWordStart = (hay, w) => new RegExp('(^|[^a-z0-9äöüß])' + escape(w)).test(hay)
 const matchesQuery = (preset, categoryLabel, query) => {

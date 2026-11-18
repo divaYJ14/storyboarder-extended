@@ -1,6 +1,6 @@
-// Boden im freien Blick: dunkel (Standard) oder hell wie das Shot-Bild.
-// Nur der Render-Aufruf des freien Blicks tauscht Hintergrund und Bodenmaterial und setzt beides
-// direkt danach zurueck. Shot-Bild, "All cameras" und Save to Board sehen die Szene unveraendert hell.
+// Ground in the free view: dark (default) or light like the shot image.
+// Only the free view's render call swaps the background and ground material and restores both
+// right afterwards. Shot image, "All cameras" and Save to Board see the scene unchanged and light.
 import * as THREE from 'three'
 import { useState, useEffect } from 'react'
 
@@ -34,12 +34,12 @@ const getDarkMaterial = src => {
     g.fillStyle = DARK_FLOOR
     g.fillRect(0, 0, 256, 256)
     g.fillStyle = DARK_GRID
-    g.fillRect(0, 0, 256, 4) // Linie wie in grid_floor_1.png (am Kachelrand)
+    g.fillRect(0, 0, 256, 4) // line as in grid_floor_1.png (at the tile edge)
     g.fillRect(0, 0, 4, 256)
     const tex = new THREE.CanvasTexture(c)
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping
     tex.anisotropy = 8
-    // unbeleuchtet, damit die Farben genau stimmen
+    // unlit, so the colors are exact
     darkMaterial = new THREE.MeshBasicMaterial({ map: tex, side: THREE.FrontSide })
   }
   const srcMap = src && src.map
@@ -50,7 +50,7 @@ const getDarkMaterial = src => {
 const darkBg = new THREE.Color(DARK_BG)
 let groundCache = null
 const isGround = o => o.userData && o.userData.type === 'ground'
-// Boden liegt in der Wurzelgruppe des grossen Viewports (scene.children[0]), nicht direkt in der Szene
+// The ground lives in the root group of the large viewport (scene.children[0]), not directly in the scene
 const findGround = scene => {
   if (groundCache && groundCache.parent && (groundCache.parent === scene || groundCache.parent.parent === scene)) return groundCache
   groundCache = scene.children.find(isGround) || null
@@ -58,7 +58,7 @@ const findGround = scene => {
   return groundCache
 }
 
-// Tauscht Hintergrund und Boden fuer genau den Render-Aufruf fn und stellt beides danach zurueck
+// Swaps background and ground for exactly the render call fn and restores both afterwards
 export const withGround = (scene, fn) => {
   if (mode !== 'dark' || !scene) return fn()
   const bg = scene.background

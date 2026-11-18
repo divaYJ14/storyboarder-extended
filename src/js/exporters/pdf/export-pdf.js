@@ -1,9 +1,9 @@
-// PDF-Generatoren der Export-Seite (UI-KONZEPT.md Station D, Paket M3): Storyboard, Shooting board, Shot list (PDF + CSV).
-// Eigenes Layout (kein Raster mit fester Zellgroesse wie in generate.js): die Textfelder wachsen mit dem Inhalt,
-// Zeilen einer Reihe sind gleich hoch, ueberlaufende Seiten verkleinern die Bilder statt Text abzuschneiden.
-// generate.js (Druckfenster) bleibt unveraendert.
+// PDF generators of the export page: storyboard, shooting board, shot list (PDF + CSV).
+// Own layout (no grid with fixed cell size as in generate.js): the text fields grow with their content,
+// rows in a line have equal height, overflowing pages shrink the images instead of cutting off text.
+// generate.js (print window) stays unchanged.
 //
-// Aufbau: normalize(opts) -> plan(kind, doc, project, o) (reine Rechnung, misst Text mit pdfkit) -> generate(kind, {project}, opts) zeichnet.
+// Structure: normalize(opts) -> plan(kind, doc, project, o) (pure computation, measures text with pdfkit) -> generate(kind, {project}, opts) draws.
 const path = require('path')
 const fs = require('fs')
 const PDFDocument = require('pdfkit')
@@ -39,10 +39,10 @@ const paperSize = (key, orientation) => {
   return orientation === 'portrait' ? [short, long] : [long, short]
 }
 
-// Optionen der Export-Seite (state) -> vollstaendige Konfiguration
+// Export page options (state) -> complete configuration
 const normalize = (opts = {}) => {
   const o = Object.assign({
-    paper: 'a4', orientation: 'landscape', gridDim: [3, 2], // gridDim = [Spalten, Zeilen]
+    paper: 'a4', orientation: 'landscape', gridDim: [3, 2], // gridDim = [columns, rows]
     scenes: 'headings', // 'headings' | 'page' | 'off'
     shotNumber: true, cameraMove: true, arrows: true, arrowMode: 'image', // 'image' | 'outside'
     dialogue: true, action: false, notes: false, cameraData: false,
@@ -54,11 +54,11 @@ const normalize = (opts = {}) => {
   return o
 }
 
-/* ---------- Daten ---------- */
+/* ---------- Data ---------- */
 
 const ANGLE_NAMES = { Low: 'Low angle', Eye: 'Eye level', High: 'High angle', Overhead: 'Overhead' }
 
-// "Cam 2 ⋅ 35 mm ⋅ OTS ⋅ MCU ⋅ Eye level" (leer ohne Shot-Generator-Daten)
+// "Cam 2 ⋅ 35 mm ⋅ OTS ⋅ MCU ⋅ Eye level" (empty without Shot Generator data)
 const cameraData = board => {
   const info = BoardInfo.shotInfo(board)
   if (!info) return ''
@@ -91,7 +91,7 @@ const splitDialogue = text => {
 
 const seconds = ms => +(Number(ms) / 1000).toFixed(1)
 
-// 0:03 oder 0:02.5
+// 0:03 or 0:02.5
 const fmtDur = ms => {
   const t = Math.max(0, Number(ms) || 0) / 1000
   const m = Math.floor(t / 60)
@@ -104,14 +104,14 @@ const sceneLabel = (project, scene) => project.script && scene.sceneNumber != nu
 
 const projectTitle = (project, o) => o.title || project.title || (project.scenes[0] && project.scenes[0].title) || 'Storyboard'
 
-// Posterframe (JPG, schreibt Storyboarder beim Speichern), sonst das Board-PNG
+// Poster frame (JPG, written by Storyboarder on save), otherwise the board PNG
 const imagePath = (scene, board) => {
   const dir = path.join(path.dirname(scene.storyboarderFilePath), 'images')
   const poster = path.join(dir, boardFilenameForPosterFrame(board))
   return fs.existsSync(poster) || !board.url ? poster : path.join(dir, board.url)
 }
 
-// Alle Boards in Reihenfolge mit Szene
+// All boards in order, with their scene
 const flatBoards = project => {
   const out = []
   project.scenes.forEach((scene, si) => (scene.data.boards || []).forEach((board, i) => out.push({ scene, sceneIndex: si, board, index: i })))
@@ -120,7 +120,7 @@ const flatBoards = project => {
 
 const shotLabel = board => String(board.shot || board.number || '')
 
-// Zeilen der Shot list (gleiche Daten fuer PDF und CSV)
+// Shot list rows (same data for PDF and CSV)
 const SHOT_COLUMNS = ['Shot', 'Scene', 'Size', 'Angle', 'Framing', 'Camera', 'Lens', 'Move', 'Duration', 'Description']
 const shotRows = project => flatBoards(project).map(({ scene, board }) => {
   const info = BoardInfo.shotInfo(board) || {}
@@ -150,13 +150,13 @@ const csvField = v => {
   return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s
 }
 
-// UTF-8 mit BOM, Komma, CRLF (Excel-tauglich)
+// UTF-8 with BOM, comma, CRLF (Excel-friendly)
 const shotListCsv = project =>
   '﻿' + [SHOT_COLUMNS, ...shotRows(project).map(r => r.cells)].map(row => row.map(csvField).join(',')).join('\r\n') + '\r\n'
 
 /* ---------- pdfkit ---------- */
 
-// "Fremde" Zeichen (Kyrillisch, CJK ...) mit der Fallback-Schrift setzen, wie generate.js
+// Set "foreign" characters (Cyrillic, CJK ...) with the fallback font, like generate.js
 const patchPDFDocument = doc => {
   const fn = doc.text
   doc.text = function () {
@@ -178,8 +178,8 @@ const newDoc = (o, title) => {
 
 const addPage = (doc, o) => doc.addPage({ margins: { top: 0, right: 0, bottom: 0, left: 0 }, size: o.paperSize })
 
-// Zeile aus Teilstuecken [{ t, font, color }] -> Hoehe bei Breite w. Gemessen wird durch Probe-Zeichnen auf dem Messdokument
-// (heightOfString bricht gemischte Schriften "continued" anders um als das echte Zeichnen -> Ueberlappungen).
+// Line made of pieces [{ t, font, color }] -> height at width w. Measured by test-drawing on the measuring document
+// (heightOfString wraps mixed fonts with "continued" differently than real drawing -> overlaps).
 const segsHeight = (doc, segs, size, w) => {
   if (!segs.some(s => s.t)) return 0
   drawSegs(doc, segs, size, 0, 0, w)
@@ -197,7 +197,7 @@ const drawSegs = (doc, segs, size, x, y, w) => {
   })
 }
 
-// Inhalte unter einem Board in der Reihenfolge der Export-Seite
+// Content below a board, in the order of the export page
 const textLines = (board, o) => {
   const lines = []
   if (o.cameraMove) {
@@ -229,7 +229,7 @@ const drawLines = (doc, lines, size, x, y, w, maxH) => {
   doc.restore()
 }
 
-// Bild oder Platzhalter
+// Image or placeholder
 const drawImage = (doc, file, x, y, w, h) => {
   if (fs.existsSync(file)) {
     doc.image(file, x, y, { fit: [w, h] })
@@ -241,7 +241,7 @@ const drawImage = (doc, file, x, y, w, h) => {
   doc.save().lineWidth(0.5).strokeColor('#000').rect(x, y, w, h).stroke().restore()
 }
 
-// Kamerapfeile werden nach allen Boards einer Seite gezeichnet (ragen ueber den Bildrand)
+// Camera arrows are drawn after all boards of a page (they extend beyond the image edge)
 const flushArrows = (doc, pending) => {
   for (const { move, rect, compact } of pending) CameraMove.toPDF(doc, CameraMove.layout(move, rect, compact || CameraMove.TWO_FRAMES.includes(move.type) ? { compact: true } : {}).prims)
   pending.length = 0
@@ -252,7 +252,7 @@ const queueArrow = (pending, board, rect, o) => {
   pending.push({ move: board.cameraMove, rect, compact: o.arrowMode !== 'outside' })
 }
 
-/* ---------- Kopf, Fuss ---------- */
+/* ---------- Header, footer ---------- */
 
 const projectStats = project => {
   const all = flatBoards(project)
@@ -302,9 +302,9 @@ const drawChrome = (doc, ctx, pageIndex, total) => {
   doc.restore()
 }
 
-/* ---------- Storyboard (Raster) ---------- */
+/* ---------- Storyboard (grid) ---------- */
 
-// Boards -> Seiten aus Reihen (nur Zaehlung, kein Messen)
+// Boards -> pages made of rows (counting only, no measuring)
 const planRows = (project, o) => {
   const [c, r] = o.gridDim
   const pages = []
@@ -319,7 +319,7 @@ const planRows = (project, o) => {
     const aspect = scene.data.aspectRatio || 16 / 9
     boards.forEach((board, k) => {
       const sceneStart = k === 0
-      // Szenenwechsel beginnt eine neue Reihe, ausser bei "Off" mit gleichem Seitenverhaeltnis (dann laeuft das Raster durch)
+      // A scene change starts a new row, except with "Off" and the same aspect ratio (then the grid continues)
       const breaks = sceneStart && (o.scenes !== 'off' || !prevScene || (prevScene.data.aspectRatio || 16 / 9) !== aspect)
       if (!row || row.boards.length >= c || breaks) {
         if (page.rows.length >= r) newPage()
@@ -338,7 +338,7 @@ const planRows = (project, o) => {
   return pages
 }
 
-// Hoehen messen und Bildgroesse so waehlen, dass die Seite ohne Textverlust passt
+// Measure heights and choose the image size so the page fits without losing text
 const measureRows = (doc, rows, g, o, anyMove) => {
   const [c] = o.gridDim
   const side = c === 1
@@ -367,7 +367,7 @@ const measureRows = (doc, rows, g, o, anyMove) => {
   let s = 1
   while (s > MIN_SCALE && total(s, 1) > g.h) s -= 0.02
   let f = 1
-  if (total(s, 1) > g.h) { // Notfall: Text kuerzen (abschneiden), statt ueber den Rand zu laufen
+  if (total(s, 1) > g.h) { // Emergency: truncate text (cut off) instead of running over the edge
     const rest = total(s, 0)
     f = Math.max(0.1, (g.h - rest) / Math.max(1, total(s, 1) - rest))
   }
@@ -376,9 +376,9 @@ const measureRows = (doc, rows, g, o, anyMove) => {
     row.iw = row.imgMaxW * s
     row.ih = row.iw / row.aspect
     row.textShown = row.textH * f
-    row.natural = rowH(row, 1, row.textH) // Hoehe ohne Verkleinerung: waechst mit dem Text
+    row.natural = rowH(row, 1, row.textH) // Height without shrinking: grows with the text
     row.h = rowH(row, s, row.textShown)
-    for (const t of row.tiles) t.h = row.h // alle Kacheln einer Reihe gleich hoch
+    for (const t of row.tiles) t.h = row.h // all tiles in a row have the same height
   }
 }
 
@@ -415,7 +415,7 @@ const drawRows = (doc, rows, g, o, project) => {
   flushArrows(doc, pending)
 }
 
-/* ---------- Shooting board (eine Reihe je Board) ---------- */
+/* ---------- Shooting board (one row per board) ---------- */
 
 const hLine = (doc, x1, x2, y, w = 0.4, color = '#999') => doc.save().lineWidth(w).strokeColor(color).moveTo(x1, y).lineTo(x2, y).stroke().restore()
 
@@ -504,7 +504,7 @@ const drawShooting = (doc, plan, page, o, project) => {
   flushArrows(doc, pending)
 }
 
-/* ---------- Shot list (Tabelle mit Thumbnail) ---------- */
+/* ---------- Shot list (table with thumbnail) ---------- */
 
 const planShotList = (doc, project, o) => {
   const g = contentRect(o)
@@ -548,7 +548,7 @@ const drawShotList = (doc, plan, page) => {
   }
 }
 
-/* ---------- Zusammenbau ---------- */
+/* ---------- Assembly ---------- */
 
 const plan = (kind, doc, project, o) => {
   if (kind === 'shooting') return planShooting(doc, project, o)
@@ -566,7 +566,7 @@ const measureDoc = (project, o) => {
   return doc
 }
 
-// Layout ohne Zeichnen (Seitenzahl, Tests): { pages: [{ rows: [{ h, textH, ... }] }] }
+// Layout without drawing (page count, tests): { pages: [{ rows: [{ h, textH, ... }] }] }
 const layout = (kind, project, opts) => {
   const o = normalize(opts)
   return plan(kind, measureDoc(project, o), project, o)
@@ -574,7 +574,7 @@ const layout = (kind, project, opts) => {
 
 const pageCount = (kind, project, opts) => layout(kind, project, opts).pages.length
 
-// pdfkit-Dokument (Stream); opts.pages = [von, bis] (0-basiert) fuer die Vorschau
+// pdfkit document (stream); opts.pages = [from, to] (0-based) for the preview
 const generate = (kind, { project }, opts) => {
   const o = normalize(opts)
   const p = plan(kind, measureDoc(project, o), project, o)

@@ -2586,7 +2586,7 @@ a.button,
   opacity: 0.4;
 }
 
-/* ===== Pfeile (Arrow): Toolbar-Menue, Inspector, Bearbeitungshinweis ===== */
+/* ===== Arrows: toolbar menu, inspector, editing hint ===== */
 #toolbar, #toolbar .toolbar__addition { overflow: visible; }
 .toolbar-arrow-wrap { position: relative; display: inline-flex; }
 #toolbar-add-arrow.active { background: rgba(124, 106, 239, .18); box-shadow: inset 0 0 0 1px var(--accent); border-radius: 4px; }
@@ -2613,7 +2613,7 @@ a.button,
 
 .arrow-edit-pill { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 20; height: 24px; padding: 0 10px; border-radius: 12px; background: rgba(20,20,23,.88); color: #fff; font-size: 11px; line-height: 24px; white-space: nowrap; pointer-events: none; box-shadow: inset 0 0 0 1px var(--accent); }
 
-/* ─── Freier Blick (zweiter Viewport, Arbeitskamera) ─── */
+/* ─── Free view (second viewport, working camera) ─── */
 .free-view { position: relative; flex: 1; min-width: 0; overflow: hidden; background: var(--bg-0); cursor: grab; }
 .free-view:active { cursor: grabbing; }
 .free-view-canvas { position: absolute; }
@@ -2622,10 +2622,10 @@ a.button,
   position: absolute; top: 8px; left: 8px; padding: 3px 8px; border-radius: 4px;
   background: rgba(20, 20, 23, 0.82); color: var(--text); font-size: 11px; pointer-events: none;
 }
-/* Fusszeile nach Entwurf shotgenerator-v2c: Hinweis-Pille links, zwei neutrale Kamera-Knoepfe rechts */
+/* Footer: hint pill on the left, two neutral camera buttons on the right */
 .free-view__bar {
   position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 5; display: flex; gap: 6px; align-items: center;
-  flex-wrap: wrap-reverse; justify-content: flex-end; /* schmales Panel: Hinweis bleibt unten links, Knöpfe rutschen darüber */
+  flex-wrap: wrap-reverse; justify-content: flex-end; /* narrow panel: the hint stays at the bottom left, the buttons wrap above it */
   cursor: default; pointer-events: none;
 }
 .free-view__bar > * { pointer-events: auto; }
@@ -2640,7 +2640,7 @@ a.button,
   background: rgba(31, 31, 31, .92); color: var(--text); box-shadow: none; text-decoration: none; white-space: nowrap;
 }
 .free-view__bar a:hover { background: var(--bg-3); }
-/* Werkzeugleiste oben links (W / E / R) */
+/* Toolbar at the top left (W / E / R) */
 .free-view__tools {
   position: absolute; left: 10px; top: 10px; z-index: 5; display: flex; flex-direction: column; gap: 2px;
   padding: 2px; border-radius: var(--r); background: rgba(31, 31, 31, .9); cursor: default;
@@ -2657,7 +2657,7 @@ a.button,
 .free-view.is-dragging-object { cursor: move; }
 .free-view .arrow-edit-pill { top: 36px; max-width: calc(100% - 16px); overflow: hidden; text-overflow: ellipsis; }
 
-/* ─── Posen-Bibliothek: Kategorien, Suche, grosse Ansicht ─── */
+/* ─── Pose library: categories, search, large view ─── */
 .pose-library__search { width: 100%; }
 .pose-library__chips { display: flex; flex-wrap: wrap; gap: 4px; padding: 2px 0 6px; }
 .pose-library__chip {
@@ -2689,7 +2689,7 @@ a.button,
 .pose-library--large .pose-library__title a { color: var(--text-2); text-decoration: none; font-size: 14px; padding: 0 6px; }
 .pose-library--large .scrollable { flex: 1; min-height: 0; }
 
-/* ─── Shot Explorer als Panel ─── */
+/* ─── Shot Explorer as a panel ─── */
 .toolbar-shot-explorer.active, .shot-explorer-open.active { color: #fff; box-shadow: inset 0 0 0 1px var(--accent); border-radius: 4px; }
 .shot-explorer-open {
   display: block; margin: 6px 8px; padding: 6px 10px; border-radius: 6px; text-decoration: none; font-size: 12px;
@@ -2721,12 +2721,12 @@ a.button,
 .shot-explorer-panel__sub { font-size: 10px; color: #8a8a94; white-space: nowrap; }
 .shot-explorer-panel__more { flex: none; align-self: center; color: var(--text-2); text-decoration: none; padding: 8px 12px; border: 1px dashed var(--line); border-radius: 6px; }
 .shot-explorer-panel__message { color: var(--text-2); padding: 20px; }
-/* Mittelspalte darf schrumpfen (sonst schieben breite Panels den Inspector bzw. die Board-Leiste aus dem Bild) */
+/* The middle column may shrink (otherwise wide panels push the inspector or the board panel out of view) */
 #sg-main > .column.fill { min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
 #viewport-area { min-height: 0; }
 #bottom-bar { flex: none; }
 
-/* Freier Blick: Umschalter Freier Blick / Alle Kameras, Kamera-Kacheln */
+/* Free view: Free view / All cameras switch, camera tiles */
 .free-view__label { display: none; }
 .free-view__modes { position: absolute; top: 8px; left: 8px; z-index: 5; display: flex; gap: 2px; padding: 2px; border-radius: 6px; background: rgba(20,20,23,.85); }
 .free-view__modes a { padding: 3px 10px; border-radius: 4px; font-size: 11px; color: var(--text-2); text-decoration: none; }
@@ -2738,14 +2738,14 @@ a.button,
 .free-view__tile.active { box-shadow: inset 0 0 0 2px var(--accent); }
 .free-view__tile.active span { color: #fff; }
 
-/* Seitenansicht in eigenem Fenster (DetachedWindow) */
+/* Side view in its own window (DetachedWindow) */
 body.detached-window { margin: 0; overflow: hidden; background: var(--bg-0); }
 .detached-root { position: fixed; left: 0; top: 0; right: 0; bottom: 0; display: flex; }
 .detached-root .free-view { flex: 1; }
 .free-view__modes .free-view__detach { margin-left: 8px; }
 
 
-/* ---- Panel-System (UI Schritt 2) ---- */
+/* ---- Panel system ---- */
 #viewport-area { display: block; }
 .panel-grid { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: grid; gap: 1px; background: var(--bg-0); }
 .panel { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; background: var(--bg-0); }
@@ -2789,12 +2789,12 @@ a.panel__head-name:hover, a.panel__head-name.open { background: var(--bg-3); }
 .panel-handle:hover { background: var(--accent); }
 .panel-grid--compare .panel-handle--row { }
 
-/* Draufsicht als Panel: die vorhandene Overlay-Canvas liegt ueber dem Panel-Koerper */
+/* Top view as a panel: the existing overlay canvas lies over the panel body */
 #topdown-overlay.is-panel { z-index: 8; border: 0; border-radius: 0; opacity: 1; }
 #topdown-overlay.is-panel.is-panel-max { z-index: 21; }
 #topdown-overlay.is-panel .topdown__controls { display: none; }
 
-/* Ansichten im Panel */
+/* Views in the panel */
 .panel__body > .free-view { flex: 1; }
 .panel__body > #camera-view { flex: 1; height: auto; min-height: 0; }
 .panel__body .shot-explorer-panel { flex: 1; height: auto; border-top: 0; }
@@ -2802,7 +2802,7 @@ a.panel__head-name:hover, a.panel__head-name.open { background: var(--bg-3); }
 .panel__body .pose-library--panel { position: static; flex: 1; min-height: 0; width: auto !important; height: auto !important; padding: 0 8px 8px; border: 0; border-radius: 0; box-shadow: none; background: var(--bg-0); }
 .panel__body .pose-library--panel .pose-library__title { display: none; }
 
-/* Layout-Schalter in der Toolbar */
+/* Layout switch in the toolbar */
 #toolbar .toolbar__board-actions { flex: 1; justify-content: flex-end; }
 .toolbar__layout { flex: none; align-items: center; gap: 2px; -webkit-app-region: no-drag; }
 .toolbar__layout-label { color: var(--text-3); font-size: 11px; margin-right: 6px; }
@@ -2811,8 +2811,8 @@ a.panel__head-name:hover, a.panel__head-name.open { background: var(--bg-3); }
 #toolbar .toolbar__layout a.active { background: var(--bg-3); color: var(--text); animation: none; opacity: 1; }
 
 /* ═══════════════════════════════════════════════════════
-   UI Schritt 3: Kamera-Inspector (Chips, Hinweise), Szenenliste
-   Farben nur ueber tokens.css, Schriftgroessen 13/12/11/10
+   Camera inspector (chips, hints), scene list
+   Colors only via tokens.css, font sizes 13/12/11/10
    ═══════════════════════════════════════════════════════ */
 
 /* Chips (Shot, Lens) */
@@ -2868,7 +2868,7 @@ a.panel__head-name:hover, a.panel__head-name.open { background: var(--bg-3); }
 .cam-select:disabled { color: var(--text-3); }
 .cam-hint { font-size: 11px; color: var(--text-3); margin-top: 4px; }
 
-/* Zahlenfelder */
+/* Number fields */
 .cam-prop-row { height: var(--row); gap: 6px; margin-bottom: 4px; }
 .cam-prop-label { width: 30px; font-size: 11px; font-weight: 700; color: var(--text-2); }
 .cam-prop-display, .cam-prop-input {
@@ -2880,7 +2880,7 @@ a.panel__head-name:hover, a.panel__head-name.open { background: var(--bg-3); }
 .cam-prop-input { box-shadow: inset 0 0 0 1px var(--accent); }
 .cam-keyframe-diamond .diamond { font-size: 11px; color: var(--keyframe); }
 
-/* Eingeklappte Zeilen */
+/* Collapsed rows */
 .cam-fold { border-bottom: 1px solid var(--line-2); }
 .cam-fold__head { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; cursor: pointer; }
 .cam-fold__head:hover { background: var(--bg-2); }
@@ -2889,7 +2889,7 @@ a.panel__head-name:hover, a.panel__head-name.open { background: var(--bg-3); }
 .cam-fold__arrow { font-size: 10px; color: var(--text-3); width: 10px; }
 .cam-fold__body { padding: 4px 12px 10px; }
 
-/* Hinweis (Tooltip) an Chips */
+/* Hint (tooltip) on chips */
 .sg-hint {
   position: fixed; z-index: 100000; box-sizing: border-box;
   background: var(--bg-0); border: 1px solid var(--line); border-radius: var(--r);
@@ -2902,7 +2902,7 @@ a.panel__head-name:hover, a.panel__head-name.open { background: var(--bg-3); }
 .sg-hint__pic { height: 108px; margin: 2px 0 6px; background-size: cover; background-position: center; border-radius: 2px; }
 .sg-hint__note { font-size: 10px; color: var(--text-3); margin-top: 4px; }
 
-/* Szenenliste */
+/* Scene list */
 #panel-left { width: 240px; }
 #panel-left #elements { flex-direction: column; }
 #listing { flex: 1; display: flex; height: auto; max-width: none; min-height: 0; overflow: hidden; }
@@ -2957,7 +2957,7 @@ a.panel__head-name:hover, a.panel__head-name.open { background: var(--bg-3); }
 .scene-list__world-info { margin-left: auto; color: var(--text-2); }
 .scene-list__world.selected .scene-list__world-info { color: #fff; }
 
-/* Andere Inspectoren: Felder an die Tokens angleichen */
+/* Other inspectors: align fields with the tokens */
 .panel-right-inspector #inspector { color: var(--text-2); background: transparent; }
 .panel-right-inspector #inspector select,
 .panel-right-inspector #inspector input[type=text],
@@ -2966,16 +2966,16 @@ a.panel__head-name:hover, a.panel__head-name.open { background: var(--bg-3); }
 
 
 /* ═══════════════════════════════════════════════════════
-   UI Schritt 4 (S1): Bildinfo-HUD, Speichern-Knoepfe, Shot-Leiste, Panel-Icons
+   Image info HUD, save buttons, shot strip, panel icons
    ═══════════════════════════════════════════════════════ */
 
-/* Bildinfo unter dem Shot-Bild (im Letterbox-Bereich) */
+/* Image info below the shot image (in the letterbox area) */
 .shot-hud { flex: none; height: 30px; box-sizing: border-box; padding-top: 8px; display: flex; align-items: flex-start; justify-content: flex-start; gap: 6px; overflow: hidden; }
 .shot-hud__item { height: 22px; line-height: 22px; padding: 0 8px; border-radius: var(--r); background: var(--bg-1); color: var(--text); font-size: 11px; white-space: nowrap; }
 .shot-hud__item b { font-weight: 700; }
 .shot-hud__item i { font-style: normal; color: var(--text-2); }
 
-/* Toolbar rechts: "Insert as new board" sekundaer, "Save to Board <Nr>" als Primaeraktion */
+/* Toolbar right: "Insert as new board" secondary, "Save to Board <Nr>" as the primary action */
 #toolbar .toolbar__save { flex: none; align-items: center; gap: 6px; -webkit-app-region: no-drag; padding-right: 6px; }
 #toolbar .toolbar__save a { margin: 0; height: 28px; padding: 0 10px; border-radius: var(--r); font-size: 12px; white-space: nowrap; }
 #toolbar .toolbar__save a img { width: 18px; height: 18px; padding: 0 6px 0 0; }
@@ -2985,7 +2985,7 @@ a.panel__head-name:hover, a.panel__head-name.open { background: var(--bg-3); }
 #toolbar .toolbar__save-primary { background: var(--accent); color: #fff; font-weight: 700; }
 #toolbar .toolbar__save-primary:hover { background: var(--accent); color: #fff; filter: brightness(1.12); }
 
-/* Shot-Leiste: Boards der Szene */
+/* Shot strip: boards of the scene */
 .shot-strip { flex: none; height: 96px; box-sizing: border-box; display: flex; flex-direction: column; padding: 4px 10px 5px; gap: 4px; background: var(--bg-1); border-top: 1px solid var(--line-2); min-width: 0; }
 .shot-strip__head { flex: none; display: flex; align-items: baseline; gap: 10px; height: 14px; line-height: 14px; }
 .shot-strip__title { font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -3003,13 +3003,13 @@ a.panel__head-name:hover, a.panel__head-name.open { background: var(--bg-3); }
 .shot-strip__tile--new .shot-strip__img { display: flex; align-items: center; justify-content: center; text-align: center; background: transparent; box-shadow: inset 0 0 0 1px var(--line); color: var(--text-2); font-size: 11px; line-height: 14px; }
 .shot-strip__tile--new:hover .shot-strip__img { box-shadow: inset 0 0 0 1px var(--text-3); color: var(--text); }
 
-/* Panel-Icons (gezeichnet, zweifarbig wie das Original-Set) */
+/* Panel icons (drawn, two-tone like the original set) */
 .panel-icon { display: block; width: 16px; height: 16px; --color1: var(--text-2); --color2: var(--line); }
 .panel__btn:hover .panel-icon, .panel__btn.active .panel-icon, a.panel__head-name:hover .panel-icon { --color1: var(--text); }
 .panel__head-name .panel-icon { width: 12px; height: 12px; margin-left: -2px; }
 .panel__detached { display: flex; align-items: center; gap: 6px; }
 
-/* Chip-Vorschau im Shot-camera-Panel (Variante C "Preview in panel") */
+/* Chip preview in the shot camera panel ("Preview in panel") */
 .shot-preview-frame {
   position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 5; pointer-events: none;
   outline: 2px dashed var(--mode); outline-offset: -2px;
@@ -3020,7 +3020,7 @@ a.panel__head-name:hover, a.panel__head-name.open { background: var(--bg-3); }
 }
 .shot-preview-frame__label b { color: var(--mode); font-weight: 700; }
 
-/* S3: Modus "Kamera fuehren" – Rahmen + Pille ueber dem Shot-camera-Panel (Mockup designsystem-v1: .mode / .pill2) */
+/* "Drive camera" mode – frame + pill over the shot camera panel */
 .camera-mode-frame {
   position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 6; pointer-events: none;
   outline: 2px solid var(--mode); outline-offset: -2px;
@@ -3031,7 +3031,7 @@ a.panel__head-name:hover, a.panel__head-name.open { background: var(--bg-3); }
   height: 22px; line-height: 22px; padding: 0 10px; border-radius: 2px; white-space: nowrap;
 }
 
-/* S3: Keyframe-Raute rechts in der Gruppen-Ueberschrift (Position / Rotation) */
+/* Keyframe diamond on the right of the group heading (Position / Rotation) */
 .key-diamond { margin-left: auto; width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; border-radius: var(--r); cursor: pointer; }
 .key-diamond:hover { background: var(--bg-2); }
 .key-diamond svg path { stroke-width: 1.2; stroke-linejoin: miter; fill: none; stroke: var(--text-3); }
@@ -3043,9 +3043,9 @@ a.panel__head-name:hover, a.panel__head-name.open { background: var(--bg-3); }
 .cam-move-clear { margin-left: auto; color: var(--text-2); text-decoration: underline; white-space: nowrap; }
 
 /* ═══════════════════════════════════════════════════════
-   Inspektoren S4: Figur, Objekt, Licht, Bild, Volumen, Pfeil, World – gleiche Optik wie der Kamera-Inspector.
-   Alles unter .insp (Wurzel der Inspektoren), damit Upstream-Komponenten (NumberSlider, Checkbox, ColorSelect, FileInput,
-   Bibliotheken) hier im Token-Stil erscheinen. Schrift 12/11, Felder 24 px, Ecken 3 px.
+   Inspectors: character, object, light, image, volume, arrow, world – same look as the camera inspector.
+   Everything under .insp (root of the inspectors) so that upstream components (NumberSlider, Checkbox, ColorSelect, FileInput,
+   libraries) appear in the token style here. Font 12/11, fields 24 px, corners 3 px.
    ═══════════════════════════════════════════════════════ */
 .panel-right-content.is-fixed { overflow: hidden; }
 .is-fixed .panel-right-inspector {
@@ -3069,7 +3069,7 @@ a.panel__head-name:hover, a.panel__head-name.open { background: var(--bg-3); }
 .insp .cam-fold__body { padding: 4px 12px 10px; }
 .insp .cam-fold__body > .insp-lib { margin: 0 -4px; }
 
-/* Zeilen: Label links (11, gedimmt), Feld rechts */
+/* Rows: label left (11, dimmed), field right */
 .insp .number-slider, .insp .color-select, .insp .input-group, .insp .insp-row {
   display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 6px; align-items: center;
   height: var(--row); margin: 0 0 4px; width: auto; background: none; border-radius: 0; overflow: visible;
@@ -3094,7 +3094,7 @@ a.panel__head-name:hover, a.panel__head-name.open { background: var(--bg-3); }
 .insp .insp-sub { font-size: 11px; color: var(--text-2); margin: 8px 0 4px; }
 .insp .insp-sub:first-child { margin-top: 0; }
 
-/* Farbfeld */
+/* Color field */
 .insp input[type="color"] {
   -webkit-appearance: none; width: 100%; height: var(--row); padding: 3px; box-sizing: border-box; border: 0; border-radius: var(--r);
   background: var(--bg-2); cursor: pointer;
@@ -3102,7 +3102,7 @@ a.panel__head-name:hover, a.panel__head-name.open { background: var(--bg-3); }
 .insp .color-select__input { width: 100%; flex: 1; padding: 3px; background: var(--bg-2); }
 .insp input[type="color"]::-webkit-color-swatch { border-radius: 2px; }
 
-/* Datei-Feld */
+/* File field */
 .insp .file-input {
   width: auto; min-width: 0; height: var(--row); box-sizing: border-box; padding: 0 8px; border-radius: var(--r);
   background: var(--bg-2); cursor: pointer; display: flex; align-items: center;
@@ -3114,7 +3114,7 @@ a.panel__head-name:hover, a.panel__head-name.open { background: var(--bg-3); }
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 
-/* Schalter: kleines Haekchenfeld vor dem Text */
+/* Toggle: small checkbox in front of the text */
 .insp .checkbox { display: flex; flex-direction: row-reverse; justify-content: flex-end; align-items: center; gap: 8px; height: var(--row); margin: 0 0 4px; cursor: pointer; }
 .insp .checkbox .checkbox-label { font-size: 11px; color: var(--text-2); padding: 0; }
 .insp .checkbox:hover .checkbox-label { color: var(--text); }
@@ -3126,7 +3126,7 @@ a.panel__head-name:hover, a.panel__head-name.open { background: var(--bg-3); }
   border: solid var(--text); border-width: 0 2px 2px 0; transform: rotate(45deg); text-shadow: none; font-size: 0; background: none;
 }
 
-/* Knoepfe */
+/* Buttons */
 .insp-btn, .insp .drop_button, .insp .mirror_button, .insp .button_add {
   display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
   height: var(--row); padding: 0 10px; border-radius: var(--r); background: var(--bg-2); color: var(--text-2);
@@ -3140,7 +3140,7 @@ a.panel__head-name:hover, a.panel__head-name.open { background: var(--bg-3); }
 .insp .mirror_button { height: var(--row); padding: 0 10px; width: 100%; }
 .insp .help-button { width: 16px; height: 16px; font-size: 10px; margin-left: 6px; background: var(--bg-2); color: var(--text-2); padding: 0; flex: none; }
 
-/* Auswahlfelder */
+/* Select fields */
 .insp select {
   width: 100%; min-width: 0; height: var(--row); box-sizing: border-box; padding: 0 6px; border: 0; border-radius: var(--r);
   background: var(--bg-2); color: var(--text); font-family: var(--font); font-size: 11px; letter-spacing: 0; font-weight: 400; text-transform: none;
@@ -3152,7 +3152,7 @@ a.panel__head-name:hover, a.panel__head-name.open { background: var(--bg-3); }
 .insp .input-group__input { width: auto; min-width: 0; height: var(--row); padding: 0; cursor: default; text-align: left; }
 .insp .select.input-group__input { width: auto; }
 
-/* Bibliotheken (Pose, Emotion, Modell, Haende ...): feste Hoehe, die Liste scrollt darin */
+/* Libraries (pose, emotion, model, hands ...): fixed height, the list scrolls inside */
 .insp-lib { height: 270px; display: flex; flex-direction: column; min-height: 0; }
 .insp-lib--tall { height: 400px; }
 .insp-lib .thumbnail-search { width: 100%; height: 100%; margin: 0; display: flex; flex-direction: column; min-height: 0; }
@@ -3186,12 +3186,12 @@ a.panel__head-name:hover, a.panel__head-name.open { background: var(--bg-3); }
 
 .insp-bone__name { margin: 0 0 6px; }
 
-/* Pfeil-Inspector */
+/* Arrow inspector */
 .insp .arrow-inspector__chips { margin-bottom: 4px; }
 .insp .arrow-inspector__chip { height: var(--row); line-height: var(--row); border-radius: var(--r); padding: 0 8px; }
 .insp .arrow-inspector__swatches { margin: 2px 0 8px; }
 
-/* Fuss der rechten Spalte (Kamerawahl, Guides) im Token-Stil */
+/* Footer of the right column (camera selection, guides) in token style */
 .panel-right-content .guides-inspector, .panel-right-content .cameras-inspector { padding: 0; min-width: 0; margin: 4px 0 0; justify-content: flex-start; }
 .panel-right-content .guides-inspector > .row, .panel-right-content .cameras-inspector > .row { align-items: center; width: 100%; }
 .panel-right-content .guides-inspector__label, .panel-right-content .cameras-inspector__label { height: var(--row); width: 68px; margin: 0; font-size: 11px; color: var(--text-2); flex: none; }
@@ -3201,7 +3201,7 @@ a.panel__head-name:hover, a.panel__head-name.open { background: var(--bg-3); }
 .panel-right-content .round-buttons-panel a.active { background: var(--accent); color: #fff; }
 .camera-inspector-v2 .cam-fold__body .guides-inspector { margin: 0; }
 
-/* Shot-Explorer-Link im Fuss: Token-Stil statt Akzentkasten */
+/* Shot Explorer link in the footer: token style instead of an accent box */
 .panel-right-section .shot-explorer-open {
   display: flex; align-items: center; height: var(--row); margin: 0 0 4px; padding: 0 8px; box-sizing: border-box; border-radius: var(--r);
   background: var(--bg-2); color: var(--text-2); box-shadow: none; font-size: 11px; text-decoration: none;
@@ -3211,7 +3211,7 @@ a.panel__head-name:hover, a.panel__head-name.open { background: var(--bg-3); }
 
 .insp .insp-label-help { display: flex; align-items: center; height: var(--row); }
 
-/* ===== S5: Frame-Overlay, Sets, Wiederherstellung ===== */
+/* ===== Frame overlay, sets, recovery ===== */
 .panel__frame { position: relative; }
 .panel__frame-btn { display: flex; align-items: center; gap: 4px; height: 20px; padding: 0 6px; border-radius: var(--r); font-size: 11px; color: var(--text-2); }
 .panel__frame-btn:hover, .panel__frame-btn.open { background: var(--bg-3); color: var(--text); }
@@ -3267,7 +3267,7 @@ a.panel__head-name:hover, a.panel__head-name.open { background: var(--bg-3); }
 .recovery-notice__restore { background: var(--accent); }
 .recovery-notice__restore:hover { background: var(--accent); filter: brightness(1.12); }
 
-/* UI-3 Figuren-Inspector (Entwurf shotgenerator-v2c): Pose-Karte, Emotion-Chips, Position X/Y/Z offen, Body */
+/* Character inspector: pose card, emotion chips, position X/Y/Z expanded, body */
 .insp-pose__lib { margin-left: auto; font-size: 11px; font-weight: 400; color: var(--text-2); cursor: pointer; }
 .insp-pose__lib:hover { color: var(--text); }
 .insp-pose__card {
@@ -3299,12 +3299,12 @@ a.panel__head-name:hover, a.panel__head-name.open { background: var(--bg-3); }
 .insp .insp-body .number-slider, .insp .insp-body .insp-row { grid-template-columns: 56px minmax(0, 1fr); }
 .insp .insp-body .insp-row { height: auto; min-height: var(--row); }
 
-/* Emotion-Bibliothek: Link zur Gesichtsvorlage */
+/* Emotion library: link to the face template */
 #inspector .emotion-template-row { padding: 0 0 6px 0; }
 #inspector .emotion-template-link { font-size: 12px; color: #a99cf5; text-decoration: none; }
 #inspector .emotion-template-link:hover { color: #c8bfff; text-decoration: underline; }
 
-/* Figuren-Inspector: Emotion als Gesichter-Raster (6 pro Zeile) */
+/* Character inspector: emotions as a face grid (6 per row) */
 .insp-emo__grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px 4px; }
 .insp-emo__tile { cursor: pointer; text-align: center; min-width: 0; }
 .insp-emo__img { aspect-ratio: 1; border-radius: var(--r, 3px); overflow: hidden; background: #3a3a3a; box-shadow: inset 0 0 0 1px #444; display: flex; align-items: center; justify-content: center; color: #777; font-size: 16px; }

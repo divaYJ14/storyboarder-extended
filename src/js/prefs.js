@@ -32,10 +32,10 @@ const defaultPrefs = {
   
   lastUsedFps: 24,
 
-  // Kamerapfeile am Board: 'medium' | 'large'
+  // Camera arrows on the board: 'medium' | 'large'
   cameraArrowSize: 'large',
 
-  // Shot Generator: Tooltips an den Shot-Chips - 'text' | 'picture' | 'preview'
+  // Shot Generator: tooltips on the shot chips - 'text' | 'picture' | 'preview'
   shotGeneratorShotHints: 'picture',
 
   // notifications

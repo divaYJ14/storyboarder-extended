@@ -16,7 +16,7 @@ import Modal from '../Modal'
 
 const TYPE_LABELS = { character: 'Character', object: 'Object', light: 'Light', image: 'Image', volume: 'Volume', arrow: 'Arrow', attachable: 'Attachable', camera: 'Camera' }
 
-// Kopf (Name + Typ) und der Inspector des Typs. Figuren/Objekte bringen ihre Bibliotheken (Pose, Emotion, Modell ...) selbst mit.
+// Header (name + type) and the type's inspector. Characters/objects bring their own libraries (pose, emotion, model ...).
 const Inspector = React.memo(({id, selectedName, selectedType, updateObject}) => {
   const { t } = useTranslation()
   const [isModalShown, showModal] = useState(false)

@@ -20,13 +20,13 @@ class ObjectRotationControl
         this.offsetObject = new THREE.Object3D()
         this.scene.add(this.offsetObject)
         this.offsetObject.userData.type = 'controlTarget'
-        // Fork (Werkzeugleiste W/E/R): gewuenschtes Werkzeug; modesFor(type) sagt, was das Objekt kann
+        // Fork (toolbar W/E/R): requested tool; modesFor(type) says what the object supports
         this.requestedMode = 'rotate'
         this.modesFor = null
         this.onTransformEnd = null
     }
 
-    // Fork: Werkzeug setzen ('translate' | 'rotate' | 'scale'), gilt sofort fuer das gewaehlte Objekt
+    // Fork: set the tool ('translate' | 'rotate' | 'scale'), applies immediately to the selected object
     setRequestedMode(mode)
     {
         this.requestedMode = mode
@@ -44,7 +44,7 @@ class ObjectRotationControl
     {
         if(!this.control) return
         const mode = this.object ? this.effectiveMode() : 'rotate'
-        // setMode nur bei Wechsel: TransformControls tauscht die Gizmos ueber prevMode
+        // setMode only on change: TransformControls swaps the gizmos via prevMode
         if(this.control.getMode() !== mode) this.control.setMode(mode)
         this.control.rotationOnly = mode === 'rotate'
         this.control.setSpace(mode === 'translate' ? 'world' : 'local')

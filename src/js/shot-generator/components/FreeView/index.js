@@ -1,6 +1,6 @@
-// Freier Blick: zweiter Viewport mit eigener Arbeitskamera ("God's Eye").
-// Kein Szenenobjekt – rendert die Szene des grossen Viewports mit einer eigenen Kamera,
-// die Shot-Kameras bleiben dabei unberuehrt. Shot-Kameras werden als Kegel eingezeichnet.
+// Free view: second viewport with its own working camera ("God's Eye").
+// Not a scene object – renders the large viewport's scene with its own camera,
+// the shot cameras stay untouched. Shot cameras are drawn as cones.
 import * as THREE from 'three'
 import React, { useEffect, useRef, useCallback } from 'react'
 import { connect, Provider, batch } from 'react-redux'
@@ -33,13 +33,13 @@ import { withGround } from '../../utils/groundMode'
 const ACTIVE_COLOR = 0x7c6aef
 const CAMERA_COLOR = 0xe07a7a
 const FRUSTUM_LENGTH = 1.2 // m
-const CLICK_TOLERANCE = 4  // px – darunter ist es ein Klick, kein Ziehen
+const CLICK_TOLERANCE = 4  // px – below this it's a click, not a drag
 const MOVABLE = ['character', 'object', 'light', 'image', 'volume', 'arrow', 'camera']
 
-// Blickpunkt ueberlebt Neu-Rendern und Ein-/Ausblenden des Panels
+// The view point survives re-renders and showing/hiding the panel
 const view = { target: null, yaw: 0, pitch: -0.45, distance: 6 }
 
-// Redux-Kamera {x, y=Tiefe, z=Hoehe} -> Three-Position [x, z, y]
+// Redux camera {x, y=depth, z=height} -> Three position [x, z, y]
 const cameraObject3D = (c) => {
   const o = new THREE.Object3D()
   o.position.set(c.x, c.z, c.y)
@@ -56,27 +56,27 @@ const buildFrustum = (c, aspectRatio, active) => {
   const corners = [[-w, h], [w, h], [w, -h], [-w, -h]].map(([x, y]) => new THREE.Vector3(x, y, -FRUSTUM_LENGTH))
   const pts = []
   corners.forEach((p, i) => { pts.push(new THREE.Vector3(), p, p, corners[(i + 1) % 4]) })
-  // kleines Dreieck oben = "oben" im Bild
+  // small triangle at the top = "up" in the image
   pts.push(new THREE.Vector3(-w * 0.3, h * 1.05, -FRUSTUM_LENGTH), new THREE.Vector3(0, h * 1.35, -FRUSTUM_LENGTH),
     new THREE.Vector3(0, h * 1.35, -FRUSTUM_LENGTH), new THREE.Vector3(w * 0.3, h * 1.05, -FRUSTUM_LENGTH))
   const geo = new THREE.BufferGeometry().setFromPoints(pts)
   const lines = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: active ? ACTIVE_COLOR : CAMERA_COLOR, depthTest: false }))
   const body = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.22), new THREE.MeshBasicMaterial({ color: active ? ACTIVE_COLOR : CAMERA_COLOR, depthTest: false }))
   body.position.z = 0.11
-  body.userData.id = c.id // anklickbar
+  body.userData.id = c.id // clickable
   const g = cameraObject3D(c)
   g.add(lines, body)
   g.renderOrder = 10
   return g
 }
 
-// Gizmos (IK-Punkte, Drehring) haengen an genau einer Ansicht (Canvas + Kamera).
-// Sie wandern mit der Maus: ueber dem freien Blick dorthin, ueber dem Shot-Bild zurueck.
+// Gizmos (IK points, rotation ring) are attached to exactly one view (canvas + camera).
+// They follow the mouse: over the free view they move there, over the shot image they move back.
 const rebindControl = (control, dom, cam) => {
   if (!control) return
   if (cam && control.changeCamera) control.changeCamera(cam)
   if (!dom || control.domElement === dom) return
-  const active = !!control.parent // im Szenengraph = Listener sind aktiv
+  const active = !!control.parent // in the scene graph = listeners are active
   control.dispose()
   control.domElement = dom
   if (active) control.addToScene()
@@ -86,14 +86,14 @@ const bindGizmos = (scene, dom, cam) => {
   if (ik.ragDoll) {
     if (ik.ragDoll.controlTargetSelection.domElement !== dom) {
       ik.changeDomElement(dom)
-      // bereits sichtbare Gizmos wieder ansprechbar machen
+      // make already visible gizmos respond again
       ik.targetControls.forEach(tc => { if (tc.isControlPointSelected) { tc.control.addToScene(); tc.addEventsToControlTarget() } })
     }
     ik.setCamera(cam)
   }
   const orc = scene && scene.userData.objectRotationControl
   if (orc && orc.control) { orc.setCamera(cam); rebindControl(orc.control, dom, cam) }
-  // Gelenk-Gizmos der Figuren
+  // Joint gizmos of the characters
   ;((scene && scene.__interaction) || []).forEach(o => {
     const brc = o.__boneRotationControl
     if (brc && brc.control) { brc.setCamera(cam); rebindControl(brc.control, dom, cam) }
@@ -108,11 +108,11 @@ const gizmoBusy = scene => {
   return controls.some(c => c && c.parent && (c.dragging || c.axis))
 }
 
-// "Alle Kameras": Kacheln im Seitenverhaeltnis des Boards, Spaltenzahl so, dass die Kacheln am groessten sind
+// "All cameras": tiles in the board's aspect ratio, column count chosen so the tiles are as large as possible
 const LABEL_SPACE = 22
-const TOP_SPACE = 34 // Platz fuer den Umschalter oben links
+const TOP_SPACE = 34 // room for the switch at the top left
 const tileLayout = (n, W, fullH, aspect) => {
-  const H = fullH - TOP_SPACE - 32 // unten: Hinweiszeile
+  const H = fullH - TOP_SPACE - 32 // bottom: hint line
   if (!n || !W || H <= 0) return []
   let best = null
   for (let cols = 1; cols <= n; cols++) {
@@ -128,7 +128,7 @@ const tileLayout = (n, W, fullH, aspect) => {
     return { x: col * cellW + (cellW - w) / 2, y: TOP_SPACE + row * cellH + (cellH - h - LABEL_SPACE) / 2 + LABEL_SPACE, w, h }
   })
 }
-// Brennweite wie im Kamera-Inspector (utils/shotChips); aspect bleibt aus Kompatibilitaetsgruenden Parameter
+// Focal length as in the camera inspector (utils/shotChips); aspect stays a parameter for compatibility
 export const lensMm = (fov, aspect) => focalLengthMm(fov)
 
 const placeCamera = (camera) => {
@@ -156,7 +156,7 @@ const FreeViewScene = connect(
   const helpers = useRef(new THREE.Scene())
   const renderer = useShadingEffect(gl, world.shadingMode, world.backgroundColor)
 
-  // Start: hinter und ueber der aktiven Shot-Kamera, Blick in Richtung des Shots
+  // Start: behind and above the active shot camera, looking in the direction of the shot
   if (!view.target) {
     const c = sceneObjects[activeCamera]
     const o = c ? cameraObject3D(c) : new THREE.Object3D()
@@ -167,7 +167,7 @@ const FreeViewScene = connect(
     view.distance = 7
   }
 
-  // Als Bearbeitungsansicht anmelden: Pfeilpunkte usw. lassen sich auch hier ziehen
+  // Register as an editing view: arrow points etc. can be dragged here too
   useEffect(() => mode === 'free' ? registerEditView({
     canvas: gl.domElement,
     host: gl.domElement.closest('.free-view'),
@@ -180,7 +180,7 @@ const FreeViewScene = connect(
     camera.current.updateProjectionMatrix()
   }, [size.width, size.height])
 
-  // Kegel aller Shot-Kameras neu aufbauen, wenn sich Kameras aendern
+  // Rebuild the cones of all shot cameras when cameras change
   useEffect(() => {
     const scene = helpers.current
     scene.children.slice().forEach(ch => {
@@ -192,10 +192,10 @@ const FreeViewScene = connect(
     })
   }, [sceneObjects, activeCamera, aspectRatio])
 
-  // Steuerung von aussen (Maus, Tasten, Knoepfe im Panel)
+  // External control (mouse, keys, buttons in the panel)
   useEffect(() => {
     apiRef.current = {
-      view, // Pruef-Zugriff: Blickzustand des freien Blicks
+      view, // test access: view state of the free view
       focusSelection: () => {
         const o = sceneObjects[selections[0]]
         if (!o) return false
@@ -215,7 +215,7 @@ const FreeViewScene = connect(
         view.pitch = Math.asin(THREE.Math.clamp(dir.y, -1, 1))
       },
       camera: () => camera.current,
-      // Objekt unter dem Mauszeiger: zuerst Kamera-Kegel, dann Szenenobjekte (scene.__interaction)
+      // Object under the mouse pointer: camera cones first, then scene objects (scene.__interaction)
       pick: (ndc) => {
         const src = sourceData.current
         const ray = new THREE.Raycaster()
@@ -232,7 +232,7 @@ const FreeViewScene = connect(
         }
         return null
       },
-      // IK-Punkt bzw. dessen Gizmo unter dem Mauszeiger (wie InteractionManager.getIntersectionTarget)
+      // IK point or its gizmo under the mouse pointer (like InteractionManager.getIntersectionTarget)
       pickIk: (ndc) => {
         const ik = SGIkHelper.getInstance()
         if (!ik.ragDoll || !ik.parent) return null
@@ -248,10 +248,10 @@ const FreeViewScene = connect(
         }
         return null
       },
-      // Gelenkpunkt der gewaehlten Figur (BonesHelper) unter dem Mauszeiger
+      // Joint point of the selected character (BonesHelper) under the mouse pointer
       pickBone: (ndc) => {
-        // BonesHelper erst anfassen, wenn eine Figur gewaehlt ist – getInstance() ohne geladenes
-        // Gelenkmodell wuerde ihn kaputt anlegen
+        // only touch BonesHelper once a character is selected – getInstance() without a loaded
+        // rig would initialize it in a broken state
         const sel = selections[0] && sceneObjects[selections[0]]
         if (!sel || sel.type !== 'character') return null
         const bh = BonesHelper.getInstance()
@@ -267,7 +267,7 @@ const FreeViewScene = connect(
         ray.setFromCamera(ndc, camera.current)
         return ray.ray
       },
-      // Pose der Arbeitskamera als Redux-Werte fuer die aktive Shot-Kamera (Brennweite bleibt)
+      // Pose of the working camera as Redux values for the active shot camera (focal length stays)
       shotFromView: () => {
         const cam = camera.current
         const dir = new THREE.Vector3()
@@ -289,7 +289,7 @@ const FreeViewScene = connect(
     const src = sourceData.current
     if (!src || !src.scene) return
     if (mode === 'cameras') {
-      // alle Shot-Kameras nebeneinander, jede mit ihrem Board-Bild (nur Board-Ebene)
+      // all shot cameras side by side, each with its board image (board layer only)
       const cams = Object.values(sceneObjects).filter(o => o.type === 'camera')
       const tiles = tileLayout(cams.length, size.width, size.height, aspectRatio)
       gl.setScissorTest(false)
@@ -320,7 +320,7 @@ const FreeViewScene = connect(
     const cam = camera.current
     if (src.camera) cam.layers.mask = src.camera.layers.mask
     placeCamera(cam)
-    withGround(src.scene, () => renderer.current.render(src.scene, cam)) // dunkler Boden nur in diesem Durchgang
+    withGround(src.scene, () => renderer.current.render(src.scene, cam)) // dark ground only in this pass
     const autoClear = gl.autoClear
     gl.autoClear = false
     gl.clearDepth()
@@ -331,16 +331,16 @@ const FreeViewScene = connect(
   return null
 }))
 
-// ownerWindow: Fenster, in dem die Ansicht liegt (eigenes Fenster per DetachedWindow), onDetach/onAttach: Knopf dafuer
-// Werkzeugleiste oben links: Verschieben / Drehen / Skalieren des gewaehlten Objekts (Tasten W / E / R)
+// ownerWindow: window that contains the view (separate window via DetachedWindow), onDetach/onAttach: button for it
+// Toolbar at the top left: move / rotate / scale the selected object (keys W / E / R)
 const GIZMO_TOOLS = [
   { mode: 'translate', key: 'w', icon: '\u2725', label: 'Move' },
   { mode: 'rotate', key: 'e', icon: '\u27F3', label: 'Rotate' },
   { mode: 'scale', key: 'r', icon: '\u2921', label: 'Scale' }
 ]
 
-// Eigene Komponente: nur sie haengt an der Auswahl. Wuerde der ganze freie Blick bei jeder Auswahl neu rendern,
-// reisst das Ziehen eines IK-Punkts im eigenen Fenster ab (Eval seitenansicht-fenster-figur).
+// Separate component: only it depends on the selection. If the whole free view re-rendered on every selection,
+// dragging an IK point in the separate window would break off.
 const FreeViewTools = connect(state => {
   const selections = getSelections(state), sceneObjects = getSceneObjects(state)
   return { selectedType: selections.length === 1 && sceneObjects[selections[0]] ? sceneObjects[selections[0]].type : null }
@@ -363,8 +363,8 @@ const FreeViewTools = connect(state => {
 
 const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera, aspectRatio, ownerWindow = window, onDetach, onAttach, mode: controlledMode }) => {
   const dispatch = store.dispatch
-  // Ansicht: 'free' = freier Blick, 'cameras' = alle Shot-Kameras nebeneinander
-  // Ist `mode` als Prop gesetzt (Panel-System), ersetzt es den eigenen Zustand und die Moduswahl entfaellt
+  // View: 'free' = free view, 'cameras' = all shot cameras side by side
+  // If `mode` is set as a prop (panel system), it replaces the own state and the mode switch is dropped
   const [ownMode, setModeState] = React.useState(() => { try { return localStorage.getItem('sg.freeView.mode') || 'free' } catch (e) { return 'free' } })
   const setMode = m => { setModeState(m); try { localStorage.setItem('sg.freeView.mode', m) } catch (e) {} }
   const controlled = !!controlledMode
@@ -377,7 +377,7 @@ const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera,
   const { t } = useTranslation()
   const containerRef = useRef()
   const apiRef = useRef({})
-  if (process.env.NODE_ENV === 'development') { window.__freeView = apiRef; window.__ik = SGIkHelper.getInstance(); Object.defineProperty(window, '__bones', { configurable: true, get: () => BonesHelper.getInstance() }); Object.defineProperty(window, '__sgScene', { configurable: true, get: () => sourceData.current && sourceData.current.scene }); Object.defineProperty(window, '__orc', { configurable: true, get: () => sourceData.current && sourceData.current.scene && sourceData.current.scene.userData.objectRotationControl }) } // Pruef-Zugriff
+  if (process.env.NODE_ENV === 'development') { window.__freeView = apiRef; window.__ik = SGIkHelper.getInstance(); Object.defineProperty(window, '__bones', { configurable: true, get: () => BonesHelper.getInstance() }); Object.defineProperty(window, '__sgScene', { configurable: true, get: () => sourceData.current && sourceData.current.scene }); Object.defineProperty(window, '__orc', { configurable: true, get: () => sourceData.current && sourceData.current.scene && sourceData.current.scene.userData.objectRotationControl }) } // test access
   const hover = useRef(false)
   const activeCam = sceneObjects && sceneObjects[activeCamera]
   const camName = activeCam ? (activeCam.name || `Camera ${cameraList.indexOf(activeCam) + 1}`) : 'Camera'
@@ -392,7 +392,7 @@ const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera,
     return { x: (e.clientX - r.left) / r.width * 2 - 1, y: -(e.clientY - r.top) / r.height * 2 + 1 }
   }
 
-  // Objekt ziehen: links = auf dem Boden (Ebene durch den Treffpunkt), Shift = Hoehe
+  // Drag object: left = on the ground (plane through the hit point), Shift = height
   const startObjectDrag = (e, hit) => {
     const el = containerRef.current
     const state = store.getState()
@@ -407,7 +407,7 @@ const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera,
     } else {
       ids = target.group ? [target.group, ...objects[target.group].children] : [hit.id]
       dispatch(selectObject(ids.length > 1 ? ids : hit.id))
-      if (getSelectedBone(state)) dispatch(selectBone(null)) // sonst unnoetiger Undo-Schritt
+      if (getSelectedBone(state)) dispatch(selectBone(null)) // otherwise an unnecessary undo step
     }
     ids = ids.filter(id => objects[id] && !objects[id].locked && MOVABLE.includes(objects[id].type))
     if (!ids.length) return
@@ -418,7 +418,7 @@ const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera,
       ? cam.getWorldDirection(new THREE.Vector3()).setY(0).normalize()
       : new THREE.Vector3(0, 1, 0)
     const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(normal, hit.point)
-    // UPDATE_OBJECTS verschluckt Nullwerte (value.x ? …) – daher einzelne updateObject
+    // UPDATE_OBJECTS swallows zero values (value.x ? …) – hence individual updateObject calls
     const starts = Object.fromEntries(ids.map(id => [id, { x: objects[id].x, y: objects[id].y, z: objects[id].z }]))
     const sx = e.clientX, sy = e.clientY
     let dragging = false, frame = null, last = null
@@ -458,14 +458,14 @@ const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera,
     el.addEventListener('pointerup', up)
   }
 
-  // Maus: links auf Objekt = auswaehlen/verschieben, links ins Leere = drehen,
-  // rechts/Mitte/Shift im Leeren = Ansicht verschieben, Rad = naeher/weiter
+  // Mouse: left on object = select/move, left on empty space = rotate,
+  // right/middle/Shift on empty space = pan view, wheel = closer/farther
   const onPointerDown = useCallback(e => {
     if (e.target.closest('.free-view__bar') || e.target.closest('.free-view__modes') || e.target.closest('.free-view__tools')) return
-    if (modeRef.current === 'cameras') return // Kacheln haben eigene Klicks
+    if (modeRef.current === 'cameras') return // tiles have their own clicks
     e.preventDefault()
     const el = containerRef.current
-    // Figuren-IK: Klick auf IK-Punkt/Gizmo -> wie im Shot-Bild (Gizmo zieht selbst, IK rechnet mit)
+    // Character IK: click on IK point/gizmo -> like in the shot image (the gizmo drags itself, IK computes along)
     const scene = sourceData.current && sourceData.current.scene
     const ikUuid = e.button === 0 ? apiRef.current.pickIk(ndc(e)) : null
     if (ikUuid || gizmoBusy(scene)) {
@@ -475,7 +475,7 @@ const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera,
       window.addEventListener('pointerup', release, true)
       return
     }
-    // Gelenk anklicken (gewaehlte Figur): Gelenk waehlen, dann dreht der Gizmo
+    // Click a joint (selected character): select the joint, then the gizmo rotates
     const boneUuid = e.button === 0 ? apiRef.current.pickBone(ndc(e)) : null
     if (boneUuid) {
       dispatch(selectBone(boneUuid))
@@ -485,7 +485,7 @@ const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera,
     el.setPointerCapture(e.pointerId)
     const hit = e.button === 0 ? apiRef.current.pick(ndc(e)) : null
     if (hit) return startObjectDrag(e, hit)
-    // Werte sofort sichern: React 16 leert das (gepoolte) Event nach dem Handler
+    // Save values right away: React 16 clears the (pooled) event after the handler
     const plainClick = e.button === 0 && !e.shiftKey
     let pan = e.button !== 0 || e.shiftKey
     const shift = e.shiftKey
@@ -493,8 +493,8 @@ const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera,
     let lx = e.clientX, ly = e.clientY
     let lastButtons = e.buttons
     const move = ev => {
-      // Zweite Taste dazu/losgelassen (kommt bei Pointer-Events als pointermove): Steuerung folgt der Taste,
-      // die noch gehalten wird. Solange beide gehalten sind, bleibt es beim bisherigen Modus.
+      // Second button pressed/released (arrives as pointermove with pointer events): control follows the button
+      // that is still held. While both are held, the previous mode stays.
       if (ev.buttons !== lastButtons) {
         lastButtons = ev.buttons
         const left = !!(ev.buttons & 1), other = !!(ev.buttons & 6)
@@ -516,7 +516,7 @@ const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera,
     const up = ev => {
       el.removeEventListener('pointermove', move)
       el.removeEventListener('pointerup', up)
-      // Klick ins Leere hebt die Auswahl auf
+      // Click on empty space clears the selection
       if (plainClick && Math.hypot(ev.clientX - sx, ev.clientY - sy) < CLICK_TOLERANCE) {
         const state = store.getState()
         if (getSelections(state).length) dispatch(selectObject(null))
@@ -527,13 +527,13 @@ const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera,
     el.addEventListener('pointerup', up)
   }, [])
 
-  // Mauszeiger zeigt, ob etwas greifbar ist
+  // The mouse pointer shows whether something can be grabbed
   const lastHover = useRef(0)
   const onHoverMove = useCallback(e => {
-    hover.current = true // auch wenn die Maus schon drin war, als die Ansicht aufging
+    hover.current = true // even if the mouse was already inside when the view opened
     if (e.buttons || e.timeStamp - lastHover.current < 50 || modeRef.current !== 'free') return
     lastHover.current = e.timeStamp
-    if (apiRef.current.bindHere) apiRef.current.bindHere() // Gizmos hierher (guenstig, wenn schon gebunden)
+    if (apiRef.current.bindHere) apiRef.current.bindHere() // gizmos here (cheap if already bound)
     const over = !e.target.closest('.free-view__bar') && !e.target.closest('.free-view__tools') && apiRef.current.pick && apiRef.current.pick(ndc(e))
     containerRef.current.classList.toggle('is-over-object', !!over)
   }, [])
@@ -544,8 +544,8 @@ const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera,
       e.preventDefault()
       view.distance = THREE.Math.clamp(view.distance * Math.pow(1.0015, e.deltaY), 0.3, 200)
     }
-    // Ueber dem freien Blick gehoeren W/E/R (Werkzeug) und F (Fokus) dieser Ansicht: in der Capture-Phase abfangen,
-    // sonst faehrt die Shot-Kamera mit (Upstream-CameraControls: W vor, R hoch, F runter)
+    // Over the free view, W/E/R (tool) and F (focus) belong to this view: intercept them in the capture phase,
+    // otherwise the shot camera moves too (upstream CameraControls: W forward, R up, F down)
     const ours = new Set()
     const onKey = e => {
       if (!hover.current || modeRef.current !== 'free' || e.ctrlKey || e.metaKey || e.altKey) return
@@ -568,7 +568,7 @@ const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera,
     el.addEventListener('wheel', onWheel, { passive: false })
     ownerWindow.addEventListener('keydown', onKey, true)
     ownerWindow.addEventListener('keyup', onKeyUp, true)
-    // Maus kommt ins Shot-Bild: Gizmos dorthin zurueck (Canvas existiert evtl. erst spaeter -> am Dokument lauschen)
+    // Mouse enters the shot image: gizmos back there (the canvas may only exist later -> listen on the document)
     const backToMain = e => {
       const src = sourceData.current
       if (e.buttons || !src || !src.gl || e.target !== src.gl.domElement) return
@@ -581,7 +581,7 @@ const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera,
       ownerWindow.removeEventListener('keyup', onKeyUp, true)
       document.removeEventListener('pointerover', backToMain)
       const src = sourceData.current
-      if (src && src.gl) bindGizmos(src.scene, src.gl.domElement, src.camera) // Panel zu: alles zurueck
+      if (src && src.gl) bindGizmos(src.scene, src.gl.domElement, src.camera) // panel closed: everything back
     }
   }, [])
 

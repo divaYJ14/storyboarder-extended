@@ -122,8 +122,8 @@ document.querySelector('#close-button').onclick = () => {
   window.close()
 }
 
-// Storyboarder Extended: statt des Werbe-iframes von Wonder Unit ein eigener Bereich
-// mit Namensnennung. Links oeffnen im Standardbrowser.
+// Storyboarder Extended: instead of Wonder Unit's promo iframe, our own section
+// with attribution. Links open in the default browser.
 document.querySelectorAll('#side a[data-external]').forEach(element => {
   element.onclick = e => {
     e.preventDefault()

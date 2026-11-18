@@ -752,7 +752,7 @@ const initialState = {
 }
 
 const cameraShotsReducer = (state = {}, action) => {
-  // andere Szene/Board geladen: die gewaehlten Chips (Absicht) gehoeren nicht mehr zu den neuen Kameras
+  // another scene/board loaded: the selected chips (intent) no longer belong to the new cameras
   if (action.type === 'LOAD_SCENE') return Object.keys(state).length ? {} : state
   return produce(state, draft => {
     switch (action.type) {
@@ -762,12 +762,12 @@ const cameraShotsReducer = (state = {}, action) => {
         camera.size = action.payload.size || camera.size
         camera.angle = action.payload.angle || camera.angle
         camera.character = action.payload.character 
-        // Framing (single/ots) und Zeitstempel: ein erneuter Klick auf denselben Chip rechnet die Kamera neu
+        // Framing (single/ots) and timestamp: clicking the same chip again recomputes the camera
         if (action.payload.framing !== undefined) camera.framing = action.payload.framing
         camera.stamp = action.payload.stamp
         return
 
-      // Kamera von Hand bewegt: gewaehlte Chips (Size/Angle/Framing) stimmen nicht mehr; "On"-Figur bleibt
+      // camera moved by hand: the selected chips (size/angle/framing) no longer match; the "On" character stays
       case 'CLEAR_CAMERA_SHOT':
         if (draft[action.payload.cameraId]) {
           const c = draft[action.payload.cameraId]
@@ -1321,7 +1321,7 @@ const worldReducer = (state = initialState.undoable.world, action) => {
           migrateWorldEnvironmentGrayscale,
         )(action.payload.world)
 
-      // Set library: ganze Umgebung ersetzen (Ansichtsmodus shadingMode bleibt)
+      // Set library: replace the whole environment (view mode shadingMode stays)
       case 'REPLACE_WORLD':
         return {
           ...R.pipe(

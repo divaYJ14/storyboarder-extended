@@ -1,6 +1,6 @@
-// Rueckfrage im Designsystem-Look (nur fuer Unumkehrbares). Der Knopf nennt die Aktion, nicht "OK".
+// Confirmation in the design system look (only for irreversible actions). The button names the action, not "OK".
 //   choice({ title, message, buttons: [{ label, value, kind: 'danger' | 'primary' | '' }], focus: value })
-//     -> Promise<value des Knopfs> oder null bei Esc / Klick daneben
+//     -> Promise<value of the button> or null on Esc / click outside
 //   confirm({ title, message, confirmLabel, cancelLabel, danger }) -> Promise<boolean>
 let openDialog
 
@@ -61,12 +61,12 @@ const choice = ({ title, message, buttons, focus }) => new Promise(resolve => {
       event.stopPropagation()
       close(null)
     } else if (event.key === 'Tab') {
-      // Fokus bleibt im Dialog
+      // focus stays in the dialog
       event.preventDefault()
       const i = els.indexOf(document.activeElement)
       els[(i + (event.shiftKey ? els.length - 1 : 1)) % els.length].focus()
     } else {
-      // Tasten gehoeren dem Dialog, nicht dem Board dahinter
+      // keys belong to the dialog, not to the board behind it
       event.stopPropagation()
     }
   }

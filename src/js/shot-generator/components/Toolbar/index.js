@@ -204,7 +204,7 @@ const Toolbar = connect(
       let id = THREE.Math.generateUUID()
       let anchor = null
       initCamera()
-      // Figurenpfeile an der ausgewaehlten Figur ansetzen
+      // place character arrows at the selected character
       withState((dispatch, state) => {
         const sceneObjects = getSceneObjects(state)
         const selected = (state.undoable.present.selections || []).map(sid => sceneObjects[sid]).filter(Boolean)
@@ -282,7 +282,7 @@ const Toolbar = connect(
 
     const saveTooltipEvents = useTooltip(t("shot-generator.toolbar.save-to-board.tooltip.title"), t("shot-generator.toolbar.save-to-board.tooltip.description"), null, "bottom center")
     const panelPrefs = usePanelPrefs()
-    // Ziel des Speicherns: Shot-Bezeichnung des geladenen Boards (z. B. 1B), sonst die Board-Nummer
+    // Save target: shot label of the loaded board (e.g. 1B), otherwise the board number
     const boardLabel = board && (board.shot || (board.number != null ? String(board.number) : ''))
     const insertTooltipEvents = useTooltip(t("shot-generator.toolbar.insert-as-new-board.tooltip.title"), t("shot-generator.toolbar.insert-as-new-board.tooltip.description"), null, "bottom right")
 
@@ -336,7 +336,7 @@ const Toolbar = connect(
             </a>
             {arrowMenuOpen && (
               <div className="arrow-menu" onPointerDown={e => e.stopPropagation()}>
-                {/* Kamerabewegung gehoert an die 2D-Ebene am Board (Camera move), nicht als 3D-Pfeil */}
+                {/* Camera moves belong to the 2D layer on the board (Camera move), not as a 3D arrow */}
                 {['figure'].map(kind => (
                   <React.Fragment key={kind}>
                     <div className="arrow-menu__heading">

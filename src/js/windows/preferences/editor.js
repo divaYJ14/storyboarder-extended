@@ -1,6 +1,6 @@
-// Preferences-Fenster (Designsystem v1): Kategorien links, Suche oben, jede Einstellung mit einem Satz Erklaerung.
-// Aenderungen gelten sofort: prefs.set(..., sync) + 'prefs:change' (primitive Top-Level-Werte) an main.js,
-// das sie an Hauptfenster und Shot Generator weiterreicht.
+// Preferences window (design system v1): categories on the left, search at the top, every setting with a one-sentence explanation.
+// Changes apply immediately: prefs.set(..., sync) + 'prefs:change' (primitive top-level values) to main.js,
+// which passes them on to the main window and the Shot Generator.
 require('electron-redux/preload')
 const { ipcRenderer, shell } = require('electron')
 const remote = require('@electron/remote')
@@ -13,7 +13,7 @@ const prefsModule = require('@electron/remote').require('./prefs')
 const configureStore = require('./js/shared/store/configureStore')
 const store = configureStore()
 
-//#region Language (Sprache der Menues/Meldungen, wie bisher ueber i18n + language.config)
+//#region Language (language of menus/notifications, as before via i18n + language.config)
 const { settings: languageSettings } = require('./js/services/language.config')
 const i18n = require('./js/services/i18next.config')
 const onI18nChanged = lng => ipcRenderer.send('languageChanged', lng)
@@ -39,7 +39,7 @@ const CATEGORIES = ['General', 'Drawing', 'Timeline', 'Camera arrows', 'Shot Gen
 const isLicensed = () => !!store.getState().license.iss
 const getPrefs = () => prefsModule.getPrefs('prefs window')
 
-// Aendern: speichern (sofort auf Platte) und allen Fenstern melden
+// Change: save (to disk immediately) and notify all windows
 const setPref = (key, value) => {
   prefsModule.set(key, value, true)
   ipcRenderer.send('prefs:change', { [key]: value })
@@ -112,7 +112,7 @@ const el = (tag, cls, text) => {
   return e
 }
 
-// Treffer im Text markieren
+// Highlight matches in the text
 const marked = (text, q) => {
   const frag = document.createDocumentFragment()
   const i = q ? text.toLowerCase().indexOf(q) : -1

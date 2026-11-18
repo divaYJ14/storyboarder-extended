@@ -1,8 +1,8 @@
-// Reine Hilfsfunktionen fuer die Board-Leiste und die Beschriftung unter dem Board (kein DOM, keine Abhaengigkeit zum Shot-Generator-Bundle)
+// Pure helper functions for the board panel and the caption below the board (no DOM, no dependency on the Shot Generator bundle)
 const CameraMove = require('../shared/camera-move')
 
-// Brennweite in mm aus dem vertikalen fov – dieselbe Rechnung wie im Shot Generator (utils/shotChips.js focalLengthMm):
-// THREE.PerspectiveCamera mit Seitenverhaeltnis 2.348927875243665 (Upstream), Filmbreite 35 mm
+// Focal length in mm from the vertical fov – the same computation as in the Shot Generator (utils/shotChips.js focalLengthMm):
+// THREE.PerspectiveCamera with aspect ratio 2.348927875243665 (upstream), film width 35 mm
 const FAKE_ASPECT = 2.348927875243665
 const focalLengthMm = fov => {
   const filmHeight = 35 / Math.max(FAKE_ASPECT, 1)
@@ -11,9 +11,9 @@ const focalLengthMm = fov => {
 
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 
-// Kamera-Info eines Boards aus dem Shot Generator: { camera, mm, text, framing, on, size, angle, height } – alle Felder optional.
-// Quelle 1: board.sg.data.shotMeta (schreibt der Shot Generator beim Speichern). Quelle 2: aktive Kamera in board.sg.data.
-// null, wenn das Board keine SG-Daten hat.
+// Camera info of a board from the Shot Generator: { camera, mm, text, framing, on, size, angle, height } – all fields optional.
+// Source 1: board.sg.data.shotMeta (written by the Shot Generator on save). Source 2: active camera in board.sg.data.
+// null if the board has no SG data.
 const shotInfo = board => {
   const data = board && board.sg && board.sg.data
   if (!data) return null
@@ -33,7 +33,7 @@ const shotInfo = board => {
 // "Camera 2 · 35 mm"
 const cameraLabel = info => info ? [info.camera, info.mm != null ? `${info.mm} mm` : null].filter(Boolean).join(' · ') : ''
 
-// "OTS on Jonah" (Einstellung + Bezug), sonst Einstellungsgroesse
+// "OTS on Jonah" (shot type + subject), otherwise the shot size
 const framingLabel = info => {
   if (!info) return ''
   if (info.framing) return info.on ? `${info.framing} on ${info.on}` : String(info.framing)
@@ -51,8 +51,8 @@ const dialogueLabel = text => {
   return `${nice}: “${m[2]}”`
 }
 
-// Beschriftung unter dem Board als HTML: „<b>STATIC</b> – OTS on Jonah. Marcus: “…”“.
-// Eigener Text (cameraMove.text) gewinnt vor der automatischen Zeile; leer, wenn es nichts zu sagen gibt.
+// Caption below the board as HTML: "<b>STATIC</b> – OTS on Jonah. Marcus: “…”".
+// Custom text (cameraMove.text) wins over the automatic line; empty if there is nothing to say.
 const captionHtml = board => {
   if (!board) return ''
   const mv = board.cameraMove && board.cameraMove.type ? board.cameraMove : null
@@ -74,14 +74,14 @@ const captionHtml = board => {
   return `${headHtml} – ${esc(body)}` + (dia ? (/[.!?]$/.test(body) ? ' ' : '. ') + esc(dia) : '')
 }
 
-// Dauer: ms <-> Sekunden-Text mit einer Nachkommastelle
+// Duration: ms <-> seconds text with one decimal place
 const msToSeconds = ms => (ms / 1000).toFixed(1)
 const secondsToMs = text => {
   const n = parseFloat(String(text).replace(',', '.'))
   return isNaN(n) ? undefined : Math.round(n * 1000)
 }
 
-// Anzahl der Notizen = nichtleere Zeilen
+// Number of notes = non-empty lines
 const notesCount = notes => String(notes || '').split('\n').filter(l => l.trim()).length
 
 module.exports = { focalLengthMm, shotInfo, cameraLabel, framingLabel, dialogueLabel, captionHtml, msToSeconds, secondsToMs, notesCount }

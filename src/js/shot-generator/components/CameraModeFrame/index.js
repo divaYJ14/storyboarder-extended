@@ -1,7 +1,7 @@
-// Rahmen + Pille "Moving camera · Esc" um das Shot-camera-Panel, solange der Modus "Kamera fuehren" laeuft (utils/cameraMode).
-// Esc beendet den Modus und wird dabei verbraucht (Capture + stopImmediatePropagation), damit "Kamera waehlen" (Esc im
-// Inspector) und "Panel verkleinern" (PanelSystem) nicht zusaetzlich ausloesen. Klick ausserhalb des Shot-Bilds beendet ihn ebenfalls.
-// Waehrend die Chip-Vorschau (ShotPreviewFrame) laeuft, zeigt nur diese ihren Rahmen.
+// Frame + pill "Moving camera · Esc" around the shot camera panel while "drive camera" mode is running (utils/cameraMode).
+// Esc ends the mode and is consumed (capture + stopImmediatePropagation), so "select camera" (Esc in the
+// inspector) and "shrink panel" (PanelSystem) don't fire as well. A click outside the shot image ends it too.
+// While the chip preview (ShotPreviewFrame) is running, only that one shows its frame.
 import React, { useEffect, useState } from 'react'
 import { useSelector } from 'react-redux'
 import { getActiveCamera } from '../../../shared/reducers/shot-generator'

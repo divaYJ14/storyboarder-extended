@@ -5,7 +5,7 @@ require("../utils/axisUtils");
 /**
  * @author arodic / https://github.com/arodic
  */
-// Fork: Skalier-Gizmo wird immer gebaut, aber nur bei mode 'scale' eingehaengt (Werkzeugleiste W/E/R im freien Blick)
+// Fork: the scale gizmo is always built but only attached in mode 'scale' (toolbar W/E/R in free view)
 const isScaleDisabled = false;
 
 const axis = {
@@ -1140,7 +1140,7 @@ const TransformControlsGizmo = function (shownAxis) {
 			this.remove(this.picker[ "translate" ]);
 			this.remove(this.helper[ "translate" ]);
 		}
-		// Fork: Skalieren ein-/aushaengen (translate/rotate regeln die Bloecke oben)
+		// Fork: attach/detach scaling (translate/rotate are handled by the blocks above)
 		if(this.gizmo[ "scale" ])
 		{
 			const scaleOn = this.mode === 'scale';

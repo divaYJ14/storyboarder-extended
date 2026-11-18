@@ -1,47 +1,47 @@
-/* Storyboarder-Extended – Design-Tokens (UI-Umsetzung Schritt 1, 2026-11-02)
-   Quelle: planung/mockups/ui-konzept/ui-system.css (:root), Konzept planung/UI-KONZEPT.md Abschnitt 2.
-   Gilt in Hauptfenster und Shot Generator; vor allen anderen Stylesheets einbinden.
-   Schrift THICCCBOI wird in fonts.css geladen (@font-face, Familie 'thicccboi'). */
+/* Storyboarder Extended – design tokens
+   Shared colors, spacing and fonts for the whole UI.
+   Applies to the main window and the Shot Generator; include before all other stylesheets.
+   Font THICCCBOI is loaded in fonts.css (@font-face, family 'thicccboi'). */
 
 :root {
-  /* Flaechen: dunkler = weiter hinten. Die Buehne ist die hellste Graustufe -> Blick aufs Bild. */
-  --bg-0: #1f1f1f;   /* Timeline-Spuren, Viewport-Rahmen, Menues */
-  --bg-1: #2a2a2a;   /* Panels, Leisten */
-  --stage: #333333;  /* Buehne um das Board (Original) */
-  --bg-2: #3a3a3a;   /* Eingabefelder, Clips, Chips */
-  --bg-3: #474747;   /* Hover, gedrueckt */
-  --line: #444444;   /* Trennlinien 1px (Original) */
-  --line-2: #393939; /* feine Linien innerhalb von Panels */
+  /* Surfaces: darker = further back. The stage is the lightest gray -> eyes on the image. */
+  --bg-0: #1f1f1f;   /* timeline tracks, viewport frames, menus */
+  --bg-1: #2a2a2a;   /* panels, bars */
+  --stage: #333333;  /* stage around the board (original) */
+  --bg-2: #3a3a3a;   /* input fields, clips, chips */
+  --bg-3: #474747;   /* hover, pressed */
+  --line: #444444;   /* divider lines 1px (original) */
+  --line-2: #393939; /* fine lines inside panels */
 
   /* Text */
   --text: #ececec;
   --text-2: #999999; /* Labels (Original) */
-  --text-3: #6b6b6b; /* Hinweise, deaktiviert */
+  --text-3: #6b6b6b; /* hints, disabled */
 
-  /* Signale, je eine Bedeutung */
-  --accent: #7c6aef;                /* aktiv, Primaeraktion, Fokus – sparsam */
+  /* Signals, one meaning each */
+  --accent: #7c6aef;                /* active, primary action, focus – use sparingly */
   --accent-soft: rgba(124,106,239,.22);
-  --sel: #8d89cf;                   /* gewaehltes Board / Auswahlrahmen (Original) */
-  --rec: #e1392b;                   /* Playhead, Aufnahme, Loeschen, Fehler (Original-Rot) */
-  --mode: #e1392b;                  /* Modus "Kamera fuehren" (entschieden 2026-11-02: Rot statt Orange).
-                                       Eigener Token, damit Modus und Playhead/Loeschen getrennt justierbar bleiben. */
-  --keyframe: #e0a43a;              /* Keyframe ◆ (bleibt orange) */
-  --ok: #6aa96d;                    /* gespeichert */
+  --sel: #8d89cf;                   /* selected board / selection frame (original) */
+  --rec: #e1392b;                   /* playhead, recording, delete, errors (original red) */
+  --mode: #e1392b;                  /* "Drive camera" mode (red instead of orange).
+                                       Separate token so mode and playhead/delete stay adjustable independently. */
+  --keyframe: #e0a43a;              /* Keyframe ◆ (stays orange) */
+  --ok: #6aa96d;                    /* saved */
 
-  /* Kamerapfeil-Farben – gehoeren dem Bild, nie der Oberflaeche */
+  /* Camera arrow colors – belong to the image, never to the UI */
   --mv-white: #f2f2f2; --mv-red: #d8432f; --mv-yellow: #d9a520;
 
-  /* Spurfarben Timeline: gedeckt, nie bunt */
+  /* Timeline track colors: muted, never colorful */
   --tr-dia: #4c5f6b; --tr-cam: #4b4570; --tr-aud: #3f4a3f;
-  /* Achsen */
+  /* Axes */
   --x: #e5534b; --y: #57ab5a; --z: #539bf5;
 
-  /* Raster, Radius, Zeilenhoehe */
+  /* Grid, radius, row height */
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px;
-  --r: 3px;          /* Felder, Knoepfe. Panels und Viewports: 0 */
+  --r: 3px;          /* fields, buttons. Panels and viewports: 0 */
   --row: 24px;
 
-  /* Schrift */
+  /* Font */
   --font: 'thicccboi', 'Segoe UI', sans-serif;
   --mono: 'Cascadia Mono', Consolas, monospace;
 }

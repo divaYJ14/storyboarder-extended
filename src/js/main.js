@@ -14,20 +14,20 @@ const EventEmitter = require('events')
 
 const prefModule = require('./prefs')
 const firstRun = require('./main/first-run')
-// Storyboarder Extended nutzt einen eigenen Benutzerordner (aus productName),
-// damit ein installiertes Original nicht ueberschrieben wird.
-// Vor init merken, ob es schon eigene Einstellungen gibt (init legt sonst Standardwerte an).
+// Storyboarder Extended uses its own user data folder (from productName),
+// so an installed original is not overwritten.
+// Before init, remember whether own settings already exist (otherwise init creates defaults).
 const isFirstRun = firstRun.isFirstRun()
 prefModule.init(path.join(app.getPath('userData'), 'pref.json'))
 
 const pkgInfo = require('../../package.json')
-// Kopfzeile im Log: Programm, Version, System
+// Log header: program, version, system
 log.info('==========')
 log.info(`${pkgInfo.productName} ${pkgInfo.version} | Electron ${process.versions.electron} | Chrome ${process.versions.chrome} | Node ${process.versions.node}`)
 log.info(`OS: ${os.type()} ${os.release()} ${os.arch()} (${process.platform}) | Log: ${log.transports.file.getFile().path}`)
 
-// Unbehandelte Fehler und Abstuerze loggen und mit einem kleinen Dialog darauf hinweisen
-// (Log-Ordner oeffnen / Fehler melden), siehe main/error-popup.js
+// Log unhandled errors and crashes and point them out with a small dialog
+// (open log folder / report bug), see main/error-popup.js
 const { showErrorPopup } = require('./main/error-popup')
 const firstLine = value => String(value && value.stack ? value.stack : value).split('\n')[0]
 process.on('uncaughtException', err => {
@@ -37,12 +37,12 @@ process.on('uncaughtException', err => {
 process.on('unhandledRejection', reason => {
   log.error('unhandledRejection (main):', reason && reason.stack ? reason.stack : reason)
 })
-// Fehler in allen Fenstern (Renderer): nicht abgefangene Ausnahmen landen im Log
+// Errors in all windows (renderer): uncaught exceptions end up in the log
 app.on('web-contents-created', (event, contents) => {
   contents.on('console-message', (e, level, message, line, sourceId) => {
     if (level === 3 && /^Uncaught/.test(message)) {
       log.error('renderer:', message, sourceId ? `${sourceId}:${line}` : '')
-      // nur echte Fehlerobjekte melden, nicht z. B. abgelehnte Promises mit Events
+      // only report real error objects, not e.g. rejected promises with events
       if (/^Uncaught (\(in promise\) )?\w*Error\b/.test(message)) {
         showErrorPopup({ where: windowNameFor(contents), summary: message.replace(/^Uncaught (\(in promise\) )?/, '') })
       }
@@ -55,7 +55,7 @@ app.on('web-contents-created', (event, contents) => {
     }
   })
 })
-// Fenstername aus der geladenen Seite, fuer den Dialog
+// Window name from the loaded page, for the dialog
 const windowNameFor = contents => {
   let url = ''
   try { url = contents.getURL() } catch (err) {}
@@ -66,7 +66,7 @@ const windowNameFor = contents => {
   const m = url.match(/([\w-]+)\.html/)
   return m ? m[1] : 'window'
 }
-// Shot Generator (electron-log catchErrors) meldet seine Fehler hierher
+// Shot Generator (electron-log catchErrors) reports its errors here
 ipcMain.on('storyboarder:report-error', (event, { where, summary } = {}) => {
   showErrorPopup({ where: where || windowNameFor(event.sender), summary })
 })
@@ -75,7 +75,7 @@ ipcMain.on('storyboarder:report-error', (event, { where, summary } = {}) => {
 const configureStore = require('./shared/store/configureStore')
 const defaultKeyMap = require('./shared/helpers/defaultKeyMap')
 
-const analytics = require('./analytics') // Stub: sendet nichts
+const analytics = require('./analytics') // Stub: sends nothing
 
 const fountain = require('./vendor/fountain')
 const fountainDataParser = require('./fountain-data-parser')
@@ -183,7 +183,7 @@ const syncLanguages = (dir, isLanguageFile, array) => {
 }
 
 app.on('ready', async () => {
-  // Erster Start: Einstellungen eines vorhandenen Storyboarder (Original) uebernehmen?
+  // First run: take over the settings of an existing Storyboarder (original)?
   if (isFirstRun && firstRun.offerImport()) {
     prefModule.init(path.join(app.getPath('userData'), 'pref.json'))
     prefs = prefModule.getPrefs('main')
@@ -368,7 +368,7 @@ app.on('ready', async () => {
   // was an argument passed?
   if (isDev) {
     // via https://github.com/electron/electron/issues/4690#issuecomment-217435222
-    // Schalter wie --remote-debugging-port nicht als Dateipfad lesen
+    // don't read switches like --remote-debugging-port as a file path
     const argv = (process.defaultApp ? process.argv.slice(2) : process.argv).filter(a => !a.startsWith('--'))
 
     if (argv[0]) {
@@ -429,7 +429,7 @@ let openKeyCommandWindow = () => {
   keyCommandWindow.on('close', () => {
     keyCommandWindow = null
   })
-  // Rundgang 10: rahmenloses Fenster schliesst beim Wegklicken, statt im Hintergrund offen zu bleiben
+  // frameless window closes when clicking away instead of staying open in the background
   keyCommandWindow.on('blur', () => {
     setTimeout(() => {
       if (keyCommandWindow && !keyCommandWindow.isDestroyed() && !keyCommandWindow.isFocused()) keyCommandWindow.close()
@@ -684,7 +684,7 @@ let openDialogue = () => {
   .catch(err => log.error(err))
 }
 
-// Rundgang 9: File > Import Script… – nur Drehbuecher im Filter, oeffnet das Skript als Projekt mit Szenen
+// File > Import Script… – only scripts in the filter, opens the script as a project with scenes
 let importScriptDialogue = () => {
   dialog.showOpenDialog({
     title: 'Import Script',
@@ -1120,7 +1120,7 @@ let loadStoryboarderWindow = (filename, scriptData, locations, characters, board
         mainWindow.webContents.openDevTools()
       }
     }
-    // "Script error." (ohne Details) meldet der console-message-Weg oben mit dem echten Text
+    // "Script error." (without details) is reported by the console-message path above with the real text
     if (!/^Script error\.?$/.test(message)) showErrorPopup({ where: 'main window', summary: message })
     log.error(message, source, lineno, colno)
     analytics.exception(message, source, lineno)
@@ -1486,7 +1486,7 @@ ipcMain.on('prefs:change', (event, arg) => {
   mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents.send('prefs:change', arg)
 })
 
-// Preferences > Shortcuts: Tastenbelegung oeffnen
+// Preferences > Shortcuts: open the key mapping
 ipcMain.on('prefs:show-key-commands', () => openKeyCommandWindow())
 
 menuBus.on('showKeyCommands', (event, arg) => {
@@ -1732,7 +1732,7 @@ ipcMain.on('shot-generator:requestInsertShot', (event, uid) => {
   }
 })
 
-// Einstellungen aus dem Preferences-Fenster auch im Shot Generator uebernehmen (z. B. Shot hints)
+// Apply settings from the preferences window in the Shot Generator too (e.g. shot hints)
 ipcMain.on('prefs:change', (event, changed) => {
   let win = shotGeneratorWindow.getWindow()
   if (win && !win.isDestroyed()) {
@@ -1749,7 +1749,7 @@ ipcMain.on('shot-generator:updateStore', (event, action) => {
 
 
 
-// Info-Fenster (About)
+// About window
 const aboutWindow = require('./windows/about/main')
 ipcMain.on('about:open', () => aboutWindow.show())
 menuBus.on('about:open', () => aboutWindow.show())

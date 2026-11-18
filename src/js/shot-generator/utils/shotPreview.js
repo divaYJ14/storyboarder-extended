@@ -1,8 +1,8 @@
-// Hover-Vorschau fuer die Shot-Chips: Pose berechnen (ohne dispatch) und sie
-//  - als kleines Bild rendern (Variante B, "Text + picture"), oder
-//  - temporaer im Shot-camera-Panel zeigen (Variante C, "Preview in panel").
-// Nichts davon geht durch Redux/Undo: Variante C setzt nur die Live-Kamera der grossen Leinwand direkt und stellt
-// beim Wegfahren exakt den vorherigen Stand wieder her.
+// Hover preview for the shot chips: compute the pose (without dispatch) and
+//  - render it as a small image (variant B, "Text + picture"), or
+//  - show it temporarily in the shot camera panel (variant C, "Preview in panel").
+// None of this goes through Redux/undo: variant C only sets the large canvas's live camera directly and
+// restores exactly the previous state when the pointer leaves.
 import * as THREE from 'three'
 import { OutlineEffect } from '../../vendor/OutlineEffect'
 import { SHOT_LAYERS } from './ShotLayers'
@@ -15,14 +15,14 @@ export const previewPoseFor = (shot, selections) => {
   return computeShotForCamera({ scene: src.scene, camera: src.camera, shot, selections })
 }
 
-// Pose (Redux-Felder) auf eine Three-Kamera schreiben (wie CameraUpdate)
+// Write a pose (Redux fields) to a Three camera (like CameraUpdate)
 const applyPose = (cam, pose) => {
   cam.position.set(pose.x, pose.z, pose.y)
   cam.rotation.set(pose.tilt, pose.rotation, pose.roll, 'YXZ')
   cam.updateMatrixWorld(true)
 }
 
-// ---- Bild (B) ----
+// ---- Image (B) ----
 let effect = null
 const getEffect = () => {
   if (!effect) {
@@ -32,7 +32,7 @@ const getEffect = () => {
   return effect
 }
 
-// Rendert die echte Szene aus der Pose; null, wenn es nicht klappt (Aufrufer faellt auf das statische Bild zurueck)
+// Renders the real scene from the pose; null if it fails (the caller falls back to the static image)
 export const renderPoseImage = (pose, fov, aspect, width = 420) => {
   try {
     const src = shotBridge.source
@@ -53,7 +53,7 @@ export const renderPoseImage = (pose, fov, aspect, width = 420) => {
   }
 }
 
-// ---- Vorschau im Panel (C) ----
+// ---- Preview in the panel (C) ----
 let saved = null
 const listeners = new Set()
 let label = null

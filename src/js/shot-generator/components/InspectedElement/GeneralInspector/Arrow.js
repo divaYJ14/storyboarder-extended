@@ -21,7 +21,7 @@ const ArrowInspector = React.memo(({updateObject, sceneObject}) => {
 
   const setVisibleToCam = useCallback(() => updateObject(id, {visibleToCam: !props.visibleToCam}), [props.visibleToCam])
 
-  // Art wechseln: Form und Look des Presets, Position/Rotation bleiben
+  // Change type: shape and look of the preset, position/rotation stay
   const setPreset = useCallback((key) => updateObject(id, presetValues(key)), [])
   const setColor = useCallback((c) => updateObject(id, {color: c.color, outlineColor: c.outlineColor}), [])
 
@@ -51,7 +51,7 @@ const ArrowInspector = React.memo(({updateObject, sceneObject}) => {
       <Section title="Arrow" value={presetLabel}>
         <div className="insp-sub">{t("shot-generator.inspector.arrow.figure", "Character moves")}</div>
         {presetGroup('figure')}
-        {/* Kamera-Presets nur noch fuer alte Pfeile anzeigen; neue Kamerabewegung = Camera move am Board */}
+        {/* Show camera presets only for old arrows; new camera moves = Camera move on the board */}
         {props.kind === 'camera' && <div className="insp-sub">{t("shot-generator.inspector.arrow.camera", "Camera moves")}</div>}
         {props.kind === 'camera' && presetGroup('camera')}
         <div className="insp-sub">{t("shot-generator.inspector.arrow.color", "Color")}</div>

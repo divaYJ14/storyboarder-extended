@@ -14,9 +14,9 @@ const ReactDOM = require('react-dom')
 const { ActionCreators } = require('redux-undo')
 //console.clear() // clear the annoying dev tools warning
 const log = require('../../shared/storyboarder-electron-log')
-// Unbehandelte Fehler loggen (electron-log) und dem Hauptprozess fuer das Fehler-Pop-up melden.
-// Fehler ohne Fehlerobjekt (z. B. "ResizeObserver loop") und abgelehnte Promises mit Events
-// sind Rauschen und werden nur geloggt.
+// Log unhandled errors (electron-log) and report them to the main process for the error pop-up.
+// Errors without an error object (e.g. "ResizeObserver loop") and rejected promises with events
+// are noise and only get logged.
 log.catchErrors({
   onError: (error) => {
     try {
@@ -84,7 +84,7 @@ const shotExplorerMiddleware = store => next => action => {
   
 }
 
-// Nach "Save to Board" (MARK_SAVED) ist die Wiederherstellungsdatei des Boards ueberfluessig
+// After "Save to Board" (MARK_SAVED) the board's recovery file is no longer needed
 const recoveryMiddleware = store => next => action => {
   const result = next(action)
   if (action && action.type === 'MARK_SAVED') recovery.remove(store.getState().board.uid)
@@ -171,7 +171,7 @@ const store = configureStore({
   },
 })
 
-// Nur Entwicklung: Store fuer automatisierte Pruefungen erreichbar machen (.claude/pruefung, Skill storyboarder-pruefen)
+// Development only: expose the store for automated checks
 if (process.env.NODE_ENV === 'development') window.__sgStore = store
 
 const preloadData = async () => {
@@ -192,7 +192,7 @@ const preloadData = async () => {
 }
 
 const loadBoard = async (board) => {
-  // ungespeicherte Aenderungen der bisherigen Szene sichern, bevor sie ersetzt wird
+  // back up unsaved changes of the previous scene before it gets replaced
   recovery.flush(store.getState())
   loadBoardFromData(board, store.dispatch)
   window.dispatchEvent(new Event('sg:board-loaded'))
@@ -289,13 +289,13 @@ ipcRenderer.on('shot-generator:edit:redo', () => {
 })
 
 ipcRenderer.on('shot-generator:show:shot-explorer', () => {
-  // Strg+J / Menue: Shot Explorer ist jetzt ein Panel im Shot Generator
+  // Ctrl+J / menu: the Shot Explorer is now a panel in the Shot Generator
   window.dispatchEvent(new Event('sg:toggle-shot-explorer'))
 })
 
-// altes Explorer-Fenster (nicht mehr verwendet, bleibt fuer den Fall eines Rueckbaus)
+// old explorer window (no longer used, kept in case of a rollback)
 ipcRenderer.on('shot-generator:show:shot-explorer-window', () => {
-  // Fenster fehlt (z. B. abgestuerzt): neu anlegen und nach dem Laden zeigen
+  // window missing (e.g. crashed): create it again and show it after loading
   if (!shotExplorer.getWindow()) {
     showShotExplorerOnRead = true
     shotExplorer.createWindow(() => {

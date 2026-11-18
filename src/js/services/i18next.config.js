@@ -13,8 +13,8 @@ const userDataPath = app.getPath('userData')
 
 const getLoadPath = (lng, namespace) => {
     let builtInPath = path.join(loadPath, `${lng}.json`)
-    // Erster Start (eigener Benutzerordner): language-settings.json gibt es noch nicht,
-    // eingebaute Sprachen trotzdem finden, sonst zeigt das Menue nur Schluessel wie "menu.file.title"
+    // First run (own user data folder): language-settings.json doesn't exist yet,
+    // still find the built-in languages, otherwise the menu only shows keys like "menu.file.title"
     if((config.getSettingByKey("builtInLanguages") || []).some((item) => item.fileName === lng) || fs.existsSync(builtInPath)) {
         return builtInPath
     } else {

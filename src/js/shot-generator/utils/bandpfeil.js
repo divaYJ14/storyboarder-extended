@@ -1,11 +1,11 @@
 import * as THREE from 'three'
 
-// Bandpfeil (Johnston-Stil): flaches Band entlang einer Kurve mit Pfeilspitze.
-// Liefert zwei Geometrien: `fill` (helle Flaeche) und `outline` (breiteres Band dahinter = Kontur).
-// Entwickelt und getestet als Prototyp in .claude/pruefung/prototypen/bandpfeil.js (Skill `bandpfeil`).
+// Band arrow (Johnston style): flat band along a curve with an arrowhead.
+// Returns two geometries: `fill` (light surface) and `outline` (wider band behind it = outline).
+// Developed and tested as a prototype first.
 //
-// points: THREE.Vector3[] (lokal, Three-Koordinaten), mind. 2
-// cameraPosition: THREE.Vector3 (lokal) oder null – noetig fuer facing > 0
+// points: THREE.Vector3[] (local, Three coordinates), at least 2
+// cameraPosition: THREE.Vector3 (local) or null – needed for facing > 0
 const createBandpfeilGeometries = ({
   points,
   width = 0.25,
@@ -23,8 +23,8 @@ const createBandpfeilGeometries = ({
   const uBody = (length - headLen) / length
   const up = new THREE.Vector3(0, 1, 0)
 
-  // Muss in aufsteigender u-Reihenfolge aufgerufen werden: prevFace haelt die Kamera-Normale stetig,
-  // sonst kippt das Band dort, wo die Blickrichtung die Ebene wechselt (Kerbe in der Kontur)
+  // Must be called in ascending u order: prevFace keeps the camera normal continuous,
+  // otherwise the band flips where the view direction changes sides of the plane (notch in the outline)
   let prevFace = null
   const frameAt = u => {
     const p = curve.getPointAt(u)
@@ -63,8 +63,8 @@ const createBandpfeilGeometries = ({
         idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2)
       }
     }
-    // Spitze: Ueberlappung in Koerperbreite, dann Basis in Spitzenbreite, dann Spitze –
-    // sonst deckt die helle Spitze die Kontur des Koerpers ab
+    // Tip: overlap at body width, then the base at tip width, then the tip –
+    // otherwise the light tip covers the body's outline
     const fb = frameAt(uBody)
     const tip = curve.getPointAt(1).addScaledVector(curve.getTangentAt(1).normalize(), extra * 2.2)
     const hw = width * headWidth / 2 + extra * 1.6

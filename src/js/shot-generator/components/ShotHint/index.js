@@ -7,13 +7,13 @@ import { previewPoseFor, renderPoseImage, showPoseInPanel, restorePanel } from '
 const WIDTH = 240
 const DELAY = 350
 
-// Schwebender Hinweis: Abkuerzung + voller Name + ein Satz (+ Bild in Variante B)
+// Floating hint: abbreviation + full name + one sentence (+ image in variant B)
 const Hint = ({ hintId, rect, mode, live, reason }) => {
   const hint = HINTS[hintId]
   const ref = useRef()
   const [pos, setPos] = useState({ left: -9999, top: -9999 })
 
-  // unter dem Chip, links buendig; unten kein Platz -> darueber
+  // below the chip, left-aligned; no room below -> above
   useEffect(() => {
     if (!ref.current) return
     let h = ref.current.offsetHeight
@@ -40,9 +40,9 @@ const Hint = ({ hintId, rect, mode, live, reason }) => {
   )
 }
 
-// Chip mit Hinweis (hintId = Schluessel in HINTS)
-// getPreview() -> { shot, selections, fov, aspect, label, text } fuer die Hover-Vorschau (nur wenn die Wahl moeglich ist)
-// disabledReason: Grund, der im Hinweis statt des Beispielbilds steht
+// Chip with a hint (hintId = key in HINTS)
+// getPreview() -> { shot, selections, fov, aspect, label, text } for the hover preview (only if the choice is possible)
+// disabledReason: reason shown in the hint instead of the example image
 const HintChip = ({ hintId, label, active, disabled, disabledReason, className, onClick, getPreview, children }) => {
   const mode = useShotHintsMode()
   const [rect, setRect] = useState(null)
@@ -55,13 +55,13 @@ const HintChip = ({ hintId, label, active, disabled, disabledReason, className, 
     clearTimeout(timer.current)
     const spec = (!disabled && getPreview) ? getPreview() : null
     const result = spec && mode !== 'text' ? previewPoseFor(spec.shot, spec.selections) : null
-    // C: das Panel zeigt die Pose sofort, der Tooltip bleibt kurz
+    // C: the panel shows the pose immediately, the tooltip stays short
     if (mode === 'preview' && result) {
       previewing.current = showPoseInPanel(result.pose, `PREVIEW ${spec.label} · click to apply`)
     }
     timer.current = setTimeout(() => {
       if (!el.current) return
-      // B: echte Szene aus der Pose rendern, sonst statisches Beispielbild
+      // B: render the real scene from the pose, otherwise a static example image
       if (mode === 'picture' && result) {
         const src = renderPoseImage(result.pose, spec.fov, spec.aspect)
         setLive(src ? { src, text: spec.text(result), aspect: spec.aspect } : null)

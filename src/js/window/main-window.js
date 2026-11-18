@@ -295,7 +295,7 @@ let selections = new Set()
 let cameraMoveView
 let stageLayers
 let formatPreview
-// Ebenen-Schalter der Buehne (Arrows steckt in cameraMoveView.show)
+// Layer switches of the stage (Arrows lives in cameraMoveView.show)
 const stageFlags = { guides: StageLayers.readFlag('guides', true), captions: StageLayers.readFlag('captions', true) }
 const stageLayerState = () => {
   const t = store.getState().toolbar
@@ -311,7 +311,7 @@ const stageLayerState = () => {
     snap: cameraMoveView ? cameraMoveView.snap : true
   }
 }
-// Hilfslinien (Raster/Mitte/Drittel/Perspektive): die Knoepfe der Toolbar bestimmen, welche; der Schalter blendet sie gesammelt aus
+// Guides (grid/center/thirds/perspective): the toolbar buttons decide which ones; the switch hides them all together
 const applyGuides = () => {
   if (!guides) return
   const t = store.getState().toolbar
@@ -331,7 +331,7 @@ let lastPointer = { x: null, y: null }
 
 let toolbar
 let contextMenu
-let showBoardInFolder = () => {} // gesetzt in der Inspector-Initialisierung
+let showBoardInFolder = () => {} // set during inspector initialization
 let colorPicker
 let transport
 let guides
@@ -385,7 +385,7 @@ const cacheKey = filepath => {
 }
 
 let srcByUid = {} // TODO review, was used for setThumbnailDisplayAsPending, do we still need it?
-// false = Timeline mit Spuren (Standardansicht), true = Thumbnail-Raster „Boards“
+// false = timeline with tracks (default view), true = thumbnail grid "Boards"
 let shouldRenderThumbnailDrawer = false
 
 //  analytics.event('Application', 'open', filename)
@@ -967,11 +967,11 @@ const loadBoardUI = async () => {
   }
   await storyboarderSketchPane.load()
 
-  // Kamerapfeile am Bildrand: eigene Ebene ueber dem Board + Auswahl in der Board-Leiste
+  // Camera arrows at the image edge: own layer over the board + selection in the board panel
   cameraMoveView = new CameraMoveView({
     paneEl: document.getElementById('storyboarder-sketch-pane'),
     panelAnchorEl: document.getElementById('camera-move-container'),
-    // eigener Text der Bildunterschrift sitzt im Block "Text" (Feld "Caption"), "Auto" in dessen Kopfzeile
+    // custom caption text sits in the "Text" block ("Caption" field), "Auto" in its header
     captionAnchorEl: document.getElementById('caption-text-container'),
     captionHeadEl: document.getElementById('caption-auto-slot'),
     sketchPane: storyboarderSketchPane,
@@ -990,18 +990,18 @@ const loadBoardUI = async () => {
       renderThumbnailDrawer()
       cameraMoveView.render()
     },
-    // Segment "Arrows" auf der Buehne folgt dem Schalter in der Leiste
+    // The "Arrows" segment on the stage follows the switch in the panel
     onShowChange: () => stageLayers && stageLayers.setState(stageLayerState()),
     onSnapChange: () => stageLayers && stageLayers.setState(stageLayerState()),
     getArrowSize: () => prefsModule.getPrefs().cameraArrowSize === 'medium' ? 'medium' : 'large',
     onRender: () => renderCaption(),
-    // Bildunterschrift beim Tippen live mitziehen (vorher erst beim Verlassen des Feldes)
+    // update the caption live while typing (previously only when leaving the field)
     onTextChange: () => { renderCaption(); markBoardFileDirty() },
     onMoveSet: message => notifyUndo(message)
   })
   window.__cameraMove = cameraMoveView
 
-  // Ebenen-Schalter oben rechts auf der Buehne: Arrows / Guides / Captions
+  // Layer switches at the top right of the stage: Arrows / Guides / Captions
   stageLayers = new StageLayers({
     paneEl: document.getElementById('storyboarder-sketch-pane'),
     headEl: document.getElementById('stage-head-layers'),
@@ -1012,20 +1012,20 @@ const loadBoardUI = async () => {
       if (key === 'captions') { stageFlags.captions = !stageFlags.captions; StageLayers.writeFlag('captions', stageFlags.captions); renderCaption() }
       stageLayers.setState(stageLayerState())
     },
-    // Menueeintraege: dieselben Aktionen wie die App-Menuepunkte (View > Toggle ... Guide); Zustand liegt im Store
+    // Menu entries: the same actions as the app menu items (View > Toggle ... Guide); the state lives in the store
     onItem: key => {
       if (key === 'snap') { cameraMoveView.setSnap(!cameraMoveView.snap); return }
       if (key === 'onion') { store.dispatch({ type: 'TOOLBAR_ONION_TOGGLE' }); return }
       const turningOn = !store.getState().toolbar[key]
       store.dispatch({ type: 'TOOLBAR_GUIDE_TOGGLE', payload: key })
-      // ein Guide einschalten, waehrend "Guides" aus ist: Guides gesammelt wieder einblenden
+      // turning on a guide while "Guides" is off: show all guides again
       if (turningOn && !stageFlags.guides) { stageFlags.guides = true; StageLayers.writeFlag('guides', true); applyGuides() }
       stageLayers.setState(stageLayerState())
     }
   })
   stageLayers.setState(stageLayerState())
   setupStageFoot()
-  // Format-Vorschau: Knopfreihe oben links + Maske (nur Ansicht, nichts wird gespeichert)
+  // Format preview: button row at the top left + mask (view only, nothing is saved)
   formatPreview = new FormatPreview({
     paneEl: document.getElementById('storyboarder-sketch-pane'),
     headEl: document.getElementById('stage-head-mid'),
@@ -1035,7 +1035,7 @@ const loadBoardUI = async () => {
   })
   window.__formatPreview = formatPreview
   document.querySelector('#stage-maximize').addEventListener('click', toggleStageMax)
-  // Verbindung zweier Boards (Pan ohne Schnitt) direkt in der Thumbnail-Leiste
+  // Connection of two boards (pan without cut) directly in the thumbnail strip
   document.querySelector('#thumbnail-drawer').addEventListener('pointerdown', e => {
     let link = e.target.closest && e.target.closest('.camera-move-link')
     if (!link) return
@@ -1201,7 +1201,7 @@ const loadBoardUI = async () => {
     item.addEventListener('input', e => {
       switch (e.target.name) {
         case 'duration':
-          // Eingabe in Sekunden ("2.5"), intern ms; undefined = Standarddauer
+          // input in seconds ("2.5"), internally ms; undefined = default duration
           let newDuration = boardInfo.secondsToMs(e.target.value)
 
           // set .duration for all selected boards
@@ -1305,7 +1305,7 @@ const loadBoardUI = async () => {
   window.addEventListener('resize', () => renderScrollIndicator())
   renderScrollIndicator() // initialize
 
-  // Notes und Details sind eingeklappt, Zustand bleibt erhalten
+  // Notes and Details are collapsed, the state is kept
   for (const fold of document.querySelectorAll('#board-metadata .bm-fold')) {
     const key = 'sb.bm.' + fold.id
     try { fold.classList.toggle('open', localStorage.getItem(key) === '1') } catch (e) {}
@@ -1315,7 +1315,7 @@ const loadBoardUI = async () => {
     })
   }
 
-  // Shot Generator: kleiner Knopf "Open" rechts neben der Kamera-Zeile (Bild-Klick oeffnet ebenfalls)
+  // Shot Generator: small "Open" button to the right of the camera row (clicking the image opens it too)
   const openSg = e => {
     e.preventDefault()
     const el = e.currentTarget
@@ -1459,7 +1459,7 @@ const loadBoardUI = async () => {
   toolbar.on('trash', () => {
     clearLayers()
   })
-  // Knopf "Fill" im Stift-Block: fertige Lasso-Auswahl fuellen (wie Taste f), sonst erst zum Lasso wechseln
+  // "Fill" button in the pen block: fill a finished lasso selection (like the f key), otherwise switch to lasso first
   toolbar.on('fill', () => {
     if (storyboarderSketchPane.preventIfLocked()) return
     if (store.getState().toolbar.mode === 'marquee' && storyboarderSketchPane.strategies.marquee.fill()) {
@@ -1471,7 +1471,7 @@ const loadBoardUI = async () => {
     }
     notifications.notify({ message: 'Lasso an area first, then press Fill (or F).' })
   })
-  // "Guides ▾" in der Kopfleiste oeffnet dasselbe Menue wie der Pfeil neben "Guides" auf der Buehne
+  // "Guides ▾" in the header bar opens the same menu as the arrow next to "Guides" on the stage
   toolbar.on('guides-menu', anchorEl => stageLayers && stageLayers.toggleMenu(anchorEl))
   toolbar.on('undo', () => {
     if (storyboarderSketchPane.preventIfLocked()) return
@@ -1557,13 +1557,13 @@ const loadBoardUI = async () => {
     getSelections: () => selections,
     onTextInput: active => { textInputMode = active; textInputAllowAdvance = false },
     getSceneCount: () => scriptData ? scriptData.filter(data => data.type === 'scene').length : 1,
-    // Szenen-Marker: bei Drehbuch-Projekten „SC n · Slugline“, sonst der Dateiname (jede Szene ist eine eigene .storyboarder-Datei)
+    // Scene marker: for script projects "SC n · Slugline", otherwise the file name (each scene is its own .storyboarder file)
     getSceneLabel: () => {
       let scene = getSceneObjectByIndex(currentScene)
       if (scene) return `SC ${scene.scene_number} · ${scene.slugline}`
       return boardFilename ? path.basename(boardFilename, path.extname(boardFilename)) : null
     },
-    // Szenenmarke am Ende des Lineals (nur Drehbuch-Projekte): naechste Szene, Klick laedt sie
+    // Scene marker at the end of the ruler (script projects only): next scene, a click loads it
     getNextSceneLabel: () => {
       let scene = getSceneObjectByIndex(currentScene + 1)
       return scene ? `SC ${scene.scene_number} · ${scene.slugline}` : null
@@ -1587,7 +1587,7 @@ const loadBoardUI = async () => {
         : boardData.boards[currentBoard].time || 0
     },
     getAudioBuffer: filename => audioPlayback.getAudioBufferByFilename(filename),
-    // wie ein Klick aufs Thumbnail: Shift = Bereich waehlen, Klick in die Auswahl behaelt sie
+    // like a click on the thumbnail: Shift = select range, clicking inside the selection keeps it
     onSelect: async (index, { shift } = {}) => {
       if (selections.has(index)) return
       if (shift) {
@@ -1612,7 +1612,7 @@ const loadBoardUI = async () => {
       }
     },
     onSetDuration: (index, duration) => {
-      // wie das Timing-Feld rechts: Dauer setzen, Datei als geaendert markieren
+      // like the timing field on the right: set the duration, mark the file as changed
       storeUndoStateForScene(true)
       boardData.boards[index].duration = duration
       storeUndoStateForScene(false)
@@ -1621,7 +1621,7 @@ const loadBoardUI = async () => {
       renderMetaData()
       notifyUndo(`Duration of board ${boardData.boards[index].shot || index + 1}: ${(duration / 1000).toFixed(1)} s`)
     },
-    // Rollschnitt am Board-Anfang: beide Dauern in einem Undo-Schritt
+    // Roll edit at the start of a board: both durations in one undo step
     onSetDurations: pairs => {
       storeUndoStateForScene(true)
       pairs.forEach(([index, duration]) => { boardData.boards[index].duration = duration })
@@ -1632,7 +1632,7 @@ const loadBoardUI = async () => {
       const b = boardData.boards[pairs[pairs.length - 1][0]]
       notifyUndo(`Cut moved: board ${b.shot} now starts at ${((b.time || 0) / 1000).toFixed(2)} s`)
     },
-    // Auswahl (zusammenhaengend) vor die Einfuegeposition verschieben; gleiche Logik wie das Thumbnail-Raster
+    // Move the (contiguous) selection before the insert position; same logic as the thumbnail grid
     onMoveBoards: async position => {
       if (!selections.size) return false
       await saveImageFile()
@@ -1642,7 +1642,7 @@ const loadBoardUI = async () => {
       await gotoBoard(currentBoard, true)
       return didChange
     },
-    // Kamerabewegung ueber die Timeline setzen: indices = Board oder Pan-Kette (erstes Board bekommt die Bewegung)
+    // Set the camera move via the timeline: indices = board or pan chain (the first board gets the move)
     onSetCameraMove: (indices, type) => {
       storeUndoStateForScene(true)
       indices.forEach((i, n) => {
@@ -1683,8 +1683,8 @@ const loadBoardUI = async () => {
   })
   window.__trackTimeline = trackTimeline
   initLayoutPresets()
-  // Pruef-Haken fuer Evals (.claude/pruefung/evals/timeline-m1.js)
-  // Filterfeld der Liste links: Tasten gehen ins Feld, nicht an Stifte/Menue; Esc leert es
+  // Test hook for automated checks
+  // Filter field of the list on the left: keys go into the field, not to pens/menu; Esc clears it
   const listFilter = document.querySelector('#list-filter-input')
   listFilter.addEventListener('focus', () => { textInputMode = true; textInputAllowAdvance = false })
   listFilter.addEventListener('blur', () => { textInputMode = false })
@@ -1705,7 +1705,7 @@ const loadBoardUI = async () => {
     toolbarState: () => Object.assign({}, store.getState().toolbar),
     onionEnabled: () => onionSkin.state.enabled,
     sketchPane: () => storyboarderSketchPane,
-    // Evals: Boards mit Text anlegen, ohne Klickstrecke
+    // Automated checks: create boards with text without clicking through the UI
     addBoard: async fields => {
       await gotoBoard(await newBoard())
       Object.assign(boardData.boards[currentBoard], fields)
@@ -1725,7 +1725,7 @@ const loadBoardUI = async () => {
   }
 
   notifications.init(document.getElementById('notifications'), prefsModule.getPrefs()['enableNotifications'])
-  // Zufallszitate unten rechts entfallen (UI-Konzept): setupRandomizedNotifications()
+  // The random quotes at the bottom right are dropped: setupRandomizedNotifications()
 
   //
   //
@@ -2306,7 +2306,7 @@ const loadBoardUI = async () => {
 
       if (!board.audio) return
 
-      // per Undo umkehrbar (die Datei bleibt auf der Platte) -> keine Rueckfrage, Meldung mit Undo
+      // reversible via undo (the file stays on disk) -> no confirmation, notification with undo
       const shouldClear = true
 
       if (shouldClear) {
@@ -2438,7 +2438,7 @@ const loadBoardUI = async () => {
       notifications.notify(...rest)
     }
   })
-  // Zeile "Audio" im Inspector zeigt den Dateinamen: bei jeder Aenderung mitziehen
+  // The "Audio" row in the inspector shows the file name: update it on every change
   {
     const setAudioState = audioFileControlView.setState.bind(audioFileControlView)
     audioFileControlView.setState = state => { setAudioState(state); renderFoldValues() }
@@ -2809,7 +2809,7 @@ const addToLineMileage = value => {
 const onDrawIdle = () => {
   clearTimeout(drawIdleTimer)
 
-  // update the line mileage (Statistik)
+  // update the line mileage (statistics)
   renderStats()
 
   // update the thumbnail
@@ -3994,7 +3994,7 @@ let renderMarkerPosition = () => {
 const renderShotMetadata = () => {
   const board = boardData.boards[currentBoard]
   document.querySelector('#board-metadata #shot').innerHTML = `${i18n.t('main-window.board-information.shot')} ` + board.shot
-  // Kopf in einer Zeile: "Shot 1B ... Board 2 of 6"; die Szene steht in der Buehnen-Kopfzeile, hier nur als Tooltip
+  // Header in one row: "Shot 1B ... Board 2 of 6"; the scene is in the stage header, here only as a tooltip
   const sub = `${i18n.t('main-window.board-information.board')} ` + board.number + ` ${i18n.t("main-window.board-information.of")} ` + boardData.boards.length
   const scene = getSceneObjectByIndex(currentScene)
   const numEl = document.querySelector('#board-metadata #board-numbers')
@@ -4006,7 +4006,7 @@ const renderShotMetadata = () => {
 
 const stripTags = t => String(t).replace(/<[^>]+>/g, '')
 
-// Shot-Generator-Block: "Camera 2 · 35 mm" rechts im Kopf, darunter die Beschreibung aus shotMeta.text
+// Shot Generator block: "Camera 2 · 35 mm" on the right of the header, below it the description from shotMeta.text
 const renderShotGeneratorInfo = () => {
   const info = boardInfo.shotInfo(boardData.boards[currentBoard])
   document.querySelector('#sg-meta').textContent = boardInfo.cameraLabel(info)
@@ -4016,7 +4016,7 @@ const renderShotGeneratorInfo = () => {
   document.querySelector('.bm-sg-cap').classList.toggle('empty', !desc.textContent && !document.querySelector('#sg-meta').textContent)
 }
 
-// Eingeklappte Zeilen im Inspector zeigen ihren aktuellen Wert: Layers, Audio
+// Collapsed rows in the inspector show their current value: Layers, Audio
 const LAYER_NAMES = ['reference', 'fill', 'tone', 'pencil', 'ink', 'notes', 'shot-generator']
 const renderFoldValues = () => {
   if (!boardData || !boardData.boards[currentBoard]) return
@@ -4092,7 +4092,7 @@ let renderMetaData = () => {
     }
   }
 
-  // Standarddauer als Platzhalter, wenn das Board keine eigene hat
+  // default duration as a placeholder if the board has none of its own
   const defaultMs = boardData.defaultBoardTiming || 2000
   document.querySelector('input[name="duration"]').placeholder = boardInfo.msToSeconds(defaultMs)
   document.querySelector('input[name="frames"]').placeholder = String(msecsToFrames(defaultMs))
@@ -4114,7 +4114,7 @@ let renderMetaData = () => {
     document.querySelector('textarea[name="notes"]').value = boardData.boards[currentBoard].notes
   }
   autoGrowTextareas()
-  // erst nach dem Zuruecksetzen der Felder, sonst verschwindet der eigene Kamera-Text
+  // only after resetting the fields, otherwise the custom camera text disappears
   cameraMoveView && cameraMoveView.render()
   renderSceneListMeta()
 
@@ -4136,7 +4136,7 @@ let renderMetaData = () => {
 const renderCaption = () => {
   if (!boardData || !boardData.boards[currentBoard]) return
   const board = boardData.boards[currentBoard]
-  // alte Dialog-Einblendung im Bild (#canvas-caption) ersetzt der Streifen unter dem Board
+  // the old dialogue overlay in the image (#canvas-caption) is replaced by the strip below the board
   document.querySelector('#canvas-caption').style.display = 'none'
   if (!board.dialogue) document.querySelector('#suggested-dialogue-duration').innerHTML = ''
   const el = document.querySelector('#stage-caption')
@@ -4146,14 +4146,14 @@ const renderCaption = () => {
   renderCaptionMode()
 }
 
-// Buehnen-Kopfzeile (Rahmen wie im Shot Generator): aktuelles Board links, Projekt unten in der Liste
+// Stage header (frame like in the Shot Generator): current board on the left, project at the bottom of the list
 const renderStageHead = board => {
   const head = document.querySelector('#stage-board')
   if (head) head.textContent = `Board ${board.shot} · Scene ${currentScene + 1}`
   if (scriptData) markScriptLines()
 }
 
-// ⤢ Buehne maximieren: Liste, Inspector und Timeline aus/ein (nur Ansicht, wird nicht gespeichert)
+// ⤢ Maximize stage: hide/show list, inspector and timeline (view only, not saved)
 const toggleStageMax = () => {
   const on = document.body.classList.toggle('stage-max')
   const btn = document.querySelector('#stage-maximize')
@@ -4367,7 +4367,7 @@ function * loadSketchPaneLayers (signal, board, indexToLoad) {
   // reset zoom/pan
   zoomIndex = ZOOM_CENTER
   storyboarderSketchPane.zoomCenter(ZOOM_LEVELS[zoomIndex])
-  // Pfeile/Folgebild ragen ueber den Bildrand: Buehne wie beim Waehlen der Bewegung anpassen
+  // Arrows/next image extend beyond the image edge: adjust the stage as when choosing the move
   if (cameraMoveView && boardData.boards[currentBoard] === board) cameraMoveView.fitIfNeeded()
 
   if (!hasPosterFrame) renderFakePosterFrame()
@@ -4819,7 +4819,7 @@ let renderTimeline = () => {
   if (getMarkerEl()) getMarkerEl().style.left = markerLeft
 }
 
-// Szenenliste links: "4 boards · 0:09 s" je Szene. Die aktuelle Szene kommt live aus boardData, die anderen aus ihrer .storyboarder-Datei.
+// Scene list on the left: "4 boards · 0:09 s" per scene. The current scene comes live from boardData, the others from their .storyboarder file.
 const sceneBoardDurations = node => {
   let boards = null
   if (Number(node.scene_number) - 1 === currentScene && boardData) {
@@ -4859,7 +4859,7 @@ const renderSceneListMeta = () => {
   renderProjectLine()
 }
 
-// Projektzeile unten in der Liste: „16:9 · 24 fps · 6 boards“ (mit Drehbuch: Boards aller Szenen)
+// Project line at the bottom of the list: "16:9 · 24 fps · 6 boards" (with a script: boards of all scenes)
 const renderProjectLine = () => {
   const el = document.querySelector('#project-line')
   if (!el || !boardData) return
@@ -4875,7 +4875,7 @@ const renderProjectLine = () => {
   el.innerHTML = `<span class="k">Project</span><span class="v">${NavBar.formatAspect(boardData.aspectRatio)} · ${boardData.fps} fps · ${count} ${util.pluralize(count, 'board')}</span>`
 }
 
-// Filterfeld oben in der Liste: blendet Szenen und Drehbuchzeilen aus, die den Text nicht enthalten
+// Filter field at the top of the list: hides scenes and script lines that don't contain the text
 const applyListFilter = () => {
   const input = document.querySelector('#list-filter-input')
   const term = input ? input.value.trim().toLowerCase() : ''
@@ -4885,7 +4885,7 @@ const applyListFilter = () => {
   document.querySelector('#script-col').classList.toggle('filtering', !!term)
 }
 
-// Drehbuchzeile -> Board der aktuellen Szene: Dialog „FIGUR: Text“ bzw. Action-Text im Board
+// Script line -> board of the current scene: dialogue "CHARACTER: text" or action text in the board
 const normScriptText = t => String(t || '').toLowerCase().replace(/<[^>]+>/g, ' ').replace(/[^a-z0-9äöüß]+/g, ' ').trim()
 const boardForScriptItem = item => {
   if (!boardData || !item) return -1
@@ -4900,7 +4900,7 @@ const boardForScriptItem = item => {
   if (idx < 0 && short.length > 3) idx = boardData.boards.findIndex(b => b[field] && normScriptText(b[field]).includes(short))
   return idx
 }
-// aktuelle Zeile (gehoert zum aktuellen Board) mit Akzentbalken markieren, verknuepfte Zeilen klickbar
+// mark the current line (belonging to the current board) with an accent bar, linked lines clickable
 const markScriptLines = () => {
   const items = document.querySelectorAll('#script .item')
   let first = null
@@ -5058,7 +5058,7 @@ let renderScript = () => {
       if (duration || dialogue || action || notes) {
         let board = boardData.boards[currentBoard]
 
-        // Zeile gehoert schon zu diesem Board (Klick hat dorthin gesprungen) -> nichts ersetzen
+        // the line already belongs to this board (the click jumped there) -> replace nothing
         if ((!dialogue || board.dialogue === dialogue) && (!action || board.action === action) &&
             (!notes || board.notes === notes) && (!duration || String(board.duration) === String(duration))) return
 
@@ -5067,7 +5067,7 @@ let renderScript = () => {
         if (action && board.action) shouldConfirm = true
         if (notes && board.notes) shouldConfirm = true
 
-        // per Undo umkehrbar -> keine Rueckfrage
+        // reversible via undo -> no confirmation
         storeUndoStateForScene(true)
         if (duration) board.duration = duration
         if (dialogue) board.dialogue = dialogue
@@ -5309,8 +5309,8 @@ const resize = () => {
 
   const workspaceWidth = windowWidth - scenesWidth - scriptWidth
 
-  // Rahmen wie im Shot Generator: die Leiste ist eine feste 40-px-Zeile und die Stifte stehen
-  // senkrecht an der Buehne – die alten Schmal-Stufen (kleinere Knoepfe, gestauchte Stifte) entfallen
+  // Frame like in the Shot Generator: the bar is a fixed 40 px row and the pens stand
+  // vertically at the stage – the old narrow steps (smaller buttons, squeezed pens) are dropped
   void workspaceWidth
   toolbarEl.classList.remove('with-toolbar-small', 'with-workspace-small')
 }
@@ -5456,7 +5456,7 @@ window.onkeydown = (e) => {
     }
 
     if (!storyboarderSketchPane.getIsDrawingOrStabilizing()) {
-      // Rundgang 11: Leertaste spielt ab, solange nicht hineingezoomt ist (darueber verschiebt sie die Ansicht)
+      // Space plays as long as the view isn't zoomed in (beyond that it pans the view)
       if (storyboarderSketchPane.sketchPane.zoom <= 1) {
         if (isCommandPressed('menu:navigation:play')) {
           e.preventDefault()
@@ -5760,8 +5760,8 @@ const renderViewMode = () => {
     'with-scenes-visible',
     document.querySelector('#scenes').style.display == 'block'
   )
-  // Liste links (Szenen/Drehbuch): mit Drehbuch folgt sie den Ansichten; ohne Drehbuch steht sie
-  // wie im Shot Generator immer da (Hinweis + Projektzeile), solange der Inspector sichtbar ist
+  // List on the left (scenes/script): with a script it follows the views; without a script it is
+  // always there like in the Shot Generator (hint + project line) as long as the inspector is visible
   const listVisible = scriptData
     ? (document.querySelector('#script').style.display == 'block' || document.querySelector('#scenes').style.display == 'block')
     : document.querySelector('#board-metadata').style.display != 'none'
@@ -5770,7 +5770,7 @@ const renderViewMode = () => {
   document.body.classList.toggle('without-script', !scriptData)
 }
 
-// Seiten im Hauptfenster: 'board' oder 'export' (Shot ist ein eigenes Fenster)
+// Pages in the main window: 'board' or 'export' (Shot is a separate window)
 const showPage = page => {
   if (page === 'export') {
     exportPage.show()
@@ -5781,12 +5781,12 @@ const showPage = page => {
 }
 
 const toggleTimeline = () => {
-  // Menue-Umschalter: Grid <-> Draw, ueber die Layout-Vorlagen (UI-10)
+  // Menu toggle: Grid <-> Draw, via the layout presets
   applyLayout(shouldRenderThumbnailDrawer ? 'draw' : 'grid')
 }
 
-// Layout-Vorlagen in der Leiste oben (UI-10): Draw = grosse Buehne, Edit = grosse Timeline
-// mit kleinerer Buehne, Grid = altes Boards-Raster. Die Wahl bleibt in localStorage (sb.layout).
+// Layout presets in the top bar: Draw = large stage, Edit = large timeline
+// with a smaller stage, Grid = old boards grid. The choice is kept in localStorage (sb.layout).
 const LAYOUTS = [
   ['draw', 'Draw', 'Draw – for drawing: large stage, compact timeline below'],
   ['edit', 'Edit', 'Edit – for timing: large timeline with taller tracks, smaller stage'],
@@ -6711,7 +6711,7 @@ let moveSelectedBoards = position => {
 
     storeUndoStateForScene(true)
 
-    // „Pan ohne Schnitt“ verbindet ein Board mit seinem Nachfolger: hat ein Board danach einen anderen Nachfolger, wird die Verbindung getrennt
+    // "Pan without cut" connects a board to its successor: if a board gets a different successor afterwards, the connection is removed
     let nextUidBefore = new Map(boardData.boards.map((b, i) => [b.uid, boardData.boards[i + 1] && boardData.boards[i + 1].uid]))
 
     let movedBoards = boardData.boards.splice(firstSelection, numRemoved)
@@ -6974,7 +6974,7 @@ const getSceneNumberBySceneId = (sceneId) => {
 const getSceneObjectByIndex = (index) =>
   scriptData && scriptData.find(data => data.type === 'scene' && data.scene_number === index + 1)
 
-// Meldung unten rechts mit Undo-Knopf (Scene-Undo)
+// Notification at the bottom right with an undo button (scene undo)
 const notifyUndo = message => notifications.notify({
   message,
   action: { label: 'Undo', onClick: () => { if (undoStack.getCanUndo()) { undoStack.undo(); sfx.rollover() } } }
@@ -7585,12 +7585,12 @@ const closest = (arr, target) => {
   // none larger
   return arr[arr.length - 1]
 }
-// Rundgang 9: Link in der leeren Skript-Spalte oeffnet File > Import Script…
+// Link in the empty script column opens File > Import Script…
 document.addEventListener('click', e => {
   if (e.target.closest && e.target.closest('#script-import-link')) { e.preventDefault(); ipcRenderer.send('importScriptDialogue') }
 })
 
-// Rundgang 7: Textfelder im Inspector wachsen mit dem Text (bis 240 px), damit man die Zeile darin findet
+// Text fields in the inspector grow with the text (up to 240 px) so you can find the line in them
 const autoGrow = el => {
   if (!el || !el.offsetParent) return
   el.style.height = '0px'
@@ -7601,7 +7601,7 @@ document.addEventListener('input', e => { if (e.target.matches && e.target.match
 document.addEventListener('focusin', e => { if (e.target.matches && e.target.matches('#board-metadata .bm-sec textarea')) autoGrow(e.target) })
 window.addEventListener('resize', () => autoGrowTextareas())
 
-// Fussleiste der Buehne: links Tastenhilfe passend zum Werkzeug, rechts Zoom − / Fit / +
+// Stage footer: key hints for the current tool on the left, zoom − / Fit / + on the right
 function setupStageFoot () {
   const STAGE_HELP = {
     drawing: '<b>1–6</b> pens · <b>7</b> eraser · <b>[ ]</b> size · <b>Shift</b> straight line · <b>Alt</b> quick erase · <b>Space</b> drag pan · <b>← →</b> prev / next board',
@@ -7620,9 +7620,9 @@ function setupStageFoot () {
   document.getElementById('stage-zoom-out').addEventListener('click', () => storyboarderSketchPane.zoomStep(-1, { x: paneCenter()[0], y: paneCenter()[1] }))
   document.getElementById('stage-zoom-in').addEventListener('click', () => storyboarderSketchPane.zoomStep(+1, { x: paneCenter()[0], y: paneCenter()[1] }))
   document.getElementById('stage-zoom-fit').addEventListener('click', () => zoomFit())
-  // Rundgang 5: Strg+Plus/Minus (Menue View > Zoom In/Out) zoomen dasselbe wie − / +
+  // Ctrl+Plus/Minus (menu View > Zoom In/Out) zoom the same as − / +
   ipcRenderer.on('stageZoom', (event, dir) => storyboarderSketchPane.zoomStep(dir, { x: paneCenter()[0], y: paneCenter()[1] }))
-  // Prozentanzeige, damit klar ist, dass − Fit + das Board meinen (nicht die Timeline)
+  // Percentage display, so it's clear that − Fit + refer to the board (not the timeline)
   const pct = document.getElementById('stage-zoom-pct')
   if (pct) {
     let lastZ
@@ -7644,7 +7644,7 @@ function setupStageFoot () {
   store.subscribe(renderHelp)
   renderHelp()
 }
-// "Fit": Board passt in die Buehne (Menue View > Actual Size / zoom-reset); Kamerapfeile bleiben im Bild
+// "Fit": the board fits into the stage (menu View > Actual Size / zoom-reset); camera arrows stay in view
 const zoomFit = () => {
   zoomIndex = ZOOM_CENTER
   storyboarderSketchPane.zoomCenter(ZOOM_LEVELS[zoomIndex])
@@ -7790,7 +7790,7 @@ ipcRenderer.on('storyboarder:get-boards', event => {
       hasSg: board.sg ? true : false,
       number: board.number,
       duration: boardModel.boardDuration(boardData, board),
-      // aktive Kamera aus den SG-Daten: { name, fov } oder null
+      // active camera from the SG data: { name, fov } or null
       camera: (() => {
         const d = board.sg && board.sg.data
         const objs = (d && d.sceneObjects) || {}
@@ -7831,7 +7831,7 @@ ipcRenderer.on('storyboarder:get-state', event => {
   )
 })
 
-// Menue Datei > Print/Export PDF
+// Menu File > Print/Export PDF
 ipcRenderer.on('export-page:open', () => showPage('export'))
 
 ipcRenderer.on('exportPDF:getProjectData-request', (event, ...args) => {

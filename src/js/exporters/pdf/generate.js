@@ -12,8 +12,8 @@ const stringContainsForeign = require('./string-contains-foreign')
 const formatMsecs = require('./format-msecs')
 const CameraMove = require('../../shared/camera-move')
 
-// Kamerapfeile werden pro Seite gesammelt und nach allen Boards gezeichnet,
-// damit sie ueber den Bildrand (und ggf. Nachbarzellen) hinausragen und nicht verdeckt werden
+// Camera arrows are collected per page and drawn after all boards,
+// so they can extend beyond the image edge (and into neighboring cells if needed) without being covered
 let pendingCameraMoves = []
 const queueCameraMove = (board, imageR, cfg) => {
   if (cfg.enableCameraMoves === false || !board.cameraMove) return

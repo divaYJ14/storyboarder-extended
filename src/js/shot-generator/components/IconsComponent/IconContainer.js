@@ -44,10 +44,10 @@ const generateSprite = ( color, sprite ) => {
     })
 }
 
-// Texturen je Symboltyp: normal und in Akzentfarbe (gewaehltes Objekt in der Draufsicht, siehe IconSprites.setSelected)
+// Textures per symbol type: normal and in the accent color (selected object in the top view, see IconSprites.setSelected)
 export const iconMaps = {}
 
-// Kopie des Symbols in Akzentfarbe: Helligkeit des Originals bleibt (Details sichtbar), Farbton wird --accent
+// Copy of the symbol in the accent color: the original's brightness stays (details visible), the hue becomes --accent
 const accentTexture = (img) => {
     const size = 128
     const canvas = document.createElement('canvas')

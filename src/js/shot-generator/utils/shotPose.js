@@ -1,12 +1,12 @@
-// Reine Pose-Rechnung fuer die Shot-Chips (Size / Angle / Framing / On): liefert die Kamerapose zurueck,
-// ohne Kamera oder Redux anzufassen. Die Anwendung (updateObject) macht der Aufrufer – so kann dieselbe
-// Rechnung fuer Hover-Vorschauen laufen (Hint-Bild, Vorschau im Panel) und beim Klick die echte Kamera setzen.
+// Pure pose computation for the shot chips (size / angle / framing / on): returns the camera pose
+// without touching the camera or Redux. Applying it (updateObject) is up to the caller – so the same
+// computation can run for hover previews (hint image, preview in the panel) and set the real camera on click.
 //
 // Framing:
-//   single  Groesse/Winkel um die "On"-Figur (cameraUtils.computeShot)
-//   ots     hinter der naechsten anderen Figur, Blick auf die "On"-Figur; Kamera bleibt auf ihrer Seite der Handlungsachse
-//   two     beide Figuren im Bild, Kamera senkrecht zur Verbindungslinie auf der aktuellen Seite
-//   pov     Augenhoehe der "On"-Figur, Blick auf den Kopf der anderen
+//   single  size/angle around the "On" character (cameraUtils.computeShot)
+//   ots     behind the nearest other character, looking at the "On" character; the camera stays on its side of the line of action
+//   two     both characters in frame, camera perpendicular to the line between them on the current side
+//   pov     eye height of the "On" character, looking at the other one's head
 import * as THREE from 'three'
 import {
   ShotSizes, ShotAnglesInfo,
@@ -15,11 +15,11 @@ import {
 
 const Y_UP = new THREE.Vector3(0, 1, 0)
 
-// Zwei-Figuren-Bild: engere Groessen als MCU ergeben bei zwei Personen keinen Sinn
+// Two-character shot: sizes tighter than MCU make no sense with two people
 export const TWO_SHOT_SIZES = [ShotSizes.EXTREME_LONG, ShotSizes.LONG, ShotSizes.MEDIUM, ShotSizes.MEDIUM_CLOSE_UP]
 
 const sideOf = (axis, origin, point) => {
-  // Vorzeichen des 2D-Kreuzprodukts (xz) von Achse und (Punkt - Ursprung); 0 -> 0
+  // Sign of the 2D cross product (xz) of the axis and (point - origin); 0 -> 0
   const c = axis.x * (point.z - origin.z) - axis.z * (point.x - origin.x)
   return c > 1e-6 ? 1 : c < -1e-6 ? -1 : 0
 }
@@ -33,7 +33,7 @@ const nearestOther = (characters, subject) => {
   return others.sort((a, b) => a.position.distanceTo(pos) - b.position.distanceTo(pos))[0]
 }
 
-// Position aus Zentrum, horizontaler Richtung (zur Kamera hin), Abstand und Winkelchip
+// Position from center, horizontal direction (towards the camera), distance and angle chip
 const orbit = (center, horizontal, dist, angle) => {
   const a = ShotAnglesInfo[angle] || 0
   const p = center.clone().addScaledVector(horizontal, dist * Math.cos(a))
@@ -53,7 +53,7 @@ const twoShot = ({ camera, subject, other, size, angle, fov, aspect }) => {
   if (length < 0.05) return null
   axis.divideScalar(length)
   const mid = ca.clone().add(cb).multiplyScalar(0.5)
-  // Senkrechte zur Achse; Seite = die, auf der die Kamera gerade steht
+  // Perpendicular to the axis; side = the one the camera is currently on
   const n = new THREE.Vector3(-axis.z, 0, axis.x)
   const s = sideOf(axis, mid, camera.position) || 1
   const toCamera = n.multiplyScalar(s)
@@ -75,7 +75,7 @@ const ots = ({ camera, subject, foreground, angle, fov }) => {
   const axisProbe = new THREE.Vector3(subject.position.x - foreground.position.x, 0, subject.position.z - foreground.position.z)
   if (axisProbe.length() < 0.05) return null
   axisProbe.normalize()
-  // Kamera bleibt auf ihrer Seite der Achse (180-Grad-Regel); bei 0 (genau auf der Achse) wie bisher links
+  // The camera stays on its side of the axis (180-degree rule); at 0 (exactly on the axis) left as before
   const s = sideOf(axisProbe, foreground.position, camera.position) || -1
   const box = getShotBox(foreground, s < 0 ? ShotSizes.OTS_LEFT : ShotSizes.OTS_RIGHT)
   const sphere = box.getBoundingSphere(new THREE.Sphere())
@@ -99,13 +99,13 @@ const pov = ({ subject, other }) => {
   return { pose: poseFromLookAt(position, target), subject, other }
 }
 
-// Szene -> Figuren-Objekte (wie SceneManagerR3fLarge)
+// Scene -> character objects (like SceneManagerR3fLarge)
 export const getSceneCharacters = scene => (scene && scene.children[0])
   ? scene.children[0].children.filter(o => o.userData.type === 'character')
   : []
 
-// shot = { size, angle, framing, character } (wie in state.cameraShots), selections = Auswahl-IDs.
-// Rueckgabe: { pose, subject, other } oder null (nicht berechenbar, z. B. nur eine Figur bei ots/two/pov).
+// shot = { size, angle, framing, character } (as in state.cameraShots), selections = selected IDs.
+// Returns: { pose, subject, other } or null (not computable, e.g. only one character for ots/two/pov).
 export const computeShotForCamera = ({ scene, camera, shot, selections = [] }) => {
   try {
     const characters = getSceneCharacters(scene)

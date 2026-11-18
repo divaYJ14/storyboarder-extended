@@ -1,4 +1,4 @@
-// Kleines Dropdown im Kopf des Shot-camera-Panels: "Frame: Off / 2.39 / 1.85 / 4:3 / 5:4 / Custom…" (Overlay, siehe utils/frameOverlay.js)
+// Small dropdown in the shot camera panel header: "Frame: Off / 2.39 / 1.85 / 4:3 / 5:4 / Custom…" (overlay, see utils/frameOverlay.js)
 import React, { useState, useEffect, useRef } from 'react'
 import { useSelector } from 'react-redux'
 import PanelIcon from './PanelIcon'

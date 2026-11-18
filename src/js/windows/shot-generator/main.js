@@ -16,8 +16,8 @@ let memento = {
   height: windowSize.height,
 }
 
-// Fensterlage: zuletzt genutzte Position wiederherstellen; beim ersten Start oder wenn der Monitor
-// nicht mehr da ist, mittig auf dem Monitor des Hauptfensters (Rundgang Teil 2, Punkt 5)
+// Window position: restore the last used position; on first run or when the monitor
+// is no longer there, centered on the main window's monitor
 const placeBounds = saved => {
   const { screen } = electron
   const width = saved.width || 1505
@@ -82,7 +82,7 @@ const show = async (onComplete) => {
     }
   })
   require('@electron/remote/main').enable(win.webContents)
-  // Seitenansicht in eigenem Fenster (window.open im Renderer, gleicher JS-Kontext): ohne Menueleiste
+  // Side view in its own window (window.open in the renderer, same JS context): no menu bar
   win.webContents.setWindowOpenHandler(() => ({
     action: 'allow',
     overrideBrowserWindowOptions: { autoHideMenuBar: true, backgroundColor: '#111114' }

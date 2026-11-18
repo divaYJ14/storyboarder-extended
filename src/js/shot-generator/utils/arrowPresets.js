@@ -1,6 +1,6 @@
-// Pfeilarten (Presets). Punkte lokal zum Pfeil in Redux-Koordinaten:
-// x = rechts (aus Sicht der Kamera beim Anlegen), y = Richtung Kamera, z = Hoehe.
-// Abgestimmt in der Spielwiese (Storyboarder-Extended/planung/prototyp/pfeil-spielwiese.html).
+// Arrow types (presets). Points local to the arrow in Redux coordinates:
+// x = right (as seen from the camera when created), y = towards the camera, z = height.
+// Tuned in a separate prototype playground.
 
 const spiral = () => {
   const p = []
@@ -50,7 +50,7 @@ const ARROW_PRESETS = {
   }
 }
 
-// Felder, die ein Preset am Pfeil setzt (Position/Rotation bleiben)
+// Fields a preset sets on the arrow (position/rotation stay)
 const presetValues = key => {
   const p = ARROW_PRESETS[key]
   return {

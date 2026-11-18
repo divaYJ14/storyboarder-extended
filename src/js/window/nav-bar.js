@@ -1,5 +1,5 @@
-// Seitenleiste unten: Board › Shot › Export (UI-KONZEPT.md, Station A)
-// Board = Hauptfenster-Seite, Shot = holt das Shot-Generator-Fenster nach vorn, Export = eigene Seite im Hauptfenster
+// Sidebar at the bottom: Board › Shot › Export
+// Board = main window page, Shot = brings the Shot Generator window to the front, Export = separate page in the main window
 const ICON = id => `<svg class="nav-bar__icon"><use xlink:href="./img/symbol-defs.svg#${id}"></use></svg>`
 
 class NavBar {
@@ -45,7 +45,7 @@ class NavBar {
   setMeta (text) { this.el.querySelector('.nav-bar__meta').textContent = text }
 }
 
-// Seitenverhaeltnis als benannte Formate (Toleranz 1 %), sonst „1.66:1“
+// Aspect ratio as named formats (tolerance 1 %), otherwise "1.66:1"
 NavBar.formatAspect = ratio => {
   const r = Number(ratio)
   if (!r || !isFinite(r)) return ''

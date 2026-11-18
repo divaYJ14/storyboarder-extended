@@ -7,7 +7,7 @@ const stopPropagation = (fn, ...args) => e => {
   fn(e, ...args)
 }
 
-// Kamera, durch die gerade geschaut wird
+// Camera currently being looked through
 const getActiveIcon = (props) => {
   return (
       (props.type === 'camera' && props.activeCamera === props.id)

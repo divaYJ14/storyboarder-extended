@@ -37,7 +37,7 @@ const Grid = React.memo(({
    numCols,
    itemHeight,
    itemWidth = '100%',
-   initialCount = 0 // so viele Elemente sofort laden (z. B. grosse Ansicht ohne Scrollen)
+   initialCount = 0 // load this many items right away (e.g. large view without scrolling)
 }) => {
   const elementStyle = {
     height: itemHeight,

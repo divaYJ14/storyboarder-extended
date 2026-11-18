@@ -178,15 +178,15 @@ const createImage = (id, camera, room, imagePath = 'placeholder') => {
   })
 }
 
-// Bewegungspfeil (Bandpfeil). points sind lokal zum Pfeil, Redux-Koordinaten (y = Tiefe, z = Hoehe).
-// anchor: optional { x, y } (z. B. ausgewaehlte Figur) – Figurenpfeile werden dort angesetzt
+// Movement arrow (band arrow). points are local to the arrow, Redux coordinates (y = depth, z = height).
+// anchor: optional { x, y } (e.g. selected character) – character arrows are placed there
 const createArrow = (id, camera, room, presetKey = 'walk', anchor = null) => {
   const { presetValues, ARROW_PRESETS } = require('../../shot-generator/utils/arrowPresets')
   let { x, y, rotation } = generatePositionAndRotation(camera, room)
   if (anchor && ARROW_PRESETS[presetKey].kind === 'figure') {
     x = anchor.x
     y = anchor.y
-    // zur Kamera ausrichten, damit "rechts" im Preset auch rechts im Bild ist
+    // align to the camera so "right" in the preset is also right in the image
     rotation = Math.atan2(camera.position.x - x, camera.position.z - y)
   }
 

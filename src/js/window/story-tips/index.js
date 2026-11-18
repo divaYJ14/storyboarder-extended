@@ -9,7 +9,7 @@ class StoryTips {
     this.tips = util.shuffle(tips)
   }
 
-  // Zitat-/Tipp-Einblendungen entfallen (UI-Konzept: Meldungen unten rechts sind kurz und sachlich)
+  // Quote/tip overlays are dropped (notifications at the bottom right are short and factual)
   show () {}
 
   getTipString () {

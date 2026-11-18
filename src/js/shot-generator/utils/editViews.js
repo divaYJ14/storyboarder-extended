@@ -1,6 +1,6 @@
-// Zusaetzliche Ansichten, in denen direkt bearbeitet werden kann (z. B. der freie Blick).
-// Eine Ansicht = { host, canvas, camera }: host bekommt die Maus-Listener, canvas liefert die Groesse,
-// camera ist die Kamera, mit der diese Ansicht rendert.
+// Additional views in which direct editing is possible (e.g. the free view).
+// A view = { host, canvas, camera }: host gets the mouse listeners, canvas provides the size,
+// camera is the camera this view renders with.
 const views = new Set()
 const listeners = new Set()
 const notify = () => listeners.forEach(fn => fn())

@@ -1,6 +1,6 @@
-// Storyboarder Extended: Adresse des Fehlerbericht-Formulars (GitHub-Issue-Formular bug_report.yml).
-// Eigenes Repo: github.com/divaYJ14/storyboarder-extended. Stuende hier wieder ein Platzhalter,
-// blenden Fehler-Pop-up und Help-Menue den Knopf "Report bug" aus.
+// Storyboarder Extended: address of the bug report form (GitHub issue form bug_report.yml).
+// Our own repo: github.com/divaYJ14/storyboarder-extended. If a placeholder were here again,
+// the error pop-up and the Help menu would hide the "Report bug" button.
 const REPORT_BUG_URL = 'https://github.com/divaYJ14/storyboarder-extended/issues/new?template=bug_report.yml'
 
 const isReportBugAvailable = () => !REPORT_BUG_URL.includes('REPLACE-WITH')

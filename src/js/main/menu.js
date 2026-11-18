@@ -23,7 +23,7 @@ const createMenu = ({ store, send }) => {
           }
         ]
       : [],
-    // Storyboarder Extended: Entwicklerwerkzeuge nur im Entwicklermodus
+    // Storyboarder Extended: developer tools only in developer mode
     ...isDev
       ? [
           {
@@ -58,15 +58,15 @@ const createMenu = ({ store, send }) => {
         shell.showItemInFolder(log.transports.file.getFile().path)
       }
     },
-    // Storyboarder Extended: Issue-Formular im eigenen Repo (Adresse in shared/report-bug.js);
-    // ausgeblendet, solange dort noch der Platzhalter steht
+    // Storyboarder Extended: issue form in our own repo (address in shared/report-bug.js);
+    // hidden as long as the placeholder is still there
     ...isReportBugAvailable()
       ? [{
           label: 'Report a Bug…',
           click () { shell.openExternal(REPORT_BUG_URL) }
         }]
       : [],
-    // Info-Fenster (auf macOS zusaetzlich im App-Menue)
+    // About window (on macOS also in the app menu)
     ...process.platform !== 'darwin'
       ? [
           { type: 'separator' },
@@ -168,7 +168,7 @@ const createMenu = ({ store, send }) => {
         label: i18n.t('menu.file.print-pdf'),
         accelerator: keystrokeFor('menu:file:print'),
         click (item, focusedWindow, event) {
-          // oeffnet die Export-Seite im Hauptfenster; das alte Druckfenster ('exportPDF' in main.js) bleibt als Rueckfall
+          // opens the export page in the main window; the old print window ('exportPDF' in main.js) stays as a fallback
           const win = BrowserWindow.getAllWindows().find(w => !w.isDestroyed() && /main-window\.html/.test(w.webContents.getURL()))
           if (win) {
             if (win.isMinimized()) win.restore()
@@ -189,7 +189,7 @@ const createMenu = ({ store, send }) => {
           send('printWorksheet')
         }
       },
-      // Rundgang 9: Drehbuch direkt importieren (wird als Projekt mit Szenen geoeffnet)
+      // Import a script directly (opened as a project with scenes)
       {
         label: i18n.t('menu.file.import-script'),
         click (item, focusedWindow, event) {
@@ -697,7 +697,7 @@ const createMenu = ({ store, send }) => {
           send('zoomReset')
         }
       },
-      // Rundgang 5: Strg+Plus/Minus zoomen das Board (wie − / + unter der Buehne), nicht mehr die ganze Oberflaeche
+      // Ctrl+Plus/Minus zoom the board (like − / + below the stage), no longer the whole UI
       {
         label: 'Zoom In',
         accelerator: process.platform === 'darwin' ? 'CommandOrControl+=' : 'CommandOrControl+Plus',

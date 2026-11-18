@@ -1,4 +1,4 @@
-// Gestrichelter Rahmen + Label ueber dem Shot-Bild, solange eine Chip-Vorschau im Panel laeuft (Variante C).
+// Dashed frame + label over the shot image while a chip preview is running in the panel (variant C).
 import React, { useState, useEffect } from 'react'
 import { subscribePreviewLabel, getPreviewLabel } from '../../utils/shotPreview'
 

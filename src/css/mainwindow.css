@@ -1008,7 +1008,7 @@ input[type=range]:focus::-webkit-slider-runnable-track {
   user-drag: none;
 }
 
-/* Kamerapfeile am Bildrand (camera-move-view.js) */
+/* Camera arrows at the image edge (camera-move-view.js) */
 .camera-move-layer { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 5; }
 .camera-move-layer__handle { fill: none; stroke: transparent; stroke-width: 14px; pointer-events: stroke; cursor: move; }
 .camera-move-layer__handle:hover { stroke: rgba(124,106,239,.35); }
@@ -1023,12 +1023,12 @@ input[type=range]:focus::-webkit-slider-runnable-track {
 #thumbnail-container .thumbnail .camera-move-badge { position: absolute; left: 7px; top: 7px; padding: 0 4px; border-radius: 3px; font-size: 9px; line-height: 13px; background: rgba(20,20,23,.8); color: #fff; }
 
 /* ======================================================================
-   UI-Umbau Hauptfenster (UI-KONZEPT.md): Seitenleiste, Board-Leiste, Spuren-Timeline
-   Farben/Masse nur ueber tokens.css
+   UI rework of the main window: sidebar, board panel, track timeline
+   Colors/sizes only via tokens.css
    ====================================================================== */
 #storyboarder-main { position: relative; min-width: 0; }
 
-/* Reihenfolge unten: Transport, (Boards-Raster | Spuren), Seitenleiste */
+/* Order at the bottom: transport, (board grid | tracks), sidebar */
 #playback { order: 1; height: 40px; padding: 0 12px; box-sizing: border-box; background: var(--bg-1); border-top: 1px solid var(--line); gap: 12px; }
 #thumbnail-container { order: 2; background: var(--bg-0); }
 #timeline { order: 3; }
@@ -1055,7 +1055,7 @@ input[type=range]:focus::-webkit-slider-runnable-track {
 #timeline-mode-control-view span { top: -5px; color: var(--text-2); }
 #timeline-mode-control-view .btn.selected span { color: var(--text); }
 
-/* Seitenleiste Board > Shot > Export */
+/* Sidebar Board > Shot > Export */
 .nav-bar { height: 28px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; background: var(--bg-1); border-top: 1px solid var(--line); font-size: 11px; color: var(--text-3); box-sizing: border-box; }
 .nav-bar__file, .nav-bar__meta { flex: 1; white-space: nowrap; }
 .nav-bar__meta { text-align: right; }
@@ -1069,7 +1069,7 @@ input[type=range]:focus::-webkit-slider-runnable-track {
 .nav-bar__station.active .nav-bar__icon { --color1: var(--text); }
 .nav-bar__sep { color: var(--text-3); }
 
-/* Board-Leiste rechts */
+/* Board panel on the right */
 #board-metadata { width: 320px; background: var(--bg-1); border-left: 1px solid var(--line); box-sizing: border-box; font-size: 12px; }
 #board-metadata:after { background: none; display: none; }
 #board-metadata .scroll-indicator { display: none; }
@@ -1090,7 +1090,7 @@ input[type="checkbox"] + label span { background: var(--bg-2); }
 .shot-generator-open:hover { filter: brightness(1.12); }
 #shot-generator-container .shot-generator-layer-thumbnail { border-radius: 0; }
 
-/* Spuren-Timeline */
+/* Track timeline */
 .tt { order: 2; height: 190px; flex: none; display: flex; background: var(--bg-0); border-top: 1px solid var(--line); overflow: hidden; }
 .tt__heads { width: 84px; flex: none; background: var(--bg-1); border-right: 1px solid var(--line); }
 .tt__head { box-sizing: border-box; display: flex; flex-direction: row; align-items: center; gap: 8px; padding: 0 8px; border-bottom: 1px solid var(--line-2); font-size: 10px; color: var(--text-2); line-height: 1.3; }
@@ -1147,7 +1147,7 @@ body.tt-resizing, body.tt-resizing * { cursor: ew-resize !important; }
 .tt__playhead { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px solid var(--rec); z-index: 5; pointer-events: none; }
 .tt__playhead-flag { position: absolute; top: 0; left: -5px; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 8px solid var(--rec); }
 
-/* Export-Seite */
+/* Export page */
 #export-page { position: absolute; left: 0; right: 0; top: 0; bottom: 28px; z-index: 700; background: var(--bg-0); display: flex; color: var(--text-2); font-size: 12px; }
 #export-page .ex__loading { margin: auto; text-align: center; color: var(--text-2); line-height: 1.8; }
 #export-page code { font-family: var(--mono); color: var(--text); }
@@ -1199,10 +1199,10 @@ body.tt-resizing, body.tt-resizing * { cursor: ew-resize !important; }
 .ex__check input:checked + .ex__box { background: var(--accent); border-color: var(--accent); box-shadow: inset 0 0 0 3px var(--bg-1); }
 
 /* ======================================================================
-   Hauptfenster M2: Board-Seite (hauptfenster-v1) – Board-Leiste, Buehne, Szenenliste, Toolbar
+   Main window: board page – board panel, stage, scene list, toolbar
    ====================================================================== */
 
-/* ---- Board-Leiste rechts ---- */
+/* ---- Board panel on the right ---- */
 .board-metadata-container { padding: 0; overflow-y: auto; align-items: stretch; }
 #board-metadata .hardrule { display: none; }
 .bm-title { padding: 12px 12px 10px; border-bottom: 1px solid var(--line-2); }
@@ -1267,12 +1267,12 @@ body.tt-resizing, body.tt-resizing * { cursor: ew-resize !important; }
 #line-mileage { margin: 0; font-size: 11px; color: var(--text-2); }
 .board-metadata-container > .row { width: auto; margin: 0; padding: 10px 12px; border-bottom: 1px solid var(--line-2); }
 
-/* ---- Buehne ---- */
+/* ---- Stage ---- */
 #stage-col { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 #stage-col #storyboarder-sketch-pane { flex: 1; min-height: 0; height: auto; }
 #stage-caption { height: 28px; flex: none; display: flex; align-items: center; justify-content: center; padding: 0 12px; background: var(--stage); color: #ddd; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #stage-caption b { color: #fff; font-weight: 700; }
-/* Rundgang 2: aus oder ohne Text keine Zeile und kein reservierter Platz (Board passt sich an) */
+/* When off or without text: no line and no reserved space (the board adapts) */
 #stage-caption.off, #stage-caption:empty { display: none; }
 .stage-layers { position: absolute; top: 10px; right: 12px; z-index: 20; display: flex; gap: 2px; padding: 2px; background: var(--bg-0); border-radius: var(--r); cursor: default; }
 .stage-layers a { height: 20px; line-height: 20px; padding: 0 8px; border-radius: 2px; color: var(--text-2); font-size: 11px; text-decoration: none; }
@@ -1295,7 +1295,7 @@ body.tt-resizing, body.tt-resizing * { cursor: ew-resize !important; }
 .stage-menu__it.on .stage-menu__chk { background: var(--accent); border-color: var(--accent); }
 .stage-menu__it.on .stage-menu__chk::after { content: ''; position: absolute; left: 3px; top: 0; width: 4px; height: 8px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
 
-/* ---- Format-Vorschau (Knopfreihe oben links, Maske ueber dem Board) ---- */
+/* ---- Format preview (button row top left, mask over the board) ---- */
 .format-preview { position: absolute; top: 10px; left: 12px; z-index: 20; display: flex; gap: 2px; padding: 2px; background: var(--bg-0); border-radius: var(--r); cursor: default; }
 .format-preview__lbl { display: flex; align-items: center; padding: 0 6px 0 4px; font-size: 11px; color: var(--text-3); }
 .format-preview a { height: 20px; line-height: 20px; padding: 0 8px; border-radius: 3px; color: var(--text-2); font-size: 11px; text-decoration: none; }
@@ -1307,7 +1307,7 @@ body.tt-resizing, body.tt-resizing * { cursor: ew-resize !important; }
 .format-mask__grab { fill: transparent; pointer-events: all; cursor: grab; }
 .format-mask.dragging .format-mask__grab { cursor: grabbing; }
 
-/* ---- Szenen und Drehbuch links (UI-7, Look wie die Szenenliste im Shot Generator) ---- */
+/* ---- Scenes and script on the left (same look as the scene list in the Shot Generator) ---- */
 #script-col { display: none; flex: none; flex-direction: column; width: 220px; height: 100vh; box-sizing: border-box; background: var(--bg-1); border-right: 1px solid var(--line); z-index: 2; }
 #list-filter { flex: none; padding: 8px; }
 #list-filter input { width: 100%; box-sizing: border-box; height: var(--row); background: var(--bg-2); color: var(--text); border: 0; border-radius: var(--r); padding: 0 8px; font-size: 12px; font-family: var(--font); outline: none; }
@@ -1330,7 +1330,7 @@ body.tt-resizing, body.tt-resizing * { cursor: ew-resize !important; }
 #script-col #scenes .section.node { padding: 8px 12px 2px; background: transparent; border: 0; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
 #script-col .filtered-out { display: none !important; }
 
-/* Drehbuch dunkel in Monospace; aktuelle Zeile (gehoert zum aktuellen Board) mit Akzentbalken */
+/* Script dark in monospace; current line (belonging to the current board) with an accent bar */
 #script-col #script { flex: 1; min-height: 0; width: auto; min-width: 0; max-width: none; height: auto; margin: 4px 8px 8px; padding: 10px 8px 10px 10px; background: var(--bg-0); color: var(--text-2); font: 11px/1.45 var(--mono); border: 0; border-radius: var(--r); overflow-y: auto; }
 #script .item { position: relative; padding: 1px 4px; margin: 0 0 8px -4px; border: 0; border-radius: 2px; color: var(--text-2); font-family: var(--mono); font-size: 11px; font-weight: 400; text-shadow: none; }
 #script .item.slugline { color: var(--text); font-weight: 700; }
@@ -1345,7 +1345,7 @@ body.tt-resizing, body.tt-resizing * { cursor: ew-resize !important; }
 #script .item.current { background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--accent); }
 #script .item.current, #script .item.current .dialogue { color: var(--text); }
 
-/* ---- Toolbar oben: Gruppen mit Trennlinien ---- */
+/* ---- Toolbar at the top: groups with separators ---- */
 #toolbar { justify-content: flex-start; padding-left: 12px; padding-right: 0; background: var(--stage); }
 #toolbar .column:first-child { flex: none; }
 #toolbar .column:last-child { flex: 1; align-items: flex-end; padding-right: 12px; padding-bottom: 6px; }
@@ -1358,7 +1358,7 @@ body.tt-resizing, body.tt-resizing * { cursor: ew-resize !important; }
 #toolbar .column:last-child > .group:last-of-type { margin-left: auto; }
 #toolbar .column:last-child > .group_colors { margin-right: 0; }
 .board-metadata-container { overflow-x: hidden; }
-/* Abschnitte nie zusammendruecken (sonst ueberdeckt der naechste Abschnitt den Inhalt); die Leiste scrollt stattdessen */
+/* Never squeeze sections (otherwise the next section covers the content); the bar scrolls instead */
 .board-metadata-container > * { flex-shrink: 0; }
 .board-metadata-container > .row, .bm-fold-body > .row { box-sizing: border-box; max-width: 100%; overflow: hidden; }
 .board-metadata-container .audiofile_container, .board-metadata-container .layers-ui-reference-opacity { max-width: 100%; box-sizing: border-box; }
@@ -1377,24 +1377,24 @@ body.tt-resizing, body.tt-resizing * { cursor: ew-resize !important; }
 .ex__csv table { border-collapse: collapse; font-size: 11px; color: var(--text-2); }
 .ex__csv th { text-align: left; font-weight: 700; color: var(--text); padding: 4px 10px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--stage); }
 .ex__csv td { padding: 4px 10px; border-bottom: 1px solid var(--line); max-width: 260px; }
-/* Toolbar: Pinselgroesse und Deckkraft ("20  100%") rechts neben den Farbfeldern, nicht darunter (dort wurden sie abgeschnitten) */
+/* Toolbar: brush size and opacity ("20  100%") to the right of the color swatches, not below them (they were cut off there) */
 #toolbar .toolbar-brush-modifier-controls { margin: 0; left: 190px; top: 7px; width: auto; justify-content: flex-start; gap: 4px; }
 #toolbar .toolbar-brush-modifier-controls_size, #toolbar .toolbar-brush-modifier-controls_stroke-opacity { padding: 8px 6px; font-size: 12px; color: var(--text-2); }
-/* Drehbuchspalte: Monospace ohne Hinting-Zerhacken */
+/* Script column: monospace without hinting artifacts */
 #script-col #script { text-rendering: geometricPrecision; -webkit-font-smoothing: antialiased; }
 
 /* ======================================================================
-   Rahmen wie im Shot Generator (2026-11-14, Entwurf hauptfenster-v2b.png)
-   Body-Grid: Leiste oben 40 px | Liste 210 · Buehne · Inspector 280 | Fussleiste.
-   Timeline/Transport stehen nur unter der Buehne (#storyboarder-main), Liste und
-   Inspector laufen bis zur Fussleiste. Per Ansichtsmodus (Tab) ausgeblendete
-   Bereiche fallen weg, weil Spalten/Zeilen "auto" sind.
-   Platzhalter fuer spaetere Pakete: #topbar-layouts, #topbar-primary (Leiste),
-   #stage-head-mid (Kopfzeile), #project-line (Liste unten).
+   Frame like in the Shot Generator
+   Body grid: top bar 40 px | list 210 · stage · inspector 280 | footer.
+   Timeline/transport sit only below the stage (#storyboarder-main); list and
+   inspector run down to the footer. Areas hidden by the view mode (Tab)
+   disappear because columns/rows are "auto".
+   Placeholders for later work: #topbar-layouts, #topbar-primary (bar),
+   #stage-head-mid (header), #project-line (bottom of the list).
    ====================================================================== */
 body { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto; position: relative; background: var(--bg-0); }
 #drag-handle { height: 40px; }
-/* Rundgang 1: linke Spalte reicht bis ganz oben, die Leiste beginnt erst ueber der Buehne. */
+/* The left column reaches all the way to the top; the bar starts only above the stage. */
 body > #toolbar { grid-column: 2 / -1; grid-row: 1; }
 body > #script-col { grid-column: 1; grid-row: 1 / 3; width: 210px; height: auto; min-height: 0; }
 body > #storyboarder-main { grid-column: 2; grid-row: 2; min-height: 0; min-width: 0; }
@@ -1404,8 +1404,8 @@ body > #nav-bar { grid-column: 1 / -1; grid-row: 3; }
 body.stage-max #script-col, body.stage-max #board-metadata, body.stage-max #thumbnail-container,
 body.stage-max #timeline, body.stage-max #track-timeline, body.stage-max #scene-timeline-container { display: none !important; }
 
-/* ---- Leiste oben: 40 px, eine Zeile ---- */
-/* Optionen beginnen eine Stift-Feld-Breite (92 px) rechts vom Trennstrich der linken Spalte. */
+/* ---- Top bar: 40 px, one row ---- */
+/* Options start one pen-field width (92 px) to the right of the left column's divider. */
 body #toolbar { height: 40px; box-sizing: border-box; padding: 0 12px 0 92px; align-items: center; gap: 0; background: var(--bg-1); border-bottom: 1px solid var(--line); }
 body #toolbar .column:last-child { flex: 1; align-items: center; height: 40px; padding: 0; }
 body #toolbar .column:last-child > .group:not(.group_colors) { height: 28px; padding: 0 0 0 8px; margin: 0 0 0 8px; }
@@ -1426,7 +1426,7 @@ body #toolbar .toolbar-brush-modifier-controls_size, body #toolbar .toolbar-brus
 #topbar-slots { order: 2; margin-left: auto; display: flex; align-items: center; gap: 8px; -webkit-app-region: no-drag; }
 #topbar-slots:empty, #topbar-layouts:empty, #topbar-primary:empty { display: none; }
 
-/* ---- Liste links ---- */
+/* ---- List on the left ---- */
 #script-empty { display: none; padding: 8px 12px; font-size: 11px; line-height: 1.5; color: var(--text-3); }
 body.without-script #script-empty { display: block; }
 #script-import-link { color: var(--accent); text-decoration: none; font-weight: 600; }
@@ -1438,13 +1438,13 @@ body.without-script #script-col #script, body.without-script #script-file { disp
 body.without-script #list-filter, body.without-script #scenes-head { display: none; }
 #project-line:empty { display: none; }
 
-/* ---- Buehnen-Kopfzeile: Board · Szene | Format-Vorschau | Arrows/Guides/Captions ⤢ ⧉ ---- */
+/* ---- Stage header: board · scene | format preview | Arrows/Guides/Captions ⤢ ⧉ ---- */
 #stage-head { flex: none; height: 32px; display: flex; align-items: center; gap: 10px; padding: 0 8px 0 12px; box-sizing: border-box; background: var(--bg-1); border-bottom: 1px solid var(--line); }
 #stage-board { flex: none; font-size: 12px; font-weight: 700; color: var(--text); white-space: nowrap; }
 #stage-head-mid { flex: 1; min-width: 0; display: flex; justify-content: center; }
 #stage-head-right { flex: none; display: flex; align-items: center; gap: 4px; }
 #stage-head .format-preview, #stage-head .stage-layers { position: static; z-index: auto; }
-#storyboarder-sketch-pane .stage-menu { top: 4px; right: 64px; } /* buendig unter Arrows/Guides/Captions in der Kopfzeile (rechts davon ⤢ ⧉) */
+#storyboarder-sketch-pane .stage-menu { top: 4px; right: 64px; } /* flush below Arrows/Guides/Captions in the header (⤢ ⧉ to the right of it) */
 .stage-head-btn { width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--r); background: transparent; color: var(--text-2); font-size: 14px; line-height: 24px; cursor: pointer; }
 .stage-head-btn:hover:not(:disabled) { background: var(--bg-3); color: var(--text); }
 .stage-head-btn.on { background: var(--bg-3); color: var(--text); }
@@ -1452,17 +1452,17 @@ body.without-script #list-filter, body.without-script #scenes-head { display: no
 body #toolbar .column:last-child > .group.group_editor { margin-left: auto; }
 
 /* ======================================================================
-   Stifte an der Buehne, Werkzeug-Optionen oben (2026-11-14, Entwurf hauptfenster-v2b.png)
-   #tool-dock schwebt oben links in der Buehne: Original-Stiftbilder (Spitze zur Zeichnung,
-   aktiver hinterlegt und vorgeschoben), darunter Bewegen/Skalieren/Lasso | Fuellen/Radierer/Loeschen.
-   Kopfleiste: aktives Werkzeug, Size, Opacity, Farben, Undo/Redo, Guides ▾, Onion skin, Light box.
-   #stage-foot: Tastenhilfe links, Zoom − Fit + rechts.
+   Pens at the stage, tool options at the top
+   #tool-dock floats at the top left of the stage: original pen images (tip towards the drawing,
+   active one highlighted and pushed forward), below them move/scale/lasso | fill/eraser/clear.
+   Header bar: active tool, size, opacity, colors, undo/redo, Guides ▾, onion skin, light box.
+   #stage-foot: key hints on the left, zoom − Fit + on the right.
    ====================================================================== */
 #stage-col { position: relative; }
 #tool-dock { position: absolute; z-index: 20; left: 8px; top: 40px; width: 92px; padding: 4px 0 6px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 6px; background: var(--bg-1); border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 4px 14px rgba(0,0,0,.35); -webkit-app-region: no-drag; user-select: none; }
 #toolbar[style*="display: none"] ~ #storyboarder-main #tool-dock, #toolbar[style*="display: none"] ~ #storyboarder-main #stage-foot { display: none; }
-/* Stifte: Reihe mit Spitzen nach unten, als Ganzes um -90° gedreht -> Spalte, Spitzen nach rechts.
-   row-reverse, damit die DOM-Reihenfolge (1 oben … 6 unten) nach dem Drehen von oben nach unten laeuft. */
+/* Pens: row with tips pointing down, rotated by -90° as a whole -> column, tips pointing right.
+   row-reverse so the DOM order (1 top … 6 bottom) runs top to bottom after rotation. */
 #tool-dock .tool-dock_pens { position: relative; width: 84px; height: 168px; flex: none; }
 #tool-dock .tool-dock_pens-rot { position: absolute; left: 0; top: 0; width: 168px; height: 84px; display: flex; flex-direction: row-reverse; transform-origin: 0 0; transform: rotate(-90deg) translateX(-100%); }
 #tool-dock .tool-dock_pens .button { flex: none; width: 28px; height: 84px; box-sizing: border-box; padding: 0 2px; display: flex; align-items: flex-start; justify-content: center; border-radius: 3px; cursor: pointer; }
@@ -1484,7 +1484,7 @@ body #toolbar .column:last-child > .group.group_editor { margin-left: auto; }
 #tool-dock .tool-dock_grid .button.active { background: var(--accent); }
 #tool-dock .tool-dock_grid .button.active .icon { --color1: #fff; --color2: var(--accent); fill: #fff; }
 
-/* Kopfleiste: aktives Werkzeug, Beschriftungen, Guides ▾ / Onion skin / Light box */
+/* Header bar: active tool, captions, Guides ▾ / Onion skin / Light box */
 .toolbar-active-tool { flex: none; display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px 0 8px; margin-right: 10px; border-radius: var(--r); background: var(--bg-2); color: var(--text); font-size: 12px; white-space: nowrap; }
 body #toolbar .toolbar-active-tool { width: auto; max-width: 180px; }
 body #toolbar .toolbar-active-tool .icon { flex: none; width: 16px; height: 16px; min-width: 0; min-height: 0; max-width: 16px; max-height: 16px; margin: 0; --color1: #ddd; --color2: var(--line); fill: #ddd; }
@@ -1501,7 +1501,7 @@ body #toolbar .column:last-child > .group_view .button.button-text.disabled { op
 body #toolbar .column:last-child > .group_view .button.button-text.disabled:hover { background: transparent; }
 .stage-menu.stage-menu--anchored { position: fixed; right: auto; z-index: 1000; }
 
-/* Fussleiste der Buehne */
+/* Stage footer */
 #stage-foot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 34px; padding: 0 8px 6px; box-sizing: border-box; }
 #stage-help { min-width: 0; padding: 5px 10px; border-radius: var(--r); background: var(--bg-1); font-size: 11px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #stage-help b { font-weight: 600; color: var(--text-2); }
@@ -1512,15 +1512,15 @@ body #toolbar .column:last-child > .group_view .button.button-text.disabled:hove
 .stage-zoom-pct { min-width: 38px; padding: 0 4px; color: var(--text-3, var(--text-2)); font-size: 11px; text-align: right; font-variant-numeric: tabular-nums; }
 
 /* ======================================================================
-   Hauptfenster UI-8: Inspector rechts (hauptfenster-v2b) – Kopf in einer Zeile,
-   Ablauf Shot -> Kamerabewegung -> Zeit -> Text, Seltenes eingeklappt mit Wert in der Zeile
+   Main window: inspector on the right – header in one row,
+   order shot -> camera move -> time -> text, rarely used items collapsed with their value in the row
    ====================================================================== */
 #board-metadata .bm-title { display: flex; align-items: center; gap: 8px; min-height: 22px; }
 #board-metadata .bm-title .smallicon { width: 14px; height: 14px; margin: 0; top: 0; filter: none; --color1: var(--text-2); --color2: var(--line); flex: none; }
 #board-metadata .bm-title .number { font-size: 15px; font-weight: 700; }
 #board-metadata .bm-title .sp { flex: 1; }
 #board-metadata .bm-title .bm-sub { margin: 0; white-space: nowrap; }
-/* Abschnittskoepfe wie im Entwurf ohne Symbol */
+/* Section headers without icon */
 #board-metadata .bm-sec > .bm-h > .smallicon { display: none; }
 .bm-link { display: inline-flex; align-items: center; gap: 5px; color: var(--text-2); font-size: 11px; font-weight: 300; text-decoration: none; cursor: pointer; }
 .bm-link:hover { color: var(--text); }
@@ -1534,10 +1534,10 @@ body #toolbar .column:last-child > .group_view .button.button-text.disabled:hove
 #bm-sg .shot-generator-layer-thumbnail a { display: block; position: absolute; inset: 0; }
 #bm-sg .shot-generator-layer-thumbnail a::after { content: "Open in Shot Generator"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(20, 18, 30, .55); color: #fff; font-size: 12px; font-weight: 700; opacity: 0; transition: opacity .12s; }
 #bm-sg .shot-generator-layer-thumbnail a:hover::after { opacity: 1; }
-.bm-sg-cap #sg-desc::before { content: "\0020\00b7\0020"; } /* Escape frisst sonst das folgende Leerzeichen */
+.bm-sg-cap #sg-desc::before { content: "\0020\00b7\0020"; } /* otherwise the escape swallows the following space */
 .bm-sg-cap #sg-meta:empty + #sg-desc::before { content: none; }
 .bm-sg-cap:empty, .bm-sg-cap.empty { display: none; }
-/* Timing als Zeilen: Beschriftung links, Wert rechts */
+/* Timing as rows: label left, value right */
 .bm-row { display: flex; align-items: center; gap: 8px; min-height: var(--row); }
 .bm-row .bm-k { width: 64px; flex: none; color: var(--text-2); font-size: 11px; font-weight: 300; cursor: default; }
 #board-metadata .bm-row .bm-dur { flex: 1; display: flex; align-items: center; justify-content: flex-end; gap: 4px; height: var(--row); padding: 0 8px; background: var(--bg-2); border-radius: var(--r); }
@@ -1547,7 +1547,7 @@ body #toolbar .column:last-child > .group_view .button.button-text.disabled:hove
 #board-metadata .bm-row .bm-num input[type=text] { width: 4.5ch; flex: none; }
 #board-metadata .bm-row .bm-num input[type=text]:focus { color: #fff; }
 .bm-dot { color: var(--text-3); font: 11px var(--mono); }
-/* New shot als Schalter (Checkbox bleibt das Datenfeld) */
+/* New shot as a toggle (the checkbox stays the data field) */
 #new-shot input[type=checkbox] { position: absolute; opacity: 0; width: 0; height: 0; margin: 0; pointer-events: none; }
 #new-shot label.bm-switch { display: block; position: relative; width: 26px; height: 14px; border-radius: 7px; background: var(--bg-3); cursor: pointer; }
 #new-shot label.bm-switch span, #new-shot input[type="checkbox"] + label.bm-switch span { position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--text-2); margin: 0; transition: left .12s; }
@@ -1555,10 +1555,10 @@ body #toolbar .column:last-child > .group_view .button.button-text.disabled:hove
 #new-shot input:checked + label.bm-switch span { left: 14px; background: #fff; }
 #new-shot input:checked + label.bm-switch span::after { content: none; }
 #new-shot input:disabled + label.bm-switch { opacity: .4; cursor: default; }
-/* Dialogue / Action: normale Schrift, kompakte Felder */
+/* Dialogue / Action: normal font, compact fields */
 #board-metadata .bm-sec textarea { font-family: var(--font); font-size: 12px; height: 32px; min-height: 32px; max-height: 240px; padding: 7px 8px; overflow-y: auto; }
 #board-metadata .bm-sec textarea::placeholder { color: var(--text-3, #777); font-style: italic; }
-/* Eingeklappte Zeilen: Name links, aktueller Wert rechts */
+/* Collapsed rows: name left, current value right */
 #board-metadata .bm-fold > .bm-fold-head { font-size: 12px; font-weight: 300; color: var(--text-2); }
 #board-metadata .bm-fold > .bm-fold-head > span[id$="-title"] { color: var(--text-2); }
 .bm-val { color: var(--text); font-size: 12px; font-weight: 300; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px; }
@@ -1569,9 +1569,9 @@ body #toolbar .column:last-child > .group_view .button.button-text.disabled:hove
 #bm-audio .audiofile_container { margin: 0; }
 
 /* ======================================================================
-   Timeline mit Transport im Kopf (UI-9, Entwurf hauptfenster-v2b.png)
-   Die fruehere Transportzeile (40 px) ist jetzt der 28 px hohe Kopf der Timeline:
-   Timecode links, Abspieltasten mittig (absolut zentriert), rechts Zusammenfassung + Zoom.
+   Timeline with transport in its header
+   The former transport row (40 px) is now the 28 px high header of the timeline:
+   timecode left, playback buttons in the middle (absolutely centered), summary + zoom on the right.
    ====================================================================== */
 #playback { position: relative; height: 28px; padding: 0 8px; gap: 10px; justify-content: flex-start; background: var(--bg-1); border-top: 1px solid var(--line); }
 #playback #icons { position: absolute; left: 50%; top: 0; height: 100%; transform: translateX(-50%); flex: none; align-items: center; }
@@ -1592,13 +1592,13 @@ body #toolbar .column:last-child > .group_view .button.button-text.disabled:hove
 #timeline-mode-control-view .btn-group .btn { display: flex; align-items: center; gap: 4px; }
 #timeline-mode-control-view .btn-group .btn span { top: 0; }
 #timeline-mode-control-view .btn .icon { margin-left: 0; filter: none; }
-/* Szenenmarken im Lineal: aktuelle Szene am Anfang, naechste Szene hinter dem Ende (klickbar) */
+/* Scene markers in the ruler: current scene at the start, next scene after the end (clickable) */
 .tt__scene--next { background: var(--bg-2); border-left-color: var(--text-3); color: var(--text-2); font-weight: 500; pointer-events: auto; cursor: pointer; }
 .tt__scene--next:hover { background: var(--bg-3); color: var(--text); }
 
 /* ======================================================================
-   Layout-Vorlagen Draw/Edit/Grid + "New board" in der Leiste oben (UI-10)
-   ersetzen den Boards/Timeline-Umschalter in der Timeline-Kopfzeile
+   Layout presets Draw/Edit/Grid + "New board" in the top bar
+   replace the Boards/Timeline switch in the timeline header
    ====================================================================== */
 #timeline-mode-control-view { display: none !important; }
 #tt-summary { margin-left: auto; }
@@ -1611,10 +1611,10 @@ body #toolbar .column:last-child > .group_view .button.button-text.disabled:hove
 #new-board-btn { all: unset; display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 12px 0 10px; border-radius: var(--r); background: var(--accent); color: #fff; font-size: 12px; font-weight: 600; cursor: pointer; }
 #new-board-btn span { font-size: 15px; line-height: 1; font-weight: 400; }
 #new-board-btn:hover { filter: brightness(1.12); }
-/* Edit: Timeline nimmt fast die halbe Hoehe, die Buehne wird kleiner */
+/* Edit: the timeline takes almost half the height, the stage gets smaller */
 body.layout-edit .tt { height: 42vh; }
 
-/* Inspector aufgeraeumt (Variante B): Block Camera, Block Text, Timing mit Frame Rate */
+/* Tidied inspector: Camera block, Text block, Timing with frame rate */
 .bm-mini { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border: 0; border-radius: var(--r); background: var(--bg-2); color: var(--text); font: inherit; font-size: 11px; font-weight: 300; text-decoration: none; white-space: nowrap; cursor: pointer; flex: none; }
 .bm-mini:hover { background: var(--bg-3); }
 .bm-mini:disabled { opacity: .4; cursor: default; }
@@ -1659,7 +1659,7 @@ body.layout-edit .tt { height: 42vh; }
 #board-metadata .bm-fold-body .bm-layer-notes .flatbutton.small { align-self: auto; }
 .bm-fh { min-width: 0; }
 .bm-fh .bm-dest { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-/* Caption: lange Marke ("Auto from Push in" + Auto-Schalter) -> Zielhinweis rutscht in eine zweite Zeile statt abgeschnitten zu werden */
+/* Caption: long label ("Auto from Push in" + auto toggle) -> target hint wraps into a second line instead of being cut off */
 #bm-caption .bm-fh { flex-wrap: wrap; row-gap: 2px; }
 #bm-caption .bm-fh .bm-dest { flex: 0 0 auto; overflow: visible; margin-left: auto; }
 .bm-fps-row .bm-k { display: none; }

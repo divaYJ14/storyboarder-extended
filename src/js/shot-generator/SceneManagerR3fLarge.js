@@ -210,9 +210,9 @@ const SceneManagerR3fLarge = connect(
       objectRotationControl.current = new ObjectRotationControl(scene.children[0], camera, gl.domElement)
       objectRotationControl.current.control.canSwitch = false
       objectRotationControl.current.isEnabled = true
-      // fuer den freien Blick: Drehgizmo dort an Kamera/Canvas haengen koennen
+      // for the free view: allow attaching the rotation gizmo to its camera/canvas
       scene.userData.objectRotationControl = objectRotationControl.current
-      // Werkzeugleiste W/E/R (freier Blick): Werkzeug folgen, Verschieben/Skalieren in den Store schreiben
+      // Toolbar W/E/R (free view): follow the tool, write move/scale to the store
       const orc = objectRotationControl.current
       orc.modesFor = gizmoModesFor
       orc.onTransformEnd = (object, mode) => {
@@ -264,7 +264,7 @@ const SceneManagerR3fLarge = connect(
       return () => { if (shotBridge.source && shotBridge.source.scene === scene) shotBridge.source = null }
     }, [scene, camera])
 
-    // Shot-Chips: Pose berechnen (utils/shotPose, reine Rechnung) und auf die Kamera anwenden
+    // Shot chips: compute the pose (utils/shotPose, pure computation) and apply it to the camera
     useEffect(() => {
       if(!selectedCharacters.current) return
       let keys = Object.keys(cameraShots)

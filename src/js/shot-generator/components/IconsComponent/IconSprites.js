@@ -5,7 +5,7 @@ import { Object3D, Sprite } from 'three'
 import createGeometry from 'three-bmfont-text'
 
 import allSprites, { iconMaps } from './IconContainer'
-// Beschriftungen in konstanter Bildschirmgroesse, Farben der dunklen Draufsicht, Versatz bei Kollision
+// Labels at a constant screen size, colors of the dark top view, offset on collision
 import { labelBeforeRender, lineSpriteBeforeRender } from './labelLayout'
 class IconSprites extends Object3D {
     constructor(type, mesh) {
@@ -37,7 +37,7 @@ class IconSprites extends Object3D {
         this.mesh = mesh.clone()
         this.textMeshes = []
         this.icon = icon.clone()
-        // Strich-Sprites (Bildwinkel der Kamera) sind schwarz; auf dunkler Draufsicht grau
+        // Line sprites (camera field of view) are black; gray on the dark top view
         if (type === 'object') this.icon.onBeforeRender = lineSpriteBeforeRender
         this.add(this.icon)
     }
@@ -45,7 +45,7 @@ class IconSprites extends Object3D {
     addText(text, index, position = { x: 0.7, y: 0, z: 0 }, scale = 0.006, rotation = { x: -Math.PI/2, y: Math.PI, z: Math.PI }) {
         let mesh = this.mesh.clone()
         mesh.geometry = createGeometry(mesh.geometry._opt)
-        // eigenes Material je Beschriftung, damit die Farbe (gewaehlt/nicht gewaehlt) einzeln setzbar ist
+        // separate material per label, so the color (selected/not selected) can be set individually
         const sharedMap = mesh.material.uniforms && mesh.material.uniforms.map.value
         mesh.material = mesh.material.clone()
         if (sharedMap) mesh.material.uniforms.map.value = sharedMap
@@ -72,7 +72,7 @@ class IconSprites extends Object3D {
         this.icon.userData.selected = this.selected
         const maps = iconMaps[this.type]
         if (maps && maps.accent) {
-            // gewaehlt: Symbol in Akzentfarbe (eingefaerbte Kopie der Textur), Farbe neutral
+            // selected: symbol in the accent color (tinted copy of the texture), neutral color
             this.icon.material.map = this.selected ? maps.accent : maps.normal
             this.icon.material.color.set(0xffffff)
             this.icon.material.needsUpdate = true

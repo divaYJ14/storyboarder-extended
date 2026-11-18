@@ -1,5 +1,5 @@
-// Info-Fenster (About) von Storyboarder Extended:
-// Name, Version, Namensnennung "basiert auf Storyboarder von Wonder Unit" mit Link.
+// About window of Storyboarder Extended:
+// name, version, attribution "based on Storyboarder by Wonder Unit" with a link.
 
 const remoteMain = require('@electron/remote/main')
 const { BrowserWindow, shell } = require('electron')
@@ -33,7 +33,7 @@ const show = () => {
   win.setMenu(null)
   remoteMain.enable(win.webContents)
 
-  // Links im Standardbrowser oeffnen, nie im Fenster selbst
+  // Open links in the default browser, never in the window itself
   win.webContents.setWindowOpenHandler(({ url }) => {
     shell.openExternal(url)
     return { action: 'deny' }

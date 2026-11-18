@@ -67,8 +67,8 @@ const createWindow = async ( onComplete, aspectRatio) => {
       win.hide()
     })
 
-    // X am Fenster versteckt nur – sonst ist das Fenster weg, gilt aber weiter als geladen,
-    // und Strg+J tut nichts mehr. (Beim Schliessen des Shot Generators wird es per destroy() beendet.)
+    // The X on the window only hides it – otherwise the window is gone but still counts as loaded,
+    // and Ctrl+J does nothing anymore. (When the Shot Generator closes, it is ended via destroy().)
     win.on('close', event => {
       event.preventDefault()
       win.hide()

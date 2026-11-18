@@ -1,6 +1,6 @@
-// Storyboarder Extended: Die Google-Analytics-Telemetrie des Originals ist entfernt.
-// Das Modul bleibt als leerer Stub, damit vorhandene Aufrufe (analyticsEvent usw.)
-// weiter funktionieren, aber nichts mehr gesendet oder gespeichert wird.
+// Storyboarder Extended: the original's Google Analytics telemetry has been removed.
+// The module remains as an empty stub so existing calls (analyticsEvent etc.)
+// keep working, but nothing is sent or stored anymore.
 
 const noop = () => {}
 

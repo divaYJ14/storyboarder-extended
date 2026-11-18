@@ -1,6 +1,6 @@
-// Format-Vorschau auf der Buehne (Feedback B4, 2026-11-04): Knopfreihe oben links, Maske ueber dem Board.
-// Reine Vorschau: das Board und die Projektdatei bleiben unveraendert. Der sichtbare Ausschnitt laesst sich verschieben
-// (Ziehen im hellen Ausschnitt, Doppelklick = zentrieren); der Versatz wird je Board und Format in localStorage gemerkt.
+// Format preview on the stage: button row at the top left, mask over the board.
+// Preview only: the board and the project file stay unchanged. The visible area can be moved
+// (drag in the light area, double-click = center); the offset is remembered per board and format in localStorage.
 const NS = 'http://www.w3.org/2000/svg'
 const OFFSETS_KEY = 'sb.formatPreview.offsets'
 
@@ -10,10 +10,10 @@ const readOffsets = () => { try { return JSON.parse(localStorage.getItem(OFFSETS
 const writeOffsets = o => { try { localStorage.setItem(OFFSETS_KEY, JSON.stringify(o)) } catch (e) {} }
 
 class FormatPreview {
-  // opts: { paneEl, headEl? (Knopfreihe in die Buehnen-Kopfzeile), getFrame: () => {x,y,w,h}|null (Board in Pane-Koordinaten), getBoardUid: () => string, getCanvas: () => Element }
+  // opts: { paneEl, headEl? (button row in the stage header), getFrame: () => {x,y,w,h}|null (board in pane coordinates), getBoardUid: () => string, getCanvas: () => Element }
   constructor (opts) {
     this.opts = opts
-    this.format = null // Format-Schluessel oder null (keine Maske)
+    this.format = null // format key or null (no mask)
     this.drag = null
     this.key = ''
 
@@ -37,7 +37,7 @@ class FormatPreview {
     opts.paneEl.appendChild(svg)
     svg.addEventListener('pointerdown', e => this.onPointerDown(e))
     svg.addEventListener('dblclick', e => { if (e.target.classList && e.target.classList.contains('format-mask__grab')) this.setOffset(0) })
-    // Mausrad ueber dem Ausschnitt soll weiter die Buehne zoomen (der Listener haengt an der Zeichenflaeche)
+    // The mouse wheel over the area should still zoom the stage (the listener sits on the drawing surface)
     svg.addEventListener('wheel', e => {
       const c = opts.getCanvas && opts.getCanvas()
       if (c) c.dispatchEvent(new WheelEvent('wheel', e))
@@ -58,7 +58,7 @@ class FormatPreview {
   /* ---------- Zustand ---------- */
   ratio () { const f = FORMATS.find(x => x[0] === this.format); return f ? f[1] : null }
 
-  // Projektformat = Knopf, der dem Seitenverhaeltnis des Boards am naechsten liegt (innerhalb 3 %)
+  // Project format = the button closest to the board's aspect ratio (within 3 %)
   projectFormat (f) {
     if (!f) return null
     const a = f.w / f.h
@@ -87,14 +87,14 @@ class FormatPreview {
     this.render()
   }
 
-  // Ausschnitt in Pane-Koordinaten (oder null); axis = Richtung, in der er sich verschieben laesst
+  // Visible area in pane coordinates (or null); axis = direction in which it can be moved
   windowRect (f) {
     const r = this.ratio()
     if (!f || !r || f.w < 10) return null
     const a = f.w / f.h
     if (Math.abs(r / a - 1) < 0.005) return null
     const o = this.offset()
-    if (r > a) { // breiter als das Board: oben/unten abgedunkelt, Ausschnitt verschiebt sich vertikal
+    if (r > a) { // wider than the board: top/bottom darkened, the area moves vertically
       const h = f.w / r, free = f.h - h
       return { x: f.x, y: f.y + free / 2 * (1 + o), w: f.w, h, axis: 'y', free }
     }
@@ -102,7 +102,7 @@ class FormatPreview {
     return { x: f.x + free / 2 * (1 + o), y: f.y, w, h: f.h, axis: 'x', free }
   }
 
-  /* ---------- Ziehen ---------- */
+  /* ---------- Dragging ---------- */
   onPointerDown (e) {
     if (e.button !== 0 || !e.target.classList || !e.target.classList.contains('format-mask__grab')) return
     const f = this.opts.getFrame(), win = this.windowRect(f)
@@ -126,7 +126,7 @@ class FormatPreview {
     this.svg.classList.remove('dragging')
   }
 
-  /* ---------- Zeichnen ---------- */
+  /* ---------- Drawing ---------- */
   render () {
     const f = this.opts.getFrame()
     const proj = this.projectFormat(f)

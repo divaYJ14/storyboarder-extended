@@ -84,7 +84,7 @@ const Editor = React.memo(({
   const [rightPanelWidth, setRightPanelWidth] = useState(320)
   const rightPanelResizing = useRef(false)
 
-  // Panel-System: Shot Explorer laeuft als Ansicht in einem Panel (Event sg:toggle-shot-explorer, siehe PanelSystem)
+  // Panel system: Shot Explorer runs as a view in a panel (event sg:toggle-shot-explorer, see PanelSystem)
   const panelPrefs = usePanelPrefs()
   const shotExplorerOpen = showsView(panelPrefs, 'explorer')
   const viewportAreaRef = useRef(null)
@@ -186,7 +186,7 @@ const Editor = React.memo(({
     // assign a target height, based on scene aspect ratio
     let height = Math.ceil(width / aspectRatio)
 
-    // unter dem Bild bleibt Platz fuer das Bildinfo-HUD
+    // leave room below the image for the image info HUD
     const availableHeight = Math.max(1, largeCanvasSize.height - HUD_HEIGHT)
     if (height > availableHeight) {
       height = Math.ceil(availableHeight)
@@ -317,7 +317,7 @@ const Editor = React.memo(({
                 </PanelSystem>
               </div>
 
-              {/* ─── SHOT-LEISTE: Boards des Projekts ─── */}
+              {/* ─── SHOT STRIP: boards of the project ─── */}
               <ShotStrip/>
 
               {/* ─── BOTTOM BAR: Scrubber ─── */}
@@ -346,7 +346,7 @@ const Editor = React.memo(({
                     return <InspectedWorld/>
                   })()}
                 </div>
-                {/* Kamera-Einstellungen (Brennweite usw.) nur, wenn eine Kamera gewaehlt ist – sonst verwirrend */}
+                {/* Camera settings (focal length etc.) only when a camera is selected – confusing otherwise */}
                 { selections.length === 1 && sceneObjects[selections[0]] && sceneObjects[selections[0]].type === 'camera' && <React.Fragment>
                   <div className="panel-right-divider"/>
                   <div className="panel-right-section">
@@ -359,7 +359,7 @@ const Editor = React.memo(({
                     { t("shot-generator.shot-explorer.open", "Shot Explorer – shot suggestions") }
                   </a>
                   <CamerasInspector/>
-                  { selections.length > 0 && !(selections.length === 1 && sceneObjects[selections[0]] && sceneObjects[selections[0]].type === 'camera') && <GuidesInspector/> /* ohne Auswahl steht Guides im World-Inspector */ }
+                  { selections.length > 0 && !(selections.length === 1 && sceneObjects[selections[0]] && sceneObjects[selections[0]].type === 'camera') && <GuidesInspector/> /* without a selection, Guides is in the World inspector */ }
                 </div>
               </div>
             </div>
@@ -395,7 +395,7 @@ export default connect(
     setMainViewCamera,
     selectObject,
     onBeforeUnload: event => (dispatch, getState) => {
-      // Fenster geht zu (auch nach "Yes"): ungespeicherten Stand zur Wiederherstellung sichern
+      // window closes (also after "Yes"): save the unsaved state for recovery
       flushRecovery(getState())
       if (getIsSceneDirty(getState())) {
         // pass electron-specific flag

@@ -1,8 +1,8 @@
-// Storyboarder Extended: kleiner Dialog bei unbehandelten Fehlern und Abstuerzen
-// (Hauptprozess, Fenster-Renderer, Shot Generator, render-process-gone).
-// Knoepfe: Log-Ordner oeffnen, Fehler melden (nur mit echter Repo-Adresse), Schliessen.
-// Gedrosselt: nie zwei Dialoge gleichzeitig, danach eine Pause, damit ein Fehlerschwall
-// nicht stapelt. Alles wird unabhaengig davon geloggt.
+// Storyboarder Extended: small dialog for unhandled errors and crashes
+// (main process, window renderers, Shot Generator, render-process-gone).
+// Buttons: open log folder, report bug (only with a real repo address), close.
+// Throttled: never two dialogs at once, then a pause, so a flood of errors
+// doesn't pile up. Everything is logged regardless.
 const { app, dialog, shell, BrowserWindow } = require('electron')
 const log = require('../shared/storyboarder-electron-log')
 const { REPORT_BUG_URL, isReportBugAvailable } = require('../shared/report-bug')
@@ -12,7 +12,7 @@ const COOLDOWN_MS = 15 * 1000
 let isOpen = false
 let lastClosedAt = 0
 
-// Rauschen, das kein echter Fehler ist
+// Noise that isn't a real error
 const isNoise = text => /ResizeObserver loop/.test(String(text || ''))
 
 const showLogFolder = () => {
@@ -27,8 +27,8 @@ const openReportBug = () => {
   if (isReportBugAvailable()) shell.openExternal(REPORT_BUG_URL)
 }
 
-// where: kurz, wo es passiert ist ("Shot Generator", "main process" …)
-// summary: eine Zeile, z. B. "TypeError: x is undefined"
+// where: short description of where it happened ("Shot Generator", "main process" …)
+// summary: one line, e.g. "TypeError: x is undefined"
 const showErrorPopup = ({ where, summary } = {}) => {
   if (isNoise(summary)) return false
   if (!app.isReady()) return false

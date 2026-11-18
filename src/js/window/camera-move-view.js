@@ -1,11 +1,11 @@
-// Kamerapfeile im Hauptfenster: eigene Ebene ueber dem Board (SVG), Auswahl in der Board-Leiste,
-// Verbindung zweier Boards in der Thumbnail-Leiste. Geometrie: shared/camera-move.js
+// Camera arrows in the main window: own layer over the board (SVG), selection in the board panel,
+// connection of two boards in the thumbnail strip. Geometry: shared/camera-move.js
 const CameraMove = require('../shared/camera-move')
 
 const NS = 'http://www.w3.org/2000/svg'
 const SHOW_KEY = 'sb.cameraMove.show'
 const SNAP_KEY = 'sb.cameraMove.snap'
-const SNAP_PX = 8 // Fangbereich in Bildschirm-Pixeln
+const SNAP_PX = 8 // snap range in screen pixels
 const SNAP_LINES = [[1 / 3, 'Thirds'], [0.5, 'Center'], [2 / 3, 'Thirds']]
 
 const ICONS = {
@@ -45,7 +45,7 @@ class CameraMoveView {
     this.svg.addEventListener('pointerdown', this.onPointerDown.bind(this))
     window.addEventListener('pointermove', this.onPointerMove.bind(this))
     window.addEventListener('pointerup', this.onPointerUp.bind(this))
-    // Alt = frei ziehen, ohne Einrasten (auch waehrend des Ziehens umschaltbar)
+    // Alt = drag freely without snapping (can be toggled during the drag too)
     const alt = e => { if (e.key === 'Alt' && this.altDown !== (e.type === 'keydown')) { this.altDown = e.type === 'keydown'; if (this.drag) this.updateSnap() } }
     window.addEventListener('keydown', alt)
     window.addEventListener('keyup', alt)
@@ -53,7 +53,7 @@ class CameraMoveView {
     this.buildPanel()
 
     const tick = () => {
-      // Rahmen folgt Zoom/Verschieben/Groesse des Zeichenbretts
+      // the frame follows zoom/pan/size of the drawing canvas
       const f = this.frame()
       const key = f ? [f.x, f.y, f.w, f.h].map(Math.round).join(',') : ''
       if (key !== this.frameKey) { this.frameKey = key; this.renderLayer() }
@@ -73,7 +73,7 @@ class CameraMoveView {
   board () { return this.opts.getBoard() }
   move () { const b = this.board(); return b && b.cameraMove }
 
-  // Board-Rechteck in Koordinaten des Pane-Elements
+  // board rectangle in coordinates of the pane element
   frame () {
     const sp = this.opts.sketchPane.sketchPane
     if (!sp || !sp.sketchPaneContainer || !sp.app) return null
@@ -86,7 +86,7 @@ class CameraMoveView {
     return { x: ox + a.x * s, y: oy + a.y * s, w: (b.x - a.x) * s, h: (b.y - a.y) * s }
   }
 
-  /* ---------- Ebene ueber dem Board ---------- */
+  /* ---------- Layer over the board ---------- */
   renderLayer () {
     const svg = this.svg
     const mv = this.move()
@@ -95,7 +95,7 @@ class CameraMoveView {
     const { prims, handles, secondRect } = CameraMove.layout(mv, f, { size: this.arrowSize() })
     let html = ''
     if (mv.type === 'pan-next' && secondRect) {
-      // naechstes Board als zweiter Rahmen
+      // next board as a second frame
       const next = this.opts.getNextBoard()
       const src = next && this.opts.getImageSrc(next)
       if (src) html += `<image href="${src}" x="${secondRect.x}" y="${secondRect.y}" width="${secondRect.w}" height="${secondRect.h}" preserveAspectRatio="none" opacity="0.92"/>`
@@ -103,7 +103,7 @@ class CameraMoveView {
       if (next) html += `<text x="${secondRect.x + 6}" y="${secondRect.y + secondRect.h + 18}" class="camera-move-layer__label">→ ${next.shot}</text>`
     }
     html += this.snapHtml(f) + CameraMove.toSVG(prims)
-    // Griffe nur, wenn bearbeitbar; Fuellung bleibt frei, damit man im Zielrahmen weiterzeichnen kann
+    // handles only when editable; the fill stays empty so you can keep drawing inside the target frame
     if (this.opts.canEdit()) {
       for (const h of handles) {
         if (h.kind === 'corner') html += `<circle cx="${h.x}" cy="${h.y}" r="8" class="camera-move-layer__corner" data-drag="corner"/>`
@@ -142,19 +142,19 @@ class CameraMoveView {
     this.renderLayer()
   }
 
-  // Einrasten des Zielrahmens (Kanten/Mitte auf Drittel-Linien und Bildmitte); Alt oder abgeschalteter Schalter = frei
+  // Snapping of the target frame (edges/center to thirds lines and image center); Alt or the switch turned off = free
   updateSnap () {
     const d = this.drag, mv = this.move()
     this.snapInfo = null
     if (!d || !mv || (d.kind !== 'target' && d.kind !== 'corner')) return
     const { clamp } = CameraMove
-    const f = d.f // der Zielrahmen hat das Seitenverhaeltnis des Boards: Hoehenanteil = Breitenanteil w
+    const f = d.f // the target frame has the board's aspect ratio: height fraction = width fraction w
     let cx, cy, w
     if (d.kind === 'target') { cx = d.t.cx + d.dx; cy = d.t.cy + d.dy; w = d.t.w } else { cx = d.t.cx; cy = d.t.cy; w = d.t.w + d.dx * 2 }
     const snapping = this.snap && !this.altDown
     if (snapping) {
       const tolX = SNAP_PX / f.w, tolY = SNAP_PX / f.h
-      // Kandidaten { val, apply(line) }: naechste Linie im Fangbereich gewinnt
+      // Candidates { val, apply(line) }: the nearest line within snapping range wins
       const pick = (cands, tol) => {
         let best = null
         for (const c of cands) for (const [line, name] of SNAP_LINES) { const dist = Math.abs(c.val - line); if (dist <= tol && (!best || dist < best.dist)) best = { dist, line, name, c } }
@@ -168,7 +168,7 @@ class CameraMoveView {
         if (bx) { bx.c.apply(bx.line); this.snapInfo.x = { line: bx.line, name: bx.name } }
         if (by) { by.c.apply(by.line); this.snapInfo.y = { line: by.line, name: by.name } }
       } else {
-        // Groesse ziehen: die vier Kanten rasten (Mitte bleibt fest), die Breite folgt
+        // Resize: the four edges snap (center stays fixed), the width follows
         const bxs = pick([{ val: cx - w / 2, apply: l => { w = (cx - l) * 2 } }, { val: cx + w / 2, apply: l => { w = (l - cx) * 2 } }], tolX)
         const bys = pick([{ val: cy - w / 2, apply: l => { w = (cy - l) * 2 } }, { val: cy + w / 2, apply: l => { w = (l - cy) * 2 } }], tolY)
         const best = bxs && bys ? (bxs.dist <= bys.dist ? ['x', bxs] : ['y', bys]) : bxs ? ['x', bxs] : bys ? ['y', bys] : null
@@ -180,7 +180,7 @@ class CameraMoveView {
     this.renderLayer()
   }
 
-  // Drittel-Raster beim Greifen (weisse Linie mit dunkler Unterlinie), aktive Linie in Akzentfarbe mit Schild
+  // Thirds grid while grabbing (white line with a dark underline), active line in the accent color with a label
   snapHtml (f) {
     if (!this.drag || !this.snapRaster || (this.drag.kind !== 'target' && this.drag.kind !== 'corner')) return ''
     const X = u => f.x + f.w * u, Y = u => f.y + f.h * u
@@ -206,7 +206,7 @@ class CameraMoveView {
     this.opts.afterChange()
   }
 
-  /* ---------- Leiste rechts (Board-Metadaten) ---------- */
+  /* ---------- Panel on the right (board metadata) ---------- */
   buildPanel () {
     const el = document.createElement('div')
     el.className = 'camera-move-panel'
@@ -242,7 +242,7 @@ class CameraMoveView {
         <textarea class="camera-move-panel__text" rows="2" spellcheck="false" title="Description under the board and in the PDF. Leave empty to use the automatic text."></textarea>
         <a href="#" class="camera-move-panel__auto" data-auto title="Back to the automatic text">↺ Auto</a>
       </div>`
-    // eigener Text der Bildunterschrift: sitzt auf Wunsch in einem eigenen Abschnitt (Inspector "Caption")
+    // custom caption text: optionally sits in its own section (inspector "Caption")
     this.textRow = el.querySelector('.camera-move-panel__textrow')
     this.textEl = this.textRow.querySelector('textarea')
     this.autoEl = this.textRow.querySelector('[data-auto]')
@@ -263,12 +263,12 @@ class CameraMoveView {
       this.opts.captionAnchorEl.appendChild(this.textRow)
       this.textRow.addEventListener('click', onClick)
     }
-    // "Auto"-Knopf sitzt in der Kopfzeile des Caption-Feldes (Inspector, Block Text)
+    // "Auto" button sits in the header of the caption field (inspector, Text block)
     if (this.opts.captionHeadEl) {
       this.opts.captionHeadEl.appendChild(this.autoEl)
       this.autoEl.addEventListener('click', onClick)
     }
-    // eigener Text: ein Undo-Schritt pro Bearbeitung (erste Eingabe bis Verlassen des Feldes)
+    // custom text: one undo step per edit (first input until leaving the field)
     const ta = this.textEl
     ta.addEventListener('input', () => {
       const board = this.board()
@@ -289,7 +289,7 @@ class CameraMoveView {
     this.panel = el
   }
 
-  // Pfeil-Ebene ein-/ausschalten (einziger Schalter: Segment "Arrows" auf der Buehne); fasst nur die Ebene an
+  // Toggle the arrow layer (the only switch: "Arrows" segment on the stage); only touches the layer
   setShow (v) {
     this.show = !!v
     writeShow(this.show)
@@ -310,7 +310,7 @@ class CameraMoveView {
     }
   }
 
-  // Vorschlag des Shot Generators (shotMeta.move), nur wenn das Board noch keine eigene Bewegung hat
+  // Suggestion from the Shot Generator (shotMeta.move), only if the board doesn't have its own move yet
   suggestedMove () {
     const board = this.board()
     if (!board || board.cameraMove) return null
@@ -344,8 +344,8 @@ class CameraMoveView {
     this.opts.afterChange()
   }
 
-  // Pfeile ragen ueber den Bildrand hinaus: Zeichenbrett beim Waehlen passend verkleinern,
-  // bei Pan/Tilt zusaetzlich so verschieben, dass Start- und Endrahmen zusammen mittig liegen
+  // Arrows extend beyond the image edge: shrink the drawing canvas accordingly on selection,
+  // for pan/tilt also shift it so start and end frames are centered together
   fitIfNeeded () {
     const mv = this.move()
     const sp = this.opts.sketchPane
@@ -354,7 +354,7 @@ class CameraMoveView {
     const d = two ? CameraMove.secondOffset(mv) : { dx: 0, dy: 0 }
     const span = 1 + Math.max(Math.abs(d.dx), Math.abs(d.dy))
     const zoom = two ? Math.max(0.35, 0.92 / span) : 0.8
-    // zoomCenter setzt auch die Position zurueck, sonst wuerde die Verschiebung sich aufaddieren
+    // zoomCenter also resets the position, otherwise the shift would accumulate
     if (two || sp.sketchPane.zoom > zoom) sp.zoomCenter(Math.min(sp.sketchPane.zoom, zoom))
     if (two) {
       const c = sp.sketchPane.sketchPaneContainer
@@ -363,7 +363,7 @@ class CameraMoveView {
     }
   }
 
-  // Wird bei jedem Boardwechsel/Neuzeichnen der Metadaten aufgerufen
+  // Called on every board change/redraw of the metadata
   render () {
     const mv = this.move()
     const type = mv ? mv.type : 'static'
@@ -374,7 +374,7 @@ class CameraMoveView {
     this.panel.querySelectorAll('[data-move]').forEach(a => a.classList.toggle('suggested', a.dataset.move === sug))
     this.panel.querySelector('.camera-move-panel__suggest').style.display = sug ? '' : 'none'
     if (sug) this.panel.querySelector('[data-sug-name]').textContent = CameraMoveView.moveLabel(sug)
-    // weitere Bewegungen aufgeklappt: auf Wunsch oder wenn die aktive Bewegung dort liegt
+    // more moves expanded: on request or if the active move is in there
     const extra = ['track-left', 'zoom-out', 'pan-next'].includes(type) || ['track-left', 'zoom-out'].includes(sug)
     const open = this.moreOpen || extra
     this.panel.querySelector('.camera-move-panel__more').style.display = open ? '' : 'none'
@@ -401,21 +401,21 @@ class CameraMoveView {
 CameraMoveView.moveLabel = type => (CameraMove.MOVES.find(m => m.key === type) || {}).label || type
 CameraMoveView.defaultsFor = type => CameraMove.defaults(type)
 
-// Bewegung eines Boards setzen ('static' = keine). Wird von der Board-Leiste und der Timeline benutzt.
+// Set a board's move ('static' = none). Used by the board panel and the timeline.
 CameraMoveView.applyType = (board, type) => {
   if (type === 'static') delete board.cameraMove
   else {
     const prev = board.cameraMove
-    // eigener Text bleibt beim Typwechsel erhalten (↺ Auto setzt ihn zurueck)
+    // custom text is kept when the type changes (↺ Auto resets it)
     board.cameraMove = { ...CameraMove.defaults(type), ...(prev ? { color: prev.color, target: prev.target } : {}), ...(prev && prev.hideTarget ? { hideTarget: true } : {}), ...(prev && prev.text ? { text: prev.text } : {}), type }
     if (prev && prev.second && type === 'pan' && prev.type === 'pan') board.cameraMove.second = prev.second
   }
 }
 
-// Symbol einer Bewegung (SVG) fuer Menues
+// Icon of a move (SVG) for menus
 CameraMoveView.iconHtml = key => icon(key)
 
-// Verbindungs-Knopf zwischen zwei Thumbnails (HTML fuer renderThumbnailDrawer)
+// Connection button between two thumbnails (HTML for renderThumbnailDrawer)
 CameraMoveView.linkHtml = (board, index, isLast) => {
   if (isLast) return ''
   const on = !!(board.cameraMove && board.cameraMove.type === 'pan-next')
@@ -423,7 +423,7 @@ CameraMoveView.linkHtml = (board, index, isLast) => {
   return `<div class="camera-move-link${on ? ' on' : ''}" data-link="${index}" title="${title}"><svg viewBox="0 0 22 12"><path d="M2 6 L16 6" stroke-width="2.4"${on ? '' : ' stroke-dasharray="3 3"'}/><path d="M14 2 L20 6 L14 10" class="head"/></svg></div>`
 }
 
-// Thumbnail-Badge, welche Kamerabewegung ein Board hat
+// Thumbnail badge showing which camera move a board has
 CameraMoveView.badgeHtml = board => {
   const mv = board.cameraMove
   if (!mv || !mv.type || mv.type === 'pan-next') return ''

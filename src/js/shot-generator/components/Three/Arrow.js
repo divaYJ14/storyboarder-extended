@@ -7,11 +7,11 @@ import { createBandpfeilGeometries } from '../../utils/bandpfeil'
 import { getEditViews, onEditViewsChange } from '../../utils/editViews'
 
 const SELECTED_COLOR = 0x7c6aef
-const PICK_RADIUS = 18      // px – Punkt muss nicht exakt getroffen werden
-const MAX_DEPTH_STEP = 15   // m – begrenzt Tiefenspruenge bei flachem Blickwinkel
-const MIN_HEIGHT = 0.02     // m – Punkte nie unter den Boden
+const PICK_RADIUS = 18      // px – the point doesn't have to be hit exactly
+const MAX_DEPTH_STEP = 15   // m – limits depth jumps at a flat viewing angle
+const MIN_HEIGHT = 0.02     // m – points never below the ground
 
-// Punkte sind lokal zum Pfeil gespeichert, in Redux-Koordinaten (y = Tiefe, z = Hoehe)
+// Points are stored locally to the arrow, in Redux coordinates (y = depth, z = height)
 const toVectors = points => points.map(p => new THREE.Vector3(p.x, p.z, p.y))
 const toRedux = v => ({ x: v.x, y: v.z, z: v.y })
 
@@ -47,11 +47,11 @@ const Arrow = React.memo(({ sceneObject, isSelected, isIcon, editable, ...props 
   const handles = useMemo(() => new THREE.Group(), [])
 
   const { x, y, z, visible, rotation, locked, blocked, points, width, headLength, facing, color, outlineColor } = sceneObject
-  // In der Draufsicht immer flach, sonst dreht sich das Band zur Kamera dieser Ansicht
+  // Always flat in the top view, otherwise the band turns towards this view's camera
   const effectiveFacing = isIcon ? 0 : facing
   const canEdit = !isIcon && editable && isSelected && !locked
 
-  // Arbeitskopie der Punkte: waehrend des Ziehens wird nur sie geaendert, Redux erst beim Loslassen
+  // Working copy of the points: only it changes during a drag, Redux only on release
   const livePoints = useRef(toVectors(points))
   const drag = useRef(null)
 
@@ -100,11 +100,11 @@ const Arrow = React.memo(({ sceneObject, isSelected, isIcon, editable, ...props 
   useEffect(rebuild, [width, headLength, effectiveFacing, x, y, z, rotation.y])
 
   useFrame(() => {
-    // Kamera-zugewandte Pfeile neu bauen, wenn sich die (Shot-)Kamera bewegt
+    // Rebuild camera-facing arrows when the (shot) camera moves
     if (effectiveFacing > 0 && !drag.current && !camera.matrixWorld.equals(lastCameraMatrix.current)) rebuild()
   })
 
-  // weitere Ansichten (freier Blick) koennen dazukommen oder verschwinden
+  // further views (free view) can appear or disappear
   const [viewsVersion, setViewsVersion] = useState(0)
   useEffect(() => onEditViewsChange(() => setViewsVersion(v => v + 1)), [])
 
@@ -117,7 +117,7 @@ const Arrow = React.memo(({ sceneObject, isSelected, isIcon, editable, ...props 
     if (isIcon) return
     if (sceneObject.visibleToCam) ref.current.traverse(child => child.layers.enable(SHOT_LAYERS))
     else ref.current.traverse(child => child.layers.disable(SHOT_LAYERS))
-    // Griffe nie im Board-Bild
+    // handles never in the board image
     handles.traverse(child => child.layers.disable(SHOT_LAYERS))
   }, [ref.current, sceneObject.visibleToCam, points.length])
 
@@ -131,7 +131,7 @@ const Arrow = React.memo(({ sceneObject, isSelected, isIcon, editable, ...props 
     }
   }, [])
 
-  // Drehgizmo wie bei Image, aber nur um die Hochachse
+  // Rotation gizmo like for Image, but only around the vertical axis
   useEffect(() => {
     if (isIcon || !props.objectRotationControl) return
     if (isSelected) {
@@ -148,10 +148,10 @@ const Arrow = React.memo(({ sceneObject, isSelected, isIcon, editable, ...props 
     }
   }, [isSelected])
 
-  // ---------- Punkte bearbeiten ----------
-  // Listener sitzen auf dem Eltern-Element der Canvas in der Capture-Phase: Klicks auf Griffe
-  // werden abgefangen, bevor InteractionManager (Auswahl/Objekt ziehen) und Kamerasteuerung sie sehen.
-  // Gilt fuer jede Ansicht: Shot-Bild und alle registrierten (freier Blick), jeweils mit deren Kamera.
+  // ---------- Edit points ----------
+  // Listeners sit on the canvas's parent element in the capture phase: clicks on handles
+  // are intercepted before InteractionManager (selection/object drag) and the camera controls see them.
+  // Applies to every view: shot image and all registered ones (free view), each with its own camera.
   useEffect(() => {
     handles.visible = canEdit
     if (!canEdit) return
@@ -195,7 +195,7 @@ const Arrow = React.memo(({ sceneObject, isSelected, isIcon, editable, ...props 
       handles.children.forEach((h, k) => { h.userData.hover = k === hover })
       canvas.style.cursor = hover >= 0 ? 'grab' : ''
     }
-    // 'screen': Ebene senkrecht zur Blickrichtung (Tiefe bleibt) · 'depth': waagerechte Ebene (Hoehe bleibt)
+    // 'screen': plane perpendicular to the view direction (depth stays) · 'depth': horizontal plane (height stays)
     const startMode = (mode, e) => {
       const d = drag.current
       const p = worldOf(d.i)
@@ -204,7 +204,7 @@ const Arrow = React.memo(({ sceneObject, isSelected, isIcon, editable, ...props 
       d.plane = new THREE.Plane().setFromNormalAndCoplanarPoint(normal, p)
       raycaster.setFromCamera(ndc(e), camera)
       const q = raycaster.ray.intersectPlane(d.plane, new THREE.Vector3())
-      d.offset = q ? p.clone().sub(q) : new THREE.Vector3() // kein Springen beim Greifen/Moduswechsel
+      d.offset = q ? p.clone().sub(q) : new THREE.Vector3() // no jump when grabbing/switching mode
       d.start = p.clone()
       pill.textContent = mode === 'depth' ? HINT_DEPTH : HINT_SCREEN
     }
@@ -233,7 +233,7 @@ const Arrow = React.memo(({ sceneObject, isSelected, isIcon, editable, ...props 
       if (i < 0) return
       e.stopPropagation()
       e.preventDefault()
-      drag.current = { i, view: canvas } // Zug gehoert zu dieser Ansicht
+      drag.current = { i, view: canvas } // the drag belongs to this view
       startMode(e.shiftKey ? 'depth' : 'screen', e)
       handles.children[i].material = handleActiveMaterial
       canvas.style.cursor = 'grabbing'
@@ -255,17 +255,17 @@ const Arrow = React.memo(({ sceneObject, isSelected, isIcon, editable, ...props 
       handles.children[i].material = handleMaterial
       canvas.style.cursor = hover >= 0 ? 'grab' : ''
       pill.textContent = HINT_IDLE
-      // Ein einziger Redux-Eintrag pro Zug (ein Undo-Schritt)
+      // A single Redux entry per drag (one undo step)
       props.updateObject(sceneObject.id, { points: livePoints.current.map(toRedux) })
     }
-    // Shift waehrend des Ziehens wechselt den Modus sofort
+    // Shift during the drag switches the mode immediately
     const onKey = e => {
       if (!drag.current || drag.current.view !== canvas || e.key !== 'Shift' || !lastEvent) return
       const want = e.type === 'keydown' ? 'depth' : 'screen'
       if (want !== drag.current.mode) startMode(want, lastEvent)
     }
 
-    // Nur Entwicklung: Testzugang fuer .claude/pruefung (Bildschirmposition der Punkte)
+    // Development only: test access for automated checks (screen position of the points)
     if (process.env.NODE_ENV === 'development') {
       window.__arrowEdit = window.__arrowEdit && window.__arrowEdit.id === sceneObject.id ? window.__arrowEdit : {}
       window.__arrowEdit[main ? 'main' : 'free'] = {

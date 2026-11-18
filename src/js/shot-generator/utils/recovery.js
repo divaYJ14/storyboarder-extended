@@ -1,7 +1,7 @@
-// Wiederherstellung (S5): der ungespeicherte Szenenstand wird gedrosselt in eine Datei im userData-Ordner geschrieben,
-// je Board eine Datei (<userData>/recovery/<board-uid>.json). Beim naechsten Oeffnen desselben Boards bietet der
-// Shot Generator an, den Stand zurueckzuholen (components/RecoveryNotice). "Save to Board" (MARK_SAVED) loescht die Datei.
-// Gespeichert wird getSerializedState (Welt, Objekte, aktive Kamera) – dieselben Daten, die auch ins Board gehen.
+// Recovery: the unsaved scene state is written (throttled) to a file in the userData folder,
+// one file per board (<userData>/recovery/<board-uid>.json). The next time the same board is opened, the
+// Shot Generator offers to restore that state (components/RecoveryNotice). "Save to Board" (MARK_SAVED) deletes the file.
+// What is saved is getSerializedState (world, objects, active camera) – the same data that goes into the board.
 const fs = require('fs')
 const path = require('path')
 const crypto = require('crypto')
@@ -36,7 +36,7 @@ export const remove = uid => {
   } catch (e) {}
 }
 
-// Schreibt den aktuellen Stand, wenn er vom gespeicherten abweicht. Gibt true zurueck, wenn geschrieben wurde.
+// Writes the current state if it differs from the saved one. Returns true if something was written.
 export const write = state => {
   const uid = state.board && state.board.uid
   if (!uid || !getIsSceneDirty(state)) return false
@@ -62,8 +62,8 @@ export const write = state => {
   }
 }
 
-// Vor dem Verwerfen der Szene (Board-Wechsel, Neuladen, Schliessen) aufrufen
+// Call before discarding the scene (board change, reload, close)
 export const flush = state => write(state)
 
-// Dev-Hook fuer Pruefungen (.claude/pruefung/evals/wuensche-s5.js)
+// Dev hook for automated checks
 if (typeof window !== 'undefined' && process.env.NODE_ENV === 'development') window.__recovery = { read, remove, write, hashOf, folder, serialize: getSerializedState, isDirty: getIsSceneDirty }

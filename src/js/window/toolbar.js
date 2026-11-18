@@ -14,7 +14,7 @@ class Toolbar extends EventEmitter {
 
     this.store = store
     this.el = el
-    // Zweite Wurzel: Stift-Block in der Buehne (#tool-dock) – Stifte, Bewegen/Skalieren/Lasso/Fuellen/Radierer/Loeschen
+    // Second root: pen block on the stage (#tool-dock) – pens, move/scale/lasso/fill/eraser/clear
     this.roots = [el, document.getElementById('tool-dock')].filter(Boolean)
 
     this.swatchTimer = null
@@ -120,7 +120,7 @@ class Toolbar extends EventEmitter {
 
   getEventTargetSelection (target) {
     // interpret brush tool icon div clicks
-    // Klick auf Symbol/Text im Knopf (svg, use, span) zaehlt fuer den Knopf
+    // a click on the icon/text inside the button (svg, use, span) counts for the button
     let button = target.closest && target.closest('.button')
     if (button) {
       target = button
@@ -145,7 +145,7 @@ class Toolbar extends EventEmitter {
       case 'pen':
       case 'note-pen':
       case 'eraser':
-        // Stift waehlen beendet Bewegen/Skalieren (Rundgang 3: sonst bleibt die Markierung haengen)
+        // choosing a pen ends move/scale (otherwise the highlight gets stuck)
         if (state.toolbar.mode === 'moving' || state.toolbar.mode === 'scaling') {
           this.store.dispatch({ type: 'TOOLBAR_MODE_SET', payload: 'drawing', meta: { scope: 'local' } })
         }
@@ -169,7 +169,7 @@ class Toolbar extends EventEmitter {
         sfx.playEffect('metal')
         break
       case 'lightbox':
-        // kommt spaeter
+        // coming later
         break
 
       case 'move':
@@ -333,7 +333,7 @@ class Toolbar extends EventEmitter {
     const state = this.store.getState()
 
     for (let brushEl of this.qa('.button[data-group=brushes]')) {
-      // Bei Bewegen/Skalieren/Lasso ist kein Stift markiert, nur das aktive Werkzeug unten
+      // With move/scale/lasso no pen is highlighted, only the active tool below
       let modeActive = ['moving', 'scaling', 'marquee'].includes(state.toolbar.mode)
       brushEl.classList.toggle('active', !modeActive && brushEl.id === `toolbar-${state.toolbar.activeTool}`)
     }
@@ -372,11 +372,11 @@ class Toolbar extends EventEmitter {
       btnCaptions.classList.remove('active')
     }
 
-    // Guides ▾ / Onion skin in der Kopfleiste (Menue selbst: stage-layers.js)
+    // Guides ▾ / Onion skin in the header bar (the menu itself: stage-layers.js)
     let btnOnion = this.q('#toolbar-onion-skin')
     if (btnOnion) btnOnion.classList.toggle('active', !!state.toolbar.onion)
 
-    // Name und Bild des aktiven Werkzeugs vorne in der Kopfleiste
+    // Name and image of the active tool at the front of the header bar
     let activeEl = this.q('#toolbar-active-tool')
     if (activeEl) {
       let modeNames = { moving: 'Move', scaling: 'Scale', marquee: 'Lasso' }

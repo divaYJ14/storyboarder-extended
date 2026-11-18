@@ -1,5 +1,5 @@
-// shotMeta: Beschreibung der Kamerawahl, die beim Speichern/Einfuegen eines Shots (saveShot/insertShot) mit ins Board geht.
-// Vertrag mit dem Hauptfenster: { camera, mm, height, size, angle, framing, on, text } – Felder ohne Wert fehlen.
+// shotMeta: description of the camera choice that goes into the board when saving/inserting a shot (saveShot/insertShot).
+// Contract with the main window: { camera, mm, height, size, angle, framing, on, text } – fields without a value are missing.
 import { getSceneObjects, getActiveCamera } from '../../shared/reducers/shot-generator'
 import { shotInfo, focalLengthMm } from './shotChips'
 import { HINTS } from './shotHints'
@@ -15,7 +15,7 @@ export const buildShotMeta = state => {
   if (size) meta.size = size
   if (angle) meta.angle = angle
   if (framing) meta.framing = framing
-  // Bewegung aus Start-/End-Key der Kamera (cameraMove-Typ des Hauptfensters, z. B. 'push-in'); 'static' = keine Bewegung
+  // Move from the camera's start/end key (cameraMove type of the main window, e.g. 'push-in'); 'static' = no move
   const move = moveOfKeys(cam.moveKeys)
   if (move && move !== 'static') meta.move = move
   const on = shot && shot.character && getSceneObjects(state)[shot.character]

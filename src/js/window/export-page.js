@@ -1,6 +1,6 @@
-// Export-Seite im Hauptfenster (UI-KONZEPT.md, Station D): links Deliver-Liste, Mitte Live-Vorschau, rechts Vorlagen/Inhalte.
-// PDF laeuft ueber den gebuendelten Dienst src/build/export-page.js (npm run build:export-page), die uebrigen Exporte
-// ueber die vorhandenen Funktionen des Hauptfensters (opts.actions).
+// Export page in the main window: Deliver list on the left, live preview in the middle, presets/contents on the right.
+// PDF runs through the bundled service src/build/export-page.js (npm run build:export-page), the other exports
+// through the existing functions of the main window (opts.actions).
 const path = require('path')
 const { shell } = require('electron')
 const remote = require('@electron/remote')
@@ -18,7 +18,7 @@ const ITEMS = [
   { key: 'gif', title: 'Animated GIF', text: 'Quick preview for chat', action: 'gif' }
 ]
 
-// grid = [Spalten, Zeilen]; 'custom' nimmt rows/cols aus dem Zustand
+// grid = [columns, rows]; 'custom' takes rows/cols from the state
 const TEMPLATES = [
   { key: 'review', title: 'Review', sub: '3 × 2', grid: [3, 2] },
   { key: 'notes', title: 'Notes', sub: '2 per row', grid: [2, 2] },
@@ -26,7 +26,7 @@ const TEMPLATES = [
   { key: 'custom', title: 'Custom', sub: 'rows × cols', grid: null }
 ]
 
-// [Zustandsname, Beschriftung, Zusatz]
+// [state name, label, extra]
 const UNDER = [
   ['shotNumber', 'Shot number and time'],
   ['cameraMove', 'Camera move text', 'bold name'],
@@ -47,7 +47,7 @@ const ExportPage = {
     page: 0, openWhenDone: true
   },
 
-  // opts: { el, getContext(), prepare(): Promise (z. B. Bild speichern), actions: { video, images, fcp, gif }, onClose() }
+  // opts: { el, getContext(), prepare(): Promise (e.g. save image), actions: { video, images, fcp, gif }, onClose() }
   init (opts) {
     this.opts = opts
     this.el = opts.el
@@ -97,7 +97,7 @@ const ExportPage = {
   ext () { return this.isCsv() ? '.csv' : '.pdf' },
   dir () { return this.customDir || this.service.exportsDir(this.project) },
 
-  // Dateiname neu vorschlagen (zaehlt _v2, _v3 ... hoch)
+  // suggest a new file name (counts up _v2, _v3 ...)
   resetFilename () {
     const it = this.currentItem()
     if (it && it.kind) this.state.filename = this.service.defaultFilename(this.project, it.kind, this.ext(), this.dir())
@@ -206,7 +206,7 @@ const ExportPage = {
     this.el.querySelector('.ex__primary').textContent = this.isCsv() ? 'Export CSV' : 'Export PDF'
   },
 
-  // Mitte/rechts je nach gewaehltem Eintrag
+  // middle/right depending on the selected entry
   showItem () {
     const it = this.currentItem()
     const isDoc = !!it.kind
@@ -297,7 +297,7 @@ const ExportPage = {
     window.addEventListener('resize', () => { if (this.visible && this.currentItem().kind) this.refreshPreview() })
   },
 
-  // Vorschau neu zeichnen (zusammengefasst und nacheinander)
+  // redraw the preview (batched and one after another)
   refreshPreview () {
     if (!this.visible || !this.service || !this.currentItem().kind) return
     clearTimeout(this.timer)
@@ -357,7 +357,7 @@ const ExportPage = {
       this.lastFile = file
       if (this.state.openWhenDone) shell.openPath(file)
       else shell.showItemInFolder(file)
-      this.resetFilename() // naechste Version
+      this.resetFilename() // next version
       this.updateFolder()
     } catch (err) {
       console.error(err)
@@ -367,7 +367,7 @@ const ExportPage = {
     setTimeout(() => { const b = this.el.querySelector('.ex__primary'); if (b) b.textContent = this.isCsv() ? 'Export CSV' : 'Export PDF' }, 2500)
   },
 
-  // Druckt das PDF (Shot list als CSV: das PDF der Tabelle)
+  // Prints the PDF (shot list as CSV: the PDF of the table)
   async print () {
     try {
       this.lastPrint = await this.service.printPdf(this.project, this.currentItem().kind, this.config())

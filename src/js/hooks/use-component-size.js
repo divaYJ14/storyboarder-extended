@@ -1,6 +1,6 @@
 // via https://github.com/rehooks/component-size/blob/master/index.js
-// Misst das Element hinter `ref` selbst (frueher: #main minus #aside – #aside gibt es seit dem 3-Spalten-Layout nicht mehr).
-// ResizeObserver statt window-resize, damit auch Panel-Resizes (rechtes Panel) erkannt werden.
+// Measures the element behind `ref` itself (previously: #main minus #aside – #aside no longer exists since the 3-column layout).
+// ResizeObserver instead of window resize, so panel resizes (right panel) are detected too.
 
 let { useState, useLayoutEffect } = require('react')
 

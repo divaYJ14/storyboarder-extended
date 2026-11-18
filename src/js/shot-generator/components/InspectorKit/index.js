@@ -1,8 +1,8 @@
 import React, { useState } from 'react'
 import { NumberSlider, textFormatters } from '../NumberSlider'
 
-// Gemeinsame Bausteine der Inspektoren (Figur, Objekt, Licht, Bild, Volumen, Pfeil, World) – gleiche Optik wie der Kamera-Inspector.
-// Klassen: .insp-* (siehe shot-generator.css, Abschnitt "Inspektoren S4"), Zahlenfelder/Schalter kommen aus NumberSlider/Checkbox/ColorSelect, die unter .insp umgestylt sind.
+// Shared building blocks of the inspectors (character, object, light, image, volume, arrow, world) – same look as the camera inspector.
+// Classes: .insp-* (see shot-generator.css, section "Inspectors"), number fields/toggles come from NumberSlider/Checkbox/ColorSelect, restyled under .insp.
 
 const readOpen = (key, fallback) => {
   if (!key) return fallback
@@ -13,7 +13,7 @@ const writeOpen = (key, open) => {
   try { localStorage.setItem('sg.fold.' + key, open ? '1' : '0') } catch (e) {}
 }
 
-// Kopf: Name fett, Typ gedimmt. Klick auf den Namen = umbenennen (onRename)
+// Header: name bold, type dimmed. Click on the name = rename (onRename)
 export const InspHead = ({ name, type, onRename }) => (
   <div className="cam-head insp-head">
     <span className={'cam-head__name' + (onRename ? ' insp-head__name--link' : '')} title={onRename ? 'Rename' : undefined} onClick={onRename}>{name}</span>
@@ -21,7 +21,7 @@ export const InspHead = ({ name, type, onRename }) => (
   </div>
 )
 
-// Offener Abschnitt mit Titel (12 fett) und optional aktuellem Wert rechts
+// Open section with title (12 bold) and optionally the current value on the right
 export const Section = ({ title, value, children, className }) => (
   <div className={'cam-section' + (className ? ' ' + className : '')}>
     <div className="cam-section-title">
@@ -32,7 +32,7 @@ export const Section = ({ title, value, children, className }) => (
   </div>
 )
 
-// Einklappbare Zeile mit aktuellem Wert rechts (Inhalt wird erst beim Aufklappen erzeugt). storageKey merkt den Zustand.
+// Collapsible row with the current value on the right (content is only created when expanded). storageKey remembers the state.
 export const Fold = ({ title, value, children, defaultOpen = false, storageKey, strong }) => {
   const [open, setOpenState] = useState(() => readOpen(storageKey, defaultOpen))
   const setOpen = o => { setOpenState(o); writeOpen(storageKey, o) }
@@ -48,7 +48,7 @@ export const Fold = ({ title, value, children, defaultOpen = false, storageKey, 
   )
 }
 
-// Zeile mit Label links (11, gedimmt) und beliebigem Inhalt rechts
+// Row with label on the left (11, dimmed) and any content on the right
 export const Row = ({ label, children }) => (
   <div className="insp-row">
     <div className="insp-row__label">{label}</div>
@@ -56,7 +56,7 @@ export const Row = ({ label, children }) => (
   </div>
 )
 
-// Knopf im Token-Stil (24 px)
+// Button in token style (24 px)
 export const Btn = ({ children, onClick, disabled, title }) => (
   <a href="#" className={'insp-btn' + (disabled ? ' insp-btn--disabled' : '')} title={title}
      onClick={e => { e.preventDefault(); if (!disabled && onClick) onClick(e) }}>{children}</a>
@@ -67,7 +67,7 @@ export const metersText = m => (typeof m === 'number' ? m.toFixed(2) + ' m' : ''
 const r2 = n => (Math.round(n * 100) / 100).toFixed(2)
 export const posValue = o => `${r2(o.x)}, ${r2(o.y)}, ${r2(o.z)}`
 
-// X / Y / Z als Zahlenfelder (Ziehen oder Doppelklick zum Tippen)
+// X / Y / Z as number fields (drag or double-click to type)
 export const XYZ = ({ sceneObject, updateObject }) => (
   <React.Fragment>
     {['x', 'y', 'z'].map(k => (

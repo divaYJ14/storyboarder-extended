@@ -34,7 +34,7 @@ class CameraControls {
     this.undoGroupStart = options.undoGroupStart
     this.undoGroupEnd = options.undoGroupEnd
     this.onChange = options.onChange
-    this.onUserMove = options.onUserMove // Aufruf, wenn Maus/Tastatur/Rad die Kamera wirklich veraendert haben (Modus "Kamera fuehren")
+    this.onUserMove = options.onUserMove // called when mouse/keyboard/wheel actually changed the camera ("drive camera" mode)
     this.wheeled = false
     this.intializeEvents()
   }

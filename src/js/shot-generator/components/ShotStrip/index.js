@@ -1,8 +1,8 @@
-// Shot-Leiste unter dem Panel-Grid: alle Boards des Projekts als Kacheln (Thumbnail, Shot-Label, Kamera · mm).
-// Klick oeffnet das Board im Shot Generator (shot-generator:loadBoardByUid), die letzte Kachel legt aus der
-// aktiven Kamera ein neues Board an (requestInsertShot). Reihenfolge/Umsortieren macht das Hauptfenster.
-// Daten: get-boards liefert pro Board uid, shot, thumbnail, hasSg, number, duration, camera {name,fov}, shotMeta.
-// Fehlen number/camera (aelteres Hauptfenster), wird je Board get-board nachgeladen (Fallback).
+// Shot strip below the panel grid: all boards of the project as tiles (thumbnail, shot label, camera · mm).
+// Click opens the board in the Shot Generator (shot-generator:loadBoardByUid), the last tile creates a new board
+// from the active camera (requestInsertShot). Order/reordering is handled by the main window.
+// Data: get-boards returns per board uid, shot, thumbnail, hasSg, number, duration, camera {name,fov}, shotMeta.
+// If number/camera are missing (older main window), get-board is loaded per board (fallback).
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { useSelector, useStore } from 'react-redux'
 import path from 'path'
@@ -15,12 +15,12 @@ const service = require('../../../windows/shot-generator/service')
 import { getSceneObjects, getActiveCamera, getIsSceneDirty } from '../../../shared/reducers/shot-generator'
 import { focalLengthMm } from '../../utils/shotChips'
 
-// Die IPC-Antworten (once-Listener ohne Kennung) duerfen sich nicht ueberschneiden -> alle Anfragen hintereinander
+// The IPC replies (once listeners without an ID) must not overlap -> all requests one after another
 let queue = Promise.resolve()
 const enqueue = fn => { const p = queue.then(fn, fn); queue = p.catch(() => {}); return p }
 const withTimeout = (promise, ms) => Promise.race([promise, new Promise(resolve => setTimeout(() => resolve(null), ms))])
 
-let cache = { path: null, boards: [] } // beim Neuaufbau des Editors (Board-Wechsel) sofort etwas zeigen
+let cache = { path: null, boards: [] } // show something right away when the editor is rebuilt (board change)
 
 const camLabel = (cams, index) => {
   const c = cams[index]
@@ -36,7 +36,7 @@ const camLabelFromData = data => {
 
 const camLabelFromCamera = c => c ? `${(c.name || 'Camera').replace(/^Camera\b/, 'Cam')} · ${focalLengthMm(c.fov)} mm` : null
 
-// vorhandene Bilddatei zum Board suchen: Board-Thumbnail, Posterframe, Shot-Generator-Thumbnail
+// find an existing image file for the board: board thumbnail, poster frame, Shot Generator thumbnail
 const thumbUrl = (imagesDir, thumbnail) => {
   if (!thumbnail) return null
   const base = thumbnail.replace(/-thumbnail\.png$/, '')
@@ -45,7 +45,7 @@ const thumbUrl = (imagesDir, thumbnail) => {
       const file = path.join(imagesDir, name)
       const st = fs.statSync(file)
       return pathToFileURL(file).href + '?v=' + Math.round(st.mtimeMs)
-    } catch (e) { /* naechste Variante */ }
+    } catch (e) { /* next variant */ }
   }
   return null
 }
@@ -67,13 +67,13 @@ const ShotStrip = () => {
     if (!filePath) return
     const list = await enqueue(() => withTimeout(service.getBoards(), 5000))
     if (!list || !alive.current) return
-    // Normalfall: die Liste enthaelt schon alles (number, camera) -> ein Aufruf
+    // Normal case: the list already contains everything (number, camera) -> one call
     if (list.every(b => 'camera' in b && 'number' in b)) {
       const done = list.map(b => ({ uid: b.uid, shot: b.shot, thumbnail: b.thumbnail, hasSg: b.hasSg, number: b.number, cam: camLabelFromCamera(b.camera) }))
       setBoards(done); cache = { path: filePath, boards: done }
       return
     }
-    // Fallback: erst die Liste, dann Boards einzeln nachladen (Label, Kamera)
+    // Fallback: the list first, then load boards individually (label, camera)
     let next = list.map(b => ({ uid: b.uid, shot: b.shot, thumbnail: b.thumbnail, hasSg: b.hasSg, number: null, cam: null }))
     setBoards(next); cache = { path: filePath, boards: next }
     for (let i = 0; i < next.length; i++) {
@@ -87,7 +87,7 @@ const ShotStrip = () => {
     cache = { path: filePath, boards: next }
   }, [filePath])
 
-  // beim Start, nach Speichern/Einfuegen (setBoard mit neuem Objekt) und bei Board-Wechsel
+  // on start, after save/insert (setBoard with a new object) and on board change
   useEffect(() => { refresh() }, [refresh, board])
 
   const imagesDir = useMemo(() => filePath ? path.join(path.dirname(filePath), 'images') : '', [filePath])
@@ -111,7 +111,7 @@ const ShotStrip = () => {
         detail: 'Save it to the board before opening another one?'
       })
       if (choice === 2) return
-      if (choice === 1) store.dispatch({ type: 'MARK_SAVED' }) // verworfen: auch keine Wiederherstellungsdatei
+      if (choice === 1) store.dispatch({ type: 'MARK_SAVED' }) // discarded: no recovery file either
       if (choice === 0) {
         await new Promise(resolve => {
           const timer = setTimeout(resolve, 10000)

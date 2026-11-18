@@ -1,10 +1,10 @@
 import * as THREE from 'three'
 
-// Draufsicht dunkel (UI-Ueberarbeitung Paket 2, 2026-11-14)
-// Beschriftungen und Symbole der Draufsicht werden pro Bild an die Kamera angepasst:
-//  - Kamera mit userData.labelPx (Draufsicht im Panel oder gross im Hauptbereich): dunkles Thema,
-//    Namen ~labelPx Pixel gross, grau (#999, gewaehlt hell), bei Kollision versetzt.
-//  - Kamera ohne labelPx (Board-Export "Camera plot"): urspruengliches helles Thema, Weltgroesse, kein Versatz.
+// Dark top view
+// Labels and symbols of the top view are adapted to the camera every frame:
+//  - camera with userData.labelPx (top view in the panel or large in the main area): dark theme,
+//    names ~labelPx pixels high, gray (#999, light when selected), offset on collision.
+//  - camera without labelPx (board export "Camera plot"): original light theme, world size, no offset.
 
 const rootStyle = () => (typeof document !== 'undefined' ? getComputedStyle(document.documentElement) : null)
 export const token = (name, fallback) => {
@@ -34,7 +34,7 @@ export const isDarkTopView = camera => !!(camera && camera.isOrthographicCamera 
 
 const rendererSize = new THREE.Vector2()
 
-// Faktor, um den die Weltgroesse der Schrift skaliert wird, damit sie labelPx Pixel gross ist
+// Factor by which the font's world size is scaled so it is labelPx pixels high
 const labelFactor = (mesh, renderer, camera) => {
   const base = mesh.userData.labelBase
   const px = camera.userData && camera.userData.labelPx
@@ -53,14 +53,14 @@ const placeText = (mesh, k, shift) => {
   mesh.updateMatrixWorld(true)
 }
 
-// onBeforeRender jeder Beschriftung
+// onBeforeRender of every label
 export function labelBeforeRender (renderer, scene, camera) {
   const dark = isDarkTopView(camera)
   const owner = this.parent
-  // Versatz bei Kollision in jeder Draufsicht (Panel und Board-Export "Camera plot"), Farben nur im dunklen Thema
+  // Offset on collision in every top view (panel and board export "Camera plot"), colors only in the dark theme
   const ortho = !!(camera && camera.isOrthographicCamera)
   if (ortho && scene) {
-    // Einmal pro Rendervorgang alle Beschriftungen der Szene anordnen (erste Beschriftung loest es aus)
+    // Arrange all labels of the scene once per render (the first label triggers it)
     const key = renderer.info.render.frame + ':' + camera.uuid
     if (scene.userData.__labelKey !== key) {
       scene.userData.__labelKey = key
@@ -76,7 +76,7 @@ export function labelBeforeRender (renderer, scene, camera) {
   }
 }
 
-// onBeforeRender der Strich-Sprites (Bildwinkel der Kamera): auf dunklem Grund grau statt schwarz
+// onBeforeRender of the line sprites (camera field of view): gray instead of black on a dark background
 export function lineSpriteBeforeRender (renderer, scene, camera) {
   const c = topViewColors()
   this.material.color.copy(isDarkTopView(camera) ? c.line : c.black)
@@ -99,9 +99,9 @@ const overlap = (a, b) => {
 
 const shiftRect = (r, dx, dy) => ({ x0: r.x0 + dx, y0: r.y0 + dy, x1: r.x1 + dx, y1: r.y1 + dy })
 
-// Ordnet alle Beschriftungen in Bildschirm-Pixeln an: Standard rechts vom Symbol; kollidiert das mit
-// einem schon gesetzten Namen oder einem fremden Symbol, werden links, oben, unten und gestaffelte
-// Positionen probiert. Ergebnis als Weltversatz in group.userData.labelShift.
+// Arranges all labels in screen pixels: default to the right of the symbol; if that collides with
+// an already placed name or another symbol, left, top, bottom and staggered
+// positions are tried. The result is stored as a world offset in group.userData.labelShift.
 export function layoutLabels (scene, camera, renderer) {
   renderer.getSize(rendererSize)
   const W = Math.max(1, rendererSize.x), H = Math.max(1, rendererSize.y)
@@ -119,11 +119,11 @@ export function layoutLabels (scene, camera, renderer) {
     g.updateMatrixWorld(true)
     const anchorW = new THREE.Vector3().setFromMatrixPosition(g.icon.matrixWorld)
     const anchor = toPx(anchorW, camera, W, H)
-    // Symbol als Hindernis (Sprite-Groesse in Welt -> Pixel)
+    // symbol as an obstacle (sprite size in world -> pixels)
     const ws = new THREE.Vector3().setFromMatrixScale(g.icon.matrixWorld)
     const r = Math.max(4, Math.max(Math.abs(ws.x), Math.abs(ws.y)) * pxPerWorld / 2)
     const iconRect = { x0: anchor.x - r, y0: anchor.y - r, x1: anchor.x + r, y1: anchor.y + r }
-    // Textblock an der Standardposition messen
+    // Measure the text block at the default position
     let rect = null
     g.textMeshes.forEach(({ value: mesh }) => {
       if (!mesh.visible || !mesh.userData.labelBase || !mesh.userData.text) return
@@ -133,7 +133,7 @@ export function layoutLabels (scene, camera, renderer) {
         mesh.geometry.__bbText = mesh.userData.text
       }
       const bb = mesh.geometry.boundingBox
-      // leere Zeile (z. B. fehlende Zusatzzeile) hat keine Ausdehnung
+      // an empty line (e.g. a missing extra line) has no extent
       if (!bb || bb.isEmpty() || !isFinite(bb.min.x) || !isFinite(bb.max.x)) return
       _box.copy(bb).applyMatrix4(mesh.matrixWorld)
       for (let i = 0; i < 8; i++) {
@@ -146,14 +146,14 @@ export function layoutLabels (scene, camera, renderer) {
     return { g, anchor, r, iconRect, rect }
   }).filter(it => it.rect)
 
-  // Reihenfolge stabil: Gewaehltes zuerst (behaelt seinen Platz), dann von links oben nach rechts unten
+  // Stable order: selected first (keeps its place), then from top left to bottom right
   items.sort((a, b) => (b.g.selected ? 1 : 0) - (a.g.selected ? 1 : 0) || a.anchor.x - b.anchor.x || a.anchor.y - b.anchor.y)
 
   const placed = []
   items.forEach(it => {
     const { rect, anchor, r } = it
     const w = rect.x1 - rect.x0, h = rect.y1 - rect.y0
-    const mirrorDx = (anchor.x - (rect.x1 - anchor.x)) - rect.x0 // gleicher Abstand, links vom Symbol
+    const mirrorDx = (anchor.x - (rect.x1 - anchor.x)) - rect.x0 // same distance, to the left of the symbol
     const midDx = (anchor.x - w / 2) - rect.x0
     const cands = [
       [0, 0],
@@ -171,13 +171,13 @@ export function layoutLabels (scene, camera, renderer) {
       const cr = shiftRect(rect, dx, dy)
       let cost = 0
       for (const o of obstacles) cost += overlap(cr, o)
-      // ausserhalb des Bildes zaehlt auch als Kollision
+      // outside the image also counts as a collision
       cost += Math.max(0, -cr.x0) * h + Math.max(0, cr.x1 - W) * h + Math.max(0, -cr.y0) * w + Math.max(0, cr.y1 - H) * w
       if (!best || cost < best.cost) best = { dx, dy, cost, cr }
       if (cost === 0) break
     }
     placed.push(best.cr)
-    // Bildschirm rechts = Welt +X, Bildschirm unten = Welt +Z (Kamera schaut von oben, rotation.x = -PI/2)
+    // Screen right = world +X, screen down = world +Z (camera looks from above, rotation.x = -PI/2)
     it.g.userData.labelShift = { x: best.dx / pxPerWorld, z: best.dy / pxPerWorld }
     it.g.userData.labelRect = { x0: Math.round(best.cr.x0), y0: Math.round(best.cr.y0), x1: Math.round(best.cr.x1), y1: Math.round(best.cr.y1) }
   })

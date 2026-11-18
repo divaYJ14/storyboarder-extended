@@ -1,15 +1,15 @@
-// Erster Start von Storyboarder Extended:
-// eigener Benutzerordner (aus productName), daher anbieten, die Einstellungen
-// eines vorhandenen Storyboarder (Original von Wonder Unit) zu uebernehmen.
-// Kopiert wird nur, nichts im Ordner des Originals wird veraendert.
+// First start of Storyboarder Extended:
+// own user data folder (from productName), so offer to take over the settings
+// of an existing Storyboarder (the original by Wonder Unit).
+// Files are only copied; nothing in the original's folder is changed.
 
 const fs = require('fs-extra')
 const path = require('path')
 const { app, dialog } = require('electron')
 const log = require('../shared/storyboarder-electron-log')
 
-// Dateien/Ordner, die gefahrlos uebernommen werden koennen.
-// Nicht: license.key, uuid.txt, auth.json, recovery/, Caches.
+// Files/folders that can safely be taken over.
+// Not: license.key, uuid.txt, auth.json, recovery/, caches.
 const ITEMS = [
   'pref.json',
   'keymap.json',
@@ -23,10 +23,10 @@ const ownDir = () => app.getPath('userData')
 
 const isFirstRun = () => !fs.existsSync(path.join(ownDir(), 'pref.json'))
 
-// Automatisierte Testlaeufe (Remote-Debugging) nicht mit einem Dialog blockieren
+// Don't block automated test runs (remote debugging) with a dialog
 const isAutomated = () => process.argv.some(a => a.startsWith('--remote-debugging-port'))
 
-// Gibt true zurueck, wenn Dateien uebernommen wurden.
+// Returns true if files were taken over.
 const offerImport = () => {
   const from = originalDir()
   const to = ownDir()

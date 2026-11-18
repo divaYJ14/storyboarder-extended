@@ -268,7 +268,7 @@ const getShotBox = (character, shotType = 0) => {
   return box;
 }
 
-// Kopf-Bone ("leaf") der Figur in Weltkoordinaten: Augen-/Kopfhoehe fuer POV
+// Head bone ("leaf") of the character in world coordinates: eye/head height for POV
 const getHeadPosition = (character) => {
   let skinnedMesh = character.getObjectByProperty("type", "SkinnedMesh")
   let bone = skinnedMesh.skeleton.bones.find((bone) => bone.name === 'leaf')
@@ -307,8 +307,8 @@ const getClosestCharacter = (characters, camera) => {
   return resultObject
 }
 
-// Reine Rechnung: liefert { position, target, box } fuer Groesse/Winkel, ohne die Kamera oder Redux anzufassen.
-// (Die Kamera wird nur geklont – deshalb taugt das auch fuer Hover-Vorschauen.)
+// Pure computation: returns { position, target, box } for size/angle without touching the camera or Redux.
+// (The camera is only cloned – that's why this also works for hover previews.)
 const computeShot = ({
   camera,
   characters,
@@ -349,7 +349,7 @@ const computeShot = ({
   return { position: clampedInfo.position, target: clampedInfo.target, box }
 }
 
-// Kamerapose (Redux-Felder, y = Tiefe, z = Hoehe) aus Position und Blickziel
+// Camera pose (Redux fields, y = depth, z = height) from position and look-at target
 const poseFromLookAt = (position, target) => {
   let cam = new THREE.PerspectiveCamera()
   cam.position.copy(position)
@@ -386,16 +386,16 @@ const setShot = ({
   return box
 }
 
-// Over-the-shoulder: Kamera hinter die naechste andere Figur stellen und auf das Motiv richten.
-// setShot (OTS_LEFT/OTS_RIGHT) stellt danach die Kamera hinter die uebergebene Figur (= Vordergrund).
-// Gibt { foreground, shotSize } zurueck oder null, wenn es keine zweite Figur gibt.
+// Over-the-shoulder: place the camera behind the nearest other character and aim at the subject.
+// setShot (OTS_LEFT/OTS_RIGHT) then puts the camera behind the given character (= foreground).
+// Returns { foreground, shotSize } or null if there is no second character.
 const aimForOts = ({ camera, characters, subject }) => {
   if (!subject) subject = getClosestCharacter(characters, camera)
   let others = characters.filter(c => c.userData.id !== subject.userData.id)
   if (!subject || !others.length) return null
   let foreground = others.sort((a, b) => a.position.distanceTo(subject.position) - b.position.distanceTo(subject.position))[0]
 
-  // setShot(backSide) setzt die Kamera hinter die Vordergrundfigur, wenn sie vorher von der Motivseite auf sie blickt
+  // setShot(backSide) puts the camera behind the foreground character if it was looking at them from the subject's side before
   let eye = foreground.position.clone()
   eye.y += 1.5
   camera.position.set(

@@ -57,7 +57,7 @@ const PosePresetsEditor = connect(
 React.memo(({
   id,
   currentPose,
-  forceLarge, // als Panel im Panel-System: immer gross, ohne Schliessen/Umschalten
+  forceLarge, // as a panel in the panel system: always large, without close/toggle
 
   posePresets,
   characterPath,
@@ -76,7 +76,7 @@ React.memo(({
   const {asset: attachment} = useAsset(characterPath)
   
   const [isModalShown, showModal] = useState(false)
-  // Suche + Kategorie; Auswahl der Kategorie und Groesse bleiben fuer die Sitzung erhalten
+  // Search + category; the chosen category and size persist for the session
   const readPref = (key, fallback) => { try { const v = localStorage.getItem(key); return v === null ? fallback : JSON.parse(v) } catch (e) { return fallback } }
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState(() => readPref('sg.poses.category', null))
@@ -90,7 +90,7 @@ React.memo(({
   const newPresetName = useRef('')
   const newGeneratedId = useRef()
 
-  // Posen mit Kategorie (eigene Posen = nicht in den mitgelieferten)
+  // Poses with category (own poses = not among the bundled ones)
   const presets = useMemo(() => {
     if(!posePresets) return []
     return Object.values(posePresets).sort(comparePresetNames).sort(comparePresetPriority)
@@ -281,7 +281,7 @@ React.memo(({
           <input
             className="pose-library__search"
             value={ query }
-            placeholder={t("shot-generator.inspector.pose-preset.search-pose-de", "Search poses (e.g. sit, sitzen, aim gun)")}
+            placeholder={t("shot-generator.inspector.pose-preset.search-pose-de", "Search poses (e.g. sit, aim gun)")}
             onChange={ e => setQuery(e.currentTarget.value) }
             onKeyDown={ e => { e.stopPropagation(); if (e.key === 'Escape') setQuery('') } }/>
         </div>
@@ -316,7 +316,7 @@ React.memo(({
       </div> }
       <Scrollable>
        <Grid
-          key={ `${isLarge}-${category}-${query}` /* neu aufbauen, damit genug Vorschaubilder geladen werden */ }
+          key={ `${isLarge}-${category}-${query}` /* rebuild so enough preview images get loaded */ }
           itemData={{
             presets: results,
 

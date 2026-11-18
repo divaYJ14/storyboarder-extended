@@ -1,5 +1,5 @@
-// Top view: blasses Kamera-Symbol an der Start-Pose (und End-Pose, falls die Kamera nicht dort steht) plus
-// gestrichelte Linie Start -> End, solange die Kamera beide Keys (moveKeys) hat. Nicht anklickbar. Erscheint auch im Camera plot.
+// Top view: faint camera symbol at the start pose (and end pose, if the camera isn't there) plus
+// a dashed line start -> end while the camera has both keys (moveKeys). Not clickable. Also appears in the camera plot.
 import React, { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import IconSprites from '../../IconsComponent/IconSprites'
@@ -34,7 +34,7 @@ const CameraMoveGhost = ({ sceneObject, fontMesh }) => {
     const parts = []
     const add = o => { root.add(o); parts.push(o) }
     add(makeGhost(start, fontMesh))
-    // End-Symbol nur, wenn die echte Kamera nicht schon dort steht
+    // End symbol only if the real camera isn't already there
     if (Math.hypot(end.x - x, end.y - y, end.z - z) > 0.05) add(makeGhost(end, fontMesh))
     const geometry = new THREE.BufferGeometry().setFromPoints([
       new THREE.Vector3(start.x, start.z, start.y), new THREE.Vector3(end.x, end.z, end.y)

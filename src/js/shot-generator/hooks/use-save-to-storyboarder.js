@@ -66,13 +66,13 @@ const renderCameraPlot = (renderer, scene, originalCamera) => {
 
   camera.left = camera.bottom
   camera.right = camera.top
-  // Camera plot im Board: Beschriftungen in Weltgroesse wie bisher, nicht in Bildschirm-Pixeln
+  // Camera plot in the board: labels in world size as before, not in screen pixels
   delete camera.userData.labelPx
 
   setCameraAspectFromRendererSize(renderer, camera)
   camera.updateProjectionMatrix()
 
-  // Camera plot bleibt hell wie bisher (Board/PDF): dunklen Grund und Raster der Draufsicht nur fuer dieses Bild abschalten
+  // Camera plot stays light as before (board/PDF): turn off the top view's dark ground and grid only for this image
   const background = scene.background
   const grid = scene.getObjectByName('top-view-grid')
   const gridVisible = grid ? grid.visible : false
@@ -102,7 +102,7 @@ const saveCurrentShot = (shotRenderer, cameraPlotRenderer, largeCanvasData, smal
     )
 
     let data = getSerializedState(state)
-    // Beschreibung der Kamerawahl fuers Board (nicht Teil des Szenenzustands, beeinflusst den Dirty-Check nicht)
+    // Description of the camera choice for the board (not part of the scene state, doesn't affect the dirty check)
     let shotMeta = buildShotMeta(state)
     if (shotMeta) data = { ...data, shotMeta }
     let currentBoard = state.board

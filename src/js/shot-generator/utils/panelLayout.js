@@ -1,9 +1,9 @@
-// Panel-System: Layout-Vorlagen, gewaehlte Ansichten und Teilungsverhaeltnisse.
-// Zustand modulweit + localStorage (`sg.layout`); Toolbar, Editor und PanelSystem lauschen per Hook.
+// Panel system: layout presets, chosen views and split ratios.
+// State module-wide + localStorage (`sg.layout`); toolbar, editor and PanelSystem listen via a hook.
 import { useState, useEffect } from 'react'
 
-// areas: Grid-Zeilen (2 Spalten x 2 Zeilen), colSide: in welcher Spalte die waagerechte Trennlinie liegt
-// fitShot: die Zeile des Shot-Bilds folgt exakt dem Projektformat (keine Balken) statt einer ziehbaren Trennlinie
+// areas: grid rows (2 columns x 2 rows), colSide: which column holds the horizontal divider
+// fitShot: the shot image row follows the project format exactly (no bars) instead of a draggable divider
 export const LAYOUTS = {
   build: {
     label: 'Build', areas: [['p1', 'shot'], ['p1', 'p2']], rowCol: 1, fitShot: true,
@@ -24,10 +24,10 @@ export const LAYOUTS = {
 }
 export const LAYOUT_ORDER = ['build', 'shoot', 'compare', 'monitors']
 export const DEFAULT_LAYOUT = 'build'
-// Version des gespeicherten Zustands: aeltere Staende starten einmal in Build (Block ist in Build aufgegangen)
+// Version of the saved state: older states start once in Build (Block was merged into Build)
 const VERSION = 2
 
-// Ansichten, die ein Panel zeigen kann (shot ist fest)
+// Views a panel can show (shot is fixed)
 export const VIEWS = {
   cameras: { label: 'All cameras', hint: 'grid', group: 'through' },
   top: { label: 'Top view', hint: 'plan', group: 'set' },
@@ -43,11 +43,11 @@ const clamp = v => Math.min(0.8, Math.max(0.2, v))
 const load = () => {
   let saved = {}
   try { saved = JSON.parse(localStorage.getItem(KEY)) || {} } catch (e) {}
-  // Jeder Start beginnt in Build (Rundgang Teil 2, Punkt 2); Ansichten und Teilungen je Vorlage bleiben gespeichert
+  // Every start begins in Build; views and splits per preset stay saved
   const layout = DEFAULT_LAYOUT
   const prefs = { v: VERSION, layout, views: {}, shares: {}, swaps: {} }
   LAYOUT_ORDER.forEach(n => {
-    // Build startet immer in der Grundanordnung (freier Blick links groß); die anderen Vorlagen behalten Ansichten/Tausch
+    // Build always starts in the default arrangement (free view large on the left); the other presets keep their views/swaps
     const fresh = n === DEFAULT_LAYOUT
     const sv = (!fresh && saved.views && saved.views[n]) || {}
     const sw = (!fresh && saved.swaps && saved.swaps[n]) || null
@@ -72,8 +72,8 @@ const emit = () => {
 
 export const getPrefs = () => prefs
 export const setLayout = name => { if (LAYOUTS[name] && prefs.layout !== name) { prefs = { ...prefs, layout: name }; emit() } }
-// Ansicht eines Panels setzen. Exklusive Ansichten wandern nicht doppelt: free -> das andere Panel zeigt All cameras,
-// sonst tauschen beide Panels.
+// Set a panel's view. Exclusive views don't appear twice: free -> the other panel shows All cameras,
+// otherwise both panels swap.
 export const setPanelView = (panel, view) => {
   const name = prefs.layout
   const cur = prefs.views[name]
@@ -84,8 +84,8 @@ export const setPanelView = (panel, view) => {
   prefs = { ...prefs, views: { ...prefs.views, [name]: next } }
   emit()
 }
-// Panel tauscht seinen Platz im Raster mit dem Shot-Bild (null = Grundanordnung). Die Panels selbst bleiben
-// gemountet, nur die Grid-Flaechen wechseln – so bleibt die Haupt-Canvas erhalten.
+// Panel swaps its place in the grid with the shot image (null = default arrangement). The panels themselves stay
+// mounted, only the grid areas change – that way the main canvas is preserved.
 export const swapWithShot = (panel) => {
   const name = prefs.layout
   const next = SLOTS.includes(panel) ? panel : null
@@ -93,7 +93,7 @@ export const swapWithShot = (panel) => {
   prefs = { ...prefs, swaps: { ...prefs.swaps, [name]: next } }
   emit()
 }
-// Grid-Flaeche eines Panels unter Beruecksichtigung des Tauschs
+// Grid area of a panel, taking the swap into account
 export const areaOf = (p, pid) => {
   const sw = p.swaps && p.swaps[p.layout]
   if (!sw) return pid
@@ -101,18 +101,18 @@ export const areaOf = (p, pid) => {
   if (pid === sw) return 'shot'
   return pid
 }
-// Ansicht im Panel waehlen, das gerade am Platz `area` sitzt (auch am Platz des Shot-Bilds)
-// Ansichtswahl im Kopf eines Panels; jedes Panel (auch das Shot-Bild) hat denselben Waehler
+// Choose the view in the panel currently at place `area` (also at the shot image's place)
+// View selection in a panel header; every panel (including the shot image) has the same selector
 export const chooseViewAt = (pid, view) => {
   const sw = prefs.swaps[prefs.layout] || null
   if (view === 'shot') {
-    // dieses Panel soll das Shot-Bild zeigen: Platz mit dem Shot-Bild tauschen (bzw. Tausch aufheben)
+    // this panel should show the shot image: swap places with the shot image (or undo the swap)
     if (pid !== 'shot') swapWithShot(pid === sw ? null : pid)
     return
   }
   if (pid !== 'shot') { setPanelView(pid, view); return }
-  // am Platz des Shot-Bilds eine andere Ansicht: das Panel, das sie schon zeigt (sonst das zuletzt getauschte
-  // bzw. p1), wechselt an diesen Platz; das Shot-Bild geht an dessen Platz
+  // another view at the shot image's place: the panel already showing it (otherwise the last swapped one
+  // or p1) moves to this place; the shot image goes to its place
   const v = currentViews(prefs)
   const target = v.p1 === view ? 'p1' : v.p2 === view ? 'p2' : (sw || 'p1')
   setPanelView(target, view)

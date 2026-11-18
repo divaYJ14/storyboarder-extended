@@ -1,6 +1,6 @@
-// Werkzeug des Objekt-Gizmos (Fork, Werkzeugleiste im freien Blick): 'translate' (W) / 'rotate' (E) / 'scale' (R).
-// Ein gemeinsamer Zustand fuer das eine Gizmo im Shot-Bild und im freien Blick. Bewusst nicht gespeichert:
-// jede Sitzung startet beim Upstream-Verhalten (drehen).
+// Tool of the object gizmo (fork, toolbar in the free view): 'translate' (W) / 'rotate' (E) / 'scale' (R).
+// One shared state for the single gizmo in the shot image and in the free view. Deliberately not saved:
+// every session starts with the upstream behavior (rotate).
 const MODES = ['translate', 'rotate', 'scale']
 let mode = 'rotate'
 const listeners = new Set()
@@ -16,7 +16,7 @@ const subscribeGizmoMode = fn => {
   return () => listeners.delete(fn)
 }
 
-// Welche Werkzeuge ein Objekttyp kann (alles andere faellt aufs Drehen zurueck)
+// Which tools an object type supports (everything else falls back to rotate)
 const gizmoModesFor = type => {
   if (type === 'object') return MODES
   if (type === 'image' || type === 'light') return ['translate', 'rotate']

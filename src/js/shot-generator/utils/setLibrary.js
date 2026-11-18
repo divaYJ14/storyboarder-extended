@@ -1,6 +1,6 @@
-// Set library (S5): Umgebung + Objekte der Szene als wiederverwendbares "Set" speichern und in jedes Board laden.
-// Ablage: dieselben Szenen-Presets wie bisher (shared/store/presetsStorage -> <userData>/presets/scenes.json). Der
-// userData-Ordner gehoert zum Programm, nicht zum Projekt – Sets stehen darum in jedem Projekt zur Verfuegung.
+// Set library: save the scene's environment + objects as a reusable "set" and load it into any board.
+// Storage: the same scene presets as before (shared/store/presetsStorage -> <userData>/presets/scenes.json). The
+// userData folder belongs to the program, not to the project – so sets are available in every project.
 // Format: { id, name, kind: 'set', created, withCharacters, withCameras, state: { world, sceneObjects, activeCamera } }
 const R = require('ramda')
 const presetsStorage = require('../../shared/store/presetsStorage')
@@ -24,12 +24,12 @@ export const listSets = presets =>
 
 const uuid = () => THREE.Math.generateUUID()
 
-// Preset aus dem aktuellen Szenenzustand
+// Preset from the current scene state
 export const buildSet = (state, { name, withCharacters = false, withCameras = false }) => {
   const types = includedTypes({ withCharacters, withCameras })
   const serialized = getSerializedState(state)
   const objects = R.filter(o => types.includes(o.type), serialized.sceneObjects)
-  // Gruppen: nur Mitglieder behalten, die im Set sind; leere Gruppen entfallen
+  // Groups: keep only members that are in the set; empty groups are dropped
   Object.values(objects).forEach(o => {
     if (o.type === 'group') {
       const kids = (o.children || []).filter(id => objects[id])
@@ -53,13 +53,13 @@ export const buildSet = (state, { name, withCharacters = false, withCameras = fa
 }
 
 export const persist = presets => {
-  // Standard-Szene (fest eingebaut) gehoert nicht in die Datei
+  // The default scene (built in) doesn't belong in the file
   const scenes = R.filter(p => p && p.id !== DEFAULT_SCENE_ID, presets)
   presetsStorage.saveScenePresets({ scenes })
 }
 
-// Set in die Szene laden: ersetzt Umgebung und die im Set enthaltenen Objektarten; alles in einem Undo-Schritt.
-// Alle Objekte bekommen neue IDs, damit nichts mit vorhandenen Objekten kollidiert.
+// Load a set into the scene: replaces the environment and the object types contained in the set; all in one undo step.
+// All objects get new IDs so nothing collides with existing objects.
 export const applySet = (store, preset) => {
   const { world, sceneObjects, activeCamera } = preset.state
   const types = includedTypes(preset)

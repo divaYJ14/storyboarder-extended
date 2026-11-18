@@ -54,10 +54,10 @@ import systemEmotions from '../../../../shared/reducers/shot-generator-presets/e
 
 const HELP_URI = 'https://github.com/wonderunit/storyboarder/wiki/Creating-Emotions-for-Characters-in-Shot-Generator'
 
-// Vorlage liegt im Programm (im Paket ggf. in app.asar) -> in den Nutzerordner kopieren und dort zeigen
+// The template ships with the program (in the package possibly inside app.asar) -> copy it to the user folder and show it there
 const openEmotionTemplate = (getAssetPath, getUserPresetPath) => {
-  // getAssetPath kuerzt auf den Dateinamen, daher Ordner selbst anhaengen
-  // zwei Fassungen: nur Hilfslinien (zum Drueberzeichnen) und beschriftet (zum Nachlesen)
+  // getAssetPath shortens to the file name, so append the folder ourselves
+  // two versions: guides only (to draw over) and labeled (for reference)
   const srcDir = path.join(getAssetPath('emotion'), 'vorlage')
   const dir = path.join(path.dirname(getUserPresetPath('emotions')), 'emotion-template')
   const files = ['emotion-template-lines.png', 'emotion-template.png']
@@ -287,7 +287,7 @@ const EmotionInspector = connect(mapStateToProps)(
         }
         return thumbnailRenderer.current
       }
-      // Pruef-Zugriff: Vorschaubild (JPG, base64) fuer ein Emotionsbild erzeugen, wie beim Hinzufuegen
+      // Test access: create a preview image (JPG, base64) for an emotion image, as when adding one
       if (process.env.NODE_ENV === 'development') window.__emotionThumbnail = async (pngPath) => {
         const faceTexture = await new Promise((res, rej) => new THREE.TextureLoader().load(pngPath, res, null, rej))
         getThumbnailRenderer().render({ faceTexture })

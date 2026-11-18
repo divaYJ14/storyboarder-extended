@@ -1,16 +1,16 @@
-// Kamerapfeile am Bildrand (2D-Notation fuer Boards, siehe planung/referenzen/KONVENTIONEN-PFEILE.md)
+// Camera arrows at the image edge (2D notation for boards)
 //
-// Datenmodell pro Board: board.cameraMove = {
+// Data model per board: board.cameraMove = {
 //   type: 'zoom-in' | 'zoom-out' | 'push-in' | 'pull-out' | 'track-right' | 'track-left' | 'pan' | 'tilt' | 'pan-next',
 //   color: 'white' | 'red' | 'yellow',
-//   target: { cx, cy, w },   // Zielrahmen relativ zum Bild (w in Bildbreiten)
-//   second: { dx, dy },       // Endrahmen fuer Pan/Tilt, relativ zur Bildgroesse
-//   text: '...',              // optional: eigene Beschreibung, ersetzt den Auto-Text (Board-Leiste, PDF)
-//   hideTarget: true          // optional: Zielrahmen ausblenden, nur Pfeile zeigen
+//   target: { cx, cy, w },   // target frame relative to the image (w in image widths)
+//   second: { dx, dy },       // end frame for pan/tilt, relative to the image size
+//   text: '...',              // optional: custom description, replaces the auto text (board panel, PDF)
+//   hideTarget: true          // optional: hide the target frame, show only the arrows
 // }
-// 'pan-next' verbindet das Board ohne Schnitt mit dem naechsten (Timeline-Verbindung).
+// 'pan-next' connects the board to the next one without a cut (timeline connection).
 //
-// layout() liefert reine Zeichen-Primitive; toSVG() und toPDF() zeichnen sie.
+// layout() returns plain drawing primitives; toSVG() and toPDF() draw them.
 
 const COLORS = {
   white: { fill: '#ffffff', stroke: '#151515', line: '#151515', halo: '#ffffff' },
@@ -41,7 +41,7 @@ const defaults = type => ({
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 
-// Endrahmen-Versatz in Bildgroessen, je nach Bewegung eingeschraenkt
+// End frame offset in image sizes, restricted depending on the move
 const secondOffset = move => {
   const s = move.second || {}
   if (move.type === 'tilt') return { dx: 0, dy: clamp(s.dy == null ? -0.85 : s.dy, -1, 1) || -0.85 }
@@ -50,10 +50,10 @@ const secondOffset = move => {
   return { dx: Math.abs(dx) < 0.3 ? (dx < 0 ? -0.3 : 0.3) : dx, dy: 0 }
 }
 
-/* ---------- Formen ---------- */
-// Stil (Feedback B1, 2026-11-04): breite weisse Blockpfeile mit glatter schwarzer Kontur. Masse gelten fuer ein Board
-// von 360 px Breite und skalieren mit der Boardbreite. Push/Pull und Zoom wie Variante B (alles im Bild),
-// Pan/Track/Tilt wie Variante A (gross, waechst offen aus der Bildkante).
+/* ---------- Shapes ---------- */
+// Style: wide white block arrows with a smooth black outline. Sizes apply to a board
+// 360 px wide and scale with the board width. Push/pull and zoom stay fully inside the image,
+// pan/track/tilt are large and grow open-ended out of the image edge.
 const BASE_W = 360
 const SIZES = { large: 1, medium: 0.75 }
 const PUSH_IMG = { sw: 24, hw: 66, hl: 40, barb: 14, taper: 1.15, len: 92 }
@@ -62,12 +62,12 @@ const PAN = { sw: 44, hw: 104, hl: 62, barb: 16, taper: 1 }
 
 const norm2 = (x, y) => { const l = Math.hypot(x, y) || 1; return [x / l, y / l] }
 
-// Blockpfeil S -> E. o: sw Schaftbreite, hw Kopfbreite, hl Kopflaenge, barb Widerhaken zurueck, taper (Schaft hinten schmaler).
-// openTail: Kontur nur um Kopf und Schaftseiten, hinten offen (der Pfeil waechst aus der Bildkante).
+// Block arrow S -> E. o: sw shaft width, hw head width, hl head length, barb pulls the barbs back, taper (shaft narrower at the back).
+// openTail: outline only around the head and shaft sides, open at the back (the arrow grows out of the image edge).
 const blockArrow = (out, S, E, o, col, sw, openTail, bounds) => {
   const [dx, dy] = norm2(E[0] - S[0], E[1] - S[1]), nx = -dy, ny = dx
   const L = Math.hypot(E[0] - S[0], E[1] - S[1])
-  // kurze Pfeile: Kopf schrumpft mit, damit die Spitze nie hinter den Schaft faellt
+  // short arrows: the head shrinks too, so the tip never falls behind the shaft
   const fit = Math.min(1, (L * 0.9) / ((o.hl + (o.barb || 0)) || 1))
   const hl = o.hl * fit, barb = (o.barb || 0) * fit
   const neck = [E[0] - dx * hl, E[1] - dy * hl], back = [neck[0] - dx * barb, neck[1] - dy * barb]
@@ -77,7 +77,7 @@ const blockArrow = (out, S, E, o, col, sw, openTail, bounds) => {
     [back[0] - nx * hw, back[1] - ny * hw], [neck[0] - nx * sh, neck[1] - ny * sh], [S[0] - nx * st, S[1] - ny * st]
   ]
   if (bounds) {
-    // ganz im Bild halten: ganzen Pfeil um den Ueberstand verschieben
+    // keep fully inside the image: shift the whole arrow by the overhang
     const xs = pts.map(q => q[0]), ys = pts.map(q => q[1])
     const mx = Math.max(0, bounds.x - Math.min(...xs)) - Math.max(0, Math.max(...xs) - (bounds.x + bounds.w))
     const my = Math.max(0, bounds.y - Math.min(...ys)) - Math.max(0, Math.max(...ys) - (bounds.y + bounds.h))
@@ -87,17 +87,17 @@ const blockArrow = (out, S, E, o, col, sw, openTail, bounds) => {
   if (openTail) out.push({ t: 'polyline', pts, stroke: col.stroke, sw })
 }
 
-// frame: { x, y, w, h } in Zielkoordinaten
-// opts.compact (PDF): kein Endrahmen fuer Pan/Tilt (wuerde in Nachbarzellen ragen); alle Pfeile liegen ohnehin im Bild.
-// opts.size: 'large' (Standard) | 'medium' (0,75-fach). move.hideTarget blendet den Zielrahmen aus (Griffe bleiben).
-// liefert { prims, handles, secondRect }
+// frame: { x, y, w, h } in target coordinates
+// opts.compact (PDF): no end frame for pan/tilt (would reach into neighboring cells); all arrows are inside the image anyway.
+// opts.size: 'large' (default) | 'medium' (0.75x). move.hideTarget hides the target frame (handles remain).
+// returns { prims, handles, secondRect }
 const layout = (move, frame, opts = {}) => {
   const prims = [], handles = []
   if (!move || !move.type || move.type === 'static') return { prims, handles, secondRect: null }
   const col = COLORS[move.color] || COLORS.white
   const { x: fx, y: fy, w: W, h: H } = frame
-  const ko = W / 620 // Zielrahmen und Endrahmen wie bisher
-  const k = W / BASE_W // Pfeilmasse
+  const ko = W / 620 // target frame and end frame as before
+  const k = W / BASE_W // arrow dimensions
   const sz = SIZES[opts.size] || 1
   const sc = o => ({ ...o, sw: o.sw * k * sz, hw: o.hw * k * sz, hl: o.hl * k * sz, barb: (o.barb || 0) * k * sz })
   const strokeW = Math.max(1.2, 2.6 * k * (0.5 + 0.5 * sz))
@@ -126,7 +126,7 @@ const layout = (move, frame, opts = {}) => {
   }
   if (mv === 'push-in' || mv === 'pull-out') {
     targetRect()
-    // vier breite Pfeile in den Bildecken: von der Ecke zum Zielrahmen (Push) bzw. zurueck zur Ecke (Pull)
+    // four wide arrows in the image corners: from the corner to the target frame (push) or back to the corner (pull)
     F.forEach((p, i) => {
       const q = T[i], L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1
       const [ux, uy] = norm2(q[0] - p[0], q[1] - p[1])
@@ -141,7 +141,7 @@ const layout = (move, frame, opts = {}) => {
     })
   }
 
-  // Pan/Track/Tilt: grosser Pfeil, waechst offen aus der Bildkante (Start knapp ausserhalb, Spitze bei 46 % bzw. 54 %)
+  // Pan/track/tilt: large arrow, grows open-ended out of the image edge (starts just outside, tip at 46 % or 54 %)
   let secondRect = null
   const d = TWO_FRAMES.includes(mv) ? secondOffset(move) : null
   let dir = null // 'right' | 'left' | 'up' | 'down'
@@ -150,7 +150,7 @@ const layout = (move, frame, opts = {}) => {
   if (mv === 'pan' || mv === 'pan-next') dir = d.dx > 0 ? 'right' : 'left'
   if (mv === 'tilt') dir = d.dy < 0 ? 'up' : 'down'
   if (dir) {
-    const pan = sc(PAN), e = 2 * k // Start ragt kurz ueber die Kante und unterbricht die Rahmenlinie
+    const pan = sc(PAN), e = 2 * k // the start sticks out slightly over the edge and interrupts the frame line
     const y = fy + H * 0.62, x = fx + W * 0.5
     if (dir === 'right') blockArrow(prims, [fx - e, y], [fx + W * 0.46, y], pan, col, strokeW, true)
     if (dir === 'left') blockArrow(prims, [fx + W + e, y], [fx + W * 0.54, y], pan, col, strokeW, true)
@@ -168,7 +168,7 @@ const layout = (move, frame, opts = {}) => {
   return { prims, handles, secondRect }
 }
 
-/* ---------- Ausgabe ---------- */
+/* ---------- Output ---------- */
 const n = v => Math.round(v * 10) / 10
 const ptsAttr = pts => pts.map(q => n(q[0]) + ',' + n(q[1])).join(' ')
 const toSVG = prims => prims.map(p => {
@@ -190,7 +190,7 @@ const toSVG = prims => prims.map(p => {
   return ''
 }).join('')
 
-// pdfkit: gleiche Primitive als Vektoren
+// pdfkit: the same primitives as vectors
 const toPDF = (doc, prims) => {
   doc.save()
   for (const p of prims) {
@@ -216,20 +216,20 @@ const toPDF = (doc, prims) => {
   doc.restore()
 }
 
-// Auto-Text aus der Bewegung (Vorschlag)
+// Auto text from the move (suggestion)
 const autoText = move => {
   if (!move || !move.type) return ''
   const m = MOVES.find(m => m.key === move.type)
   return m ? m.text : ''
 }
 
-// Eigener Text gewinnt, sonst Auto-Text
+// Custom text wins, otherwise auto text
 const moveText = move => {
   if (!move || !move.type) return ''
   return (move.text && move.text.trim()) ? move.text.trim() : autoText(move)
 }
 
-// Unterkante aller Primitive (fuer die Beschriftung unter dem Board)
+// Bottom edge of all primitives (for the caption below the board)
 const primsBottom = prims => prims.reduce((m, p) => {
   if (p.t === 'poly' || p.t === 'polyline') return Math.max(m, ...p.pts.map(q => q[1]))
   if (p.t === 'line') return Math.max(m, p.y1, p.y2)

@@ -1,7 +1,7 @@
-// Shot Explorer als Panel im Shot Generator (statt eigenes Fenster).
-// Erzeugt Shot-Vorschlaege fuer die vorhandenen Figuren – nur die Kamera wird gesetzt, Figuren bleiben stehen.
-// Gezielt statt zufaellig: Filter fuer Groesse, Winkel, Blickrichtung, Brennweite, Figur; Suchfeld
-// versteht Begriffe auf Deutsch und Englisch und setzt daraus die Filter.
+// Shot Explorer as a panel in the Shot Generator (instead of a separate window).
+// Generates shot suggestions for the existing characters – only the camera is set, characters stay in place.
+// Targeted instead of random: filters for size, angle, view direction, focal length, character; the search field
+// understands German and English terms and sets the filters from them.
 import * as THREE from 'three'
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import { connect } from 'react-redux'
@@ -42,7 +42,7 @@ const ANGLES = [
   { key: 'low', label: 'Low', angle: ShotAngles.LOW, words: ['low', 'untersicht', 'unten', 'tief'] },
   { key: 'worm', label: "Worm's eye", angle: ShotAngles.WORMS_EYE, words: ['worm', 'worms', 'frosch', 'froschperspektive'] }
 ]
-// Blickrichtung relativ zur Figur (0 = von vorn)
+// View direction relative to the character (0 = from the front)
 const VIEWS = [
   { key: 'front', label: 'Front', yaw: [0], words: ['front', 'frontal', 'vorne', 'vorn', 'von vorne'] },
   { key: 'three-quarter', label: '¾', yaw: [-40, 40], words: ['3/4', '¾', 'quarter', 'dreiviertel', 'schräg', 'schraeg'] },
@@ -71,7 +71,7 @@ const mmForFov = (fov, aspectRatio) => {
   return Math.round(0.5 * filmHeight / Math.tan(THREE.Math.DEG2RAD * fov / 2))
 }
 
-// Suchtext -> Filter (jede Gruppe hoechstens ein Wert; Figuren ueber Namen oder "figur 2")
+// Search text -> filters (at most one value per group; characters by name or "figur 2")
 const parseQuery = (query, characters) => {
   const text = ` ${query.toLowerCase()} `
   const filters = {}
@@ -120,8 +120,8 @@ const ShotExplorerPanel = connect(
     return () => { renderer.dispose(); renderer.forceContextLoss(); effect.current = null }
   }, [])
 
-  // Einen Vorschlag erzeugen: Kamera vor die Figur stellen (Blickrichtung), setShot fuer Groesse/Winkel,
-  // dann Drittel-Regeln fuer die Bildgestaltung (keine zufaellige Drehung/Roll – die Filter sollen gelten)
+  // Create one suggestion: place the camera in front of the character (view direction), setShot for size/angle,
+  // then rule-of-thirds composition (no random rotation/roll – the filters should apply)
   const makeShot = (characters, f) => {
     const character = f.character ? characters.find(c => c.userData.id === f.character) : pick(characters)
     if (!character) return null
@@ -139,9 +139,9 @@ const ShotExplorerPanel = connect(
     camera.updateProjectionMatrix()
     const pos = character.getWorldPosition(new THREE.Vector3())
 
-    // Over shoulder: ueber die Schulter der naechsten anderen Figur auf die gewaehlte Figur.
-    // setShot stellt die Kamera bei OTS hinter die Vordergrund-Figur (backSide) – also zuerst
-    // vor sie setzen, mit Blick auf sie.
+    // Over shoulder: over the shoulder of the nearest other character onto the chosen character.
+    // For OTS, setShot puts the camera behind the foreground character (backSide) – so first
+    // place it in front of them, looking at them.
     const isOts = size === ShotSizes.OTS_LEFT || size === ShotSizes.OTS_RIGHT
     const others = characters.filter(c => c !== character)
       .sort((a, b) => a.getWorldPosition(new THREE.Vector3()).distanceTo(pos) - b.getWorldPosition(new THREE.Vector3()).distanceTo(pos))
@@ -207,7 +207,7 @@ const ShotExplorerPanel = connect(
       const s = makeShot(characters, activeFilters)
       if (s) list.push(s)
     }
-    // Bilder nacheinander rendern, damit das Panel sofort erscheint
+    // Render the images one after another so the panel appears immediately
     setShots(prev => append ? prev.concat(list) : list)
     list.forEach((s, i) => setTimeout(() => {
       if (!effect.current) return
@@ -216,7 +216,7 @@ const ShotExplorerPanel = connect(
     }, 30 * (i + 1)))
   }, [filters, aspectRatio, activeCamera])
 
-  // Neu erzeugen, wenn sich Filter oder die Figurenliste aendern
+  // Regenerate when the filters or the character list change
   useEffect(() => { generate(12, false, filters) }, [filters, characterIds])
 
   const toggle = (group, key) => setFilters(prev => {
@@ -262,7 +262,7 @@ const ShotExplorerPanel = connect(
         <input
           className="shot-explorer-panel__search"
           value={ query }
-          placeholder={ t('shot-generator.shot-explorer.search', 'Describe the shot … e.g. "close low figure 2", "über schulter", "totale aufsicht"') }
+          placeholder={ t('shot-generator.shot-explorer.search', 'Describe the shot … e.g. "close low figure 2", "over shoulder", "wide high"') }
           onChange={ onSearch }
           onKeyDown={ e => e.stopPropagation() }/>
         <span className="shot-explorer-panel__hint">{t('shot-generator.shot-explorer.hint', 'Click: set active camera · + : new camera · characters stay where they are')}</span>

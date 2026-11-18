@@ -1,9 +1,9 @@
-// Ebenen-Schalter oben rechts auf der Buehne: Arrows / Guides | v / Captions (jeweils unabhaengig an/aus).
-// "Guides" ist ein Split-Button: links Guides gesammelt an/aus, rechts (v) das Menue mit Thirds, Center, Grid,
-// Perspective, Onion skin und Snap target frame (Feedback B3, 2026-11-04).
+// Layer switches at the top right of the stage: Arrows / Guides | v / Captions (each independently on/off).
+// "Guides" is a split button: left toggles all guides on/off, right (v) opens the menu with Thirds, Center, Grid,
+// Perspective, Onion skin and Snap target frame.
 const KEYS = [['arrows', 'Arrows'], ['guides', 'Guides'], ['captions', 'Captions']]
 
-// [key, Beschriftung, Hinweis rechts, disabled-Grund]
+// [key, label, hint on the right, disabled reason]
 const ITEMS = [
   ['thirds', 'Thirds'],
   ['center', 'Center'],
@@ -18,8 +18,8 @@ const ITEMS = [
 const CARET = '<svg width="8" height="8" viewBox="0 0 8 8"><path d="M1 2.5 L4 5.5 L7 2.5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>'
 
 class StageLayers {
-  // opts: { paneEl, headEl? (Knopfleiste in die Buehnen-Kopfzeile statt in die Pane), getState: () => ({ arrows, guides, captions, thirds, center, grid, perspective, onion, snap }),
-  //         onToggle: key => void (arrows | guides | captions), onItem: key => void (Menueeintrag) }
+  // opts: { paneEl, headEl? (button bar in the stage header instead of the pane), getState: () => ({ arrows, guides, captions, thirds, center, grid, perspective, onion, snap }),
+  //         onToggle: key => void (arrows | guides | captions), onItem: key => void (menu entry) }
   constructor (opts) {
     this.opts = opts
     const el = document.createElement('div')
@@ -31,7 +31,7 @@ class StageLayers {
       }
       return `<a href="#" data-layer="${k}" title="Show or hide ${label.toLowerCase()}">${label}</a>`
     }).join('')
-    // Pointer-Ereignisse dem Zeichenbrett nicht weiterreichen
+    // don't pass pointer events on to the drawing canvas
     el.addEventListener('pointerdown', e => e.stopPropagation())
     el.addEventListener('mousedown', e => e.stopPropagation())
     el.addEventListener('click', e => {
@@ -62,7 +62,7 @@ class StageLayers {
     opts.paneEl.appendChild(menu)
     this.menu = menu
 
-    // schliesst bei Klick ausserhalb und mit Esc
+    // closes on a click outside and with Esc
     document.addEventListener('pointerdown', e => {
       if (this.menu.style.display === 'none') return
       if (this.menu.contains(e.target) || this.el.contains(e.target)) return
@@ -76,7 +76,7 @@ class StageLayers {
 
   isMenuOpen () { return this.menu.style.display !== 'none' }
 
-  // anchorEl: Menue unter diesem Knopf aufklappen (z. B. "Guides ▾" in der Kopfleiste), sonst an der Buehne
+  // anchorEl: open the menu below this button (e.g. "Guides ▾" in the header bar), otherwise at the stage
   openMenu (anchorEl) {
     this.anchorEl = anchorEl || null
     if (anchorEl) {
@@ -113,7 +113,7 @@ class StageLayers {
   }
 }
 
-// Zustand pro Anzeige-Ebene merken (nur Komfort, Fehler ignorieren)
+// Remember the state per display layer (convenience only, ignore errors)
 StageLayers.readFlag = (name, fallback) => {
   try { const v = localStorage.getItem('sb.stage.' + name); return v == null ? fallback : v !== '0' } catch (e) { return fallback }
 }

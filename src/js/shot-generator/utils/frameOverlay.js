@@ -1,8 +1,8 @@
-// Seitenverhaeltnis-Overlay im Shot-camera-Panel (S5): Rahmen fuer 2.39, 1.85, 4:3, 5:4 oder ein eigenes Format.
-// Das Projektformat bleibt das Bild; der Rahmen ist nur eine Hilfe auf dem Bildschirm (nicht im Board-Export).
-// Gemerkt wird die Wahl je Projekt (Pfad der .storyboarder-Datei) in localStorage `sg.frame.<pfad>`, NICHT in den
-// Szenendaten: Welt/Objekte gehen in getSerializedState (Dirty-Check, Board-Datei) – ein Anzeigehelfer soll weder
-// "ungespeichert" melden noch in jedes Board geschrieben werden, und er gilt fuer alle Boards des Projekts.
+// Aspect ratio overlay in the shot camera panel: frame for 2.39, 1.85, 4:3, 5:4 or a custom format.
+// The project format stays the image; the frame is only an on-screen aid (not in the board export).
+// The choice is remembered per project (path of the .storyboarder file) in localStorage `sg.frame.<path>`, NOT in the
+// scene data: world/objects go into getSerializedState (dirty check, board file) – a display helper should neither
+// report "unsaved" nor be written into every board, and it applies to all boards of the project.
 import { useState, useEffect } from 'react'
 
 export const FRAME_PRESETS = [
@@ -12,7 +12,7 @@ export const FRAME_PRESETS = [
   { key: '5:4', label: '5:4', ratio: 5 / 4, hint: '1.25:1' }
 ]
 
-// "2.2", "2,2", "2.39:1", "21:9", "21/9" -> { ratio, label } oder null
+// "2.2", "2,2", "2.39:1", "21:9", "21/9" -> { ratio, label } or null
 export const parseRatio = text => {
   const t = String(text == null ? '' : text).trim().replace(',', '.')
   const num = '(\\d+(?:\\.\\d+)?)'
@@ -38,7 +38,7 @@ const load = path => {
   return { mode: typeof saved.mode === 'string' ? saved.mode : 'off', custom: typeof saved.custom === 'string' ? saved.custom : '' }
 }
 
-// Aufgeloeste Form fuer die Anzeige: { mode, custom, ratio, label } (ratio null = aus)
+// Resolved form for display: { mode, custom, ratio, label } (ratio null = off)
 export const resolve = ({ mode, custom }) => {
   if (mode === 'custom') {
     const p = parseRatio(custom)

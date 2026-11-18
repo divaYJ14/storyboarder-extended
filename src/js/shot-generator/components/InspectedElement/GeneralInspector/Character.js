@@ -33,7 +33,7 @@ const MORPH_TARGET_LABELS = {
 }
 const MORPH_SHORT = { mesomorphic: 'Muscular', ectomorphic: 'Skinny', endomorphic: 'Obese' }
 
-// Koerperbau als Chips: setzt die drei Morph-Ziele (Feinwerte unter "Proportions")
+// Build as chips: sets the three morph targets (fine values under "Proportions")
 const BUILDS = [
   { key: 'slim', label: 'Slim', morphs: { mesomorphic: 0, ectomorphic: 0.6, endomorphic: 0 } },
   { key: 'average', label: 'Average', morphs: { mesomorphic: 0, ectomorphic: 0, endomorphic: 0 } },
@@ -55,12 +55,12 @@ const metersAsFeetAndInches = meters => {
   return [heightFeet, heightInches]
 }
 
-// Bibliotheken (Pose, Emotion, Modell ...) haben eine feste Hoehe, ihre Listen scrollen darin
+// Libraries (pose, emotion, model ...) have a fixed height, their lists scroll inside
 const Lib = ({ children, tall }) => <div className={'insp-lib' + (tall ? ' insp-lib--tall' : '')}>{children}</div>
 
 const modelName = model => model ? path.basename(model, path.extname(model)) : ''
 
-// Pose: Vorschaubild (Thumbnail-Cache der Bibliothek) + Name + Kategorie; "Library" klappt die Bibliothek darunter auf
+// Pose: preview image (the library's thumbnail cache) + name + category; "Library" expands the library below
 const poseThumb = id => id ? path.join(remote.app.getPath('userData'), 'presets', 'poses', `${id}.jpg`) : null
 const readLibOpen = () => { try { return localStorage.getItem('sg.fold.char.poseLib') === '1' } catch (e) { return false } }
 const writeLibOpen = o => { try { localStorage.setItem('sg.fold.char.poseLib', o ? '1' : '0') } catch (e) {} }
@@ -74,7 +74,7 @@ const PoseSection = ({ pose }) => {
   return (
     <div className="cam-section insp-pose">
       <div className="cam-section-title">Pose</div>
-      {/* Genau ein Einstieg: die ganze Karte oeffnet/schliesst die Bibliothek (Rundgang Teil 2, Punkt 8) */}
+      {/* Exactly one entry point: the whole card opens/closes the library */}
       <div className={'insp-pose__card' + (libOpen ? ' insp-pose__card--open' : '')} onClick={toggle}
         title={libOpen ? 'Close the pose library' : 'Open the pose library'}>
         <div className={'insp-pose__thumb' + (hasThumb ? '' : ' insp-pose__thumb--none')}>
@@ -91,7 +91,7 @@ const PoseSection = ({ pose }) => {
   )
 }
 
-// Emotion als Gesichter-Raster: Vorschaubild je Emotion, gewaehlte mit Akzentrahmen, nochmal klicken = keine
+// Emotion as a face grid: preview image per emotion, selected one with accent frame, click again = none
 const toFileUrl = p => 'file:///' + p.replace(/\\/g, '/')
 const EmotionTiles = ({ emotions, activeId, onSelect }) => {
   const { getAssetPath, getUserPresetPath } = useContext(FilepathsContext)
@@ -131,7 +131,7 @@ const CharacterInspector = React.memo(({updateObject, sceneObject, selectedBone,
   const attachableCount = useSelector(state => Object.values(state.undoable.present.sceneObjects).filter(o => o.type === 'attachable' && o.attachToId === id && o.attachableType !== 'hair').length)
   const hairCount = useSelector(state => Object.values(state.undoable.present.sceneObjects).filter(o => o.type === 'attachable' && o.attachToId === id && o.attachableType === 'hair').length)
 
-  // Neutral zuerst, danach nach Prioritaet
+  // Neutral first, then by priority
   const emotions = useMemo(() => Object.values(emotionsMap || {})
     .sort((a, b) => ((b.name === 'Neutral') - (a.name === 'Neutral')) || ((b.priority || 0) - (a.priority || 0))), [emotionsMap])
 
@@ -145,7 +145,7 @@ const CharacterInspector = React.memo(({updateObject, sceneObject, selectedBone,
 
   const setTintColor = useCallback((tintColor) => updateObject(id, {tintColor}), [])
 
-  // Ein Klick = ein Undo-Schritt
+  // One click = one undo step
   const asOneStep = fn => { dispatch(undoGroupStartAction()); fn(); dispatch(undoGroupEndAction()) }
   const setEmotion = emotionPresetId => asOneStep(() => updateObject(id, { emotionPresetId }))
 
@@ -165,7 +165,7 @@ const CharacterInspector = React.memo(({updateObject, sceneObject, selectedBone,
     : []
   const morphSummary = objectTargets.filter(([, v]) => v > 0).map(([k, v]) => `${MORPH_SHORT[k] || k} ${Math.round(v * 100)}%`).join(', ')
 
-  // Build-Chips nur, wenn das Modell alle drei Morph-Ziele kennt
+  // Build chips only if the model knows all three morph targets
   const buildsAvailable = validTargetsExist && BUILDS[0] && Object.keys(BUILDS[0].morphs).every(k => validTargets.includes(k))
   const activeBuild = buildsAvailable
     ? BUILDS.find(b => Object.keys(b.morphs).every(k => Math.abs((props.morphTargets[k] || 0) - b.morphs[k]) < 0.005))
@@ -192,14 +192,14 @@ const CharacterInspector = React.memo(({updateObject, sceneObject, selectedBone,
 
   return (
     <React.Fragment>
-      {/* Absicht zuerst: Pose (Vorschaubild, Bibliothek auf Klick) und Emotion als Gesichter-Raster */}
+      {/* Intent first: pose (preview image, library on click) and emotion as a face grid */}
       <PoseSection pose={pose}/>
 
       <Section title="Emotion" className="insp-emotion">
         <EmotionTiles emotions={emotions} activeId={props.emotionPresetId} onSelect={setEmotion}/>
       </Section>
 
-      {/* Zahlen offen: X/Y = Boden, Z = Hoehe ueber dem Boden, Drehung */}
+      {/* Numbers expanded: X/Y = ground, Z = height above ground, rotation */}
       <Section title="Position" className="insp-position">
         <NumberSlider label="X" value={props.x} min={-30} max={30} onSetValue={setX} textFormatter={ textFormatters.imperialToMetric }/>
         <NumberSlider label="Y" value={props.y} min={-30} max={30} onSetValue={setY} textFormatter={ textFormatters.imperialToMetric }/>
@@ -252,7 +252,7 @@ const CharacterInspector = React.memo(({updateObject, sceneObject, selectedBone,
         </Row>}
       </Section>
 
-      {/* Eingeklappt: Seltenes, aktueller Wert in der Zeile */}
+      {/* Collapsed: rarely used items, current value in the row */}
       <Fold title="Color & outfit" value={outfitText}>
         {isCustom || <ColorSelect
           label={t("shot-generator.inspector.common.tint-color")}

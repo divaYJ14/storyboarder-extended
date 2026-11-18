@@ -1,11 +1,11 @@
-// Texte, Bilder und Einstellung fuer die Shot-Hinweise (Tooltips an Size/Angle/Framing-Chips).
-// Texte aus planung/mockups/ui-konzept/tooltips-v1.html.
+// Texts, images and setting for the shot hints (tooltips on the size/angle/framing chips).
+// Texts taken from the UI concept.
 import { useState, useEffect } from 'react'
 
-// Varianten: text (A), picture (B, Standard), preview (C)
-// Einstellung steht in den Storyboarder-Prefs (Key shotGeneratorShotHints, Standard in src/js/prefs.js);
-// das Preferences-Fenster (Hauptfenster-Spur) schreibt denselben Key und meldet Aenderungen per
-// 'prefs:change' -> main.js -> 'shot-generator:prefs-change'. Alter localStorage-Wert sg.shotHints wird einmal uebernommen.
+// Variants: text (A), picture (B, default), preview (C)
+// The setting lives in the Storyboarder prefs (key shotGeneratorShotHints, default in src/js/prefs.js);
+// the preferences window (main window side) writes the same key and reports changes via
+// 'prefs:change' -> main.js -> 'shot-generator:prefs-change'. The old localStorage value sg.shotHints is migrated once.
 const MODES = ['text', 'picture', 'preview']
 const PREF_KEY = 'shotGeneratorShotHints'
 const OLD_KEY = 'sg.shotHints'
@@ -30,8 +30,8 @@ const readMode = () => {
   return null
 }
 
-// Alter localStorage-Wert (sg.shotHints) -> Prefs, danach loeschen. Laeuft beim ersten Lesen und wenn jemand
-// den alten Wert samt Ereignis setzt (aeltere Pruefskripte).
+// Old localStorage value (sg.shotHints) -> prefs, then delete it. Runs on the first read and when someone
+// sets the old value together with the event (older test scripts).
 const migrate = () => {
   try {
     const old = localStorage.getItem(OLD_KEY)
@@ -63,7 +63,7 @@ const setShotHintsMode = mode => {
   refresh(mode)
 }
 
-// Live auf Aenderungen reagieren: IPC aus dem Preferences-Fenster und Fokus (Prefs neu lesen)
+// React live to changes: IPC from the preferences window and focus (re-read prefs)
 let listening = false
 const listen = () => {
   if (listening) return

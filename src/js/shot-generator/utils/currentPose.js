@@ -1,8 +1,8 @@
-// Welche Pose steckt gerade in der Figur? posePresetId wird im Reducer geleert, sobald der IK-Abgleich das Skelett
-// neu schreibt (exakter Vergleich) -> die Posen-Bibliothek konnte die gewaehlte Pose nie markieren.
-// Loesung: zuletzt angewendete Pose je Figur merken und mit Toleranz gegen das Skelett pruefen.
+// Which pose is currently in the character? posePresetId is cleared in the reducer as soon as the IK sync rewrites
+// the skeleton (exact comparison) -> the pose library could never mark the chosen pose.
+// Solution: remember the last applied pose per character and check it against the skeleton with a tolerance.
 const lastApplied = {}
-const EPS = 0.005 // rad, ~0.3 Grad
+const EPS = 0.005 // rad, ~0.3 degrees
 
 export const rememberPose = (characterId, presetId) => { lastApplied[characterId] = presetId }
 
@@ -20,7 +20,7 @@ const matches = (sceneObject, preset) => {
   return compared > 0
 }
 
-// presets = state.presets.poses; liefert die Preset-ID oder null
+// presets = state.presets.poses; returns the preset ID or null
 export const currentPoseId = (sceneObject, presets) => {
   if (!sceneObject) return null
   if (sceneObject.posePresetId && presets[sceneObject.posePresetId]) return sceneObject.posePresetId

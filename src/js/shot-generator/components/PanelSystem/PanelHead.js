@@ -1,4 +1,4 @@
-// Kopf eines Panels: Ansichtsname mit Menue (oder Shot-Kamera-Anzeige), Maximieren, eigenes Fenster
+// Panel header: view name with menu (or shot camera display), maximize, separate window
 import React, { useState, useEffect, useRef } from 'react'
 import { useSelector } from 'react-redux'
 import { getSceneObjects, getActiveCamera } from '../../../shared/reducers/shot-generator'
@@ -27,7 +27,7 @@ const ShotLabel = () => {
   )
 }
 
-// Boden im freien Blick: dunkel (Standard) / hell; Shot-Bild und Board bleiben immer hell
+// Ground in the free view: dark (default) / light; shot image and board always stay light
 const GroundSwitch = () => {
   const ground = useGround()
   return (

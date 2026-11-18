@@ -1,13 +1,13 @@
-// Inhalt in einem eigenen Fenster (z. B. zweiter Monitor).
-// window.open('') liefert in Electron (nativeWindowOpen) ein Fenster im selben JS-Kontext:
-// React rendert per Portal hinein, Store und Three-Szene werden direkt geteilt, das Fenster
-// bekommt nur eine eigene WebGL-Leinwand. Schliessen des Fensters = zurueck ins Hauptfenster.
+// Content in a separate window (e.g. a second monitor).
+// window.open('') returns a window in the same JS context in Electron (nativeWindowOpen):
+// React renders into it via a portal, the store and Three scene are shared directly, the window
+// only gets its own WebGL canvas. Closing the window = back to the main window.
 import React, { useEffect, useRef, useState } from 'react'
 import ReactDOM from 'react-dom'
 
 const readBounds = key => { try { return JSON.parse(localStorage.getItem(key)) } catch (e) { return null } }
 
-// Ohne gespeicherte Lage: auf einen anderen Bildschirm als das Shot-Generator-Fenster, sonst daneben
+// Without a saved position: on a different screen than the Shot Generator window, otherwise next to it
 const defaultBounds = () => {
   try {
     const remote = require('@electron/remote')
@@ -22,8 +22,8 @@ const defaultBounds = () => {
   }
 }
 
-// Zeiger-Ereignisse waehrend eines Zugs auch ans Hauptdokument geben: TransformControls (Drehring,
-// IK-Punkte, Gelenke) lauschen beim Ziehen auf dem globalen `document`, nicht auf dem des Fensters.
+// Also pass pointer events during a drag to the main document: TransformControls (rotation ring,
+// IK points, joints) listen on the global `document` while dragging, not on the window's own.
 const FORWARD = ['pointermove', 'pointerup']
 const forwardPointer = e => {
   if (e.type === 'pointermove' && !e.buttons) return
@@ -42,7 +42,7 @@ const DetachedWindow = ({ name, title, storageKey, onClose, children }) => {
     if (!w) { onCloseRef.current(); return }
     const doc = w.document
     doc.title = title
-    // relative Stylesheet-Pfade gelten fuer about:blank nur mit <base>
+    // relative stylesheet paths only work for about:blank with <base>
     const base = doc.createElement('base')
     base.href = window.location.href
     doc.head.appendChild(base)
@@ -59,11 +59,11 @@ const DetachedWindow = ({ name, title, storageKey, onClose, children }) => {
       try { localStorage.setItem(storageKey, JSON.stringify({ x: w.screenX, y: w.screenY, w: w.innerWidth, h: w.innerHeight })) } catch (e) {}
     }
     w.addEventListener('beforeunload', () => { save(); onCloseRef.current() })
-    // Shot Generator schliesst/laedt neu: Fenster mitnehmen
+    // Shot Generator closes/reloads: take the window along
     const closeChild = () => { save(); w.close() }
     window.addEventListener('pagehide', closeChild)
     setWin(w)
-    if (process.env.NODE_ENV === 'development') window.__detached = w // Pruef-Zugriff
+    if (process.env.NODE_ENV === 'development') window.__detached = w // test access
     return () => {
       window.removeEventListener('pagehide', closeChild)
       closeChild()

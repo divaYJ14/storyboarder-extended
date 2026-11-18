@@ -1,12 +1,12 @@
-// Bildinfo unter dem Shot-Bild (Panel "Shot camera"): Framing · Size, Angle, Brennweite · Kamerahoehe.
-// Werte live aus der aktiven Kamera; Size/Angle/Framing aus demselben Zustand wie die Chips im Kamera-Inspector
-// (state.cameraShots, utils/shotChips). Was nicht gewaehlt ist, fehlt statt geraten zu werden.
+// Image info below the shot image ("Shot camera" panel): framing · size, angle, focal length · camera height.
+// Values live from the active camera; size/angle/framing from the same state as the chips in the camera inspector
+// (state.cameraShots, utils/shotChips). Whatever isn't chosen is left out instead of guessed.
 import React from 'react'
 import { useSelector } from 'react-redux'
 import { getSceneObjects, getActiveCamera } from '../../../shared/reducers/shot-generator'
 import { shotInfo, focalLengthMm } from '../../utils/shotChips'
 
-export const HUD_HEIGHT = 30 // Platz unter dem Bild (px), Editor reserviert ihn bei der Bildgroesse
+export const HUD_HEIGHT = 30 // room below the image (px), the editor reserves it when sizing the image
 
 const ShotHud = ({ width }) => {
   const cam = useSelector(state => getSceneObjects(state)[getActiveCamera(state)])

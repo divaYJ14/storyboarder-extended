@@ -22,13 +22,13 @@ const ShotGeneratorPanel = ({ thumbnail, onOpen, aspectRatio }) => {
 
   return h(
     ['div', [
-      // Kopfzeile "Shot Generator" + Kamera/mm steht in der Board-Leiste (main-window.html #bm-sg)
+      // Header "Shot Generator" + camera/mm sits in the board panel (main-window.html #bm-sg)
       ['div.shot-generator-layer-thumbnail', { style: { paddingTop } }, [
         ['a[href=#]', { onPointerDown: onOpen }, [
           ['img', { src }]
         ]]
       ]]
-      // "Open" steht als Textlink im Abschnittskopf (main-window.html #sg-open), keine zweite Primaertaste
+      // "Open" is a text link in the section header (main-window.html #sg-open), no second primary button
     ]]
   )
 }

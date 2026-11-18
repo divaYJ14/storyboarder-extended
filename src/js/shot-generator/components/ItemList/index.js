@@ -17,7 +17,7 @@ import clampElementToView from '../../../utils/clampElementToView'
 
 const sortPriority = ['camera', 'character', 'object', 'image', 'arrow', 'light', 'volume', 'group']
 
-// Gruppen der Szenenliste (Reihenfolge = Anzeige)
+// Groups of the scene list (order = display order)
 const CATEGORIES = [
   { id: 'cameras', title: 'CAMERAS', types: ['camera'] },
   { id: 'characters', title: 'CHARACTERS', types: ['character'] },
@@ -165,7 +165,7 @@ const ItemList = React.memo(({sceneObjects, selections, activeCamera, world, sel
     )
   }
 
-  // Kinder (group) folgen ihrem Kopf und stehen in dessen Kategorie
+  // Children (group) follow their head and stay in its category
   const sections = CATEGORIES.map(cat => {
     let items = []
     let inCategory = false

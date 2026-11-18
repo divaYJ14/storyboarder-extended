@@ -1,6 +1,6 @@
-// Unsichtbar: Wird die Kamera nach einer Chip-Wahl von Hand bewegt (Maus, WASD, Zahlenfelder, Gizmo, Undo),
-// stimmen Size/Angle/Framing nicht mehr – die Eintraege dieser Kamera in state.cameraShots werden geleert,
-// damit HUD und Chips nichts Falsches behaupten. mm/Hoehe im HUD bleiben live (kommen aus der Kamera selbst).
+// Invisible: if the camera is moved by hand after a chip choice (mouse, WASD, number fields, gizmo, undo),
+// size/angle/framing no longer match – this camera's entries in state.cameraShots are cleared
+// so the HUD and chips don't claim anything wrong. mm/height in the HUD stay live (they come from the camera itself).
 import { useEffect } from 'react'
 import { connect } from 'react-redux'
 import { getSceneObjects, getActiveCamera, clearCameraShot } from '../../../shared/reducers/shot-generator'

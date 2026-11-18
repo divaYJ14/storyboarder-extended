@@ -1,9 +1,9 @@
-// Shot-Chips (Size/Angle/Framing) und Brennweite: gemeinsame Quelle fuer den Kamera-Inspector (Chips)
-// und das Bildinfo-HUD im Shot-camera-Panel, damit beide dieselben Begriffe und Werte zeigen.
+// Shot chips (size/angle/framing) and focal length: shared source for the camera inspector (chips)
+// and the image info HUD in the shot camera panel, so both show the same terms and values.
 import * as THREE from 'three'
 import { ShotSizes, ShotAngles } from './cameraUtils'
 
-// Chip -> Wert in utils/cameraUtils
+// Chip -> value in utils/cameraUtils
 export const SIZE_CHIPS = [
   ['WS', ShotSizes.EXTREME_LONG],
   ['FS', ShotSizes.LONG],
@@ -27,11 +27,11 @@ export const FRAMING_CHIPS = [
 
 const FRAMING_LABEL = { single: 'Single', ots: 'OTS', two: 'Two shot', pov: 'POV' }
 
-// Langform des Winkels fuers HUD (Chip "Eye" -> "Eye level")
+// long form of the angle for the HUD (chip "Eye" -> "Eye level")
 const ANGLE_LONG = { Low: 'Low angle', Eye: 'Eye level', High: 'High angle', Overhead: 'Overhead' }
 
-// Brennweite in mm aus dem vertikalen fov – genau wie im Kamera-Inspector ("Lens"),
-// im Kamera-Symbol der Draufsicht und im Panelkopf (Seitenverhaeltnis 2.3489 wie Upstream)
+// Focal length in mm from the vertical fov – exactly as in the camera inspector ("Lens"),
+// the camera symbol of the top view and the panel header (aspect ratio 2.3489 as upstream)
 const fakeCamera = new THREE.PerspectiveCamera(50, 2.348927875243665)
 export const focalLengthMm = fov => {
   fakeCamera.fov = fov
@@ -43,12 +43,12 @@ const labelFor = (chips, value) => {
   return hit ? hit[0] : null
 }
 
-// Bildinfo einer Kamera aus ihrem Shot-Zustand (state.cameraShots[id]) – dieselbe Quelle wie die aktiven Chips.
-// Teile, die nicht gesetzt oder nicht eindeutig sind, fehlen (null) statt geraten zu werden.
+// Image info of a camera from its shot state (state.cameraShots[id]) – the same source as the active chips.
+// Parts that aren't set or aren't unambiguous are missing (null) instead of guessed.
 export const shotInfo = (shot = {}) => {
   const size = labelFor(SIZE_CHIPS, shot.size)
   const angle = labelFor(ANGLE_CHIPS, shot.angle)
-  // Inspector: ohne Wahl ist "Single" aktiv – im HUD nur nennen, wenn ueberhaupt etwas gewaehlt wurde
+  // Inspector: without a choice "Single" is active – only mention it in the HUD if anything was chosen at all
   const framing = (size || angle || shot.framing) ? (FRAMING_LABEL[shot.framing] || 'Single') : null
   return { framing, size, angle, angleLong: angle ? ANGLE_LONG[angle] : null }
 }

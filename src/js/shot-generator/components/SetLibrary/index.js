@@ -1,5 +1,5 @@
-// Set library (S5): Toolbar-Eintrag "Sets" mit Dropdown. Speichert Umgebung + Objekte der Szene als Set
-// (wahlweise mit Figuren/Kameras), laedt, benennt um und loescht Sets. Logik: utils/setLibrary.js.
+// Set library: toolbar entry "Sets" with a dropdown. Saves the scene's environment + objects as a set
+// (optionally with characters/cameras), loads, renames and deletes sets. Logic: utils/setLibrary.js.
 import React, { useState, useEffect, useRef } from 'react'
 import { useStore, useSelector } from 'react-redux'
 import { createScenePreset, updateScenePreset, deleteScenePreset } from '../../../shared/reducers/shot-generator'

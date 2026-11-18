@@ -1,5 +1,5 @@
-// Rahmen-Overlay ueber dem Shot-Bild (S5): ausserhalb des gewaehlten Formats abgedunkelt, duenne Linie, Label.
-// width/height = Groesse des Bildes (#camera-view-view). Nur Bildschirm, nie im Board-Export.
+// Frame overlay over the shot image: darkened outside the chosen format, thin line, label.
+// width/height = size of the image (#camera-view-view). Screen only, never in the board export.
 import React from 'react'
 import { useSelector } from 'react-redux'
 import { useFrame } from '../../utils/frameOverlay'

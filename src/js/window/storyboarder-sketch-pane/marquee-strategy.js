@@ -43,7 +43,7 @@ class MarqueeStrategy {
     this.strategy.startup()
   }
 
-  // Knopf "Fill": an die aktive Teil-Strategie weitergeben. false = keine fertige Auswahl
+  // "Fill" button: pass on to the active sub-strategy. false = no finished selection
   fill () {
     return !!(this.strategy && this.strategy.fill && this.strategy.fill())
   }
@@ -134,7 +134,7 @@ class SelectionStrategy {
   }
 
   _onPointerDown (event) {
-    // Lasso- und Fuellen-Knopf brechen die Auswahl nicht ab
+    // The lasso and fill buttons don't cancel the selection
     if (event.target.closest && event.target.closest('#toolbar-marquee, #toolbar-fill')) return
 
     if (event.target !== this.context.sketchPaneDOMElement) {
@@ -388,7 +388,7 @@ class SelectionStrategy {
     }
   }
 
-  // Auswahl mit aktueller Farbe/Deckkraft fuellen (Taste f oder Knopf "Fill" im Stift-Block). true = gefuellt
+  // Fill the selection with the current color/opacity (f key or "Fill" button in the pen block). true = filled
   fill () {
     if (this.state.complete && this.parent.marqueePath) {
       // let indices = this.context.visibleLayersIndices
@@ -723,7 +723,7 @@ class OperationStrategy {
     }
   }
 
-  // Fuell-Vorschau fuer den verschobenen Ausschnitt; gefuellt wird beim Bestaetigen (Enter)
+  // Fill preview for the moved area; the fill happens on confirm (Enter)
   fill () {
     // setup a live preview of the fill
 

@@ -1,7 +1,7 @@
-// Panel-System (UI Schritt 2): die Mitte des Shot Generators ist ein Raster aus drei Panels
-// (shot, p1, p2). Layout-Vorlagen (Toolbar) setzen die Anordnung, jedes Panel waehlt seine Ansicht.
-// Die Panels bleiben in fester React-Reihenfolge mit festen keys, nur die Grid-Flaeche aendert sich –
-// so wird die Haupt-Canvas (Speichern ins Board) nie neu gemountet.
+// Panel system: the middle of the Shot Generator is a grid of three panels
+// (shot, p1, p2). Layout presets (toolbar) set the arrangement, each panel chooses its view.
+// The panels stay in a fixed React order with fixed keys, only the grid area changes –
+// so the main canvas (save to board) is never remounted.
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react'
 import { useSelector } from 'react-redux'
 
@@ -32,7 +32,7 @@ const PosesBody = () => {
     : <div className="panel__empty">Select a character to browse poses</div>
 }
 
-// children = Inhalt des shot-Panels (#camera-view mit der Haupt-Canvas), overlayRef = #topdown-overlay
+// children = content of the shot panel (#camera-view with the main canvas), overlayRef = #topdown-overlay
 const PanelSystem = ({ store, sourceData, overlayRef, children }) => {
   const prefs = usePanelPrefs()
   const layout = LAYOUTS[prefs.layout]
@@ -48,7 +48,7 @@ const PanelSystem = ({ store, sourceData, overlayRef, children }) => {
   const [gridSize, setGridSize] = useState({ w: 0, h: 0 })
   const [headH, setHeadH] = useState(25)
 
-  // Rastergroesse und Kopfhoehe messen (fuer die formatgenaue Shot-Zeile in Build)
+  // Measure grid size and header height (for the format-exact shot row in Build)
   useEffect(() => {
     const grid = gridRef.current
     if (!grid) return
@@ -64,7 +64,7 @@ const PanelSystem = ({ store, sourceData, overlayRef, children }) => {
     return () => ro.disconnect()
   }, [])
 
-  // Shot Explorer (Toolbar, Strg+J, Knopf im Inspector): p2 zeigt ihn bzw. wieder die vorige Ansicht
+  // Shot Explorer (toolbar, Ctrl+J, button in the inspector): p2 shows it, or the previous view again
   useEffect(() => {
     const toggle = () => {
       const p = getPrefs()
@@ -90,7 +90,7 @@ const PanelSystem = ({ store, sourceData, overlayRef, children }) => {
     if (btn) btn.classList.toggle('active', explorerShown)
   }, [explorerShown])
 
-  // Esc beendet "Panel fuellt den Bereich"
+  // Esc ends "panel fills the area"
   useEffect(() => {
     if (!maxed) return
     const esc = e => { if (e.key === 'Escape') setMaxed(null) }
@@ -98,7 +98,7 @@ const PanelSystem = ({ store, sourceData, overlayRef, children }) => {
     return () => window.removeEventListener('keydown', esc)
   }, [maxed])
 
-  // Draufsicht: die vorhandene Overlay-Canvas wird ueber den Koerper des Top-view-Panels gelegt
+  // Top view: the existing overlay canvas is placed over the body of the top view panel
   const topPanel = views.p1 === 'top' ? 'p1' : views.p2 === 'top' ? 'p2' : null
   const placeOverlay = useCallback(() => {
     const ov = overlayRef.current
@@ -121,12 +121,12 @@ const PanelSystem = ({ store, sourceData, overlayRef, children }) => {
     window.addEventListener('resize', placeOverlay)
     return () => { ro.disconnect(); window.removeEventListener('resize', placeOverlay) }
   }, [topPanel, placeOverlay])
-  useEffect(() => () => { // Panel-System weg: Overlay wieder als kleine Ecke
+  useEffect(() => () => { // panel system gone: overlay back as a small corner
     const ov = overlayRef.current
     if (ov) { ov.classList.remove('is-panel', 'is-panel-max'); ['left', 'top', 'width', 'height'].forEach(k => { ov.style[k] = '' }) }
   }, [])
 
-  // Trennlinien ziehen
+  // drag the divider lines
   const startDrag = (axis) => (e) => {
     e.preventDefault()
     const rect = gridRef.current.getBoundingClientRect()
@@ -156,15 +156,15 @@ const PanelSystem = ({ store, sourceData, overlayRef, children }) => {
       case 'poses':
         return <PosesBody/>
       default:
-        return null // top: die Overlay-Canvas liegt darueber
+        return null // top: the overlay canvas lies above it
     }
   }
 
-  // Hat ein Panel mit dem Shot-Bild getauscht, gilt die formatgenaue Shot-Zeile nicht mehr (Trennlinie ziehbar)
+  // If a panel swapped places with the shot image, the format-exact shot row no longer applies (divider draggable)
   const swapped = !!(prefs.swaps && prefs.swaps[prefs.layout])
   const fitShot = layout.fitShot && !swapped
   const rowLeft = layout.rowCol === 0
-  // Build: Shot-Zeile = Kopf + Spaltenbreite / Bildformat + Infozeile, damit das Shot-Bild ohne Balken sitzt
+  // Build: shot row = header + column width / image format + info row, so the shot image sits without bars
   let fitRow = null
   if (fitShot && gridSize.w > 0 && gridSize.h > 0 && aspectRatio) {
     const colW = (gridSize.w - 1) * (1 - share.col)
@@ -179,7 +179,7 @@ const PanelSystem = ({ store, sourceData, overlayRef, children }) => {
       : 'minmax(0, ' + share.row + 'fr) minmax(0, ' + (1 - share.row) + 'fr)'
   }
   const showRowHandle = !maxed && !fitShot
-  // Fenster fuer abgeloeste Panels
+  // Windows for detached panels
   const detachedWindows = PANELS.slice(1).filter(pid => isFreeish(views[pid]) && detached[pid])
 
   return (

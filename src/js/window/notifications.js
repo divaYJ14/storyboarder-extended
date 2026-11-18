@@ -1,6 +1,6 @@
-// Meldungen unten rechts (Designsystem: kurz, 3 s sichtbar, optional Knopf, mehrere stapeln sich).
-// API wie bisher: notify({ message, timing, onClick, author }) - neu: action: { label, onClick } (z. B. "Undo").
-// "timing" der alten Aufrufe wird nur noch grob beachtet (>= 20 s = wichtig -> laenger lesbar), sonst gilt 3 s.
+// Notifications at the bottom right (design system: short, visible for 3 s, optional button, multiple ones stack).
+// API as before: notify({ message, timing, onClick, author }) - new: action: { label, onClick } (e.g. "Undo").
+// "timing" of old calls is only roughly respected (>= 20 s = important -> readable for longer), otherwise 3 s applies.
 const SHORT_MS = 3000
 const LONG_MS = 8000
 const FADE_MS = 200
@@ -70,7 +70,7 @@ const addNotification = data => {
     data.onClick(event)
   })
 
-  // Klick schliesst; unter der Maus bleibt die Meldung stehen
+  // a click closes it; under the mouse the notification stays
   el.addEventListener('pointerdown', event => {
     if (event.target.closest('.notification__action')) return
     removeNotification(item)
@@ -100,6 +100,6 @@ module.exports = {
   init,
   notify,
   setEnabled,
-  // fuer Evals
+  // for automated checks
   _count: () => notifications.length
 }

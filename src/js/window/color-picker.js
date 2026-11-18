@@ -199,7 +199,7 @@ class ColorPicker extends EventEmitter {
         attachment: 'top center',
         targetAttachment: 'bottom center',
         offset: '-18px 0',
-        // Rundgang 4: nie aus dem Fenster ragen
+        // never stick out of the window
         constraints: [{ to: 'window', attachment: 'together', pin: true }]
       })
     }

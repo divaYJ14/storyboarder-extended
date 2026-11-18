@@ -35,7 +35,7 @@ const enableHighQualityDrawingEngine = prefsModule.getPrefs()['enableHighQuality
  *  @param {HTMLElement} el reference to the container element, e.g. reference to div#storyboarder-sketch-pane
  *  @param {array} canvasSize array of [width, height]. width is always 900.
  */
-// Zoomstufen des Mausrads (1 = Board passt in die Buehne)
+// mouse wheel zoom levels (1 = board fits the stage)
 const ZOOM_STEPS = [0.25, 0.33, 0.5, 0.67, 0.75, 1, 1.25, 1.5, 2, 3, 4]
 
 class StoryboarderSketchPane extends EventEmitter {
@@ -516,7 +516,7 @@ class StoryboarderSketchPane extends EventEmitter {
     )
     this.sketchPane.cursor.renderCursor(this.sketchPane.cursor.lastPointer)
   }
-  // Mausrad-Zoom: feste Stufen, Punkt unter dem Cursor bleibt stehen (clientPoint = {x, y} in Fensterkoordinaten)
+  // Mouse wheel zoom: fixed steps, the point under the cursor stays in place (clientPoint = {x, y} in window coordinates)
   zoomStep (direction, clientPoint) {
     const sp = this.sketchPane
     const cur = sp.zoom
@@ -526,10 +526,10 @@ class StoryboarderSketchPane extends EventEmitter {
     if (next == null) return cur
     const view = sp.app.view
     const vr = view.getBoundingClientRect()
-    // CSS-Pixel -> Renderer-Pixel (Canvas kann durch UI-Skalierung/DPI bruchteilig breit sein)
+    // CSS pixels -> renderer pixels (the canvas can have a fractional width due to UI scaling/DPI)
     const k = vr.width / (sp.app.renderer.width || 1)
     const anchor = new PIXI.Point((clientPoint.x - vr.left) / k, (clientPoint.y - vr.top) / k)
-    // Bei 100 % und fast mittigem Board einrasten (ohne sichtbaren Sprung), sonst bleibt der Ankerpunkt
+    // Snap at 100 % and an almost centered board (without a visible jump), otherwise the anchor point stays
     if (next === 1) {
       const c = sp.sketchPaneContainer
       const g = c.toGlobal(new PIXI.Point(sp.width / 2, sp.height / 2))
@@ -938,7 +938,7 @@ class DrawingStrategy {
   }
 
   _onWheel (e) {
-    // zoom: Rad nach vorn (deltaY < 0) = hinein. Deltas aufsummieren (Touchpad), pro 100 eine Stufe
+    // zoom: wheel forward (deltaY < 0) = in. Accumulate deltas (touchpad), one step per 100
     const unit = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1
     const now = Date.now()
     if (!this._wheelAcc || now - this._wheelAt > 300) this._wheelAcc = 0

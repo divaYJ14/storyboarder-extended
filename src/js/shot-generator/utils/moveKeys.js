@@ -1,8 +1,8 @@
-// Keyframes der Shot-Kamera (S3): moveKeys = { start?: Pose, end?: Pose } am Kamera-Szenenobjekt.
-// Pose = { x, y, z, rotation, tilt, roll, fov } (Redux-Felder, Winkel in Radiant, fov in Grad).
-// Das Board-Bild zeigt immer die aktuelle Pose; Start/End dienen nur dazu, die Bewegung zu beschreiben
-// ("Push in") und im Top view als Start-/End-Symbol mit gestrichelter Linie zu zeigen.
-// Reine Rechnung ohne Redux/Three, damit sie sich einfach pruefen laesst (evals/kamera-fuehren.js).
+// Keyframes of the shot camera: moveKeys = { start?: Pose, end?: Pose } on the camera scene object.
+// Pose = { x, y, z, rotation, tilt, roll, fov } (Redux fields, angles in radians, fov in degrees).
+// The board image always shows the current pose; start/end only serve to describe the move
+// ("Push in") and to show it in the top view as start/end symbols with a dashed line.
+// Pure computation without Redux/Three, so it is easy to test.
 
 export const POSE_KEYS = ['x', 'y', 'z', 'rotation', 'tilt', 'roll', 'fov']
 export const SIDES = ['start', 'end']
@@ -14,17 +14,17 @@ export const poseOfCamera = cam => {
   return pose
 }
 
-// Key und aktuelle Kamera gleich? (Toleranz: 0,1 mm / 0,006 Grad – Pose kommt aus derselben Kamera)
+// Key equal to the current camera? (tolerance: 0.1 mm / 0.006 degrees – the pose comes from the same camera)
 export const poseMatches = (key, cam, eps = 1e-4) =>
   !!key && !!cam && POSE_KEYS.every(k => Math.abs((key[k] || 0) - (cam[k] || 0)) < eps)
 
-// Zustand der Raute fuer die gewaehlte Seite: 'none' (kein Key), 'here' (Key = aktuelle Pose), 'off' (Key weicht ab)
+// State of the diamond for the chosen side: 'none' (no key), 'here' (key = current pose), 'off' (key differs)
 export const keyState = (moveKeys, side, cam) => {
   const key = moveKeys && moveKeys[side]
   return !key ? 'none' : poseMatches(key, cam) ? 'here' : 'off'
 }
 
-// moveKeys mit gesetztem/geloeschtem Key; leer -> undefined (dann bleibt der Dirty-Hash der Szene unveraendert)
+// moveKeys with the key set/deleted; empty -> undefined (then the scene's dirty hash stays unchanged)
 export const withKey = (moveKeys, side, pose) => {
   const next = { ...(moveKeys || {}) }
   if (pose) next[side] = pose
@@ -32,8 +32,8 @@ export const withKey = (moveKeys, side, pose) => {
   return next.start || next.end ? next : undefined
 }
 
-// Bewegungstypen = die cameraMove-Typen des Hauptfensters (window/camera-move-view.js); 'move' gibt es dort nicht
-// (freie Bewegung, wird im Hauptfenster als Text/Notiz behandelt).
+// Move types = the cameraMove types of the main window (window/camera-move-view.js); 'move' doesn't exist there
+// (free movement, treated as text/note in the main window).
 export const MOVE_LABELS = {
   'static': 'Static',
   'push-in': 'Push in',
@@ -48,14 +48,14 @@ export const MOVE_LABELS = {
 }
 
 const DEG = Math.PI / 180
-const POS_EPS = 0.05          // m: darunter bewegt sich die Kamera nicht
-const ANG_EPS = 2 * DEG       // Pan/Tilt ab 2 Grad
-const ANG_LOOSE = 8 * DEG     // Fahrten (Push/Track) vertragen leichtes Nachfuehren der Blickrichtung
-const FOV_EPS = 0.03          // relative fov-Aenderung (ln) ab ca. 3 %
+const POS_EPS = 0.05          // m: below this the camera doesn't move
+const ANG_EPS = 2 * DEG       // pan/tilt from 2 degrees
+const ANG_LOOSE = 8 * DEG     // dollies (push/track) tolerate slight adjustment of the view direction
+const FOV_EPS = 0.03          // relative fov change (ln) from about 3 %
 
 const wrap = a => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI }
 
-// Ordnet die Bewegung Start -> End ein. null, wenn ein Key fehlt.
+// Classifies the move start -> end. null if a key is missing.
 export const classifyMove = (start, end) => {
   if (!start || !end) return null
   const dx = end.x - start.x, dy = end.y - start.y, dz = end.z - start.z
@@ -76,7 +76,7 @@ export const classifyMove = (start, end) => {
     return 'move'
   }
 
-  // Fahrt: Verschiebung in Kamerarichtungen der Start-Pose zerlegen (vor, rechts, hoch)
+  // Dolly: decompose the offset into the start pose's camera directions (forward, right, up)
   if (zoomed || dRot > ANG_LOOSE || dTilt > ANG_LOOSE) return 'move'
   const sr = Math.sin(start.rotation), cr = Math.cos(start.rotation), st = Math.sin(start.tilt), ct = Math.cos(start.tilt)
   const fwd = dx * (-sr * ct) + dy * (-cr * ct) + dz * st
@@ -85,7 +85,7 @@ export const classifyMove = (start, end) => {
   const a = [Math.abs(fwd), Math.abs(side), Math.abs(up)]
   const top = Math.max(...a)
   const second = [...a].sort((p, q) => q - p)[1]
-  if (top < 2 * second) return 'move' // keine Achse klar vorn
+  if (top < 2 * second) return 'move' // no axis clearly dominant
   if (top === a[0]) return fwd > 0 ? 'push-in' : 'pull-out'
   if (top === a[1]) return side > 0 ? 'track-right' : 'track-left'
   return 'move'

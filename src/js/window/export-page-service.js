@@ -1,6 +1,6 @@
-// PDF-Dienst fuer die Export-Seite (UI-KONZEPT.md, Station D).
-// Wird per Webpack gebuendelt (configs/export-page), weil exporters/pdf @thi.ng (ESM) braucht: npm run build:export-page
-// Nutzt dieselben Bausteine wie das Druckfenster (exporters/pdf, print-project/data), aber im Hauptfenster.
+// PDF service for the export page.
+// Bundled with webpack (configs/export-page) because exporters/pdf needs @thi.ng (ESM): npm run build:export-page
+// Uses the same building blocks as the print window (exporters/pdf, print-project/data), but in the main window.
 const fs = require('fs-extra')
 const os = require('os')
 const path = require('path')
@@ -15,7 +15,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = '../node_modules/pdfjs-dist/build/pdf.w
 const X = require('../exporters/pdf/export-pdf')
 const { getProjectData } = require('../windows/print-project/data')
 
-// UI-Zustand der Export-Seite -> Optionen von exporters/pdf/export-pdf.js
+// Export page UI state -> options of exporters/pdf/export-pdf.js
 const buildConfig = o => X.normalize({
   paper: o.paper, orientation: o.orientation, gridDim: o.gridDim,
   scenes: o.scenes, shotNumber: o.shotNumber, cameraMove: o.cameraMove, arrows: o.arrows, arrowMode: o.arrowMode,
@@ -49,11 +49,11 @@ const writeCsv = (project, filepath) => {
   fs.writeFileSync(filepath, X.shotListCsv(project))
 }
 
-// CSV-Vorschau: { head, rows }
+// CSV preview: { head, rows }
 const csvPreview = project => ({ head: X.SHOT_COLUMNS, rows: X.shotRows(project).map(r => r.cells) })
 
-// Druckt das erzeugte PDF ueber den System-Druckdialog (Windows: SumatraPDF -print-dialog, wie das alte Druckfenster
-// SumatraPDF nutzt, nur mit Dialog statt stillem Druck); sonst oeffnet das Standardprogramm das PDF.
+// Prints the generated PDF via the system print dialog (Windows: SumatraPDF -print-dialog, the same SumatraPDF the old
+// print window uses, just with a dialog instead of silent printing); otherwise the default program opens the PDF.
 const printCommand = file => {
   if (process.platform !== 'win32') return null
   const exe = path.join(remote.app.getAppPath(), 'src', 'data', 'app', 'SumatraPDF.exe')
@@ -72,7 +72,7 @@ const exportsDir = project => path.join(project.root, 'exports')
 
 const SUFFIX = { storyboard: 'boards', shooting: 'shooting', shotlist: 'shotlist' }
 
-// "<Name>_boards.pdf", bei Bedarf "<Name>_boards_v2.pdf" usw.
+// "<Name>_boards.pdf", if needed "<Name>_boards_v2.pdf" etc.
 const defaultFilename = (project, kind = 'storyboard', ext = '.pdf', dir = exportsDir(project)) => {
   const base = project.scenes.length > 1 && project.scriptFilepath
     ? path.parse(project.scriptFilepath).name
@@ -82,7 +82,7 @@ const defaultFilename = (project, kind = 'storyboard', ext = '.pdf', dir = expor
   return name
 }
 
-// Eine Seite in ein Canvas rendern, das in (maxW x maxH) passt
+// Render one page into a canvas that fits into (maxW x maxH)
 const renderPage = async (project, kind, cfg, pageIndex, maxW, maxH) => {
   const tmp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'storyboarder-')), 'preview.pdf')
   try {

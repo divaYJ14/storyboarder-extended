@@ -1,6 +1,6 @@
-// Wiederherstellung (S5): schreibt den ungespeicherten Stand gedrosselt weg und bietet ihn beim naechsten Oeffnen
-// des Boards an: "Unsaved changes from <Zeit> found · Restore · Discard" (Look der Meldungen unten rechts).
-// Logik der Datei: utils/recovery.js. Das Entfernen nach "Save to Board" macht die Store-Middleware in window.js.
+// Recovery: writes the unsaved state away (throttled) and offers it the next time
+// the board is opened: "Unsaved changes from <time> found · Restore · Discard" (look of the notifications at the bottom right).
+// File logic: utils/recovery.js. Removal after "Save to Board" is done by the store middleware in window.js.
 import React, { useEffect, useRef, useState, useCallback } from 'react'
 import ReactDOM from 'react-dom'
 import { useStore } from 'react-redux'
@@ -23,13 +23,13 @@ const RecoveryNotice = () => {
 
   useEffect(() => { setHost(document.querySelector('.notifications')) }, [])
 
-  // Pruefen, ob fuer das geladene Board ein neuerer Stand vorliegt
+  // Check whether a newer state exists for the loaded board
   const check = useCallback(() => {
     const state = store.getState()
     const uid = state.board && state.board.uid
     const r = uid ? recovery.read(uid) : null
     if (!r) { pending.current = false; setRec(null); return }
-    // identisch mit dem geladenen Stand: nichts zu holen
+    // identical to the loaded state: nothing to restore
     if (r.hash === recovery.hashOf(getSerializedState(state))) {
       recovery.remove(uid)
       pending.current = false
@@ -50,8 +50,8 @@ const RecoveryNotice = () => {
     }
   }, [check])
 
-  // Autosave: nach einer Aenderung hoechstens alle 5 s schreiben. Solange eine Meldung offen ist,
-  // bleibt die gefundene Datei unberuehrt (sonst ginge der aeltere Stand verloren).
+  // Autosave: after a change, write at most every 5 s. While a notice is open,
+  // the found file stays untouched (otherwise the older state would be lost).
   useEffect(() => {
     let last = store.getState().undoable.present
     let timer = null
@@ -70,7 +70,7 @@ const RecoveryNotice = () => {
     if (!r) return
     pending.current = false
     setRec(null)
-    // wie ein Szenenupdate: lastSavedHash bleibt, der Stand gilt also weiter als ungespeichert; per Undo umkehrbar
+    // like a scene update: lastSavedHash stays, so the state still counts as unsaved; reversible via undo
     store.dispatch(updateSceneFromXR(r.data))
     recovery.write(store.getState())
   }

@@ -33,7 +33,7 @@ const characterListSelector = deepEqualSelector(
   list => list
 )
 
-// Eingeklappte Zeile mit aktuellem Wert rechts
+// Collapsed row with the current value on the right
 const FoldRow = ({ title, value, children, defaultOpen = false }) => {
   const [open, setOpen] = useState(defaultOpen)
   return (
@@ -129,8 +129,8 @@ const NumericRow = ({ label, value, onChange, color, unit, step = 0.01, precisio
   )
 }
 
-// Keyframe-Raute: leer = kein Key, gefuellt = Key entspricht der aktuellen Pose, nur Rand = Key weicht ab.
-// Klick setzt den Key der gewaehlten Seite (ganze Pose), Rechtsklick/Alt-Klick loescht ihn.
+// Keyframe diamond: empty = no key, filled = key matches the current pose, outline only = key differs.
+// Click sets the key of the chosen side (whole pose), right-click/Alt-click deletes it.
 const KeyDiamond = ({ side, state, onSet, onClear }) => {
   const label = SIDE_LABELS[side]
   const title = state === 'none' ? `Set ${label} key to the current pose`
@@ -271,7 +271,7 @@ const CameraPanelInspector = connect(
     const tiltDeg = Math.round(THREE.Math.radToDeg(activeCamera.tilt))
     const rollDeg = Math.round(THREE.Math.radToDeg(activeCamera.roll))
 
-    // Keyframes (moveKeys): Start/End-Pose, Raute je Gruppe, Bewegungs-Erkennung
+    // Keyframes (moveKeys): start/end pose, diamond per group, move detection
     const moveKeys = activeCamera.moveKeys
     const diamondState = keyState(moveKeys, keySide, activeCamera)
     const setKey = () => updateObject(activeCamera.id, { moveKeys: withKey(moveKeys, keySide, poseOfCamera(activeCamera)) })
@@ -279,12 +279,12 @@ const CameraPanelInspector = connect(
     const clearKeys = () => updateObject(activeCamera.id, { moveKeys: undefined })
     const pickSide = side => {
       setKeySide(side)
-      if (moveKeys && moveKeys[side]) updateObject(activeCamera.id, { ...moveKeys[side] }) // Sprung auf die Pose (mit Undo)
+      if (moveKeys && moveKeys[side]) updateObject(activeCamera.id, { ...moveKeys[side] }) // jump to the pose (with undo)
     }
     const suggestedMove = moveOfKeys(moveKeys)
     const diamond = <KeyDiamond side={keySide} state={diamondState} onSet={setKey} onClear={clearKey}/>
 
-    // Shot-Chips: setCameraShot -> SceneManagerR3fLarge wendet setShot an. stamp = Zeitstempel, damit ein erneuter Klick neu rechnet.
+    // Shot chips: setCameraShot -> SceneManagerR3fLarge applies setShot. stamp = timestamp, so clicking again recomputes.
     const shot = cameraShots[activeCamera.id] || {}
     const applyShot = (values) => setCameraShot(activeCamera.id, {
       size: shot.size,
@@ -302,7 +302,7 @@ const CameraPanelInspector = connect(
     const camName = activeCamera.name || activeCamera.displayName || 'Camera'
     const guideNames = [guides.center && 'Center', guides.thirds && 'Thirds', guides.eyeline && 'Eyeline'].filter(Boolean)
 
-    // Hover-Vorschau: was passiert, wenn dieser Chip jetzt geklickt wuerde (ohne dispatch). text(r) -> "Preview: Camera 2 on Jonah"
+    // Hover preview: what would happen if this chip were clicked now (without dispatch). text(r) -> "Preview: Camera 2 on Jonah"
     const previewFor = (values, label) => () => ({
       shot: { size: shot.size, angle: shot.angle, character: shot.character, framing: shot.framing, ...values, cameraId: activeCamera.id },
       selections: store.getState().undoable.present.selections,
@@ -314,14 +314,14 @@ const CameraPanelInspector = connect(
         return `Preview: ${camName}${c ? ' on ' + c.name : ''}`
       }
     })
-    // Two shot kennt nur Groessen bis MCU (zwei Gesichter in CU ergeben kein Bild): engere Groesse wird beim Wechsel zu MCU
+    // Two shot only knows sizes up to MCU (two faces in CU don't make a picture): a tighter size becomes MCU on switching
     const sizeForFraming = (f, size) => (f === 'two' && size && !TWO_SHOT_SIZES.includes(size)) ? ShotSizes.MEDIUM_CLOSE_UP : (size || ShotSizes.MEDIUM)
     const isPov = framing === 'pov'
     const POV_REASON = "POV has no size or angle: the camera is the person's eyes."
 
     return (
       <div className="camera-inspector-v2">
-        {/* Kopf */}
+        {/* Header */}
         <div className="cam-head">
           <span className="cam-head__name">{activeCamera.name || activeCamera.displayName || 'Camera'}</span>
           <span className="cam-head__live">LIVE</span>
@@ -452,7 +452,7 @@ const CameraPanelInspector = connect(
           />
         </div>
 
-        {/* Eingeklappt */}
+        {/* Collapsed */}
         <FoldRow title="Camera move" value={suggestedMove ? MOVE_LABELS[suggestedMove] : '—'} defaultOpen>
           <div className="cam-chip-row">
             <span className="cam-chip-label">Key</span>

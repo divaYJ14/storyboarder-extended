@@ -393,7 +393,7 @@ let renderCommands = () => {
 
 }
 
-// Rundgang 10: Fenster ist rahmenlos und hatte keinen Schliessen-Weg – jetzt ×, Esc und Schliessen beim Wegklicken
+// The window is frameless and had no way to close – now ×, Esc and closing when clicking away
 {
   const closeWin = () => window.close()
   document.addEventListener('click', e => { if (e.target.id === 'kc-close') closeWin() })

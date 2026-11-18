@@ -93,8 +93,8 @@ const SceneManagerR3fSmall = connect(
 
     useEffect(() => {
       if(!scene) return
-      // Draufsicht dunkel mit feinem Raster (1 m, alle 5 m etwas heller). Der Board-Export "Camera plot"
-      // schaltet beides fuer sein Bild auf das alte helle Aussehen um (use-save-to-storyboarder).
+      // Top view dark with a fine grid (1 m, every 5 m a bit lighter). The board export "Camera plot"
+      // switches both back to the old light look for its image (use-save-to-storyboarder).
       const c = topViewColors()
       scene.background = c.bg.clone()
       let grid = scene.getObjectByName('top-view-grid')
@@ -108,7 +108,7 @@ const SceneManagerR3fSmall = connect(
           g.position.y = -0.05 + i * 0.001
           g.material.depthWrite = false
           g.renderOrder = -10 + i
-          g.raycast = () => {} // Klicks gehen durch das Raster hindurch
+          g.raycast = () => {} // clicks pass through the grid
           grid.add(g)
         })
         scene.add(grid)
@@ -118,7 +118,7 @@ const SceneManagerR3fSmall = connect(
 
     useEffect(() => { 
       setSmallCanvasData(camera, scene, gl)
-      // Nur Entwicklung: Draufsicht fuer automatisierte Pruefungen erreichbar machen (Beschriftungsgroesse)
+      // Development only: make the top view reachable for automated checks (label size)
       if (process.env.NODE_ENV === 'development') window.__topView = { camera, scene, gl }
     }, [scene, camera, gl])
 
@@ -158,8 +158,8 @@ const SceneManagerR3fSmall = connect(
         directionalLightRef.current.rotateX(world.directional.tilt+Math.PI/2)
     }, [world])
 
-    // Ausschnitt, den der Nutzer per Mausrad/Ziehen gewaehlt hat ({ cx, cz, scale } in Metern bzw. Pixel pro Meter).
-    // Solange gesetzt, passt sich die Draufsicht nicht mehr automatisch ein; "Fit" im Panelkopf hebt das auf.
+    // Area the user chose with the mouse wheel/dragging ({ cx, cz, scale } in meters or pixels per meter).
+    // While set, the top view no longer fits itself automatically; "Fit" in the panel header clears it.
     const userView = useRef(null)
     const applyUserView = useCallback(() => {
       const v = userView.current
@@ -200,7 +200,7 @@ const SceneManagerR3fSmall = connect(
         }
       }
       
-      // Start-/End-Pose der Kamera-Keys (moveKeys) gehoeren mit ins Bild
+      // Start/end pose of the camera keys (moveKeys) belong in the view too
       Object.values(sceneObjects).forEach(o => {
         if (o.type !== 'camera' || !o.moveKeys) return
         ;[o.moveKeys.start, o.moveKeys.end].filter(Boolean).forEach(k => {
@@ -219,19 +219,19 @@ const SceneManagerR3fSmall = connect(
       }
       
       if (!renderData) {
-        // Panel (Top view): Inhalt mit festem Rand in Pixeln zentriert einpassen. Rechts bleibt Platz fuer die Namen
-        // (konstant ~11 px gross, siehe IconSprites). Ohne diese Pixelrechnung klebte der Inhalt in schmalen Panels
-        // (Compare) links und war winzig, weil 2 m Weltrand auf jeder Seite die Breite aufbrauchten.
+        // Panel (Top view): fit the content centered with a fixed margin in pixels. Room stays free on the right for the names
+        // (constant ~11 px, see IconSprites). Without this pixel computation the content stuck to the left in narrow panels
+        // (Compare) and was tiny, because 2 m of world margin on each side used up the width.
         const w = Math.max(size.width, 100), h = Math.max(size.height, 100)
         const margin = 10
         const labels = Math.min(110, w * 0.25)
-        // 0,5 m Weltrand: die Symbole selbst (Figur, Kamera) haben Weltgroesse und brauchen Platz um den Mittelpunkt
+        // 0.5 m world margin: the symbols themselves (character, camera) have world size and need room around the center
         const spanX = Math.max(minMax[1] - minMax[0], 1.5) + 1
         const spanZ = Math.max(minMax[3] - minMax[2], 1.5) + 1
         const cx = (minMax[0] + minMax[1]) / 2, cz = (minMax[2] + minMax[3]) / 2
         const availW = Math.max(w - 2 * margin - labels, 30), availH = Math.max(h - 2 * margin, 30)
         const scale = Math.min(availW / spanX, availH / spanZ) // Pixel pro Meter
-        // Pixel des Inhaltszentrums: Mitte der Flaeche links der Namen
+        // Pixel of the content center: middle of the area left of the names
         const px = margin + availW / 2, pz = h / 2
         const viewW = w / scale, viewH = h / scale
         minMax[0] = cx - px / scale
@@ -278,7 +278,7 @@ const SceneManagerR3fSmall = connect(
       camera.updateProjectionMatrix()
     }, [scene, camera, renderData, size.width, size.height, sceneObjects, applyUserView])
 
-    // Zoom um den Mauszeiger (Mausrad), Verschieben mit rechter oder mittlerer Maustaste, "Fit" per Ereignis
+    // Zoom around the mouse pointer (wheel), pan with the right or middle mouse button, "Fit" via event
     useEffect(() => {
       if (renderData) return
       const el = actualGL.domElement
@@ -290,7 +290,7 @@ const SceneManagerR3fSmall = connect(
         e.preventDefault()
         const v = current()
         const r = el.getBoundingClientRect()
-        // Weltpunkt unter dem Mauszeiger bleibt stehen
+        // the world point under the mouse pointer stays in place
         const wx = v.cx + (e.clientX - r.left - r.width / 2) / v.scale
         const wz = v.cz + (e.clientY - r.top - r.height / 2) / v.scale
         const factor = Math.exp(-e.deltaY * 0.0015)
@@ -338,7 +338,7 @@ const SceneManagerR3fSmall = connect(
         camera.position.y = 900
         camera.rotation.x = -Math.PI / 2
         camera.layers.enable(2)
-        camera.userData.labelPx = 11 // Beschriftungen immer ~11 px gross (siehe IconSprites)
+        camera.userData.labelPx = 11 // labels always ~11 px (see IconSprites)
         camera.updateMatrixWorld(true)
     }, [])
 
@@ -359,7 +359,7 @@ const SceneManagerR3fSmall = connect(
 
     const raycaster = useRef(new THREE.Raycaster())
     const intersectLogic = useCallback((e) => {
-      if (!renderData && e.button !== undefined && e.button !== 0) return // rechts/mitte: verschieben
+      if (!renderData && e.button !== undefined && e.button !== 0) return // right/middle: pan
       const { x, y } = mouse(e)
       raycaster.current.setFromCamera({x, y}, camera)
       var intersects = raycaster.current.intersectObjects( getIntersectable(), true )
