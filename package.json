@@ -1,8 +1,8 @@
 {
-  "name": "storyboarder",
-  "productName": "Storyboarder",
+  "name": "storyboarder-extended",
+  "productName": "Storyboarder Extended",
   "version": "3.0.0",
-  "description": "The fastest way to storyboard.",
+  "description": "Storyboarder Extended - based on Storyboarder by Wonder Unit.",
   "main": "src/js/main.js",
   "scripts": {
     "start:xr": "webpack --mode=development --watch --progress --config configs/xr/webpack.config.js",
@@ -23,8 +23,8 @@
     "clean:fixtures": "git checkout test/fixtures && git clean test/fixtures -f",
     "clean:xr": "trash src/js/xr/dist",
     "clean:ar": "trash src/js/ar/dist",
-    "prefs": "echo ~/Library/Application\\\\ Support/Storyboarder/pref.json",
-    "prefs:reveal": "open ~/Library/Application\\ Support/Storyboarder",
+    "prefs": "echo ~/Library/Application\\\\ Support/Storyboarder\\\\ Extended/pref.json",
+    "prefs:reveal": "open ~/Library/Application\\ Support/Storyboarder\\ Extended",
     "postinstall": "electron-builder install-app-deps",
     "build-xr-demo": "cross-env XR_STANDALONE_DEMO=true npm run build:xr && node scripts/build-vr-demo.js",
     "build-thumbnails": "electron test/views/thumbnail-renderer/main.js",
@@ -41,7 +41,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/wonderunit/storyboarder.git"
+    "url": "git+https://github.com/REPLACE-WITH-OWN-ACCOUNT/storyboarder-extended.git"
   },
   "keywords": [
     "fountain",
@@ -49,14 +49,13 @@
     "storyboarder"
   ],
   "author": {
-    "email": "charles@wonderunit.com",
-    "name": "Wonder Unit Inc."
+    "name": "Storyboarder Extended contributors (based on Storyboarder by Wonder Unit Inc.)"
   },
   "build": {
     "beforeBuild": "scripts/electron-builder-before-build.js",
     "afterSign": "scripts/notarize.js",
     "asar": true,
-    "appId": "com.wonderunit.storyboarder",
+    "appId": "com.storyboarder-extended.app",
     "buildDependenciesFromSource": true,
     "compression": "maximum",
     "files": [
@@ -80,10 +79,7 @@
       "gatekeeperAssess": false
     },
     "win": {
-      "icon": "build/icon.ico",
-      "timeStampServer": "http://timestamp.comodoca.com/authenticode",
-      "certificateSubjectName": "Wonder Unit, Inc.",
-      "publisherName": "Wonder Unit, Inc."
+      "icon": "build/icon.ico"
     },
     "dmg": {
       "sign": false,
@@ -114,7 +110,7 @@
         "deb"
       ],
       "icon": "build/icon.icns",
-      "synopsis": "The fastest way to storyboard.",
+      "synopsis": "Storyboarding tool, based on Storyboarder by Wonder Unit.",
       "artifactName": "${productName}-${version}-${os}-${arch}.${ext}",
       "category": "Graphics"
     },
@@ -135,10 +131,10 @@
       "perMachine": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "license": "build/license_en.txt"
+      "license": "build/notice_en.txt"
     },
     "appImage": {
-      "license": "build/license_en.txt"
+      "license": "build/notice_en.txt"
     }
   },
   "browserslist": [
@@ -207,11 +203,9 @@
     "classnames": "2.2.6",
     "color-js": "^1.0.4",
     "eases": "1.0.8",
-    "electron-google-analytics": "0.0.16",
     "electron-is-dev": "2.0.0",
     "electron-log": "4.3.0",
     "electron-redux": "^2.0.0-alpha.9",
-    "electron-updater": "4.6.5",
     "etch": "0.12.8",
     "events": "^3.2.0",
     "execa": "0.8.0",
