@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="./css/fonts.css">
+    <title>About Storyboarder Extended</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 36px 40px;
+        background: #2b2b33;
+        color: #d6d6de;
+        font-family: var(--default-font-stack);
+        font-size: 14px;
+        line-height: 1.55;
+        user-select: none;
+        -webkit-user-select: none;
+        cursor: default;
+      }
+      h1 {
+        margin: 0;
+        font-size: 26px;
+        font-weight: 800;
+        color: #fff;
+      }
+      .version {
+        margin: 2px 0 22px;
+        opacity: 0.6;
+        font-size: 13px;
+      }
+      p { margin: 0 0 12px; }
+      .muted { opacity: 0.6; font-size: 12px; }
+      a { color: #a99ff7; text-decoration: none; }
+      a:hover { text-decoration: underline; }
+      .tech {
+        margin-top: 22px;
+        font-size: 11px;
+        opacity: 0.45;
+        user-select: text;
+        -webkit-user-select: text;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Storyboarder Extended</h1>
+    <div class="version">Version <span id="version"></span></div>
+
+    <p>Based on <a href="https://wonderunit.com/storyboarder">Storyboarder</a> by <a href="https://wonderunit.com">Wonder Unit</a>. Thank you to Wonder Unit for making Storyboarder free and open.</p>
+    <p>Storyboarder Extended is an independent fork, free of charge, and not affiliated with or endorsed by Wonder Unit.</p>
+    <p class="muted">It may not be sold. Credit to Wonder Unit, with a link, must be kept when sharing it.</p>
+
+    <div class="tech" id="tech"></div>
+  </body>
+  <script>
+    const pkg = require('../package.json')
+    document.getElementById('version').textContent = pkg.version
+    document.getElementById('tech').textContent =
+      `Electron ${process.versions.electron} · Chrome ${process.versions.chrome} · ${process.platform} ${process.arch}`
+  </script>
+</html>

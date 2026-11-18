@@ -22,13 +22,18 @@ const createMenu = ({ store, send }) => {
           }
         ]
       : [],
-    {
-      label: i18n.t('menu.view.toggle-dev-tools'),
-      accelerator: keystrokeFor('menu:view:toggle-developer-tools'),
-      click (item, focusedWindow) {
-        if (focusedWindow) focusedWindow.webContents.toggleDevTools()
-      }
-    }
+    // Storyboarder Extended: Entwicklerwerkzeuge nur im Entwicklermodus
+    ...isDev
+      ? [
+          {
+            label: i18n.t('menu.view.toggle-dev-tools'),
+            accelerator: keystrokeFor('menu:view:toggle-developer-tools'),
+            click (item, focusedWindow) {
+              if (focusedWindow) focusedWindow.webContents.toggleDevTools()
+            }
+          }
+        ]
+      : []
   ]
   SubMenuFragments.help = (i18n) => [
     {
@@ -46,16 +51,24 @@ const createMenu = ({ store, send }) => {
     {
       type: 'separator'
     },
-    {
-      label: i18n.t('menu.help.bug-submit'),
-      click () { shell.openExternal('https://github.com/wonderunit/storyboarder/issues/new') }
-    },
+    // Storyboarder Extended: der Fehlerbericht-Link zeigte auf das Repo von Wonder Unit.
+    // TODO eigenes Repo eintragen, sobald es die Adresse gibt.
     {
       label: i18n.t('menu.help.show-log-file'),
       click () {
         shell.showItemInFolder(log.transports.file.getFile().path)
       }
-    }
+    },
+    // Info-Fenster (auf macOS zusaetzlich im App-Menue)
+    ...process.platform !== 'darwin'
+      ? [
+          { type: 'separator' },
+          {
+            label: 'About Storyboarder Extended',
+            click () { send('about:open') }
+          }
+        ]
+      : []
   ]
   SubMenuFragments.windowing = (i18n) => [
     {
@@ -126,12 +139,7 @@ const createMenu = ({ store, send }) => {
           send('exportVideo')
         }
       },
-      {
-        label: i18n.t('menu.file.export-to-web'),
-        click (item, focusedWindow, event) {
-          send('exportWeb')
-        }
-      },
+      // Storyboarder Extended: "Export to Web" laedt zu storyboarders.com (Dienst von Wonder Unit) hoch -> ausgeblendet
       {
         label: i18n.t('menu.file.export-project-as-zip'),
         click (item, focusedWindow, event) {
@@ -795,8 +803,8 @@ const createMenu = ({ store, send }) => {
         label: app.getName(),
         submenu: [
           {
-            role: 'about',
-            label: i18n.t("menu.about.title")
+            label: 'About Storyboarder Extended',
+            click: () => send('about:open')
           },
           ...optionalPreferences,
           // {

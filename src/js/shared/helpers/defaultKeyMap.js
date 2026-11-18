@@ -100,9 +100,7 @@ const defaultKeyMap = {
 
   "input:cancel": "Escape",
   "input:commit:single-line": "Enter",
-  "input:commit:multi-line": "CommandOrControl+Enter",
-
-  "registration:open": "Alt+Shift+4"
+  "input:commit:multi-line": "CommandOrControl+Enter"
 }
 
 module.exports = defaultKeyMap

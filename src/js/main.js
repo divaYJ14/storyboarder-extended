@@ -13,13 +13,62 @@ const fileSystem = require('fs')
 const EventEmitter = require('events')
 
 const prefModule = require('./prefs')
+const firstRun = require('./main/first-run')
+// Storyboarder Extended nutzt einen eigenen Benutzerordner (aus productName),
+// damit ein installiertes Original nicht ueberschrieben wird.
+// Vor init merken, ob es schon eigene Einstellungen gibt (init legt sonst Standardwerte an).
+const isFirstRun = firstRun.isFirstRun()
 prefModule.init(path.join(app.getPath('userData'), 'pref.json'))
+
+const pkgInfo = require('../../package.json')
+// Kopfzeile im Log: Programm, Version, System
+log.info('==========')
+log.info(`${pkgInfo.productName} ${pkgInfo.version} | Electron ${process.versions.electron} | Chrome ${process.versions.chrome} | Node ${process.versions.node}`)
+log.info(`OS: ${os.type()} ${os.release()} ${os.arch()} (${process.platform}) | Log: ${log.transports.file.getFile().path}`)
+
+// Unbehandelte Fehler im Hauptprozess loggen und einmal auf die Log-Datei hinweisen
+let hasShownErrorHint = false
+const showLogHint = (title, message) => {
+  if (hasShownErrorHint || !app.isReady()) return
+  hasShownErrorHint = true
+  try {
+    dialog.showMessageBox({
+      type: 'error',
+      title,
+      message,
+      detail: `Details were written to the log file:\n${log.transports.file.getFile().path}\n\n(Help > Show Log File)`
+    })
+  } catch (err) {
+    log.error(err)
+  }
+}
+process.on('uncaughtException', err => {
+  log.error('uncaughtException (main):', err && err.stack ? err.stack : err)
+  showLogHint('Error', `${pkgInfo.productName} ran into an unexpected error.`)
+})
+process.on('unhandledRejection', reason => {
+  log.error('unhandledRejection (main):', reason && reason.stack ? reason.stack : reason)
+})
+// Fehler in allen Fenstern (Renderer): nicht abgefangene Ausnahmen landen im Log
+app.on('web-contents-created', (event, contents) => {
+  contents.on('console-message', (e, level, message, line, sourceId) => {
+    if (level === 3 && /^Uncaught/.test(message)) {
+      log.error('renderer:', message, sourceId ? `${sourceId}:${line}` : '')
+    }
+  })
+  contents.on('render-process-gone', (e, details) => {
+    log.error('render-process-gone:', details && details.reason, details && details.exitCode, contents.getURL())
+    if (details && details.reason !== 'clean-exit') {
+      showLogHint('Window crashed', `A ${pkgInfo.productName} window stopped unexpectedly (${details.reason}).`)
+    }
+  })
+})
 
 
 const configureStore = require('./shared/store/configureStore')
 const defaultKeyMap = require('./shared/helpers/defaultKeyMap')
 
-const analytics = require('./analytics')
+const analytics = require('./analytics') // Stub: sendet nichts
 
 const fountain = require('./vendor/fountain')
 const fountainDataParser = require('./fountain-data-parser')
@@ -31,17 +80,13 @@ const xml2js = require('xml2js')
 const MobileServer = require('./express-app/app')
 
 const preferencesUI = require('./windows/preferences')()
-const registration = require('./windows/registration/main')
 const shotGeneratorWindow = require('./windows/shot-generator/main')
 const printProject = require('./windows/print-project/main')
 const printWorksheet = require('./windows/print-worksheet/main')
 
-const JWT = require('jsonwebtoken')
-
 const pkg = require('../../package.json')
 const util = require('./utils/index')
 const {settings:languageSettings} = require('./services/language.config')
-const autoUpdater = require('./auto-updater')
 const LanguagePreferencesWindow = require('./windows/language-preferences/main')
 //https://github.com/luiseduardobrito/sample-chat-electron
 
@@ -52,23 +97,6 @@ const LanguagePreferencesWindow = require('./windows/language-preferences/main')
 const createMenu = require('./main/menu')
 const menuBus = new EventEmitter()
 
-/*
-TODO
-used by license registration, which is disabled currently
-see: windows/registration
-auth.json can be saved/loaded, e.g.:
-
-    const observeStore = require('./shared/helpers/observeStore')
-    const throttle = require('lodash.throttle')
-    const authStorage = require('./shared/store/authStorage')
-    const persistedState = authStorage.loadState()
-    const store = configureStore({ ...persistedState })
-    observeStore(
-      store,
-      state => state.auth,
-      throttle(() => authStorage.saveState({ auth: store.getState().auth }), 5000)
-    )
-*/
 const store = configureStore()
 
 
@@ -148,7 +176,11 @@ const syncLanguages = (dir, isLanguageFile, array) => {
 }
 
 app.on('ready', async () => {
-  analytics.init(prefs.enableAnalytics)
+  // Erster Start: Einstellungen eines vorhandenen Storyboarder (Original) uebernehmen?
+  if (isFirstRun && firstRun.offerImport()) {
+    prefModule.init(path.join(app.getPath('userData'), 'pref.json'))
+    prefs = prefModule.getPrefs('main')
+  }
 
   const exporterFfmpeg = require('./exporters/ffmpeg')
   let ffmpegVersion = await exporterFfmpeg.checkVersion()
@@ -260,7 +292,7 @@ app.on('ready', async () => {
       const { response } = await dialog.showMessageBox({
         type: 'question',
         title: 'Move to Applications folder?',
-        message: 'Would you like to move Storyboarder to the Applications folder?',
+        message: `Would you like to move ${app.getName()} to the Applications folder?`,
         buttons: ['Move to Applications', 'Do Not Move'],
         defaultId: 1
       })
@@ -311,7 +343,6 @@ app.on('ready', async () => {
     }
   })
 
-  await attemptLicenseVerification()
 
 
 
@@ -330,7 +361,8 @@ app.on('ready', async () => {
   // was an argument passed?
   if (isDev) {
     // via https://github.com/electron/electron/issues/4690#issuecomment-217435222
-    const argv = process.defaultApp ? process.argv.slice(2) : process.argv
+    // Schalter wie --remote-debugging-port nicht als Dateipfad lesen
+    const argv = (process.defaultApp ? process.argv.slice(2) : process.argv).filter(a => !a.startsWith('--'))
 
     if (argv[0]) {
       let filePath = path.resolve(argv[0])
@@ -360,8 +392,6 @@ app.on('ready', async () => {
     return
   }
 
-
-  setInterval(()=>{ analytics.ping() }, 60*1000)
 })
 
 let openKeyCommandWindow = () => {
@@ -496,7 +526,6 @@ let openWelcomeWindow = () => {
   welcomeWindow.once('ready-to-show', () => {
     setTimeout(() => {
       welcomeWindow.show()
-      if (!isDev) autoUpdater.init()
       analytics.screenView('welcome')
     }, 300)
 
@@ -1088,7 +1117,8 @@ let loadStoryboarderWindow = (filename, scriptData, locations, characters, board
       title: 'Error',
       type: 'error',
       message: message,
-      detail: 'In file: ' + source + '#' + lineno + ':' + colno
+      detail: 'In file: ' + source + '#' + lineno + ':' + colno +
+        '\n\nDetails were written to the log file:\n' + log.transports.file.getFile().path
     })
     log.error(message, source, lineno, colno)
     analytics.exception(message, source, lineno)
@@ -1191,54 +1221,6 @@ let addToRecentDocs = (filename, metadata) => {
   recentDocuments.unshift(recentDocument)
   // save
   prefModule.set('recentDocuments', recentDocuments)
-}
-
-let attemptLicenseVerification = async () => {
-  const nodeFetch = require('node-fetch')
-  const { VERIFICATION_URL, checkLicense } = require('./models/license')
-
-  let token
-  let license
-  let licenseKeyPath = path.join(app.getPath('userData'), 'license.key')
-
-  try {
-    token = fs.readFileSync(licenseKeyPath, { encoding: 'utf8' })
-  } catch (err) {
-    if (err.code === 'ENOENT') {
-      log.info('No license key found')
-      return
-    } else {
-      log.error('Could not load license.key')
-      log.error(err)
-      return
-    }
-  }
-
-  try {
-    if (await checkLicense(token, { fetcher: nodeFetch })) {
-
-      log.info('license accepted')
-
-      store.dispatch({
-        type: 'SET_LICENSE',
-        payload: JWT.decode(token)
-      })
-
-    } else {
-      dialog.showMessageBox({
-        message: 'License key is no longer valid.'
-      })
-      log.info('Removing invalid license key at', licenseKeyPath)
-      prefModule.revokeLicense()
-      await trash(licenseKeyPath)
-    }
-  } catch (err) {
-    log.error(err)
-    dialog.showMessageBox({
-      type: 'error',
-      message: `An error occurred while checking the license key.\n\n${err}`
-    })
-  }
 }
 
 ////////////////////////////////////////////////////////////
@@ -1773,8 +1755,9 @@ ipcMain.on('shot-generator:updateStore', (event, action) => {
 
 
 
-// ipc and menu
-ipcMain.on('registration:open', event => registration.show())
-menuBus.on('registration:open', event => registration.show())
+// Info-Fenster (About)
+const aboutWindow = require('./windows/about/main')
+ipcMain.on('about:open', () => aboutWindow.show())
+menuBus.on('about:open', () => aboutWindow.show())
 
 
