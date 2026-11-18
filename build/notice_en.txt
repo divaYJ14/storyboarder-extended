@@ -28,6 +28,18 @@ SOFTWARE.
 
 Third-party components included in the program keep their own licenses.
 
+Storyboarder Extended additions
+
+The additions and changes made in Storyboarder Extended are
+Copyright (c) 2026 Yannic Jentzsch (https://github.com/divaYJ14).
+
+They are shared under the same terms as above (MIT-style; may not be sold;
+credit must be kept). Wonder Unit and anyone else are welcome to use them,
+including taking them back into Storyboarder, with credit to Storyboarder
+Extended and its author. Commercial use of the additions - for example in a
+paid or licensed version of Storyboarder - is only allowed after prior
+agreement with the author.
+
 Privacy
 
 Storyboarder Extended does not collect usage data and does not send anything
