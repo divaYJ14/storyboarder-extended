@@ -4,6 +4,7 @@ const { app } = process && process.type == 'renderer'
   ? require('@electron/remote')
   : require('electron')
 const path = require('path')
+const fs = require('fs')
 const { initReactI18next } = require("react-i18next")
 const {settings:config} = require('./language.config')
 
@@ -12,7 +13,9 @@ const userDataPath = app.getPath('userData')
 
 const getLoadPath = (lng, namespace) => {
     let builtInPath = path.join(loadPath, `${lng}.json`)
-    if(config.getSettingByKey("builtInLanguages").some((item) => item.fileName === lng)) {
+    // Erster Start (eigener Benutzerordner): language-settings.json gibt es noch nicht,
+    // eingebaute Sprachen trotzdem finden, sonst zeigt das Menue nur Schluessel wie "menu.file.title"
+    if((config.getSettingByKey("builtInLanguages") || []).some((item) => item.fileName === lng) || fs.existsSync(builtInPath)) {
         return builtInPath
     } else {
         return path.join(userDataPath, "locales", `${lng}.json`)
@@ -25,12 +28,12 @@ const i18nextOptions = {
         escapeValue: false
     },
 
-    lng: config.getSettingByKey('selectedLanguage'),
+    lng: config.getSettingByKey('selectedLanguage') || 'en-US',
     react: {
         useSuspense: true,
         wait: false
     },
-    fallbackLng:  config.getSettingByKey('defaultLanguage'),
+    fallbackLng:  config.getSettingByKey('defaultLanguage') || 'en-US',
     backend: {
         loadPath: getLoadPath,
 
