@@ -27,8 +27,68 @@ body {
   pointer-events: none;
 }
 
-iframe {
+#side {
+  position: relative;
+  width: 300px;
+  min-width: 300px;
   height: 100vh;
+  box-sizing: border-box;
+  background: #2b2b33;
+  color: #d6d6de;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+#side .side-body {
+  padding: 32px 30px 34px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+#side .side-name {
+  font-size: 20px;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 10px;
+}
+
+#side p {
+  margin: 0 0 12px;
+}
+
+#side .side-muted {
+  opacity: 0.6;
+  font-size: 12px;
+}
+
+#side a {
+  color: #a99ff7;
+  text-decoration: none;
+  -webkit-app-region: no-drag;
+}
+
+#side a:hover {
+  text-decoration: underline;
+}
+
+#side .side-link {
+  margin-top: 8px;
+  color: #a99ff7;
+  cursor: pointer;
+  font-size: 13px;
+  -webkit-app-region: no-drag;
+}
+
+#side .side-link:hover {
+  text-decoration: underline;
+}
+
+.title .text h1 .title-ext {
+  display: block;
+  font-size: 32px;
+  line-height: 1;
+  font-weight: 300;
 }
 
 #close-button {
@@ -37,6 +97,8 @@ iframe {
   left: 0px;
   padding: 20px;
   opacity: 0.5;
+  z-index: 1;
+  cursor: pointer;
   -webkit-app-region: no-drag;
 
 }
