@@ -1224,6 +1224,7 @@ const loadBoardUI = async () => {
 
           renderThumbnailDrawer()
           renderMarkerPosition()
+          for (let index of selections) notifyShotGeneratorDuration(index)
           break
         case 'frames':
           // .frames can be a float or undefined
@@ -1620,12 +1621,14 @@ const loadBoardUI = async () => {
       renderThumbnailDrawer()
       renderMetaData()
       notifyUndo(`Duration of board ${boardData.boards[index].shot || index + 1}: ${(duration / 1000).toFixed(1)} s`)
+      notifyShotGeneratorDuration(index)
     },
     // Roll edit at the start of a board: both durations in one undo step
     onSetDurations: pairs => {
       storeUndoStateForScene(true)
       pairs.forEach(([index, duration]) => { boardData.boards[index].duration = duration })
       storeUndoStateForScene(false)
+      pairs.forEach(([index]) => notifyShotGeneratorDuration(index))
       markBoardFileDirty()
       renderThumbnailDrawer()
       renderMetaData()
@@ -7757,13 +7760,31 @@ const saveToBoardFromShotGenerator = async ({ uid, data, images }) => {
 
   renderShotGeneratorPanel()
 }
+// Board for the Shot Generator: plus durationMs (board duration incl. default timing = shot length of the keyframes)
+const boardForShotGenerator = board => board && ({ ...board, durationMs: boardModel.boardDuration(boardData, board) })
+// Tell the Shot Generator about a changed board duration (timeline, timing field)
+const notifyShotGeneratorDuration = index => {
+  const board = boardData.boards[index]
+  if (board) ipcRenderer.send('shot-generator:board-duration', { uid: board.uid, duration: boardModel.boardDuration(boardData, board) })
+}
+// Shot Generator drags the shot length in its keyframe timeline -> same value as the board duration here
+ipcRenderer.on('storyboarder:set-duration', (event, { uid, duration }) => {
+  const index = boardData.boards.findIndex(b => b.uid === uid)
+  if (index < 0 || !(duration > 0)) return
+  storeUndoStateForScene(true)
+  boardData.boards[index].duration = Math.round(duration)
+  storeUndoStateForScene(false)
+  markBoardFileDirty()
+  renderThumbnailDrawer()
+  renderMetaData()
+})
 ipcRenderer.on('saveShot', async (event, { uid, data, images }) => {
   storeUndoStateForScene(true)
   await saveToBoardFromShotGenerator({ uid, data, images })
   storeUndoStateForScene()
   
   ipcRenderer.send('shot-generator:update', {
-    board: boardData.boards.find(board => board.uid === uid)
+    board: boardForShotGenerator(boardData.boards.find(board => board.uid === uid))
   })
 })
 ipcRenderer.on('insertShot', async (event, { data, images, currentBoard }) => {
@@ -7778,7 +7799,7 @@ ipcRenderer.on('insertShot', async (event, { data, images, currentBoard }) => {
   storeUndoStateForScene()
 
   ipcRenderer.send('shot-generator:update', {
-    board: boardData.boards[index]
+    board: boardForShotGenerator(boardData.boards[index])
   })
 })
 ipcRenderer.on('storyboarder:get-boards', event => {
@@ -7806,7 +7827,7 @@ ipcRenderer.on('storyboarder:get-boards', event => {
 ipcRenderer.on('storyboarder:get-board', (event, uid) => {
   ipcRenderer.send(
     'shot-generator:get-board',
-    boardData.boards.find(board => board.uid === uid)
+    boardForShotGenerator(boardData.boards.find(board => board.uid === uid))
   )
 })
 ipcRenderer.on('storyboarder:get-storyboarder-file-data', (event, uid) => {
@@ -7826,7 +7847,7 @@ ipcRenderer.on('storyboarder:get-state', event => {
   ipcRenderer.send(
     'shot-generator:get-state',
     {
-      board
+      board: boardForShotGenerator(board)
     }
   )
 })

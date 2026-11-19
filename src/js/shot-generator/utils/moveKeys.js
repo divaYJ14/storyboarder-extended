@@ -91,4 +91,12 @@ export const classifyMove = (start, end) => {
   return 'move'
 }
 
+// Start/end view of a camera with keyframes (camera.keyframes, see shared/camera-keyframes.js):
+// start = first key, end = last key (only with 2+ keys). Old scenes (moveKeys) are migrated on load.
+export const moveKeysOf = cam => {
+  const keys = cam && Array.isArray(cam.keyframes) ? cam.keyframes : []
+  if (!keys.length) return cam && cam.moveKeys ? cam.moveKeys : undefined
+  return keys.length >= 2 ? { start: keys[0], end: keys[keys.length - 1] } : { start: keys[0] }
+}
+
 export const moveOfKeys = moveKeys => (moveKeys ? classifyMove(moveKeys.start, moveKeys.end) : null)

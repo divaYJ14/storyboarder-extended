@@ -1,8 +1,9 @@
-// Top view: faint camera symbol at the start pose (and end pose, if the camera isn't there) plus
-// a dashed line start -> end while the camera has both keys (moveKeys). Not clickable. Also appears in the camera plot.
+// Top view: faint camera symbol at the first keyframe (and the last one, if the camera isn't there) plus
+// the dashed camera path through all keyframes (camera.keyframes, 2+ keys). Not clickable. Also appears in the camera plot.
 import React, { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import IconSprites from '../../IconsComponent/IconSprites'
+import { samplePath } from '../../../../shared/camera-keyframes'
 
 const OPACITY = 0.35
 
@@ -26,8 +27,10 @@ const makeGhost = (pose, fontMesh) => {
 
 const CameraMoveGhost = ({ sceneObject, fontMesh }) => {
   const ref = useRef()
-  const { moveKeys, x, y, z } = sceneObject
-  const { start, end } = moveKeys
+  const { keyframes, x, y, z } = sceneObject
+  const start = keyframes[0], end = keyframes[keyframes.length - 1]
+  // end symbol only when the camera is not at the end pose (rounded: no rebuild per playback frame)
+  const atEnd = Math.hypot(end.x - x, end.y - y, end.z - z) <= 0.05
   useEffect(() => {
     const root = ref.current
     if (!root || !fontMesh) return
@@ -35,10 +38,10 @@ const CameraMoveGhost = ({ sceneObject, fontMesh }) => {
     const add = o => { root.add(o); parts.push(o) }
     add(makeGhost(start, fontMesh))
     // End symbol only if the real camera isn't already there
-    if (Math.hypot(end.x - x, end.y - y, end.z - z) > 0.05) add(makeGhost(end, fontMesh))
-    const geometry = new THREE.BufferGeometry().setFromPoints([
-      new THREE.Vector3(start.x, start.z, start.y), new THREE.Vector3(end.x, end.z, end.y)
-    ])
+    if (!atEnd) add(makeGhost(end, fontMesh))
+    const geometry = new THREE.BufferGeometry().setFromPoints(
+      samplePath(keyframes, 1 / 24).map(p => new THREE.Vector3(p.x, p.z, p.y))
+    )
     const material = new THREE.LineDashedMaterial({ color: 0x777777, dashSize: 0.15, gapSize: 0.1, depthTest: false })
     const line = new THREE.Line(geometry, material)
     line.computeLineDistances()
@@ -49,7 +52,7 @@ const CameraMoveGhost = ({ sceneObject, fontMesh }) => {
       parts.forEach(p => root.remove(p))
       geometry.dispose(); material.dispose()
     }
-  }, [fontMesh, start, end, x, y, z])
+  }, [fontMesh, keyframes, atEnd])
   return <group ref={ref}/>
 }
 

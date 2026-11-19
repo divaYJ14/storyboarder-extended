@@ -267,6 +267,10 @@ ipcRenderer.on('shot-generator:reload', async (event) => {
 
   await preloadData()
 })
+// board duration changed in the main window -> shot length of the keyframe timeline
+ipcRenderer.on('shot-generator:board-duration', (event, { uid, duration }) => {
+  store.dispatch({ type: 'SET_BOARD_DURATION', payload: { uid, duration } })
+})
 ipcRenderer.on('update', (event, { board }) => {111
   store.dispatch(setBoard(board))
 })

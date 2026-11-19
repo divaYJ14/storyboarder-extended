@@ -1707,6 +1707,14 @@ ipcMain.on('shot-generator:open', () => {
     win.webContents.send('shot-generator:reload')
   })
 })
+// keyframe timeline: shot length dragged in the Shot Generator -> board duration in the main window
+ipcMain.on('shot-generator:set-duration',
+  (event, data) => mainWindow.webContents.send('storyboarder:set-duration', data))
+// board duration changed in the main window -> shot length in the Shot Generator
+ipcMain.on('shot-generator:board-duration', (event, data) => {
+  let win = shotGeneratorWindow.getWindow()
+  if (win) win.webContents.send('shot-generator:board-duration', data)
+})
 ipcMain.on('shot-generator:update', (event, { board }) => {
   let win = shotGeneratorWindow.getWindow()
   if (win) {

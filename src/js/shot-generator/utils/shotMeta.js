@@ -3,7 +3,7 @@
 import { getSceneObjects, getActiveCamera } from '../../shared/reducers/shot-generator'
 import { shotInfo, focalLengthMm } from './shotChips'
 import { HINTS } from './shotHints'
-import { moveOfKeys } from './moveKeys'
+import { moveOfKeys, moveKeysOf } from './moveKeys'
 
 export const buildShotMeta = state => {
   const cam = getSceneObjects(state)[getActiveCamera(state)]
@@ -15,8 +15,8 @@ export const buildShotMeta = state => {
   if (size) meta.size = size
   if (angle) meta.angle = angle
   if (framing) meta.framing = framing
-  // Move from the camera's start/end key (cameraMove type of the main window, e.g. 'push-in'); 'static' = no move
-  const move = moveOfKeys(cam.moveKeys)
+  // Move from the camera's first/last keyframe (cameraMove type of the main window, e.g. 'push-in'); 'static' = no move
+  const move = moveOfKeys(moveKeysOf(cam))
   if (move && move !== 'static') meta.move = move
   const on = shot && shot.character && getSceneObjects(state)[shot.character]
   if (on) meta.on = on.name || on.displayName

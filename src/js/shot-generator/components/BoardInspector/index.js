@@ -1,16 +1,49 @@
-import React, { useState, useCallback, useEffect } from 'react'
+// Bottom bar of the Shot Generator = keyframe timeline of the shot camera (stage 1 of the keyframe system).
+// Keys live on the camera (camera.keyframes, see shared/camera-keyframes.js), the shot length is the
+// board duration of the main window (state.board.duration, synced both ways via IPC).
+// Scrubbing and playback set the camera pose with meta.noHistory: shown everywhere, but no undo step.
+// Board image = pose at the playhead.
+import React, { useState, useCallback, useEffect, useRef, useMemo } from 'react'
 import { connect } from 'react-redux'
 import classNames from 'classnames'
+import { ipcRenderer } from 'electron'
 import {
   selectObject,
   setActiveCamera,
   getActiveCamera,
   getSceneObjects,
   undoGroupStart,
-  undoGroupEnd
+  undoGroupEnd,
+  updateObject,
+  setBoardDuration
 } from '../../../shared/reducers/shot-generator'
+import {
+  FPS, INTERPS, snap, sameTime, poseOf, keyframesOf, shotLengthOf,
+  upsertKey, removeKeyAt, moveKey, setInterp, poseAt, timecode
+} from '../../../shared/camera-keyframes'
+import { setShowPath, useShowPath } from '../../utils/keyframeView'
 
-const BoardInspector = connect(
+const INTERP_LABELS = { smooth: 'Smooth', linear: 'Linear', hold: 'Hold' }
+const PAD = 14            // px left/right inside the track area
+const MIN_SHOT = 6 / FPS  // shortest shot length when dragging the end
+
+// pose without history: shown live (shot, free view, top view, inspector), not an undo step
+const applyPose = (id, pose) => ({ type: 'UPDATE_OBJECT', payload: { id, ...pose }, meta: { noHistory: true } })
+
+const isTyping = el => !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)
+
+// Ruler steps: major ticks with labels (1s, 2s ...), minor ticks in between
+const rulerSteps = pxPerSec => {
+  const major = [1, 2, 5, 10, 30, 60].find(s => s * pxPerSec >= 70) || 60
+  const minor = major === 1 ? 0.5 : major / 2
+  return { major, minor: minor * pxPerSec >= 28 ? minor : null }
+}
+const rulerLabel = (t, major) => {
+  if (Math.abs(t - Math.round(t)) < 1e-6) return `${Math.round(t)}s`
+  return `:${String(Math.round((t % 1) * FPS)).padStart(2, '0')}`
+}
+
+const KeyframeTimeline = connect(
   state => ({
     board: state.board,
     activeCamera: getActiveCamera(state),
@@ -20,14 +53,226 @@ const BoardInspector = connect(
     selectObject,
     setActiveCamera,
     undoGroupStart,
-    undoGroupEnd
+    undoGroupEnd,
+    updateObject,
+    setBoardDuration,
+    applyPose
   }
 )(
-({ board, activeCamera, sceneObjects, selectObject, setActiveCamera, undoGroupStart, undoGroupEnd }) => {
+({ board, activeCamera, sceneObjects, selectObject, setActiveCamera, undoGroupStart, undoGroupEnd, updateObject, setBoardDuration, applyPose }) => {
 
   const cameras = Object.values(sceneObjects).filter(o => o.type === 'camera')
-  const present = value => value && value.length > 1
-  const shotLabel = present(board.shot) ? board.shot : '—'
+  const cam = sceneObjects[activeCamera]
+  const keys = keyframesOf(cam)
+  const shotLen = shotLengthOf(board)
+  const shotLabel = board.shot && board.shot.length ? board.shot : '—'
+  const showPath = useShowPath()
+
+  const [t, setT] = useState(0)
+  const [playing, setPlaying] = useState(false)
+  const [selected, setSelected] = useState(null)   // index of the selected key (active camera)
+  const [drag, setDrag] = useState(null)           // { index, t } while dragging a key
+  const [endDrag, setEndDrag] = useState(null)     // shot length in s while dragging the end
+  const [width, setWidth] = useState(600)
+  const [barWidth, setBarWidth] = useState(1000) // whole bar: below 1020/760 px the head gets compact, then wraps (no overflow under the inspector)
+  const [frozenRange, setFrozenRange] = useState(null) // visible range stays fixed while dragging
+
+  const areaRef = useRef()
+  const barRef = useRef()
+  const play = useRef({ raf: null, t0: 0, start: 0 })
+
+  // latest values for listeners / rAF
+  const live = useRef({})
+  live.current = { t, keys, cam, shotLen, selected, playing, board }
+
+  const shownLen = endDrag != null ? endDrag : shotLen
+  const lastKeyT = keys.length ? keys[keys.length - 1].t : 0
+  // while dragging the range stays put; dragging the shot end into the right edge extends it step by step
+  const range = frozenRange ? Math.max(frozenRange, shownLen + 0.25) : (Math.max(shownLen, lastKeyT) + Math.max(0.5, 0.2 * Math.max(shownLen, lastKeyT)))
+  const pxPerSec = Math.max(1, (width - 2 * PAD) / range)
+  const xOf = time => PAD + time * pxPerSec
+  // drag handlers live across renders: read the current scale from the ref, not from the closure
+  live.current.range = range
+  live.current.pxPerSec = pxPerSec
+  const timeOf = clientX => {
+    const rect = areaRef.current.getBoundingClientRect()
+    const { range, pxPerSec } = live.current
+    return snap(Math.max(0, Math.min(range, (clientX - rect.left - PAD) / pxPerSec)))
+  }
+
+  // track width
+  useEffect(() => {
+    const el = areaRef.current
+    if (!el) return
+    const measure = () => {
+      setWidth(el.clientWidth || 600)
+      if (barRef.current) setBarWidth(barRef.current.clientWidth || 1000)
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    if (barRef.current) ro.observe(barRef.current)
+    return () => ro.disconnect()
+  }, [])
+
+  // ---- pose at a time ----
+  const goTo = useCallback((time) => {
+    const { keys, cam } = live.current
+    setT(time)
+    if (cam && keys.length) applyPose(cam.id, poseAt(keys, time))
+  }, [])
+
+  // ---- playback ----
+  const stopLoop = () => {
+    if (play.current.raf) cancelAnimationFrame(play.current.raf)
+    play.current.raf = null
+  }
+  const pause = useCallback(() => { stopLoop(); setPlaying(false) }, [])
+  const startPlay = useCallback(() => {
+    const { t, shotLen } = live.current
+    stopLoop()
+    play.current.start = t >= shotLen - 1e-6 ? 0 : t
+    play.current.t0 = performance.now()
+    setPlaying(true)
+    const step = now => {
+      const { shotLen } = live.current
+      const time = Math.min(shotLen, play.current.start + (now - play.current.t0) / 1000)
+      goTo(time)
+      if (time >= shotLen) { play.current.raf = null; setPlaying(false); return }
+      play.current.raf = requestAnimationFrame(step)
+    }
+    play.current.raf = requestAnimationFrame(step)
+  }, [])
+  const togglePlay = useCallback(() => (live.current.playing ? pause() : startPlay()), [])
+  const stop = useCallback(() => { pause(); goTo(0) }, [])
+  useEffect(() => () => stopLoop(), [])
+
+  // new board / other camera: stop, playhead to the start (pose stays as saved)
+  useEffect(() => { pause(); setT(0); setSelected(null) }, [board.uid, activeCamera])
+  // keys changed (undo etc.): drop an invalid selection
+  useEffect(() => { if (selected != null && selected >= keys.length) setSelected(null) }, [keys.length])
+
+  // ---- keys ----
+  const setKeyHere = useCallback(() => {
+    const { t, keys, cam } = live.current
+    if (!cam) return
+    const next = upsertKey(keys, t, poseOf(cam))
+    updateObject(cam.id, { keyframes: next })
+    setSelected(next.findIndex(k => sameTime(k.t, snap(t))))
+  }, [])
+  const deleteSelected = useCallback(() => {
+    const { keys, cam, selected } = live.current
+    if (!cam || selected == null || !keys[selected]) return false
+    const next = removeKeyAt(keys, selected)
+    updateObject(cam.id, { keyframes: next.length ? next : undefined })
+    setSelected(null)
+    return true
+  }, [])
+  const jumpKey = useCallback(dir => {
+    const { t, keys } = live.current
+    if (!keys.length) return
+    pause()
+    const list = dir < 0 ? [...keys].reverse() : keys
+    const k = list.find(k => (dir < 0 ? k.t < t - 1e-6 : k.t > t + 1e-6))
+    if (!k) return
+    goTo(k.t)
+    setSelected(keys.indexOf(k))
+  }, [])
+  const changeInterp = interp => {
+    if (!cam || selected == null) return
+    updateObject(cam.id, { keyframes: setInterp(keys, selected, interp) })
+  }
+
+  // ---- keyboard: Space play/pause, K set key, Delete key, Alt+Arrows key to key ----
+  // capture phase, so KeyHandler (Delete = delete object) and CameraControls (arrows) don't react too
+  useEffect(() => {
+    const onKey = e => {
+      if (isTyping(e.target) || e.ctrlKey || e.metaKey) return
+      let handled = false
+      if (e.code === 'Space' && !e.altKey) { if (!e.repeat) togglePlay(); handled = true }
+      else if (e.code === 'KeyK' && !e.altKey && !e.shiftKey) { if (!e.repeat) setKeyHere(); handled = true }
+      else if ((e.key === 'Delete' || e.key === 'Backspace') && live.current.selected != null) { handled = deleteSelected() }
+      else if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { jumpKey(e.key === 'ArrowLeft' ? -1 : 1); handled = true }
+      if (handled) { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation() }
+    }
+    // a click outside the timeline deselects the key (then Delete deletes objects again)
+    const onDown = e => { if (barRef.current && !barRef.current.contains(e.target)) setSelected(null) }
+    window.addEventListener('keydown', onKey, true)
+    window.addEventListener('mousedown', onDown, true)
+    return () => {
+      window.removeEventListener('keydown', onKey, true)
+      window.removeEventListener('mousedown', onDown, true)
+    }
+  }, [])
+
+  // ---- mouse: scrubbing ----
+  const onAreaDown = e => {
+    if (e.button !== 0) return
+    e.preventDefault()
+    pause()
+    goTo(timeOf(e.clientX))
+    const move = ev => goTo(timeOf(ev.clientX))
+    const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up) }
+    window.addEventListener('mousemove', move)
+    window.addEventListener('mouseup', up)
+  }
+
+  // ---- mouse: drag a key ----
+  const onKeyDown = (index, e) => {
+    if (e.button !== 0) return
+    e.preventDefault()
+    e.stopPropagation()
+    pause()
+    setSelected(index)
+    setFrozenRange(range)
+    const x0 = e.clientX
+    let moved = false, time = keys[index].t
+    const move = ev => {
+      if (!moved && Math.abs(ev.clientX - x0) < 3) return
+      moved = true
+      time = timeOf(ev.clientX)
+      setDrag({ index, t: time })
+    }
+    const up = () => {
+      window.removeEventListener('mousemove', move)
+      window.removeEventListener('mouseup', up)
+      setDrag(null)
+      setFrozenRange(null)
+      const { keys, cam } = live.current
+      if (!moved) { goTo(keys[index].t); return }
+      if (sameTime(time, keys[index].t)) return
+      const res = moveKey(keys, index, time)
+      updateObject(cam.id, { keyframes: res.keys })
+      setSelected(res.index)
+      setT(time)
+    }
+    window.addEventListener('mousemove', move)
+    window.addEventListener('mouseup', up)
+  }
+
+  // ---- mouse: drag the shot end (= board duration) ----
+  const onEndDown = e => {
+    if (e.button !== 0) return
+    e.preventDefault()
+    e.stopPropagation()
+    pause()
+    let len = live.current.shotLen
+    setFrozenRange(range)
+    const move = ev => { len = Math.max(MIN_SHOT, timeOf(ev.clientX)); setEndDrag(len) }
+    const up = () => {
+      window.removeEventListener('mousemove', move)
+      window.removeEventListener('mouseup', up)
+      setEndDrag(null)
+      setFrozenRange(null)
+      const { board, shotLen } = live.current
+      if (sameTime(len, shotLen)) return
+      const ms = Math.round(len * 1000)
+      setBoardDuration(board.uid, ms)
+      ipcRenderer.send('shot-generator:set-duration', { uid: board.uid, duration: ms })
+    }
+    window.addEventListener('mousemove', move)
+    window.addEventListener('mouseup', up)
+  }
 
   const onCameraClick = useCallback((camId, e) => {
     e.preventDefault()
@@ -37,39 +282,124 @@ const BoardInspector = connect(
     undoGroupEnd()
   }, [])
 
+  // dev/test hook (like window.__sgStore)
+  useEffect(() => {
+    window.__kf = {
+      get t () { return live.current.t },
+      get playing () { return live.current.playing },
+      get selected () { return live.current.selected },
+      keys: () => live.current.keys,
+      shotLength: () => live.current.shotLen,
+      setTime: time => { pause(); goTo(snap(time)) },
+      setKey: setKeyHere,
+      select: i => setSelected(i),
+      deleteSelected,
+      play: startPlay,
+      pause,
+      stop,
+      jumpKey
+    }
+  }, [])
+
+  // ruler ticks
+  const ticks = useMemo(() => {
+    const { major, minor } = rulerSteps(pxPerSec)
+    const out = []
+    const step = minor || major
+    for (let i = 0; i * step <= range + 1e-6; i++) {
+      const time = i * step
+      const isMajor = Math.abs(time / major - Math.round(time / major)) < 1e-6
+      out.push({ time, isMajor })
+    }
+    return out
+  }, [pxPerSec, range])
+
+  // keys of the active camera, with the dragged one at its preview time
+  const shownKeys = keys.map((k, i) => (drag && drag.index === i ? { ...k, t: drag.t } : k))
+  const selKey = selected != null ? keys[selected] : null
+
   return (
-    <div className="bottom-bar-content">
-      {/* Camera Switcher */}
-      <div className="bb-cameras">
-        {cameras.map((cam, i) => (
-          <button
-            key={cam.id}
-            className={classNames('bb-cam-btn', { active: activeCamera === cam.id })}
-            onClick={(e) => onCameraClick(cam.id, e)}
-          >
-            {i + 1}
-          </button>
-        ))}
+    <div className={classNames('kf-bar', { 'kf-compact': barWidth < 1020, 'kf-tight': barWidth < 760 })} ref={barRef}>
+      <div className="kf-head">
+        <div className="kf-title"><em>Keyframes <span>·</span> </em>Shot {shotLabel}</div>
+        <div className="kf-transport">
+          <button className="kf-opt" title="To start" onClick={stop}>|◀</button>
+          <button title="Previous key (Alt+Left)" onClick={() => jumpKey(-1)}>◀◆</button>
+          <button className={classNames('kf-play', { on: playing })} title="Play / Pause (Space)" onClick={togglePlay}>{playing ? '❚❚' : '▶'}</button>
+          <button className="kf-opt" title="Stop (back to start)" onClick={stop}>■</button>
+          <button title="Next key (Alt+Right)" onClick={() => jumpKey(1)}>◆▶</button>
+        </div>
+        <div className="kf-tc"><b>{timecode(drag ? drag.t : t)}</b><span> / {timecode(shownLen)}</span></div>
+        <button className="kf-setkey" title="Set a key at the playhead from the current camera (overwrites a key there)" onClick={setKeyHere}>
+          <i>◆</i><span> Set key</span> <kbd>K</kbd>
+        </button>
+        {selKey && (
+          <div className="kf-interp" title="How the move runs into the selected key">
+            <span className="kf-interp-label">Into key {timecode(selKey.t)}</span>
+            {INTERPS.map(mode => (
+              <button key={mode} className={classNames({ active: (selKey.interp || 'smooth') === mode })}
+                title={INTERP_LABELS[mode]} onClick={() => changeInterp(mode)}><span>{INTERP_LABELS[mode][0]}</span><span>{INTERP_LABELS[mode].slice(1)}</span></button>
+            ))}
+          </div>
+        )}
+        <div className="kf-spacer"/>
+        <button className={classNames('kf-toggle', { on: showPath })} title="Show the camera path in the free view"
+          onClick={() => setShowPath(!showPath)}>Path</button>
+        <div className="kf-hints"><b>Space</b> play · <b>Alt+Arrows</b> key to key · <b>Del</b> key · <b>{FPS}</b> fps</div>
       </div>
 
-      {/* Divider */}
-      <div className="bb-divider"/>
+      <div className="kf-body">
+        <div className="kf-labels">
+          <div className="kf-labels-ruler"/>
+          {cameras.map((c, i) => (
+            <div key={c.id} className={classNames('kf-label', { active: c.id === activeCamera })}
+              title="Make this the shot camera" onClick={e => onCameraClick(c.id, e)}>
+              <span className="kf-label-num">{i + 1}</span>
+              <span className="kf-label-name">{c.name || c.displayName || `Camera ${i + 1}`}</span>
+              <span className="kf-label-count">{keyframesOf(c).length || ''}</span>
+            </div>
+          ))}
+        </div>
 
-      {/* Shot name */}
-      <div className="bb-shot-name">{shotLabel}</div>
-
-      {/* Scrubber track */}
-      <div className="bb-scrubber">
-        <div className="bb-scrubber-track">
-          <div className="bb-scrubber-fill" style={{ width: '0%' }}/>
-          <div className="bb-playhead" style={{ left: '0%' }}/>
+        <div className="kf-area" ref={areaRef} onMouseDown={onAreaDown}>
+          <div className="kf-out" style={{ left: xOf(shownLen) }}/>
+          <div className="kf-ruler">
+            {ticks.map(({ time, isMajor }) => (
+              <div key={time} className={classNames('kf-tick', { major: isMajor })} style={{ left: xOf(time) }}>
+                <span>{rulerLabel(time)}</span>
+              </div>
+            ))}
+            <div className="kf-end" style={{ left: xOf(shownLen) }} onMouseDown={onEndDown}
+              title="Drag = shot length (same as the board duration in the main window)">
+              ↔ {shownLen.toFixed(1)} s
+            </div>
+          </div>
+          {cameras.map(c => {
+            const active = c.id === activeCamera
+            const list = active ? shownKeys : keyframesOf(c)
+            return (
+              <div key={c.id} className={classNames('kf-track', { active })}>
+                {list.length >= 2 && (
+                  <div className="kf-span" style={{ left: xOf(list[0].t), width: xOf(list[list.length - 1].t) - xOf(list[0].t) }}/>
+                )}
+                {list.map((k, i) => (
+                  <div key={i}
+                    className={classNames('kf-key', 'kf-key--' + (k.interp || 'smooth'), { selected: active && i === selected })}
+                    style={{ left: xOf(k.t) }}
+                    title={`${timecode(k.t)} · ${INTERP_LABELS[k.interp || 'smooth']}`}
+                    onMouseDown={active ? e => onKeyDown(i, e) : undefined}/>
+                ))}
+              </div>
+            )
+          })}
+          <div className="kf-playhead" style={{ left: xOf(drag ? drag.t : t) }}>
+            <span>{timecode(drag ? drag.t : t).slice(3)}</span>
+          </div>
+          <div className="kf-endline" style={{ left: xOf(shownLen) }}/>
         </div>
       </div>
-
-      {/* Time display (placeholder) */}
-      <div className="bb-time">00:00</div>
     </div>
   )
 })
 
-export default BoardInspector
+export default KeyframeTimeline

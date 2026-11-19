@@ -9,6 +9,7 @@ const R = require('ramda')
 
 const batchGroupBy = require('./shot-generator/batchGroupBy')
 const serializeSceneObject = require('./shot-generator/serialize-scene-object')
+const { migrateMoveKeys } = require('../camera-keyframes')
 
 const ObjectModelFileDescriptions = require('../../../data/shot-generator/objects/objects.json')
 const AttachablesModelFileDescriptions = require('../../../data/shot-generator/attachables/attachables.json')
@@ -916,7 +917,9 @@ const sceneObjectsReducer = (state = {}, action) => {
         return withDisplayNames(
           resetLoadingStatus(
             migrateRotations(
-              action.payload.sceneObjects
+              // old camera start/end keys (moveKeys) -> keyframes; load-board-from-data already did this
+              // with the real board duration, this is the fallback for other loaders
+              migrateMoveKeys(action.payload.sceneObjects)
             )
           )
         )
@@ -1553,7 +1556,16 @@ const mainReducer = (state/* = initialState*/, action) => {
           shot,
           dialogue,
           action: action.payload.action,
-          notes
+          notes,
+          // shot length in ms = board duration of the main window (durationMs includes the default timing)
+          duration: action.payload.durationMs != null ? Number(action.payload.durationMs)
+            : action.payload.duration != null ? Number(action.payload.duration) : undefined
+        }
+        return
+
+      case 'SET_BOARD_DURATION':
+        if (draft.board && (!action.payload.uid || action.payload.uid === draft.board.uid)) {
+          draft.board.duration = action.payload.duration
         }
         return
 
@@ -1662,6 +1674,11 @@ const checksReducer = (state, action) => {
 const filterHistory = (action, currentState, previousHistory) => {
   // ignore `loaded` status updates
   if (action.type === 'UPDATE_OBJECT' && Object.keys(action.payload).includes('loaded')) {
+    return false
+  }
+
+  // camera pose while scrubbing/playing keyframes: shown live, but not an undo step
+  if (action.meta && action.meta.noHistory) {
     return false
   }
 
@@ -1839,6 +1856,7 @@ module.exports = {
   updateServer: payload => ({ type: 'UPDATE_SERVER', payload }),
 
   setBoard: payload => ({ type: 'SET_BOARD', payload }),
+  setBoardDuration: (uid, duration) => ({ type: 'SET_BOARD_DURATION', payload: { uid, duration } }),
 
   markSaved: () => ({ type: 'MARK_SAVED' }),
 

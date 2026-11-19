@@ -15,7 +15,8 @@ import { ShotSizes } from '../../utils/cameraUtils'
 import { TWO_SHOT_SIZES } from '../../utils/shotPose'
 import { HINTS } from '../../utils/shotHints'
 import { beginCameraMode } from '../../utils/cameraMode'
-import { SIDES, SIDE_LABELS, MOVE_LABELS, poseOfCamera, keyState, withKey, moveOfKeys } from '../../utils/moveKeys'
+import { SIDES, SIDE_LABELS, MOVE_LABELS, poseOfCamera, keyState, moveOfKeys, moveKeysOf } from '../../utils/moveKeys'
+import { keyframesOf, upsertKey, removeKeyAt, shotLengthOf } from '../../../shared/camera-keyframes'
 import { SIZE_CHIPS, ANGLE_CHIPS, FRAMING_CHIPS, focalLengthMm } from '../../utils/shotChips'
 
 import KeyCommandsSingleton from '../KeyHandler/KeyCommandsSingleton'
@@ -163,6 +164,7 @@ const CameraPanelInspector = connect(
       mainViewCamera: state.mainViewCamera,
       characters: characterListSelector(state),
       shotNumber: state.board && state.board.shot,
+      shotLength: shotLengthOf(state.board),
       guides: state.workspace.guides,
     }),
     {
@@ -182,6 +184,7 @@ const CameraPanelInspector = connect(
       mainViewCamera,
       characters,
       shotNumber,
+      shotLength,
       guides,
     }) => {
     if (!activeCamera) return <div className="camera-inspector-v2"/>
@@ -271,15 +274,25 @@ const CameraPanelInspector = connect(
     const tiltDeg = Math.round(THREE.Math.radToDeg(activeCamera.tilt))
     const rollDeg = Math.round(THREE.Math.radToDeg(activeCamera.roll))
 
-    // Keyframes (moveKeys): start/end pose, diamond per group, move detection
-    const moveKeys = activeCamera.moveKeys
+    // Keyframes: Start = first key, End = last key of camera.keyframes (the timeline below the view
+    // edits all keys); diamond per group, move detection
+    const keyframes = keyframesOf(activeCamera)
+    const moveKeys = moveKeysOf(activeCamera)
     const diamondState = keyState(moveKeys, keySide, activeCamera)
-    const setKey = () => updateObject(activeCamera.id, { moveKeys: withKey(moveKeys, keySide, poseOfCamera(activeCamera)) })
-    const clearKey = () => updateObject(activeCamera.id, { moveKeys: withKey(moveKeys, keySide, null) })
-    const clearKeys = () => updateObject(activeCamera.id, { moveKeys: undefined })
+    const sideTime = side => side === 'start'
+      ? (keyframes.length ? keyframes[0].t : 0)
+      : (keyframes.length >= 2 ? keyframes[keyframes.length - 1].t : shotLength)
+    const setKey = () => updateObject(activeCamera.id, { keyframes: upsertKey(keyframes, sideTime(keySide), poseOfCamera(activeCamera)) })
+    const clearKey = () => {
+      const index = keySide === 'start' ? 0 : keyframes.length >= 2 ? keyframes.length - 1 : -1
+      if (index < 0 || !keyframes.length) return
+      const next = removeKeyAt(keyframes, index)
+      updateObject(activeCamera.id, { keyframes: next.length ? next : undefined })
+    }
+    const clearKeys = () => updateObject(activeCamera.id, { keyframes: undefined })
     const pickSide = side => {
       setKeySide(side)
-      if (moveKeys && moveKeys[side]) updateObject(activeCamera.id, { ...moveKeys[side] }) // jump to the pose (with undo)
+      if (moveKeys && moveKeys[side]) updateObject(activeCamera.id, poseOfCamera(moveKeys[side])) // jump to the pose (with undo)
     }
     const suggestedMove = moveOfKeys(moveKeys)
     const diamond = <KeyDiamond side={keySide} state={diamondState} onSet={setKey} onClear={clearKey}/>

@@ -29,6 +29,52 @@ import { SHOT_LAYERS } from '../../utils/ShotLayers'
 import { focalLengthMm } from '../../utils/shotChips'
 import { getGizmoMode, setGizmoMode, subscribeGizmoMode, gizmoModesFor } from '../../utils/gizmoMode'
 import { withGround } from '../../utils/groundMode'
+import { useShowPath } from '../../utils/keyframeView'
+import { keyframesOf, samplePath, timecode } from '../../../shared/camera-keyframes'
+
+// Camera path of the keyframes (shot camera): line through the interpolated poses plus a diamond with
+// timecode at every key. Drawn on top (no depth test), not clickable.
+const KEY_COLOR = 0xe0a43a
+const textSprite = text => {
+  const c = document.createElement('canvas')
+  c.width = 128; c.height = 40
+  const g = c.getContext('2d')
+  g.font = 'bold 26px Consolas, monospace'
+  g.textAlign = 'center'; g.textBaseline = 'middle'
+  g.lineWidth = 5; g.strokeStyle = 'rgba(0,0,0,.75)'; g.strokeText(text, 64, 20)
+  g.fillStyle = '#f0f0f0'; g.fillText(text, 64, 20)
+  const tex = new THREE.CanvasTexture(c)
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true, sizeAttenuation: false }))
+  sprite.scale.set(0.11, 0.034, 1)
+  sprite.center.set(0.5, -0.6)
+  sprite.renderOrder = 21
+  return sprite
+}
+const buildCameraPath = keys => {
+  const group = new THREE.Group()
+  group.name = 'keyframe-path'
+  if (keys.length >= 2) {
+    const pts = samplePath(keys, 1 / 48).map(p => new THREE.Vector3(p.x, p.z, p.y))
+    const line = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(pts),
+      new THREE.LineBasicMaterial({ color: 0x5fb3b3, depthTest: false, transparent: true, opacity: 0.95 })
+    )
+    line.renderOrder = 20
+    group.add(line)
+  }
+  const diamondGeo = new THREE.OctahedronBufferGeometry(0.07)
+  keys.forEach((k, i) => {
+    const d = new THREE.Mesh(i ? diamondGeo : diamondGeo.clone(), new THREE.MeshBasicMaterial({ color: KEY_COLOR, depthTest: false }))
+    d.position.set(k.x, k.z, k.y)
+    d.renderOrder = 21
+    group.add(d)
+    const label = textSprite(timecode(k.t).slice(3))
+    label.position.copy(d.position)
+    group.add(label)
+  })
+  group.traverse(o => { o.raycast = () => {} })
+  return group
+}
 
 const ACTIVE_COLOR = 0x7c6aef
 const CAMERA_COLOR = 0xe07a7a
@@ -155,6 +201,8 @@ const FreeViewScene = connect(
   const camera = useRef(new THREE.PerspectiveCamera(50, 1, 0.05, 1000))
   const helpers = useRef(new THREE.Scene())
   const renderer = useShadingEffect(gl, world.shadingMode, world.backgroundColor)
+  const showPath = useShowPath()
+  const pathCache = useRef({ keys: null, group: null })
 
   // Start: behind and above the active shot camera, looking in the direction of the shot
   if (!view.target) {
@@ -183,14 +231,25 @@ const FreeViewScene = connect(
   // Rebuild the cones of all shot cameras when cameras change
   useEffect(() => {
     const scene = helpers.current
+    const dispose = ch => ch.traverse(o => {
+      if (o.geometry) o.geometry.dispose()
+      if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose() }
+    })
     scene.children.slice().forEach(ch => {
       scene.remove(ch)
-      ch.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose() })
+      if (ch !== pathCache.current.group) dispose(ch)
     })
     Object.values(sceneObjects).filter(o => o.type === 'camera').forEach(c => {
       scene.add(buildFrustum(c, aspectRatio, c.id === activeCamera))
     })
-  }, [sceneObjects, activeCamera, aspectRatio])
+    // keyframe path of the shot camera (switch "Path" in the keyframe timeline)
+    // (cached per keyframes array: during playback only the pose changes, not the path)
+    const keys = keyframesOf(sceneObjects[activeCamera])
+    const cache = pathCache.current
+    if (cache.group && cache.keys !== keys) { dispose(cache.group); cache.group = null }
+    if (keys.length && !cache.group) { cache.group = buildCameraPath(keys); cache.keys = keys }
+    if (showPath && cache.group) scene.add(cache.group)
+  }, [sceneObjects, activeCamera, aspectRatio, showPath])
 
   // External control (mouse, keys, buttons in the panel)
   useEffect(() => {

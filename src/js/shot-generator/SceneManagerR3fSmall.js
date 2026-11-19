@@ -200,10 +200,10 @@ const SceneManagerR3fSmall = connect(
         }
       }
       
-      // Start/end pose of the camera keys (moveKeys) belong in the view too
+      // Camera keyframes belong in the view too
       Object.values(sceneObjects).forEach(o => {
-        if (o.type !== 'camera' || !o.moveKeys) return
-        ;[o.moveKeys.start, o.moveKeys.end].filter(Boolean).forEach(k => {
+        if (o.type !== 'camera' || !Array.isArray(o.keyframes)) return
+        o.keyframes.forEach(k => {
           minMax[0] = Math.min(k.x, minMax[0]); minMax[1] = Math.max(k.x, minMax[1])
           minMax[2] = Math.min(k.y, minMax[2]); minMax[3] = Math.max(k.y, minMax[3])
         })
@@ -502,8 +502,8 @@ const SceneManagerR3fSmall = connect(
     {
         fontMesh && camerasIds.map(id => {
             let sceneObject = sceneObjects[id]
-            let keys = sceneObject.moveKeys
-            return keys && keys.start && keys.end
+            let keys = sceneObject.keyframes
+            return Array.isArray(keys) && keys.length >= 2
               ? <CameraMoveGhost key={ 'ghost-' + id } sceneObject={ sceneObject } fontMesh={ fontMesh }/>
               : null
         })
