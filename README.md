@@ -90,7 +90,7 @@ For a bug, please attach your log file: in the program, open **Help › Show Log
 
 ## Support
 
-Storyboarder Extended is and stays free. If you'd like to support the work, you can make a voluntary donation via Ko-fi — use the **Sponsor** button at the top of this repository or go to [ko-fi.com/yannicjentzsch](https://ko-fi.com/yannicjentzsch). Donations go for example towards the Apple Developer account needed for a Mac version without warnings.
+Storyboarder Extended is and stays free. If you'd like to support the work, you can make a voluntary donation via Ko-fi — use the **Sponsor** button at the top of this repository or go to [ko-fi.com/yannicjentzsch](https://ko-fi.com/yannicjentzsch/tip). Donations go for example towards the Apple Developer account needed for a Mac version without warnings.
 
 ## Roadmap
 
