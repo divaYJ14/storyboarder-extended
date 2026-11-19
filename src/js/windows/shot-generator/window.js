@@ -172,7 +172,10 @@ const store = configureStore({
 })
 
 // Development only: expose the store for automated checks
-if (process.env.NODE_ENV === 'development') window.__sgStore = store
+if (process.env.NODE_ENV === 'development') {
+  window.__sgStore = store
+  window.__sgIsDirty = () => require('../../shared/reducers/shot-generator').getIsSceneDirty(store.getState())
+}
 
 const preloadData = async () => {
   const { storyboarderFilePath } = await service.getStoryboarderFileData()

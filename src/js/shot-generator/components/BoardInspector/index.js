@@ -87,8 +87,9 @@ const KeyframeTimeline = connect(
 
   const shownLen = endDrag != null ? endDrag : shotLen
   const lastKeyT = keys.length ? keys[keys.length - 1].t : 0
-  // while dragging the range stays put; dragging the shot end into the right edge extends it step by step
-  const range = frozenRange ? Math.max(frozenRange, shownLen + 0.25) : (Math.max(shownLen, lastKeyT) + Math.max(0.5, 0.2 * Math.max(shownLen, lastKeyT)))
+  // while dragging the range stays put (the shot end stops at the right edge; after the drop the range
+  // grows with a margin, so a longer shot takes another drag instead of running away)
+  const range = frozenRange ? frozenRange :(Math.max(shownLen, lastKeyT) + Math.max(0.5, 0.2 * Math.max(shownLen, lastKeyT)))
   const pxPerSec = Math.max(1, (width - 2 * PAD) / range)
   const xOf = time => PAD + time * pxPerSec
   // drag handlers live across renders: read the current scale from the ref, not from the closure

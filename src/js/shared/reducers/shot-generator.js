@@ -1707,7 +1707,7 @@ const undoableReducer = undoable(
   }
 )
 
-const rootReducer = reduceReducers(
+const baseRootReducer = reduceReducers(
   initialState,
 
   mainReducer,
@@ -1739,6 +1739,20 @@ const rootReducer = reduceReducers(
     return (meta !== state.meta) ? { ...state, meta} : state
   },
 )
+
+// Camera pose while scrubbing/playing keyframes (meta.noHistory) is a view, not an edit:
+// a scene that was saved before stays saved
+const rootReducer = (state, action) => {
+  const next = baseRootReducer(state, action)
+  if (
+    action.meta && action.meta.noHistory && action.type === 'UPDATE_OBJECT' &&
+    state && state.meta && next !== state &&
+    state.meta.lastSavedHash != null && state.meta.lastSavedHash === getHash(state)
+  ) {
+    return { ...next, meta: { ...next.meta, lastSavedHash: getHash(next) } }
+  }
+  return next
+}
 
 module.exports = {
   initialState,

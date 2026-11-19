@@ -123,15 +123,44 @@ const convertToVideo = async opts => {
 
     // export flattened boards to output path
     console.log('exporting images and audio for output …')
-    let writers = scene.boards.map(async board =>
-      exporterCommon.exportFlattenedBoard(
+    // video entries per board: [{ file, durationMs }]; a board with a precomputed camera move
+    // (stage 1b) gets one image per move frame instead of its still image
+    let entriesByBoard = new Map()
+    let writers = scene.boards.map(async board => {
+      let durationMs = boardModel.boardDuration(scene, board)
+      if (exporterCommon.hasCameraMove(board)) {
+        try {
+          let entries = []
+          await exporterCommon.flattenCameraMoveFrames(
+            board,
+            boardModel.boardFileImageSize(scene),
+            sceneFilePath,
+            durationMs,
+            async (canvas, frame) => {
+              let file = board.url.replace('.png', `-camera-move-${String(frame.index).padStart(4, '0')}.png`)
+              fs.writeFileSync(
+                path.join(tmpDir.name, file),
+                canvas.toDataURL().replace(/^data:image\/\w+;base64,/, ''),
+                'base64'
+              )
+              entries.push({ file, durationMs: frame.durationMs })
+            }
+          )
+          entriesByBoard.set(board, entries)
+          return
+        } catch (err) {
+          console.error('camera move export failed, using the still image', err)
+        }
+      }
+      await exporterCommon.exportFlattenedBoard(
         board,
         board.url,
         boardModel.boardFileImageSize(scene),
         sceneFilePath,
         tmpDir.name
       )
-    )
+      entriesByBoard.set(board, [{ file: board.url, durationMs }])
+    })
     await Promise.all(writers)
 
     let streamOffset = shouldWatermark
@@ -181,14 +210,16 @@ const convertToVideo = async opts => {
 
     // generate the ffconcat image sequencer file
     // add last board twice because ffmpeg ¯\_(ツ)_/¯
-    let boardsWithLastBoardTwice = scene.boards.concat(scene.boards[scene.boards.length - 1])
+    let entries = []
+    for (let board of scene.boards) entries = entries.concat(entriesByBoard.get(board))
+    let entriesWithLastTwice = entries.concat(entries[entries.length - 1])
     let videoConcats = ['ffconcat version 1.0']
-    for (let board of boardsWithLastBoardTwice) {
-      let durationInSeconds = boardModel.boardDuration(scene, board) / 1000
+    for (let entry of entriesWithLastTwice) {
+      let durationInSeconds = entry.durationMs / 1000
       videoConcats.push('')
       // via https://superuser.com/questions/718027/ffmpeg-concat-doesnt-work-with-absolute-path
       // > use forward slashes, not backslashes, even in Windows
-      videoConcats.push(`file ${slash(path.resolve(path.join(tmpDir.name, board.url)))}`)
+      videoConcats.push(`file ${slash(path.resolve(path.join(tmpDir.name, entry.file)))}`)
       videoConcats.push(`duration ${durationInSeconds}`)
     }
 

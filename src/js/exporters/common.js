@@ -9,6 +9,7 @@ const {
 } = require('../models/board')
 
 const util = require('../utils')
+const { exportFramesFor, frameRect, hasCameraMove } = require('../shared/camera-move-sheet')
 
 const DEFAULT_REFERENCE_LAYER_OPACITY = 0.75
 
@@ -107,7 +108,7 @@ const getCanvasImageSourcesDataForBoard = (board, projectFileAbsolutePath) => {
           }
 
           canvasImageSourcesData.push({
-            // layerIndex,
+            layerIndex,
             canvasImageSource,
             opacity
           })
@@ -158,6 +159,34 @@ const flattenBoardToCanvas = (board, canvas, size, projectFileAbsolutePath) => {
   })
 }
 
+/**
+ * Precomputed camera move (stage 1b): flattens one image per move frame, with the frame of the
+ * sprite sheet in place of the shot generator layer and the drawing layers on top.
+ * Layer images and the sheet are loaded once.
+ * @param {object} board board with board.cameraMove
+ * @param {array} size [width:int, height:int]
+ * @param {string} projectFileAbsolutePath full path to .storyboarder project
+ * @param {number} durationMs board duration in the export
+ * @param {function} onFrame async (canvas, { index, durationMs }) => {}, canvas is reused
+ */
+const flattenCameraMoveFrames = async (board, size, projectFileAbsolutePath, durationMs, onFrame) => {
+  const move = board.cameraMove
+  const sources = (await getCanvasImageSourcesDataForBoard(board, projectFileAbsolutePath))
+    .filter(source => source.layerIndex !== 0)
+  const sheet = await getImage(
+    path.join(path.dirname(projectFileAbsolutePath), 'images', move.url) + '?' + Math.random()
+  )
+  const context = createWhiteContext(size)
+  for (let frame of exportFramesFor(move, durationMs)) {
+    context.fillStyle = 'white'
+    context.fillRect(0, 0, size[0], size[1])
+    const [sx, sy, sw, sh] = frameRect(move, frame.index)
+    context.drawImage(sheet, sx, sy, sw, sh, 0, 0, size[0], size[1])
+    flattenCanvasImageSourcesDataToContext(context, sources, size)
+    await onFrame(context.canvas, frame)
+  }
+}
+
 const ensureExportsPathExists = (projectFileAbsolutePath) => {
   let dirname = path.dirname(projectFileAbsolutePath)
 
@@ -178,5 +207,7 @@ module.exports = {
   exportFlattenedBoard,
   flattenCanvasImageSourcesDataToContext,
   flattenBoardToCanvas,
+  flattenCameraMoveFrames,
+  hasCameraMove,
   ensureExportsPathExists
 }

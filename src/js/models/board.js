@@ -127,7 +127,11 @@ const getMediaDescription = board => {
         }
       }, {})
       : {},
-    ...(board.sg ? { sg: { plot: boardFilenameForCameraPlot(board) } } : {})
+    ...(board.sg ? { sg: {
+      plot: boardFilenameForCameraPlot(board),
+      // precomputed camera move (sprite sheet), see shared/camera-move-sheet.js
+      ...(board.cameraMove && board.cameraMove.url ? { cameraMove: board.cameraMove.url } : {})
+    } } : {})
   }
 }
 

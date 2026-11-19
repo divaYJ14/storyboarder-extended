@@ -14,6 +14,8 @@ import { ShadingType } from '../../vendor/shading-effects/ShadingType'
 import { SHOT_LAYERS } from '../utils/ShotLayers'
 import useShadingEffect from '../hooks/use-shading-effect'
 import { buildShotMeta } from '../utils/shotMeta'
+import { keyframesOf, shotLengthOf, poseAt } from '../../shared/camera-keyframes'
+import { layoutCameraMoveSheet } from '../../shared/camera-move-sheet'
 
 const renderAll = (
   shotRenderer, cameraPlotRenderer,
@@ -86,6 +88,48 @@ const renderCameraPlot = (renderer, scene, originalCamera) => {
   }
 }
 
+// Camera move (stage 1b, "precompute the images"): if the active camera has more than one keyframe,
+// render the move from the shot camera frame by frame (same shading as the board image) into one
+// JPEG sprite sheet. The main window plays it in the animatic instead of the still image.
+// Returns { dataUrl, fps, frames, cols, width, height, duration } or null.
+const renderCameraMove = (renderer, scene, originalCamera, state, aspectRatio) => {
+  const present = state.undoable.present
+  const cam = present.sceneObjects[present.activeCamera]
+  const keys = keyframesOf(cam)
+  if (keys.length < 2) return null
+
+  const duration = shotLengthOf(state.board) // s
+  const layout = layoutCameraMoveSheet(duration, aspectRatio)
+  const { fps, frames, cols, rows, width, height } = layout
+
+  const sheet = document.createElement('canvas')
+  sheet.width = cols * width
+  sheet.height = rows * height
+  const ctx = sheet.getContext('2d')
+
+  const camera = originalCamera.clone()
+  camera.layers.set(SHOT_LAYERS)
+  renderer.setSize(width, height)
+  for (let i = 0; i < frames; i++) {
+    const pose = poseAt(keys, i / fps)
+    camera.position.set(pose.x, pose.z, pose.y)
+    camera.rotation.set(pose.tilt, pose.rotation, pose.roll, 'YXZ')
+    camera.fov = pose.fov
+    camera.aspect = width / height
+    camera.updateProjectionMatrix()
+    camera.updateMatrixWorld(true)
+    renderer.render(scene, camera)
+    // draw in the same task as the render (the WebGL drawing buffer is not preserved)
+    ctx.drawImage(renderer.domElement, (i % cols) * width, Math.floor(i / cols) * height, width, height)
+  }
+
+  return {
+    dataUrl: sheet.toDataURL('image/jpeg', 0.78),
+    fps, frames, cols, width, height,
+    duration: Math.round(duration * 1000)
+  }
+}
+
 const saveCurrentShot = (shotRenderer, cameraPlotRenderer, largeCanvasData, smallCanvasData, shotSize, cameraPlotSize, aspectRatio) => (dispatch, getState) => {
   let state = getState()
 
@@ -108,12 +152,22 @@ const saveCurrentShot = (shotRenderer, cameraPlotRenderer, largeCanvasData, smal
     let currentBoard = state.board
     let uid = currentBoard.uid
 
+    let cameraMove = null
+    try {
+      cameraMove = renderCameraMove(
+        shotRenderer.current, largeCanvasData.current.scene, largeCanvasData.current.camera, state, aspectRatio
+      )
+    } catch (err) {
+      console.error('Could not render the camera move', err)
+    }
+
     ipcRenderer.send('saveShot', {
       uid,
       data,
       images: {
         camera: shotImageDataUrl,
-        plot: cameraPlotImageDataUrl
+        plot: cameraPlotImageDataUrl,
+        cameraMove
       }
     })
 

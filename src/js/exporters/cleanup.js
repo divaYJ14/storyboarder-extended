@@ -3,6 +3,7 @@ const path = require('path')
 const trash = require('trash')
 
 const boardModel = require('../models/board')
+const { cameraMoveFilename } = require('../shared/camera-move-sheet')
 const util = require('../utils')
 
 const zip = (a, b) => a.map((v, n) => [v, b[n]])
@@ -90,6 +91,9 @@ const prepareCleanup = boardData => {
                           if (b.link) {
                             b.link = boardModel.boardFilenameForLink(b)
                           }
+                          if (b.cameraMove && b.cameraMove.url) {
+                            b.cameraMove.url = cameraMoveFilename(b)
+                          }
                           return b
                         })
     // TODO could update board number?
@@ -119,8 +123,13 @@ const prepareCleanup = boardData => {
     cleanedData.boards.map(boardModel.boardFilenameForPosterFrame)
   )
 
+  let cameraMovePairs = zip(
+    originalData.boards.map(b => b.cameraMove && b.cameraMove.url),
+    cleanedData.boards.map(b => b.cameraMove && b.cameraMove.url)
+  ).filter(([a]) => !!a)
+
   // concat file pairs
-  let renamablePairs = [...layerFilenamePairs, ...thumbnailPairs, ...linkPairs, ...posterframePairs]
+  let renamablePairs = [...layerFilenamePairs, ...thumbnailPairs, ...linkPairs, ...posterframePairs, ...cameraMovePairs]
     .filter(([a, b]) => a !== b) // include only filenames that require renaming
     .map(([a, b]) => ({ from: a, to: b }))
 

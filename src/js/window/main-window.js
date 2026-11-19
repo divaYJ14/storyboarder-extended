@@ -54,6 +54,8 @@ const StageLayers = require('./stage-layers')
 const FormatPreview = require('./format-preview')
 const exportPage = require('./export-page')
 const TrackTimeline = require('./track-timeline')
+const cameraMoveSheet = require('../shared/camera-move-sheet')
+const CameraMovePlayer = require('./camera-move-player')
 
 const storyTips = new(require('./story-tips'))(sfx, notifications)
 const exporter = require('./exporter')
@@ -320,6 +322,7 @@ const applyGuides = () => {
 }
 let navBar
 let trackTimeline
+let cameraMovePlayer // stage 1b: plays the precomputed camera move in the sketch pane
 
 let thumbnailCursor = {
   visible: false,
@@ -967,6 +970,33 @@ const loadBoardUI = async () => {
   }
   await storyboarderSketchPane.load()
 
+  // Precomputed camera move (stage 1b): while playing or scrubbing, show the matching frame
+  cameraMovePlayer = new CameraMovePlayer({
+    getSketchPane: () => storyboarderSketchPane && storyboarderSketchPane.sketchPane,
+    getBoardPath: () => boardPath
+  })
+  const cameraMoveTick = () => {
+    try {
+      let board = boardData && boardData.boards[currentBoard]
+      let offset = null
+      if (board && cameraMoveSheet.hasCameraMove(board)) {
+        if (playbackMode) {
+          let ms = playbackFrom + Number((process.hrtime.bigint() - playbackStart) / NANOSECONDS_TO_MSECS)
+          offset = ms - (board.time || 0)
+        } else if (trackTimeline && trackTimeline.visible) {
+          let ms = trackTimeline.displayMs() - (board.time || 0)
+          // at the board start (not scrubbed into it) the board shows its still image
+          if (ms > 0 && ms < boardModel.boardDurationWithAudio(boardData, board)) offset = ms
+        }
+      }
+      cameraMovePlayer.update(board, offset)
+    } catch (err) {
+      console.error('camera move', err)
+    }
+    requestAnimationFrame(cameraMoveTick)
+  }
+  requestAnimationFrame(cameraMoveTick)
+
   // Camera arrows at the image edge: own layer over the board + selection in the board panel
   cameraMoveView = new CameraMoveView({
     paneEl: document.getElementById('storyboarder-sketch-pane'),
@@ -1245,6 +1275,7 @@ const loadBoardUI = async () => {
 
           renderThumbnailDrawer()
           renderMarkerPosition()
+          for (let index of selections) notifyShotGeneratorDuration(index)
           break
         case 'dialogue':
           boardData.boards[currentBoard].dialogue = (e.target.value)
@@ -1708,6 +1739,14 @@ const loadBoardUI = async () => {
     toolbarState: () => Object.assign({}, store.getState().toolbar),
     onionEnabled: () => onionSkin.state.enabled,
     sketchPane: () => storyboarderSketchPane,
+    // stage 1b checks: playback and the camera move overlay
+    play: () => startPlaying(),
+    stop: () => stopPlaying(),
+    isPlaying: () => playbackMode,
+    cameraMoveState: () => {
+      let sp = cameraMovePlayer && cameraMovePlayer.sprite
+      return { visible: !!(sp && sp.visible && sp.parent), shown: cameraMovePlayer && cameraMovePlayer.shown }
+    },
     // Automated checks: create boards with text without clicking through the UI
     addBoard: async fields => {
       await gotoBoard(await newBoard())
@@ -3690,6 +3729,14 @@ let duplicateBoard = async () => {
       from: boardModel.boardFilenameForPosterFrame(boardSrc),
       to: boardModel.boardFilenameForPosterFrame(boardDst)
     })
+
+    // precomputed camera move
+    if (cameraMoveSheet.hasCameraMove(boardSrc) && fs.existsSync(path.join(boardPath, 'images', boardSrc.cameraMove.url))) {
+      boardDst.cameraMove = { ...boardSrc.cameraMove, url: cameraMoveSheet.cameraMoveFilename(boardDst) }
+      filePairs.push({ from: boardSrc.cameraMove.url, to: boardDst.cameraMove.url })
+    } else {
+      delete boardDst.cameraMove
+    }
 
     // is there an existing link?
     if (boardSrc.link) {
@@ -7718,6 +7765,19 @@ const saveToBoardFromShotGenerator = async ({ uid, data, images }) => {
 
   // save shot-generator.png
   saveDataURLtoFile(context.canvas.toDataURL(), board.layers['shot-generator'].url)
+
+  // precomputed camera move (keyframes): one JPEG sprite sheet, the still image above stays the board image
+  if (images.cameraMove && images.cameraMove.dataUrl) {
+    const { dataUrl, ...move } = images.cameraMove
+    const url = cameraMoveSheet.cameraMoveFilename(board)
+    saveDataURLtoFile(dataUrl, url)
+    boardData.boards[index] = board = { ...board, cameraMove: { url, ...move, rev: Date.now() } }
+  } else if (board.cameraMove) {
+    // no move anymore: board shows the still image again (the old file goes with the next cleanup)
+    let { cameraMove, ...rest } = board
+    boardData.boards[index] = board = rest
+  }
+  cameraMovePlayer && cameraMovePlayer.invalidate()
 
   // save camera-plot (re-use context)
   let plotImage = await exporterCommon.getImage(images.plot)

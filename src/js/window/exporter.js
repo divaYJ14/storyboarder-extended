@@ -18,6 +18,8 @@ const {
 } = require('../exporters/common')
 
 const exporterFcpX = require('../exporters/final-cut-pro-x')
+const { flattenCameraMoveFrames, hasCameraMove } = require('../exporters/common')
+const { exportFramesFor } = require('../shared/camera-move-sheet')
 const exporterFcp = require('../exporters/final-cut-pro')
 const exporterCleanup = require('../exporters/cleanup')
 const exporterFfmpeg = require('../exporters/ffmpeg')
@@ -201,9 +203,8 @@ class Exporter {
     encoder.setRepeat(0) // 0 for repeat, -1 for no-repeat
     encoder.setDelay(boardData.defaultBoardTiming) // frame delay in ms
     encoder.setQuality(10) // image quality. 10 is default.
-    for (var i = 0; i < boards.length; i++) {
-      let canvas = canvases[i]
-      let context = canvas.getContext('2d')
+    // watermark + dialogue on one image, then add it to the GIF
+    const addDecoratedFrame = (context, i, delay) => {
       if (mark) {
         let dst = { width: Math.floor(destSize.width / 4), height: Math.floor(destSize.height / 4) }
         let src = { width: watermarkImage.width, height: watermarkImage.height }
@@ -274,14 +275,41 @@ class Exporter {
           context.fillText(line.trim(), destWidth / 2, xOffset)
         })
       }
+      encoder.setDelay(delay)
+      encoder.addFrame(context)
+    }
+
+    for (var i = 0; i < boards.length; i++) {
       let duration
       if (boards[i].duration) {
         duration = boards[i].duration
       } else {
         duration = boardData.defaultBoardTiming
       }
-      encoder.setDelay(duration)
-      encoder.addFrame(context)
+      // precomputed camera move (stage 1b): the move frames, reduced to ~12 fps to keep the GIF small
+      if (hasCameraMove(boards[i])) {
+        try {
+          const move = boards[i].cameraMove
+          const list = exportFramesFor(move, duration)
+          const step = Math.max(1, Math.round(move.fps / 12))
+          await flattenCameraMoveFrames(
+            boards[i],
+            [destSize.width, destSize.height],
+            projectFileAbsolutePath,
+            duration,
+            async (canvas, frame) => {
+              const n = list.findIndex(f => f.index === frame.index)
+              if (n % step !== 0) return
+              const delay = list.slice(n, n + step).reduce((sum, f) => sum + f.durationMs, 0)
+              addDecoratedFrame(canvas.getContext('2d'), i, Math.round(delay))
+            }
+          )
+          continue
+        } catch (err) {
+          console.error('camera move GIF export failed, using the still image', err)
+        }
+      }
+      addDecoratedFrame(canvases[i].getContext('2d'), i, duration)
     }
     encoder.finish()
 
