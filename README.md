@@ -2,11 +2,11 @@
 
 Storyboarder Extended is a free storyboard and previs tool for people who want to get from a script to a planned film on their own or in a small team: draw boards, block shots in 3D, mark camera moves, cut an animatic in a timeline and export boards and shot lists.
 
-**It is based on [Storyboarder](https://wonderunit.com/storyboarder) by [Wonder Unit](https://wonderunit.com).** Almost everything that makes it work — the drawing engine, the Shot Generator, the file format, the exporters — comes from Storyboarder. This fork reworks the interface and adds tools on top. Thank you to Wonder Unit for releasing Storyboarder for free and making its source available.
+**It is based on [Storyboarder](https://wonderunit.com/storyboarder) by [Wonder Unit](https://wonderunit.com).** Almost everything that makes it work â€” the drawing engine, the Shot Generator, the file format, the exporters â€” comes from Storyboarder. This fork reworks the interface and adds tools on top. Thank you to Wonder Unit for releasing Storyboarder for free and making its source available.
 
 > Storyboarder Extended is an independent fork. It is **not affiliated with, endorsed by or supported by Wonder Unit.** Please don't report problems with this fork to Wonder Unit.
 
-**Status: early release.** This is the first public version of the source code. There is **no installer yet** — for now you run it from source (see below). Expect rough edges.
+**Status: early release.** This is the first public version of the source code. There is **no installer yet** â€” for now you run it from source (see below). Expect rough edges.
 
 ![Main window: board with camera move arrows, inspector and timeline](docs/screenshots/main-window.png)
 
@@ -27,7 +27,7 @@ Storyboarder Extended is a free storyboard and previs tool for people who want t
 - **Shot Explorer** as a panel with filters (Ctrl+J).
 - **3D band arrows** to show movement inside the set.
 - **Character inspector:** pose card with a pose library (categories and search), emotions as a grid of faces, position and body build at a glance.
-- **More emotions:** 17 drawn facial expressions, plus a face template to draw your own (*Create own emotion – open template*).
+- **More emotions:** 17 drawn facial expressions, plus a face template to draw your own (*Create own emotion â€“ open template*).
 - **Camera keyframes:** mark start and end of a camera move.
 - **Recovery** of the scene after closing or a crash; a set library.
 
@@ -42,12 +42,12 @@ Storyboarder Extended is a free storyboard and previs tool for people who want t
 - **No analytics, no license check, no auto-updater.** The program does not send anything over the internet on its own; it only opens web pages when you click a link.
 - The hidden upload of saved poses to a Wonder Unit server is removed, and so is *Export to Web*.
 - **Own settings folder** (`Storyboarder Extended`), so it can be installed next to the original. On first start it offers to import your settings, presets and key map from Storyboarder; the original stays untouched.
-- **Log file** for bug reports (*Help › Show Log File*), including errors from crashes. After an unexpected error a small dialog offers to open the log folder or to report the bug.
+- **Log file** for bug reports (*Help â€º Show Log File*), including errors from crashes. After an unexpected error a small dialog offers to open the log folder or to report the bug.
 - Preferences reorganised into categories with search, changes apply immediately.
 
 ![Welcome window](docs/screenshots/welcome.png)
 
-Everything Storyboarder already did — drawing with pens and a tablet, Fountain scripts, onion skin, guides, editing in Photoshop, the Shot Generator's characters, poses and objects — is still there.
+Everything Storyboarder already did â€” drawing with pens and a tablet, Fountain scripts, onion skin, guides, editing in Photoshop, the Shot Generator's characters, poses and objects â€” is still there.
 
 ## Run from source
 
@@ -76,21 +76,21 @@ Building an installer (`npm run dist:win`, `dist:mac`, `dist:linux`) uses electr
 
 ## macOS
 
-There is **no ready-made Mac version yet** — for now, Mac users can run Storyboarder Extended from source as described above.
+There is **no ready-made Mac version yet** â€” for now, Mac users can run Storyboarder Extended from source as described above.
 
-A Mac version is planned. It will be built automatically on GitHub (on a macOS build machine), but only signed "ad hoc", not by Apple. Because of that, macOS will warn you the first time you open it. To open it anyway: try to open the app once, then go to **System Settings › Privacy & Security**, scroll down to the message about Storyboarder Extended and click **Open Anyway**.
+A Mac version is planned. It will be built automatically on GitHub (on a macOS build machine), but only signed "ad hoc", not by Apple. Because of that, macOS will warn you the first time you open it. To open it anyway: try to open the app once, then go to **System Settings â€º Privacy & Security**, scroll down to the message about Storyboarder Extended and click **Open Anyway**.
 
 Opening without any warning needs an Apple Developer account (about $99 per year) so the app can be notarized by Apple. If enough support comes together (see *Support* below), that's what it will be used for. Help from Mac users with testing is very welcome.
 
 ## Feedback & bug reports
 
-Feedback, ideas and bug reports are very welcome — please use the issue forms of this repository (in the program: *Help › Report a Bug…*): <https://github.com/divaYJ14/storyboarder-extended/issues/new/choose>
+Feedback, ideas and bug reports are very welcome â€” please use the issue forms of this repository (in the program: *Help â€º Report a Bugâ€¦*): <https://github.com/divaYJ14/storyboarder-extended/issues/new/choose>
 
-For a bug, please attach your log file: in the program, open **Help › Show Log File** and drag the file into the issue (or paste its contents). It contains the program version, your operating system and error messages. Have a quick look before posting: it can contain file paths from your computer.
+For a bug, please attach your log file: in the program, open **Help â€º Show Log File** and drag the file into the issue (or paste its contents). It contains the program version, your operating system and error messages. Have a quick look before posting: it can contain file paths from your computer.
 
 ## Support
 
-Storyboarder Extended is and stays free. If you'd like to support the work, you can make a voluntary donation via Ko-fi — use the **Sponsor** button at the top of this repository. Donations go for example towards the Apple Developer account needed for a Mac version without warnings.
+Storyboarder Extended is and stays free. If you'd like to support the work, you can make a voluntary donation via Ko-fi â€” use the **Sponsor** button at the top of this repository or go to [ko-fi.com/yannicjentzsch](https://ko-fi.com/yannicjentzsch). Donations go for example towards the Apple Developer account needed for a Mac version without warnings.
 
 ## Roadmap
 
@@ -98,17 +98,17 @@ What's planned next (a lighting system first) is in [ROADMAP.md](ROADMAP.md). Ch
 
 ## How this was made
 
-Storyboarder Extended was built by one person together with an AI coding assistant (Claude Opus 5.5, "vibe coding"): ideas, mockups and testing by hand, most of the code written and checked by the assistant with automated test runs. If you find something odd in the code, that's probably why — issues and pull requests are welcome.
+Storyboarder Extended was built by one person together with an AI coding assistant (Claude Opus 5.5, "vibe coding"): ideas, mockups and testing by hand, most of the code written and checked by the assistant with automated test runs. If you find something odd in the code, that's probably why â€” issues and pull requests are welcome.
 
 ## License
 
-Storyboarder Extended is shared under the same terms Wonder Unit gave for Storyboarder: MIT-style, with two exceptions — **it may not be sold**, and **credit to Wonder Unit with a link to <https://wonderunit.com/storyboarder> must be kept** wherever the program or its code is shared. See [NOTICE](NOTICE) for the full text and [Wonder Unit's notes on the license](https://wonderunit.com/thoughts-on-free-and-open-source/).
+Storyboarder Extended is shared under the same terms Wonder Unit gave for Storyboarder: MIT-style, with two exceptions â€” **it may not be sold**, and **credit to Wonder Unit with a link to <https://wonderunit.com/storyboarder> must be kept** wherever the program or its code is shared. See [NOTICE](NOTICE) for the full text and [Wonder Unit's notes on the license](https://wonderunit.com/thoughts-on-free-and-open-source/).
 
 The original Storyboarder repository has no separate license file; these terms follow Wonder Unit's own statement. Third-party components keep their own licenses.
 
 ## Credits
 
-- **Storyboarder** by [Wonder Unit](https://wonderunit.com) — the program this fork is built on.
+- **Storyboarder** by [Wonder Unit](https://wonderunit.com) â€” the program this fork is built on.
 - **Storyboarder Extended** changes by [divaYJ14](https://github.com/divaYJ14), made with Claude Opus 5.5.
 
-Wonder Unit is welcome to take any part of this fork back into Storyboarder, as long as the work of this fork is credited. Commercial use of the Storyboarder Extended additions (for example in a paid or licensed version) needs prior agreement with the author — see [NOTICE](NOTICE).
+Wonder Unit is welcome to take any part of this fork back into Storyboarder, as long as the work of this fork is credited. Commercial use of the Storyboarder Extended additions (for example in a paid or licensed version) needs prior agreement with the author â€” see [NOTICE](NOTICE).
