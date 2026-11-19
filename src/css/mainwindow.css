@@ -1204,6 +1204,10 @@ body.tt-resizing, body.tt-resizing * { cursor: ew-resize !important; }
 
 /* ---- Board panel on the right ---- */
 .board-metadata-container { padding: 0; overflow-y: auto; align-items: stretch; }
+/* The inspector scrolls when it is taller than the window; a thin visible scrollbar shows that there is more below (was display:none, looked cut off) */
+.board-metadata-container::-webkit-scrollbar { display: block; width: 6px; }
+.board-metadata-container::-webkit-scrollbar-thumb { background: var(--bg-3); border-radius: var(--r); }
+.board-metadata-container::-webkit-scrollbar-track { background: transparent; }
 #board-metadata .hardrule { display: none; }
 .bm-title { padding: 12px 12px 10px; border-bottom: 1px solid var(--line-2); }
 #board-metadata .bm-title .number { font-size: 22px; font-weight: 700; color: var(--text); margin: 0; line-height: 1.2; }
@@ -1505,6 +1509,7 @@ body #toolbar .column:last-child > .group_view .button.button-text.disabled:hove
 #stage-foot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 34px; padding: 0 8px 6px; box-sizing: border-box; }
 #stage-help { min-width: 0; padding: 5px 10px; border-radius: var(--r); background: var(--bg-1); font-size: 11px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #stage-help b { font-weight: 600; color: var(--text-2); }
+#stage-help .stage-help__size { cursor: help; }
 #stage-zoom { flex: none; display: flex; align-items: center; gap: 2px; padding: 2px; border-radius: var(--r); background: var(--bg-1); }
 .stage-zoom-btn { min-width: 24px; height: 22px; padding: 0 6px; border: 0; border-radius: 3px; background: transparent; color: var(--text-2); font-size: 12px; line-height: 22px; cursor: pointer; }
 .stage-zoom-btn:hover { background: var(--bg-3); color: var(--text); }
@@ -1612,7 +1617,8 @@ body #toolbar .column:last-child > .group_view .button.button-text.disabled:hove
 #new-board-btn span { font-size: 15px; line-height: 1; font-weight: 400; }
 #new-board-btn:hover { filter: brightness(1.12); }
 /* Edit: the timeline takes almost half the height, the stage gets smaller */
-body.layout-edit .tt { height: 42vh; }
+/* at least as tall as the taller tracks (24+120+22+22+72 + scrollbar), otherwise A1 is cut off in small windows */
+body.layout-edit .tt { height: max(42vh, 272px); }
 
 /* Tidied inspector: Camera block, Text block, Timing with frame rate */
 .bm-mini { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border: 0; border-radius: var(--r); background: var(--bg-2); color: var(--text); font: inherit; font-size: 11px; font-weight: 300; text-decoration: none; white-space: nowrap; cursor: pointer; flex: none; }

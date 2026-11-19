@@ -2724,7 +2724,9 @@ a.button,
 /* The middle column may shrink (otherwise wide panels push the inspector or the board panel out of view) */
 #sg-main > .column.fill { min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
 #viewport-area { min-height: 0; }
-#bottom-bar { flex: none; }
+/* width 100% + padding without border-box made the bar 16px wider than the column; the time display at the right end was cut off */
+#bottom-bar { flex: none; box-sizing: border-box; min-width: 0; }
+.bb-scrubber { min-width: 0; }
 
 /* Free view: Free view / All cameras switch, camera tiles */
 .free-view__label { display: none; }

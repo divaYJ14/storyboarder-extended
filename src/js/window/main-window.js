@@ -7604,8 +7604,8 @@ window.addEventListener('resize', () => autoGrowTextareas())
 // Stage footer: key hints for the current tool on the left, zoom − / Fit / + on the right
 function setupStageFoot () {
   const STAGE_HELP = {
-    drawing: '<b>1–6</b> pens · <b>7</b> eraser · <b>[ ]</b> size · <b>Shift</b> straight line · <b>Alt</b> quick erase · <b>Space</b> drag pan · <b>← →</b> prev / next board',
-    eraser: '<b>Alt</b> erase only the current layer · <b>[ ]</b> size · <b>1–6</b> back to a pen · <b>Space</b> drag pan',
+    drawing: '<b>1–6</b> pens · <b>7</b> eraser · <span class="stage-help__size" title="Brush size: [ smaller, ] bigger"><b>[</b> / <b>]</b> size</span> · <b>Shift</b> straight line · <b>Alt</b> quick erase · <b>Space</b> drag pan · <b>← →</b> prev / next board',
+    eraser: '<b>Alt</b> erase only the current layer · <span class="stage-help__size" title="Eraser size: [ smaller, ] bigger"><b>[</b> / <b>]</b> size</span> · <b>1–6</b> back to a pen · <b>Space</b> drag pan',
     marquee: 'Draw to lasso · <b>Shift</b> add · <b>Alt</b> subtract · <b>F</b> fill · <b>Backspace</b> erase · drag inside to move · <b>Enter</b> commit · <b>Esc</b> cancel',
     moving: 'Drag to move the drawing · hold <b>Ctrl</b> for a quick move · <b>Ctrl+Z</b> undo',
     scaling: 'Drag to scale the drawing · hold <b>Ctrl+Alt</b> for a quick scale · <b>Ctrl+Z</b> undo'
