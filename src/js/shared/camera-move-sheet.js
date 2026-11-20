@@ -2,8 +2,11 @@
 //
 // The Shot Generator renders the move of the shot camera as ONE JPEG sprite sheet per board
 // (images/board-N-UID-camera-move.jpg, frames left to right, top to bottom). The board keeps its
-// still image; board.cameraMove describes the sheet:
-//   { url, fps, frames, cols, width, height, duration, rev }
+// still image; board.cameraMoveSheet describes the sheet:
+//   { url, fps, frames, cols, width, height, duration, rev, stale? }
+//   (board.cameraMove is the 2D arrow of the main window - separate field since 20.11.2026,
+//   older files kept the sheet in board.cameraMove, see migrateCameraMoveSheet)
+//   stale = keys were retimed since the sheet was rendered (saved, so it survives a restart)
 //   width/height = size of one frame in px, duration = shot length in ms at render time,
 //   rev = save time (cache busting in the main window)
 // One file per board instead of one per frame: survives renumbering/cleanup like the other board files.
@@ -65,7 +68,24 @@ const frameRect = (move, i) => [
 const cameraMoveFilename = board => board.url.replace('.png', '-camera-move.jpg')
 
 // A board plays a move only if it has a sheet description
-const hasCameraMove = board => !!(board && board.cameraMove && board.cameraMove.url && board.cameraMove.frames > 1)
+const hasCameraMove = board => !!(board && board.cameraMoveSheet && board.cameraMoveSheet.url && board.cameraMoveSheet.frames > 1)
+
+const SHEET_KEYS = ['url', 'fps', 'frames', 'cols', 'width', 'height', 'duration', 'rev', 'stale']
+// Older files: the sheet lived in board.cameraMove (shared with the 2D arrow). Moves it to
+// board.cameraMoveSheet; a cameraMove without an arrow type is removed. Changes the board in place,
+// returns true if something changed.
+const migrateCameraMoveSheet = board => {
+  const mv = board && board.cameraMove
+  if (!mv || !mv.url || mv.frames == null) return false
+  if (!board.cameraMoveSheet) {
+    const sheet = {}
+    SHEET_KEYS.forEach(k => { if (mv[k] != null) sheet[k] = mv[k] })
+    board.cameraMoveSheet = sheet
+  }
+  SHEET_KEYS.forEach(k => { delete mv[k] })
+  if (!mv.type) delete board.cameraMove
+  return true
+}
 
 // Frames to export for a board of `durationMs`: [{ index, durationMs }]; the last frame holds
 // until the board ends (if the board got longer than the move), frames past the board end are dropped
@@ -89,5 +109,6 @@ module.exports = {
   frameRect,
   cameraMoveFilename,
   hasCameraMove,
+  migrateCameraMoveSheet,
   exportFramesFor
 }

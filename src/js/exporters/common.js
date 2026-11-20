@@ -163,14 +163,14 @@ const flattenBoardToCanvas = (board, canvas, size, projectFileAbsolutePath) => {
  * Precomputed camera move (stage 1b): flattens one image per move frame, with the frame of the
  * sprite sheet in place of the shot generator layer and the drawing layers on top.
  * Layer images and the sheet are loaded once.
- * @param {object} board board with board.cameraMove
+ * @param {object} board board with board.cameraMoveSheet
  * @param {array} size [width:int, height:int]
  * @param {string} projectFileAbsolutePath full path to .storyboarder project
  * @param {number} durationMs board duration in the export
  * @param {function} onFrame async (canvas, { index, durationMs }) => {}, canvas is reused
  */
 const flattenCameraMoveFrames = async (board, size, projectFileAbsolutePath, durationMs, onFrame) => {
-  const move = board.cameraMove
+  const move = board.cameraMoveSheet
   const sources = (await getCanvasImageSourcesDataForBoard(board, projectFileAbsolutePath))
     .filter(source => source.layerIndex !== 0)
   const sheet = await getImage(

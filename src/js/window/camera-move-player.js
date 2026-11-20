@@ -1,6 +1,6 @@
 // Plays a precomputed camera move (keyframe system stage 1b) in the main window's sketch pane.
 //
-// Shows one frame of the board's sprite sheet (board.cameraMove, see shared/camera-move-sheet.js)
+// Shows one frame of the board's sprite sheet (board.cameraMoveSheet, see shared/camera-move-sheet.js)
 // as an extra PIXI sprite on top of the 'shot-generator' layer's own sprite, inside that layer's
 // container. Display only: the layer texture (and so thumbnails, posterframes, saving) stays the
 // still image, and the drawing layers above stay on top.
@@ -82,7 +82,7 @@ class CameraMovePlayer {
     const layer = sketchPane.layers.findByName('shot-generator')
     if (!layer) return this.hide(), false
 
-    const move = board.cameraMove
+    const move = board.cameraMoveSheet
     const entry = this.sheetFor(move)
     if (!entry.loaded) return this.hide(), false
 

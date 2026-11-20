@@ -773,6 +773,8 @@ const migrateStringDurations = () => {
 const migrateScene = () => {
   // see: https://github.com/wonderunit/storyboarder/issues/2275
   migrateStringDurations()
+  // camera move sheet: own field since 20.11.2026 (was shared with the 2D arrow in board.cameraMove)
+  boardData.boards.forEach(cameraMoveSheet.migrateCameraMoveSheet)
 
   let boardImagesPath = path.join(boardPath, 'images')
 
@@ -1207,6 +1209,7 @@ const loadBoardUI = async () => {
         case 'frames':
           textInputAllowAdvance = true
           rememberDurations()
+          rememberDurationUndo()
           break
       }
     })
@@ -1229,9 +1232,8 @@ const loadBoardUI = async () => {
           break
         case 'duration':
         case 'frames':
-          // typed duration confirmed: camera move follows (dialog), then compare against the new value
-          afterDurationChange([...durationsBefore])
-          rememberDurations()
+          // typed duration confirmed: one undo step (incl. a stretched camera move), camera move follows (dialog)
+          commitDurationEdit()
           break
       }
       renderThumbnailDrawer()
@@ -1660,13 +1662,15 @@ const loadBoardUI = async () => {
       const oldMs = boardModel.boardDuration(boardData, boardData.boards[index])
       storeUndoStateForScene(true)
       boardData.boards[index].duration = duration
-      storeUndoStateForScene(false)
       markBoardFileDirty()
       renderThumbnailDrawer()
       renderMetaData()
-      notifyUndo(`Duration of board ${boardData.boards[index].shot || index + 1}: ${(duration / 1000).toFixed(1)} s`)
       notifyShotGeneratorDuration(index)
-      afterDurationChange([[index, oldMs]])
+      // duration + stretched camera move = one undo step
+      afterDurationChange([[index, oldMs]], { undoOpen: true }).then(() => {
+        storeUndoStateForScene(false)
+        notifyUndo(`Duration of board ${boardData.boards[index].shot || index + 1}: ${(duration / 1000).toFixed(1)} s`)
+      })
     },
     // Roll edit at the start of a board: both durations in one undo step
     onSetDurations: pairs => {
@@ -3748,11 +3752,11 @@ let duplicateBoard = async () => {
     })
 
     // precomputed camera move
-    if (cameraMoveSheet.hasCameraMove(boardSrc) && fs.existsSync(path.join(boardPath, 'images', boardSrc.cameraMove.url))) {
-      boardDst.cameraMove = { ...boardSrc.cameraMove, url: cameraMoveSheet.cameraMoveFilename(boardDst) }
-      filePairs.push({ from: boardSrc.cameraMove.url, to: boardDst.cameraMove.url })
+    if (cameraMoveSheet.hasCameraMove(boardSrc) && fs.existsSync(path.join(boardPath, 'images', boardSrc.cameraMoveSheet.url))) {
+      boardDst.cameraMoveSheet = { ...boardSrc.cameraMoveSheet, url: cameraMoveSheet.cameraMoveFilename(boardDst) }
+      filePairs.push({ from: boardSrc.cameraMoveSheet.url, to: boardDst.cameraMoveSheet.url })
     } else {
-      delete boardDst.cameraMove
+      delete boardDst.cameraMoveSheet
     }
 
     // is there an existing link?
@@ -4101,8 +4105,8 @@ const renderCaptionMode = () => {
   const board = boardData && boardData.boards[currentBoard]
   const el = document.querySelector('#caption-mode')
   if (!board || !el) return
-  // board.cameraMove is either a 2D arrow move (with type) or only the precomputed 3D camera move
-  // of the Shot Generator (url, frames … without type): only the arrow move has a caption
+  // board.cameraMove is the 2D arrow move (the precomputed 3D move lives in board.cameraMoveSheet;
+  // older files had it here without type, see migrateCameraMoveSheet): only the arrow move has a caption
   // (before: "Auto from undefined")
   const mv = board.cameraMove && board.cameraMove.type ? board.cameraMove : null
   const custom = !!(mv && mv.text)
@@ -6738,6 +6742,8 @@ const importFromWorksheet = async (imageArray) => {
 const migrateBoards = (oldBoards, insertAt = 0) => {
   let newBoards = []
 
+  // older clipboard data: sheet still in board.cameraMove
+  oldBoards.forEach(cameraMoveSheet.migrateCameraMoveSheet)
   // assign a new uid to the board, regardless of source
   newBoards = oldBoards.map(boardModel.assignUid)
 
@@ -7792,11 +7798,11 @@ const saveToBoardFromShotGenerator = async ({ uid, data, images }) => {
     const { dataUrl, ...move } = images.cameraMove
     const url = cameraMoveSheet.cameraMoveFilename(board)
     saveDataURLtoFile(dataUrl, url)
-    boardData.boards[index] = board = { ...board, cameraMove: { url, ...move, rev: Date.now() } }
-    retimedMoves.delete(board.uid)
-  } else if (board.cameraMove) {
+    // a fresh sheet is never stale; the 2D arrow (board.cameraMove) stays untouched
+    boardData.boards[index] = board = { ...board, cameraMoveSheet: { url, ...move, rev: Date.now() } }
+  } else if (board.cameraMoveSheet) {
     // no move anymore: board shows the still image again (the old file goes with the next cleanup)
-    let { cameraMove, ...rest } = board
+    let { cameraMoveSheet, ...rest } = board
     boardData.boards[index] = board = rest
   }
   cameraMovePlayer && cameraMovePlayer.invalidate()
@@ -7843,7 +7849,7 @@ const saveToBoardFromShotGenerator = async ({ uid, data, images }) => {
   renderShotGeneratorPanel()
 }
 // Board for the Shot Generator: plus durationMs (board duration incl. default timing = shot length of the keyframes)
-// cameraMoveStale (not saved): the Shot Generator renders a new camera move sheet after loading
+// cameraMoveStale (transient flag for the Shot Generator): it renders a new camera move sheet after loading
 const boardForShotGenerator = board => board && ({
   ...board,
   durationMs: boardModel.boardDuration(boardData, board),
@@ -7851,8 +7857,6 @@ const boardForShotGenerator = board => board && ({
 })
 
 // ---- Keyframed camera move and board duration ----
-// Boards whose keys were retimed while the duration stayed (memory only; a changed duration is detected anyway)
-const retimedMoves = new Set()
 const activeCameraKeys = board => {
   const d = board && board.sg && board.sg.data
   const cam = d && d.sceneObjects && d.sceneObjects[d.activeCamera]
@@ -7861,7 +7865,7 @@ const activeCameraKeys = board => {
 const hasKeyframedMove = board => activeCameraKeys(board).length >= 2
 // the precomputed sheet no longer matches: rendered for another shot length, or keys retimed since
 const isCameraMoveStale = board => !!board && hasKeyframedMove(board) && cameraMoveSheet.hasCameraMove(board) &&
-  (retimedMoves.has(board.uid) || Math.abs((board.cameraMove.duration || 0) - boardModel.boardDuration(boardData, board)) > 1)
+  (!!board.cameraMoveSheet.stale || Math.abs((board.cameraMoveSheet.duration || 0) - boardModel.boardDuration(boardData, board)) > 1)
 
 // Timing section: "Retime movement" for boards with keys, quiet hint when the sheet is outdated
 const renderCameraMoveRow = () => {
@@ -7887,7 +7891,8 @@ const retimeBoardKeys = (index, factor) => {
         o.keyframes = cameraKeyframes.scaleKeyTimes(o.keyframes, factor)
       }
     })
-    retimedMoves.add(board.uid)
+    // keys retimed while the sheet stays: mark it (saved in the board, survives a restart)
+    if (board.cameraMoveSheet) board.cameraMoveSheet.stale = true
   }
   // Shot Generator, if it shows this board: same retiming there, then a new sheet
   ipcRenderer.send('shot-generator:camera-move-changed', { uid: board.uid, factor })
@@ -7902,19 +7907,22 @@ const askCameraMoveRetime = async ({ count, oldMs, newMs, fromButton }) => {
   const detail = fromButton
     ? `${what}\n\nStretch move: the keys are spread so the move ends with the shot (${s(newMs)}).\nChange end only: the keys stay where they are.`
     : `${what} The shot is now ${s(newMs)} instead of ${s(oldMs)}.\n\nStretch move: all key times are scaled, the move fills the new length.\nChange end only: the keys stay. A longer shot holds the last pose, a shorter one cuts the move off.`
-  const { response, checkboxChecked } = await remote.dialog.showMessageBox(remote.getCurrentWindow(), {
-    type: 'question',
+  const buttons = [
+    { label: 'Change end only', value: 'end' },
+    { label: 'Stretch move', value: 'stretch', kind: 'primary' }
+  ]
+  if (fromButton) buttons.unshift({ label: 'Cancel', value: null })
+  // own dialog (design system) instead of the native message box; Esc = Cancel (button) / Change end only
+  const result = await dialogs.choice({
     title: 'Adjust camera move?',
-    message: 'Adjust camera move?',
-    detail,
-    buttons: fromButton ? ['Stretch move', 'Change end only', 'Cancel'] : ['Stretch move', 'Change end only'],
-    defaultId: 0,
-    cancelId: fromButton ? 2 : 1,
-    noLink: true,
+    message: detail,
+    buttons,
+    focus: 'stretch',
+    escValue: fromButton ? null : 'end',
     ...(fromButton ? {} : { checkboxLabel: "Don't ask again (Preferences > Timeline)" })
   })
-  const choice = ['stretch', 'end', null][response] || null
-  if (!fromButton && checkboxChecked && choice) prefsModule.set('cameraMoveRetime', choice, true)
+  const choice = fromButton ? result : result.value
+  if (!fromButton && result.checked && choice) prefsModule.set('cameraMoveRetime', choice, true)
   return choice
 }
 
@@ -7925,8 +7933,31 @@ const rememberDurations = () => {
     .filter(i => boardData.boards[i])
     .map(i => [i, boardModel.boardDuration(boardData, boardData.boards[i])]))
 }
+// Undo for the typed duration (Inspector): the field changes boardData on every keystroke, so the
+// state from focus time is the "before" of the step; pushed once the value is confirmed (change)
+let durationUndoSnapshot = null
+const rememberDurationUndo = () => {
+  const scene = getSceneObjectByIndex(currentScene)
+  durationUndoSnapshot = { sceneId: scene && scene.scene_id, boardData: util.stringifyClone(boardData) }
+}
+const commitDurationEdit = async () => {
+  const changes = [...durationsBefore]
+  const changed = changes.some(([i, oldMs]) => boardData.boards[i] && Math.abs(boardModel.boardDuration(boardData, boardData.boards[i]) - oldMs) > 0.5)
+  if (!changed || !durationUndoSnapshot) { rememberDurations(); return }
+  undoStack.addSceneData(true, durationUndoSnapshot)
+  durationUndoSnapshot = null
+  markBoardFileDirty()
+  await afterDurationChange(changes, { undoOpen: true })
+  storeUndoStateForScene(false)
+  const b = boardData.boards[currentBoard]
+  notifyUndo(`Duration of board ${b.shot || currentBoard + 1}: ${(boardModel.boardDuration(boardData, b) / 1000).toFixed(2)} s`)
+  rememberDurations()
+  rememberDurationUndo()
+}
 let retimeAsking = false
-const afterDurationChange = async changes => {
+// opts.undoOpen: the caller has stored the "before" state and stores the "after" state itself
+// (duration + stretched keys = one undo step)
+const afterDurationChange = async (changes, opts = {}) => {
   const hits = changes.filter(([index, oldMs]) => {
     const b = boardData.boards[index]
     return b && hasKeyframedMove(b) && oldMs > 0 && Math.abs(boardModel.boardDuration(boardData, b) - oldMs) > 1
@@ -7938,11 +7969,11 @@ const afterDurationChange = async changes => {
     const choice = await askCameraMoveRetime({
       count: hits.length, oldMs: old0, newMs: boardModel.boardDuration(boardData, boardData.boards[i0])
     })
-    if (choice === 'stretch') storeUndoStateForScene(true)
+    if (choice === 'stretch' && !opts.undoOpen) storeUndoStateForScene(true)
     hits.forEach(([index, oldMs]) => retimeBoardKeys(index,
       choice === 'stretch' ? boardModel.boardDuration(boardData, boardData.boards[index]) / oldMs : null))
     if (choice === 'stretch') {
-      storeUndoStateForScene(false)
+      if (!opts.undoOpen) storeUndoStateForScene(false)
       markBoardFileDirty()
     }
   } catch (err) {
@@ -7982,8 +8013,7 @@ ipcRenderer.on('saveCameraMove', (event, { uid, cameraMove }) => {
   const { dataUrl, ...move } = cameraMove
   const url = cameraMoveSheet.cameraMoveFilename(board)
   saveDataURLtoFile(dataUrl, url)
-  boardData.boards[index] = { ...board, cameraMove: { url, ...move, rev: Date.now() } }
-  retimedMoves.delete(uid)
+  boardData.boards[index] = { ...board, cameraMoveSheet: { url, ...move, rev: Date.now() } }
   markBoardFileDirty()
   cameraMovePlayer && cameraMovePlayer.invalidate()
   renderCameraMoveRow()

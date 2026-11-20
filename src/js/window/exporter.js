@@ -289,7 +289,7 @@ class Exporter {
       // precomputed camera move (stage 1b): the move frames, reduced to ~12 fps to keep the GIF small
       if (hasCameraMove(boards[i])) {
         try {
-          const move = boards[i].cameraMove
+          const move = boards[i].cameraMoveSheet
           const list = exportFramesFor(move, duration)
           const step = Math.max(1, Math.round(move.fps / 12))
           await flattenCameraMoveFrames(

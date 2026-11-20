@@ -91,8 +91,8 @@ const prepareCleanup = boardData => {
                           if (b.link) {
                             b.link = boardModel.boardFilenameForLink(b)
                           }
-                          if (b.cameraMove && b.cameraMove.url) {
-                            b.cameraMove.url = cameraMoveFilename(b)
+                          if (b.cameraMoveSheet && b.cameraMoveSheet.url) {
+                            b.cameraMoveSheet.url = cameraMoveFilename(b)
                           }
                           return b
                         })
@@ -124,8 +124,8 @@ const prepareCleanup = boardData => {
   )
 
   let cameraMovePairs = zip(
-    originalData.boards.map(b => b.cameraMove && b.cameraMove.url),
-    cleanedData.boards.map(b => b.cameraMove && b.cameraMove.url)
+    originalData.boards.map(b => b.cameraMoveSheet && b.cameraMoveSheet.url),
+    cleanedData.boards.map(b => b.cameraMoveSheet && b.cameraMoveSheet.url)
   ).filter(([a]) => !!a)
 
   // concat file pairs

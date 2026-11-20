@@ -58,3 +58,18 @@
 .dlg__btn--danger:hover { background: #ee4a3c; }
 .dlg__btn--primary { background: var(--accent); color: #fff; font-weight: 700; }
 .dlg__btn--primary:hover { background: #8d7cf3; }
+
+.dlg__check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: auto;
+  color: var(--text-2);
+  font-size: 12px;
+  cursor: pointer;
+}
+.dlg__check input { margin: 0; accent-color: var(--accent); }
+.dlg__check input:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+.dlg__body p { margin: 0 0 6px; }
+.dlg__body b { color: var(--text); font-weight: 700; }
+.dlg--wide { width: 500px; }
