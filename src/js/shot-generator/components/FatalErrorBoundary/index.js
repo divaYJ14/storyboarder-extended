@@ -1,4 +1,4 @@
-import log from '../../../shared/storyboarder-electron-log'
+import { logCaughtError } from '../../../shared/catch-renderer-errors'
 import React from 'react'
 class FatalErrorBoundary extends React.Component {
   constructor(props) {
@@ -14,7 +14,8 @@ class FatalErrorBoundary extends React.Component {
   }
 
   componentDidCatch(error, info) {
-    log.error(error, info)
+    // message, stack and React component stack into log.log, plus the error dialog
+    logCaughtError('Shot Generator', error, info)
   }
 
   render() {

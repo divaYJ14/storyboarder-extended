@@ -14,21 +14,8 @@ const ReactDOM = require('react-dom')
 const { ActionCreators } = require('redux-undo')
 //console.clear() // clear the annoying dev tools warning
 const log = require('../../shared/storyboarder-electron-log')
-// Log unhandled errors (electron-log) and report them to the main process for the error pop-up.
-// Errors without an error object (e.g. "ResizeObserver loop") and rejected promises with events
-// are noise and only get logged.
-log.catchErrors({
-  onError: (error) => {
-    try {
-      if (!error || !error.name || !/Error/.test(error.name)) return
-      if (/ResizeObserver loop/.test(error.message)) return
-      ipcRenderer.send('storyboarder:report-error', {
-        where: 'Shot Generator',
-        summary: `${error.name.replace(/^UnhandledRejection /, '')}: ${error.message}`
-      })
-    } catch (err) {}
-  }
-})
+// Log unhandled errors (message, place, stack) and report them to the main process for the error pop-up
+require('../../shared/catch-renderer-errors').catchRendererErrors('Shot Generator')
 
 const observable = require("../../utils/observable").default
 const {loadAsset, cleanUpCache} = require("../../shot-generator/hooks/use-assets-manager")

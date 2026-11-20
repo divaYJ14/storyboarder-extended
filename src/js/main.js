@@ -1120,9 +1120,7 @@ let loadStoryboarderWindow = (filename, scriptData, locations, characters, board
         mainWindow.webContents.openDevTools()
       }
     }
-    // "Script error." (without details) is reported by the console-message path above with the real text
-    if (!/^Script error\.?$/.test(message)) showErrorPopup({ where: 'main window', summary: message })
-    log.error(message, source, lineno, colno)
+    // log (message, place, stack) and error dialog: shared/catch-renderer-errors.js in the window itself
     analytics.exception(message, source, lineno)
   }
 

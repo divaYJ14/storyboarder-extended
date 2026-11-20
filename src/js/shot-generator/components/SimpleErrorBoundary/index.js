@@ -1,4 +1,5 @@
 import React from 'react'
+import { logCaughtError } from '../../../shared/catch-renderer-errors'
 class SimpleErrorBoundary extends React.Component {
     constructor (props) {
       super(props)
@@ -18,6 +19,8 @@ class SimpleErrorBoundary extends React.Component {
     componentDidCatch (error, info) {
       console.error(error)
       console.error(info)
+      // into log.log too (before: only DevTools); the part just hides itself, so no dialog
+      logCaughtError('Shot Generator (component hidden after error)', error, info, { dialog: false })
     }
   
     render() {
