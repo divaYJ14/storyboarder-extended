@@ -1692,6 +1692,12 @@ const filterHistory = (action, currentState, previousHistory) => {
     return false
   }
 
+  // automatic follow-up of an edit (IK sync after a bone change): part of the previous step,
+  // see the merge below in baseRootReducer
+  if (action.meta && action.meta.mergeHistory) {
+    return false
+  }
+
   return true
 }
 
@@ -1729,7 +1735,13 @@ const baseRootReducer = reduceReducers(
   },
   
   (state, action) => {
-    const undoable = undoableReducer(state.undoable, action)
+    let undoable = undoableReducer(state.undoable, action)
+    // Merge into the previous undo step: redux-undo kept the state before this action as the step
+    // (_latestUnfiltered); make the merged state the step, so undo/redo restore it as a whole.
+    // Before: a bone change was followed by its own IK-sync step, so the first Ctrl+Z showed nothing.
+    if (action.meta && action.meta.mergeHistory && undoable !== state.undoable && undoable._latestUnfiltered != null) {
+      undoable = { ...undoable, _latestUnfiltered: undoable.present }
+    }
   
     return (undoable !== state.undoable) ? { ...state, undoable} : state
   },
@@ -1834,9 +1846,11 @@ module.exports = {
     payload: { id, name, rotation }
   }),
 
-  updateCharacterIkSkeleton: ({ id, skeleton }) => ({
+  // mergeHistory: automatic sync after another edit, belongs to that edit's undo step
+  updateCharacterIkSkeleton: ({ id, skeleton, mergeHistory }) => ({
     type: 'UPDATE_CHARACTER_IK_SKELETON',
-    payload: { id, skeleton }
+    payload: { id, skeleton },
+    ...(mergeHistory ? { meta: { mergeHistory: true } } : {})
   }),
 
   updateCharacterPoleTargets: ({ id, poleTargets }) => ({
