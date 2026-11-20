@@ -19,7 +19,8 @@ import {
 } from '../../../shared/reducers/shot-generator'
 import {
   FPS, INTERPS, snap, sameTime, poseOf, keyframesOf, shotLengthOf,
-  upsertKey, removeKeyAt, moveKey, setInterp, poseAt, timecode
+  upsertKey, removeKeyAt, moveKey, setInterp, poseAt, timecode,
+  CHANNELS, channelKeyIndices
 } from '../../../shared/camera-keyframes'
 import { setShowPath, useShowPath } from '../../utils/keyframeView'
 
@@ -29,6 +30,11 @@ const MIN_SHOT = 6 / FPS  // shortest shot length when dragging the end
 
 // pose without history: shown live (shot, free view, top view, inspector), not an undo step
 const applyPose = (id, pose) => ({ type: 'UPDATE_OBJECT', payload: { id, ...pose }, meta: { noHistory: true } })
+
+// which camera tracks are expanded (per camera id, kept across sessions)
+const OPEN_KEY = 'sg.kf.open'
+const readOpen = () => { try { return JSON.parse(localStorage.getItem(OPEN_KEY)) || {} } catch (e) { return {} } }
+const writeOpen = v => { try { localStorage.setItem(OPEN_KEY, JSON.stringify(v)) } catch (e) {} }
 
 const isTyping = el => !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)
 
@@ -76,6 +82,14 @@ const KeyframeTimeline = connect(
   const [width, setWidth] = useState(600)
   const [barWidth, setBarWidth] = useState(1000) // whole bar: below 1020/760 px the head gets compact, then wraps (no overflow under the inspector)
   const [frozenRange, setFrozenRange] = useState(null) // visible range stays fixed while dragging
+  const [open, setOpenState] = useState(readOpen)       // { [cameraId]: true } = sub-tracks shown
+  const toggleOpen = (id, e) => {
+    e.stopPropagation()
+    const next = { ...open, [id]: !open[id] }
+    if (!next[id]) delete next[id]
+    setOpenState(next)
+    writeOpen(next)
+  }
 
   const areaRef = useRef()
   const barRef = useRef()
@@ -358,13 +372,21 @@ const KeyframeTimeline = connect(
       <div className="kf-body">
         <div className="kf-labels">
           <div className="kf-labels-ruler"/>
+          <div className="kf-label kf-label--clip">Shot</div>
           {cameras.map((c, i) => (
-            <div key={c.id} className={classNames('kf-label', { active: c.id === activeCamera })}
-              title="Make this the shot camera" onClick={e => onCameraClick(c.id, e)}>
-              <span className="kf-label-num">{i + 1}</span>
-              <span className="kf-label-name">{c.name || c.displayName || `Camera ${i + 1}`}</span>
-              <span className="kf-label-count">{keyframesOf(c).length || ''}</span>
-            </div>
+            <React.Fragment key={c.id}>
+              <div className={classNames('kf-label', { active: c.id === activeCamera })}
+                title="Make this the shot camera" onClick={e => onCameraClick(c.id, e)}>
+                <span className={classNames('kf-label-tri', { open: open[c.id] })} title="Show position, rotation and focal length separately"
+                  onClick={e => toggleOpen(c.id, e)}>▸</span>
+                <span className="kf-label-num">{i + 1}</span>
+                <span className="kf-label-name">{c.name || c.displayName || `Camera ${i + 1}`}</span>
+                <span className="kf-label-count">{keyframesOf(c).length || ''}</span>
+              </div>
+              {open[c.id] && CHANNELS.map(ch => (
+                <div key={ch.id} className={classNames('kf-label', 'kf-label--sub', { active: c.id === activeCamera })}>{ch.label}</div>
+              ))}
+            </React.Fragment>
           ))}
         </div>
 
@@ -381,11 +403,20 @@ const KeyframeTimeline = connect(
               ↔ {shownLen.toFixed(1)} s
             </div>
           </div>
+          <div className="kf-track kf-track--clip">
+            <div className="kf-clip" style={{ left: xOf(0), width: xOf(shownLen) - xOf(0) }}
+              title="Shot length (same as the board duration in the main window). Drag the right edge to change it.">
+              <span className="kf-clip-label"><b>Shot {shotLabel}</b> {shownLen.toFixed(1)} s</span>
+              <div className="kf-clip-handle" onMouseDown={onEndDown}/>
+            </div>
+          </div>
           {cameras.map(c => {
             const active = c.id === activeCamera
             const list = active ? shownKeys : keyframesOf(c)
+            const subs = open[c.id] ? CHANNELS.map(ch => ({ ch, idx: channelKeyIndices(list, ch) })) : []
             return (
-              <div key={c.id} className={classNames('kf-track', { active })}>
+              <React.Fragment key={c.id}>
+              <div className={classNames('kf-track', { active })}>
                 {list.length >= 2 && (
                   <div className="kf-span" style={{ left: xOf(list[0].t), width: xOf(list[list.length - 1].t) - xOf(list[0].t) }}/>
                 )}
@@ -401,6 +432,22 @@ const KeyframeTimeline = connect(
                     onMouseDown={active ? e => onKeyDown(i, e) : undefined}/>
                 ))}
               </div>
+              {subs.map(({ ch, idx }) => (
+                <div key={ch.id} className={classNames('kf-track', 'kf-track--sub', { active })}>
+                  {idx.map(i => (
+                    <div key={i}
+                      className={classNames('kf-key', 'kf-key--sub', 'kf-key--' + (list[i].interp || 'smooth'), {
+                        selected: active && i === selected,
+                        at: active && !drag && sameTime(list[i].t, t),
+                        inshot: list[i].t <= shownLen + 1e-6
+                      })}
+                      style={{ left: xOf(list[i].t) }}
+                      title={`${ch.label} changes · ${timecode(list[i].t)}`}
+                      onMouseDown={active ? e => onKeyDown(i, e) : undefined}/>
+                  ))}
+                </div>
+              ))}
+              </React.Fragment>
             )
           })}
           <div className="kf-playhead" style={{ left: xOf(drag ? drag.t : t) }}>

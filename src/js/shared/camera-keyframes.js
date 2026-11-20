@@ -205,9 +205,26 @@ const timecode = (t, fps = FPS) => {
 }
 
 // Same pose (tolerance as in moveKeys.poseMatches)
+// Sub-tracks of the keyframe timeline. A key always stores ALL values (data model unchanged);
+// a channel shows a key only where its own values differ from the previous key (first key: always).
+const CHANNELS = [
+  { id: 'position', label: 'Position', keys: ['x', 'y', 'z'] },
+  { id: 'rotation', label: 'Rotation', keys: ['rotation', 'tilt', 'roll'] },
+  { id: 'fov', label: 'Focal length', keys: ['fov'] }
+]
+const channelKeyIndices = (keys, channel, eps = 1e-4) => {
+  const out = []
+  keys.forEach((k, i) => {
+    if (i === 0 || channel.keys.some(f => Math.abs((k[f] || 0) - (keys[i - 1][f] || 0)) >= eps)) out.push(i)
+  })
+  return out
+}
+
 const poseEquals = (a, b, eps = 1e-4) => !!a && !!b && POSE_KEYS.every(k => Math.abs((a[k] || 0) - (b[k] || 0)) < eps)
 
 module.exports = {
+  CHANNELS,
+  channelKeyIndices,
   POSE_KEYS,
   INTERPS,
   FPS,
