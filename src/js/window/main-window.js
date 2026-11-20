@@ -4085,8 +4085,11 @@ const renderCaptionMode = () => {
   const board = boardData && boardData.boards[currentBoard]
   const el = document.querySelector('#caption-mode')
   if (!board || !el) return
-  const custom = !!(board.cameraMove && board.cameraMove.text)
-  const mv = board.cameraMove
+  // board.cameraMove is either a 2D arrow move (with type) or only the precomputed 3D camera move
+  // of the Shot Generator (url, frames … without type): only the arrow move has a caption
+  // (before: "Auto from undefined")
+  const mv = board.cameraMove && board.cameraMove.type ? board.cameraMove : null
+  const custom = !!(mv && mv.text)
   el.textContent = !stageFlags.captions ? 'Off' : !mv ? '' : custom ? 'Custom' : 'Auto from ' + CameraMoveView.moveLabel(mv.type)
   el.classList.toggle('dim', !stageFlags.captions)
   el.style.display = el.textContent ? '' : 'none'
