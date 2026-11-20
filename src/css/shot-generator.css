@@ -3371,11 +3371,14 @@ a.panel__head-name:hover, a.panel__head-name.open { background: var(--bg-3); }
 .kf-key--linear { border-radius: 0; }
 .kf-key--hold { background: #9a7a3f; }
 .kf-key.selected { background: #fff; border-color: var(--keyframe); box-shadow: 0 0 0 1px var(--keyframe); }
+.kf-key.inshot { z-index: 6; }
+.kf-key.at { background: #ffe2a6; border-color: #fff; box-shadow: 0 0 0 1px var(--keyframe), 0 0 7px 1px var(--keyframe); }
+.kf-key.at.selected { background: #fff; }
 .kf-out { position: absolute; top: 0; bottom: 0; right: 0; background: rgba(0,0,0,.38); pointer-events: none; z-index: 1; }
 .kf-endline { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; background: #55555c; pointer-events: none; z-index: 2; }
 .kf-end { position: absolute; top: 2px; height: 17px; padding: 0 6px; transform: translateX(-100%); border-radius: 2px; background: #55555c; color: var(--text); font-family: var(--mono); font-size: 10px; line-height: 17px; white-space: nowrap; cursor: ew-resize; z-index: 4; }
 .kf-end:hover { background: #6a6a72; }
-.kf-playhead { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--rec); pointer-events: none; z-index: 3; }
+.kf-playhead { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--rec); pointer-events: none; z-index: 5; }
 .kf-playhead span { position: absolute; top: 2px; left: 0; transform: translateX(-50%); padding: 0 5px; height: 17px; line-height: 17px; border-radius: 2px; background: var(--rec); color: #fff; font-family: var(--mono); font-size: 10px; font-weight: 700; white-space: nowrap; }
 /* narrow bar (small window, wide inspector): head gets compact instead of running under the inspector */
 .kf-title em { font-style: normal; }

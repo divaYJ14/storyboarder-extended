@@ -95,11 +95,14 @@ const KeyframeTimeline = connect(
   // drag handlers live across renders: read the current scale from the ref, not from the closure
   live.current.range = range
   live.current.pxPerSec = pxPerSec
-  const timeOf = clientX => {
+  // max: upper limit (playhead and keys stay inside the shot; only the end handle may go past it)
+  const timeOf = (clientX, max) => {
     const rect = areaRef.current.getBoundingClientRect()
     const { range, pxPerSec } = live.current
-    return snap(Math.max(0, Math.min(range, (clientX - rect.left - PAD) / pxPerSec)))
+    const hi = max == null ? range : Math.min(range, max)
+    return snap(Math.max(0, Math.min(hi, (clientX - rect.left - PAD) / pxPerSec)))
   }
+  const clampT = time => Math.max(0, Math.min(live.current.shotLen, time))
 
   // track width
   useEffect(() => {
@@ -119,6 +122,7 @@ const KeyframeTimeline = connect(
   // ---- pose at a time ----
   const goTo = useCallback((time) => {
     const { keys, cam } = live.current
+    time = clampT(time)
     setT(time)
     if (cam && keys.length) applyPose(cam.id, poseAt(keys, time))
   }, [])
@@ -152,6 +156,8 @@ const KeyframeTimeline = connect(
   useEffect(() => { pause(); setT(0); setSelected(null) }, [board.uid, activeCamera])
   // keys changed (undo etc.): drop an invalid selection
   useEffect(() => { if (selected != null && selected >= keys.length) setSelected(null) }, [keys.length])
+  // shorter shot: the playhead stays inside it
+  useEffect(() => { if (t > shotLen + 1e-6) setT(shotLen) }, [shotLen])
 
   // ---- keys ----
   const setKeyHere = useCallback(() => {
@@ -174,7 +180,7 @@ const KeyframeTimeline = connect(
     if (!keys.length) return
     pause()
     const list = dir < 0 ? [...keys].reverse() : keys
-    const k = list.find(k => (dir < 0 ? k.t < t - 1e-6 : k.t > t + 1e-6))
+    const k = list.find(k => k.t <= live.current.shotLen + 1e-6 && (dir < 0 ? k.t < t - 1e-6 : k.t > t + 1e-6))
     if (!k) return
     goTo(k.t)
     setSelected(keys.indexOf(k))
@@ -211,8 +217,8 @@ const KeyframeTimeline = connect(
     if (e.button !== 0) return
     e.preventDefault()
     pause()
-    goTo(timeOf(e.clientX))
-    const move = ev => goTo(timeOf(ev.clientX))
+    goTo(timeOf(e.clientX, live.current.shotLen))
+    const move = ev => goTo(timeOf(ev.clientX, live.current.shotLen))
     const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up) }
     window.addEventListener('mousemove', move)
     window.addEventListener('mouseup', up)
@@ -231,7 +237,7 @@ const KeyframeTimeline = connect(
     const move = ev => {
       if (!moved && Math.abs(ev.clientX - x0) < 3) return
       moved = true
-      time = timeOf(ev.clientX)
+      time = timeOf(ev.clientX, live.current.shotLen)
       setDrag({ index, t: time })
     }
     const up = () => {
@@ -245,7 +251,7 @@ const KeyframeTimeline = connect(
       const res = moveKey(keys, index, time)
       updateObject(cam.id, { keyframes: res.keys })
       setSelected(res.index)
-      setT(time)
+      setT(clampT(time))
     }
     window.addEventListener('mousemove', move)
     window.addEventListener('mouseup', up)
@@ -385,7 +391,11 @@ const KeyframeTimeline = connect(
                 )}
                 {list.map((k, i) => (
                   <div key={i}
-                    className={classNames('kf-key', 'kf-key--' + (k.interp || 'smooth'), { selected: active && i === selected })}
+                    className={classNames('kf-key', 'kf-key--' + (k.interp || 'smooth'), {
+                      selected: active && i === selected,
+                      at: active && !drag && sameTime(k.t, t),         // playhead on this key (lights up, like DaVinci)
+                      inshot: k.t <= shownLen + 1e-6                     // inside the shot: above the dark area, end line and playhead
+                    })}
                     style={{ left: xOf(k.t) }}
                     title={`${timecode(k.t)} · ${INTERP_LABELS[k.interp || 'smooth']}`}
                     onMouseDown={active ? e => onKeyDown(i, e) : undefined}/>
