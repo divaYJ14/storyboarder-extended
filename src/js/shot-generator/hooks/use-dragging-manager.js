@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import React, { useCallback, useRef } from 'react'
+import { getAxisLock } from '../utils/axisKeys'
 
 const useDraggingManager = (useIcons) => {
     const raycaster = useRef()
@@ -10,11 +11,13 @@ const useDraggingManager = (useIcons) => {
     const offsets = useRef()
     const prevMouse = useRef()
     const isCtrlPressed = useRef()
+    const starts = useRef({}) // fork: positions at drag start, for the X/Y/Z axis lock
     const prepareDrag = useCallback((target, { x, y, camera, scene, selections }) => {
       if (!raycaster.current) raycaster.current = new THREE.Raycaster()
       if (!plane.current) plane.current = new THREE.Plane()
       if (!intersection.current) intersection.current = new THREE.Vector3()
       offsets.current = []
+      starts.current = {}
       selectedObjects.current = {}
       objectChanges.current = {}
       raycaster.current.setFromCamera({ x, y }, camera )
@@ -45,6 +48,7 @@ const useDraggingManager = (useIcons) => {
         for (let selection of selections) {
           if(!selectedObjects.current[selection]) continue
           offsets.current[selection] = new THREE.Vector3().copy( intersection.current ).sub( selectedObjects.current[selection].position )
+          starts.current[selection] = selectedObjects.current[selection].position.clone()
           prevMouse.current = { x, y }
         }
       } else {
@@ -91,8 +95,23 @@ const useDraggingManager = (useIcons) => {
                 target.updateMatrixWorld(true)
                 prevMouse.current = mouse
               } else {
-                target.position.set( x, target.position.y, z )
-                objectChanges.current[selection] = { x, y: z }
+                // X / Y / Z held (axisKeys): only that axis; three y = height = redux z, three z = redux y
+                const lock = getAxisLock(), s0 = starts.current[selection]
+                if (lock && s0) {
+                  if (lock === 'y') {
+                    const h = Math.max(0, intersection.current.y - offsets.current[selection].y)
+                    target.position.set( s0.x, h, s0.z )
+                    objectChanges.current[selection] = { x: s0.x, y: s0.z, z: h }
+                  } else {
+                    if (lock === 'x') z = s0.z
+                    else x = s0.x
+                    target.position.set( x, s0.y, z )
+                    objectChanges.current[selection] = { x, y: z, z: s0.y }
+                  }
+                } else {
+                  target.position.set( x, target.position.y, z )
+                  objectChanges.current[selection] = { x, y: z }
+                }
               }
               isCtrlPressed.current = isRotation
             }

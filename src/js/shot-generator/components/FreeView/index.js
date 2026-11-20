@@ -29,6 +29,7 @@ import { SHOT_LAYERS } from '../../utils/ShotLayers'
 import { focalLengthMm } from '../../utils/shotChips'
 import { getGizmoMode, setGizmoMode, subscribeGizmoMode, gizmoModesFor } from '../../utils/gizmoMode'
 import { withGround } from '../../utils/groundMode'
+import { getAxisLock, subscribeAxisLock, hasNudgeTargets } from '../../utils/axisKeys'
 import { useShowPath } from '../../utils/keyframeView'
 import { keyframesOf, samplePath, timecode } from '../../../shared/camera-keyframes'
 
@@ -420,6 +421,22 @@ const FreeViewTools = connect(state => {
   </div>
 })
 
+// Hint line while something movable is selected: only the keys that work right now (axisKeys)
+const AxisHint = connect(state => ({ active: hasNudgeTargets(state) }))(({ active, children }) => {
+  const [lock, setLock] = React.useState(getAxisLock)
+  useEffect(() => subscribeAxisLock(setLock), [])
+  const { t } = useTranslation()
+  if (!active) return children
+  const ax = a => <b className={ 'free-view__axis free-view__axis--' + a + (lock === a ? ' on' : '') }>{ a.toUpperCase() }</b>
+  return (
+    <span className="free-view__hint">
+      { lock
+        ? <>{ ax(lock) } { { x: t("shot-generator.free-view.axis-x", "side"), y: t("shot-generator.free-view.axis-y", "height"), z: t("shot-generator.free-view.axis-z", "depth") }[lock] } {t("shot-generator.free-view.hint-axis-locked", "only")} · <b>{t("shot-generator.free-view.hint-drag", "Drag")}</b> {t("shot-generator.free-view.hint-axis-move", "moves along this axis")}</>
+        : <><b>{t("shot-generator.free-view.hint-hold", "Hold")}</b> { ax('x') } { ax('y') } { ax('z') } {t("shot-generator.free-view.hint-axis", "axis (Y = height)")} · <b>← → ↑ ↓</b> {t("shot-generator.free-view.hint-nudge", "nudge")} · <b>Shift</b> ×5 · <b>PgUp PgDn</b> {t("shot-generator.free-view.hint-height", "height")} · <b>End</b> {t("shot-generator.free-view.hint-floor", "floor")} · <b>W E R</b></> }
+    </span>
+  )
+})
+
 const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera, aspectRatio, ownerWindow = window, onDetach, onAttach, mode: controlledMode }) => {
   const dispatch = store.dispatch
   // View: 'free' = free view, 'cameras' = all shot cameras side by side
@@ -471,12 +488,15 @@ const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera,
     ids = ids.filter(id => objects[id] && !objects[id].locked && MOVABLE.includes(objects[id].type))
     if (!ids.length) return
 
-    const vertical = e.shiftKey
+    // Shift at the start = height; holding X / Y / Z (axisKeys) locks the drag to that axis, live
+    const shiftStart = e.shiftKey
     const cam = apiRef.current.camera()
-    const normal = vertical
-      ? cam.getWorldDirection(new THREE.Vector3()).setY(0).normalize()
-      : new THREE.Vector3(0, 1, 0)
-    const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(normal, hit.point)
+    const vNormal = cam.getWorldDirection(new THREE.Vector3()).setY(0)
+    if (vNormal.lengthSq() < 1e-6) vNormal.set(0, 0, 1) // looking straight down
+    const planes = {
+      floor: new THREE.Plane().setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 1, 0), hit.point),
+      vertical: new THREE.Plane().setFromNormalAndCoplanarPoint(vNormal.normalize(), hit.point)
+    }
     // UPDATE_OBJECTS swallows zero values (value.x ? …) – hence individual updateObject calls
     const starts = Object.fromEntries(ids.map(id => [id, { x: objects[id].x, y: objects[id].y, z: objects[id].z }]))
     const sx = e.clientX, sy = e.clientY
@@ -484,14 +504,18 @@ const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera,
 
     const apply = () => {
       frame = null
-      const p = apiRef.current.ray(last).intersectPlane(plane, new THREE.Vector3())
+      const lock = getAxisLock()
+      const vertical = lock === 'y' || (!lock && shiftStart)
+      const p = apiRef.current.ray(last).intersectPlane(vertical ? planes.vertical : planes.floor, new THREE.Vector3())
       if (!p) return
       const d = p.sub(hit.point)
       batch(() => ids.forEach(id => {
         const s = starts[id]
         dispatch(updateObject(id, vertical
-          ? { z: Math.max(0, s.z + d.y) }
-          : { x: s.x + d.x, y: s.y + d.z }))
+          ? { x: s.x, y: s.y, z: Math.max(0, s.z + d.y) }
+          : lock === 'x' ? { x: s.x + d.x, y: s.y, z: s.z }
+          : lock === 'z' ? { x: s.x, y: s.y + d.z, z: s.z }
+          : { x: s.x + d.x, y: s.y + d.z, z: s.z }))
       }))
     }
     const move = ev => {
@@ -703,9 +727,9 @@ const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera,
       </div> }
       { mode === 'free' && <FreeViewTools below={ !controlled || onAttach } /> }
       { mode === 'free' && <div className="free-view__bar">
-        <span className="free-view__hint">
+        <AxisHint><span className="free-view__hint">
           <b>{t("shot-generator.free-view.hint-drag", "Drag")}</b> {t("shot-generator.free-view.hint-orbit", "orbit")} · <b>{t("shot-generator.free-view.hint-right-drag", "Right drag")}</b> {t("shot-generator.free-view.hint-pan", "pan")} · <b>{t("shot-generator.free-view.hint-wheel", "Wheel")}</b> {t("shot-generator.free-view.hint-zoom", "zoom")} · <b>F</b> {t("shot-generator.free-view.hint-focus", "focus")} · <b>W E R</b> {t("shot-generator.free-view.hint-tools", "move / rotate / scale")}
-        </span>
+        </span></AxisHint>
         <a href="#" className="free-view__look" onClick={onToShot}>{t("shot-generator.free-view.look-through", "Look through")} { camName }</a>
         <a href="#" className="primary" onClick={onCameraHere}>{t("shot-generator.free-view.move-camera", "Move")} { camName } {t("shot-generator.free-view.here", "here")}</a>
       </div> }

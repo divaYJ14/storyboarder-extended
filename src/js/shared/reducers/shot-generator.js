@@ -1106,14 +1106,15 @@ const sceneObjectsReducer = (state = {}, action) => {
       }
 
       case 'UPDATE_OBJECTS':
+        // fork: `!= null` instead of a truthy check, so 0 (e.g. height on the floor) is applied
         for (let [ key, value ] of Object.entries(action.payload)) {
           if (draft[key] == null) return
 
           if (draft[key].locked) continue
-          draft[key].x = value.x ? value.x : draft[key].x
-          draft[key].y = value.y ? value.y : draft[key].y
-          draft[key].z = value.z ? value.z : draft[key].z
-          draft[key].rotation = value.rotation ? value.rotation : draft[key].rotation 
+          draft[key].x = value.x != null ? value.x : draft[key].x
+          draft[key].y = value.y != null ? value.y : draft[key].y
+          draft[key].z = value.z != null ? value.z : draft[key].z
+          draft[key].rotation = value.rotation != null ? value.rotation : draft[key].rotation 
         }
         return
 

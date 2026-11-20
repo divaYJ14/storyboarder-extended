@@ -344,6 +344,9 @@ window.addEventListener('keyup', e => {
   if (e.key === 'Alt' && altCombo && window.__altMenuFix !== false) { e.preventDefault(); altCombo = false }
 }, true)
 
+// X/Y/Z axis lock, arrow/PageUp/PageDown nudge, End = drop to floor for the selection
+require('../../shot-generator/utils/axisKeys').installAxisKeys(store)
+
 ipcRenderer.on('shot-generator:show:shot-explorer', () => {
   // Ctrl+J / menu: the Shot Explorer is now a panel in the Shot Generator
   window.dispatchEvent(new Event('sg:toggle-shot-explorer'))

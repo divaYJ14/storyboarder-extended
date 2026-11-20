@@ -2635,6 +2635,10 @@ a.button,
   color: var(--text-2); font-size: 11px; background: rgba(31, 31, 31, .88);
 }
 .free-view__hint b { color: var(--text); font-weight: 400; }
+.free-view__hint b.free-view__axis { display: inline-block; min-width: 14px; text-align: center; border-radius: 3px; font-weight: 600; }
+.free-view__axis--x { color: #e06c6c !important; } .free-view__axis--y { color: #7cc46a !important; } .free-view__axis--z { color: #6c9ce0 !important; }
+.free-view__hint b.free-view__axis.on { color: #fff !important; padding: 0 3px; }
+.free-view__axis--x.on { background: #c04848; } .free-view__axis--y.on { background: #4f9a3e; } .free-view__axis--z.on { background: #4470b8; }
 .free-view__bar a, .free-view__bar a.primary {
   flex: none; height: var(--row); line-height: var(--row); padding: 0 10px; border-radius: var(--r); font-size: 12px;
   background: rgba(31, 31, 31, .92); color: var(--text); box-shadow: none; text-decoration: none; white-space: nowrap;
