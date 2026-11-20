@@ -356,7 +356,17 @@ app.on('ready', async () => {
   // setup the menu
   createMenu({
     store,
-    send: (event, ...rest) => menuBus.emit(event, event, ...rest)
+    send: (event, ...rest) => {
+      // Shot Generator menu entries (Undo/Redo, Duplicate, View …) never had a listener on menuBus,
+      // so their accelerators (Ctrl+Z …) did nothing. Hand them to the SG ipcMain handlers,
+      // or straight to the focused window when only its renderer listens.
+      if (event.startsWith('shot-generator:')) {
+        if (ipcMain.listenerCount(event)) return ipcMain.emit(event, {}, ...rest)
+        const win = BrowserWindow.getFocusedWindow()
+        return win && win.webContents.send(event, ...rest)
+      }
+      menuBus.emit(event, event, ...rest)
+    }
   })
 
 

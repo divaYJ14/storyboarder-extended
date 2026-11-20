@@ -274,13 +274,75 @@ ipcRenderer.on('loadBoardByUid', async (event, uid) => {
   await loadBoard(board)
 })
 
-ipcRenderer.on('shot-generator:edit:undo', () => {
+// Ctrl+Z / Ctrl+Shift+Z arrive as menu accelerators, also while a text field has the focus:
+// there they are the field's own text undo, everywhere else (viewport, timeline, panels) scene undo
+const isTextField = el => !!el && (el.isContentEditable ||
+  el.tagName === 'TEXTAREA' ||
+  (el.tagName === 'INPUT' && !/^(checkbox|radio|range|button|submit|color|file)$/i.test(el.type || '')))
+const sceneUndo = () => {
+  // a group left open (drag interrupted) would make this step swallow the next ones
+  store.dispatch({ type: 'UNDO_GROUP_END' })
   store.dispatch( ActionCreators.undo() )
+}
+const sceneRedo = () => {
+  store.dispatch({ type: 'UNDO_GROUP_END' })
+  store.dispatch( ActionCreators.redo() )
+}
+ipcRenderer.on('shot-generator:edit:undo', () => {
+  if (isTextField(document.activeElement)) return document.execCommand('undo')
+  sceneUndo()
 })
 
 ipcRenderer.on('shot-generator:edit:redo', () => {
-  store.dispatch( ActionCreators.redo() )
+  if (isTextField(document.activeElement)) return document.execCommand('redo')
+  sceneRedo()
 })
+
+// Shot length undo/redo (shot end in the keyframe timeline): bring state.board and the main window along
+let lastShotDuration = null
+store.subscribe(() => {
+  const state = store.getState()
+  const sd = state.undoable.present.shotDuration
+  if (sd === lastShotDuration) return
+  lastShotDuration = sd
+  if (!sd || !state.board || state.board.uid !== sd.uid) return
+  if (Math.abs((state.board.duration || 0) - sd.ms) < 0.5) return
+  store.dispatch({ type: 'SET_BOARD_DURATION', payload: { uid: sd.uid, duration: sd.ms } })
+  ipcRenderer.send('shot-generator:set-duration', { uid: sd.uid, duration: sd.ms })
+})
+
+// Ctrl+Y = redo as well (Windows habit); in text fields the browser handles it
+window.addEventListener('keydown', event => {
+  if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return
+  if (event.code !== 'KeyY') return
+  if (isTextField(document.activeElement)) return
+  event.preventDefault()
+  event.stopPropagation()
+  sceneRedo()
+}, true)
+
+// Safety net for undo groups: a gesture that never sends its end (pointer released outside, Alt+Tab,
+// lost pointer lock) left the group open, and every later edit merged into that one undo step.
+// After each pointerup (all handlers have run) and on blur an open group is closed.
+const undoGroups = require('../../shared/reducers/shot-generator/batchGroupBy')
+const closeOpenUndoGroup = () => { if (undoGroups._group) store.dispatch({ type: 'UNDO_GROUP_END' }) }
+window.addEventListener('pointerup', () => setTimeout(closeOpenUndoGroup, 0))
+window.addEventListener('blur', closeOpenUndoGroup)
+window.__undoGroupOpen = () => undoGroups._group
+
+// Alt combined with another key, click or wheel (e.g. Alt+Arrow in the timeline) never reaches
+// Electron, so it treats the Alt release as "Alt alone" and focuses the hidden menu bar;
+// the next Space then opens the File menu. Swallow the Alt release in that case.
+let altCombo = false
+window.addEventListener('keydown', e => {
+  if (e.key === 'Alt') { if (!e.repeat) altCombo = false }
+  else if (e.altKey) altCombo = true
+}, true)
+window.addEventListener('pointerdown', e => { if (e.altKey) altCombo = true }, true)
+window.addEventListener('wheel', e => { if (e.altKey) altCombo = true }, true)
+window.addEventListener('keyup', e => {
+  if (e.key === 'Alt' && altCombo && window.__altMenuFix !== false) { e.preventDefault(); altCombo = false }
+}, true)
 
 ipcRenderer.on('shot-generator:show:shot-explorer', () => {
   // Ctrl+J / menu: the Shot Explorer is now a panel in the Shot Generator

@@ -280,11 +280,11 @@ const Toolbar = connect(
 
     const vrTooltipEvents = useTooltip(t("shot-generator.toolbar.open-in-vr.tooltip.title"), t("shot-generator.toolbar.open-in-vr.tooltip.description"), null, "bottom center")
 
-    const saveTooltipEvents = useTooltip(t("shot-generator.toolbar.save-to-board.tooltip.title"), t("shot-generator.toolbar.save-to-board.tooltip.description"), null, "bottom center")
+    const saveTooltipEvents = useTooltip(t("shot-generator.toolbar.save-to-board.tooltip.title"), t("shot-generator.toolbar.save-to-board.tooltip.description"), "CommandOrControl+S", "bottom center")
     const panelPrefs = usePanelPrefs()
     // Save target: shot label of the loaded board (e.g. 1B), otherwise the board number
     const boardLabel = board && (board.shot || (board.number != null ? String(board.number) : ''))
-    const insertTooltipEvents = useTooltip(t("shot-generator.toolbar.insert-as-new-board.tooltip.title"), t("shot-generator.toolbar.insert-as-new-board.tooltip.description"), null, "bottom right")
+    const insertTooltipEvents = useTooltip(t("shot-generator.toolbar.insert-as-new-board.tooltip.title"), t("shot-generator.toolbar.insert-as-new-board.tooltip.description"), "CommandOrControl+Shift+S", "bottom right")
 
     return (
       <div id="toolbar" key="toolbar">

@@ -15,7 +15,8 @@ import {
   undoGroupStart,
   undoGroupEnd,
   updateObject,
-  setBoardDuration
+  setBoardDuration,
+  setShotDurationBase
 } from '../../../shared/reducers/shot-generator'
 import {
   FPS, INTERPS, snap, sameTime, poseOf, keyframesOf, shotLengthOf,
@@ -62,10 +63,11 @@ const KeyframeTimeline = connect(
     undoGroupEnd,
     updateObject,
     setBoardDuration,
+    setShotDurationBase,
     applyPose
   }
 )(
-({ board, activeCamera, sceneObjects, selectObject, setActiveCamera, undoGroupStart, undoGroupEnd, updateObject, setBoardDuration, applyPose }) => {
+({ board, activeCamera, sceneObjects, selectObject, setActiveCamera, undoGroupStart, undoGroupEnd, updateObject, setBoardDuration, setShotDurationBase, applyPose }) => {
 
   const cameras = Object.values(sceneObjects).filter(o => o.type === 'camera')
   const cam = sceneObjects[activeCamera]
@@ -294,7 +296,9 @@ const KeyframeTimeline = connect(
       const { board, shotLen } = live.current
       if (sameTime(len, shotLen)) return
       const ms = Math.round(len * 1000)
-      setBoardDuration(board.uid, ms)
+      // own undo step: the old length goes into the current step, the new one is the next step
+      setShotDurationBase(board.uid, Math.round(shotLen * 1000))
+      setBoardDuration(board.uid, ms, true)
       ipcRenderer.send('shot-generator:set-duration', { uid: board.uid, duration: ms })
     }
     window.addEventListener('mousemove', move)

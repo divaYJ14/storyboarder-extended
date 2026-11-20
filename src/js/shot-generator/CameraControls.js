@@ -126,6 +126,7 @@ class CameraControls {
     
     if(this.enabled === true ) {
       this.undoGroupStart()
+      this._pointerGroupOpen = true
     }
     if(event.button === 2) {
       this.isRightButtonPressed = true
@@ -143,6 +144,11 @@ class CameraControls {
     
     if (this.mouseDragOn && this.enabled === true ) {
       this.onChange({active: false, object: this._object})
+    }
+    // close the undo group this control opened, even if it was disabled meanwhile (object drag):
+    // an open group swallows every later change into one undo step
+    if (this._pointerGroupOpen) {
+      this._pointerGroupOpen = false
       this.undoGroupEnd()
     }
     this.target = this.isLockedOnObject ? this.target : null
@@ -152,12 +158,17 @@ class CameraControls {
   }
   
   addKey (key) {
+    // modifiers (Shift/Ctrl/Alt) are no camera movement: they must not open an undo group
+    // (Alt+Tab or Ctrl+S lose the keyup, the group stayed open and merged every later step)
+    if (key === 16 || key === 17 || key === 18) return
+    if (this.keydowns.has(key)) return
     if (this.keydowns.size === 0) {
       this.undoGroupStart()
     }
     this.keydowns.add(key)
   }
   removeKey (key) {
+    if (!this.keydowns.has(key)) return
     this.keydowns.delete(key)
     if (this.keydowns.size === 0) {
       this.undoGroupEnd()
@@ -276,6 +287,11 @@ class CameraControls {
     this.altPressed = false
     this.controlPressed = false
     this.shiftPressed = false
+    // window lost focus: keyups never arrive, close the key undo group
+    if (this.keydowns && this.keydowns.size) {
+      this.keydowns.clear()
+      this.undoGroupEnd()
+    }
   }
   
   isChanged() {

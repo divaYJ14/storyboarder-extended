@@ -1703,7 +1703,24 @@ const filterHistory = (action, currentState, previousHistory) => {
   return true
 }
 
+// Shot length as an undo step: the shot end dragged in the keyframe timeline (state.board is not in the
+// undo history). { uid, ms } of the last tracked change; window.js follows undo/redo back to state.board
+// and the main window. SHOT_DURATION_BASE (merged into the previous step) holds the value before the drag.
+const shotDurationReducer = (state = null, action) => {
+  switch (action.type) {
+    case 'SHOT_DURATION_BASE':
+    case 'SET_BOARD_DURATION':
+      if (action.payload && action.payload.track) return { uid: action.payload.uid, ms: action.payload.duration }
+      return state
+    case 'LOAD_SCENE':
+      return null
+    default:
+      return state
+  }
+}
+
 const undoableReducers = combineReducers({
+  shotDuration: shotDurationReducer,
   sceneObjects: sceneObjectsReducer,
   activeCamera: activeCameraReducer,
   world: worldReducer,
@@ -1896,7 +1913,8 @@ module.exports = {
   updateServer: payload => ({ type: 'UPDATE_SERVER', payload }),
 
   setBoard: payload => ({ type: 'SET_BOARD', payload }),
-  setBoardDuration: (uid, duration) => ({ type: 'SET_BOARD_DURATION', payload: { uid, duration } }),
+  setBoardDuration: (uid, duration, track = false) => ({ type: 'SET_BOARD_DURATION', payload: { uid, duration, track } }),
+  setShotDurationBase: (uid, duration) => ({ type: 'SHOT_DURATION_BASE', payload: { uid, duration, track: true }, meta: { mergeHistory: true } }),
 
   markSaved: () => ({ type: 'MARK_SAVED' }),
 

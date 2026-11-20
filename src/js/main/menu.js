@@ -942,6 +942,17 @@ const createMenu = ({ store, send }) => {
           }
         },
         {
+          label: 'Save to Board',
+          accelerator: 'CommandOrControl+S',
+          click () { send('shot-generator:requestSaveShot') }
+        },
+        {
+          label: 'Insert as New Board',
+          accelerator: 'CommandOrControl+Shift+S',
+          click () { send('shot-generator:requestInsertShot') }
+        },
+        { type: 'separator' },
+        {
           label: i18n.t('menu.file.export-glTF'),
           click (item, focusedWindow, event) {
             send('shot-generator:export-gltf')
