@@ -198,15 +198,41 @@ const insertNewShot = (shotRenderer, cameraPlotRenderer, largeCanvasData, smallC
     if (shotMeta) data = { ...data, shotMeta }
     let currentBoard = state.board
 
+    // camera move precomputed like "Save to Board" (the new board takes over the shot length)
+    let cameraMove = null
+    try {
+      cameraMove = renderCameraMove(
+        shotRenderer.current, largeCanvasData.current.scene, largeCanvasData.current.camera, state, aspectRatio
+      )
+    } catch (err) {
+      console.error('Could not render the camera move', err)
+    }
+
     ipcRenderer.send('insertShot', {
       data,
       currentBoard,
       images: {
         camera: shotImageDataUrl,
-        plot: cameraPlotImageDataUrl
+        plot: cameraPlotImageDataUrl,
+        cameraMove
       }
     })
   }, 0)
+}
+
+// Only the camera move sheet again (it was outdated: board duration or key times changed elsewhere)
+const refreshCameraMove = (shotRenderer, largeCanvasData, aspectRatio) => (dispatch, getState) => {
+  const state = getState()
+  if (!largeCanvasData.current.scene || !state.board || !state.board.uid) return
+  let cameraMove = null
+  try {
+    cameraMove = renderCameraMove(
+      shotRenderer.current, largeCanvasData.current.scene, largeCanvasData.current.camera, state, aspectRatio
+    )
+  } catch (err) {
+    console.error('Could not render the camera move', err)
+  }
+  if (cameraMove) ipcRenderer.send('saveCameraMove', { uid: state.board.uid, cameraMove })
 }
 
 const useSaveToStoryboarder = (largeCanvasData, smallCanvasData, aspectRatio, shadingMode, backgroundColor) => {
@@ -240,9 +266,15 @@ const useSaveToStoryboarder = (largeCanvasData, smallCanvasData, aspectRatio, sh
     []
   )
 
+  const refreshCameraMoveCb = useCallback(
+    () => dispatch(refreshCameraMove(shotRenderer, largeCanvasData, aspectRatio)),
+    []
+  )
+
   return {
     saveCurrentShot: saveCurrentShotCb,
-    insertNewShot: insertNewShotCb
+    insertNewShot: insertNewShotCb,
+    refreshCameraMove: refreshCameraMoveCb
   }
 }
 

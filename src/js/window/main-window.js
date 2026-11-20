@@ -56,6 +56,7 @@ const FormatPreview = require('./format-preview')
 const exportPage = require('./export-page')
 const TrackTimeline = require('./track-timeline')
 const cameraMoveSheet = require('../shared/camera-move-sheet')
+const cameraKeyframes = require('../shared/camera-keyframes')
 const CameraMovePlayer = require('./camera-move-player')
 
 const storyTips = new(require('./story-tips'))(sfx, notifications)
@@ -1205,6 +1206,7 @@ const loadBoardUI = async () => {
         case 'duration':
         case 'frames':
           textInputAllowAdvance = true
+          rememberDurations()
           break
       }
     })
@@ -1224,6 +1226,12 @@ const loadBoardUI = async () => {
           break
         case 'dialogue':
           renderCaption()
+          break
+        case 'duration':
+        case 'frames':
+          // typed duration confirmed: camera move follows (dialog), then compare against the new value
+          afterDurationChange([...durationsBefore])
+          rememberDurations()
           break
       }
       renderThumbnailDrawer()
@@ -1368,8 +1376,11 @@ const loadBoardUI = async () => {
 
   document.querySelector('#suggested-dialogue-duration').addEventListener('pointerdown', (e)=>{
     let board = boardData.boards[currentBoard]
+    const oldMs = boardModel.boardDuration(boardData, board)
     board.duration = Number(e.target.dataset.duration)
     renderMetaData()
+    notifyShotGeneratorDuration(currentBoard)
+    afterDurationChange([[currentBoard, oldMs]])
   })
 
 
@@ -1646,6 +1657,7 @@ const loadBoardUI = async () => {
     },
     onSetDuration: (index, duration) => {
       // like the timing field on the right: set the duration, mark the file as changed
+      const oldMs = boardModel.boardDuration(boardData, boardData.boards[index])
       storeUndoStateForScene(true)
       boardData.boards[index].duration = duration
       storeUndoStateForScene(false)
@@ -1654,9 +1666,11 @@ const loadBoardUI = async () => {
       renderMetaData()
       notifyUndo(`Duration of board ${boardData.boards[index].shot || index + 1}: ${(duration / 1000).toFixed(1)} s`)
       notifyShotGeneratorDuration(index)
+      afterDurationChange([[index, oldMs]])
     },
     // Roll edit at the start of a board: both durations in one undo step
     onSetDurations: pairs => {
+      const before = pairs.map(([index]) => [index, boardModel.boardDuration(boardData, boardData.boards[index])])
       storeUndoStateForScene(true)
       pairs.forEach(([index, duration]) => { boardData.boards[index].duration = duration })
       storeUndoStateForScene(false)
@@ -1666,6 +1680,7 @@ const loadBoardUI = async () => {
       renderMetaData()
       const b = boardData.boards[pairs[pairs.length - 1][0]]
       notifyUndo(`Cut moved: board ${b.shot} now starts at ${((b.time || 0) / 1000).toFixed(2)} s`)
+      afterDurationChange(before)
     },
     // Move the (contiguous) selection before the insert position; same logic as the thumbnail grid
     onMoveBoards: async position => {
@@ -1735,6 +1750,7 @@ const loadBoardUI = async () => {
     redo: () => undoStack.redo(),
     getSelections: () => [...selections],
     getCurrent: () => currentBoard,
+    getBoardData: () => boardData,
     getFile: () => boardFilename,
     guidesState: () => Object.assign({}, guides.state),
     toolbarState: () => Object.assign({}, store.getState().toolbar),
@@ -4185,6 +4201,7 @@ let renderMetaData = () => {
   audioFileControlView.setState({
     boardAudio: boardData.boards[currentBoard].audio
   })
+  renderCameraMoveRow()
 }
 
 const renderCaption = () => {
@@ -7776,6 +7793,7 @@ const saveToBoardFromShotGenerator = async ({ uid, data, images }) => {
     const url = cameraMoveSheet.cameraMoveFilename(board)
     saveDataURLtoFile(dataUrl, url)
     boardData.boards[index] = board = { ...board, cameraMove: { url, ...move, rev: Date.now() } }
+    retimedMoves.delete(board.uid)
   } else if (board.cameraMove) {
     // no move anymore: board shows the still image again (the old file goes with the next cleanup)
     let { cameraMove, ...rest } = board
@@ -7825,7 +7843,153 @@ const saveToBoardFromShotGenerator = async ({ uid, data, images }) => {
   renderShotGeneratorPanel()
 }
 // Board for the Shot Generator: plus durationMs (board duration incl. default timing = shot length of the keyframes)
-const boardForShotGenerator = board => board && ({ ...board, durationMs: boardModel.boardDuration(boardData, board) })
+// cameraMoveStale (not saved): the Shot Generator renders a new camera move sheet after loading
+const boardForShotGenerator = board => board && ({
+  ...board,
+  durationMs: boardModel.boardDuration(boardData, board),
+  cameraMoveStale: isCameraMoveStale(board)
+})
+
+// ---- Keyframed camera move and board duration ----
+// Boards whose keys were retimed while the duration stayed (memory only; a changed duration is detected anyway)
+const retimedMoves = new Set()
+const activeCameraKeys = board => {
+  const d = board && board.sg && board.sg.data
+  const cam = d && d.sceneObjects && d.sceneObjects[d.activeCamera]
+  return cameraKeyframes.keyframesOf(cam)
+}
+const hasKeyframedMove = board => activeCameraKeys(board).length >= 2
+// the precomputed sheet no longer matches: rendered for another shot length, or keys retimed since
+const isCameraMoveStale = board => !!board && hasKeyframedMove(board) && cameraMoveSheet.hasCameraMove(board) &&
+  (retimedMoves.has(board.uid) || Math.abs((board.cameraMove.duration || 0) - boardModel.boardDuration(boardData, board)) > 1)
+
+// Timing section: "Retime movement" for boards with keys, quiet hint when the sheet is outdated
+const renderCameraMoveRow = () => {
+  const row = document.querySelector('#camera-move-row')
+  if (!row) return
+  if (!row.dataset.bound) {
+    row.dataset.bound = '1'
+    document.querySelector('#camera-move-retime').addEventListener('click', () => retimeCurrentBoardMove())
+  }
+  const board = boardData && boardData.boards[currentBoard]
+  const show = hasKeyframedMove(board)
+  row.style.display = show ? '' : 'none'
+  document.querySelector('#camera-move-stale').style.display = show && isCameraMoveStale(board) ? '' : 'none'
+}
+
+// Retime all camera keys of a board in board.sg.data (factor null = keep the keys, only the end changed)
+const retimeBoardKeys = (index, factor) => {
+  const board = boardData.boards[index]
+  const objs = board.sg && board.sg.data && board.sg.data.sceneObjects
+  if (factor != null && objs && isFinite(factor) && factor > 0 && Math.abs(factor - 1) > 1e-6) {
+    Object.values(objs).forEach(o => {
+      if (o && o.type === 'camera' && Array.isArray(o.keyframes) && o.keyframes.length) {
+        o.keyframes = cameraKeyframes.scaleKeyTimes(o.keyframes, factor)
+      }
+    })
+    retimedMoves.add(board.uid)
+  }
+  // Shot Generator, if it shows this board: same retiming there, then a new sheet
+  ipcRenderer.send('shot-generator:camera-move-changed', { uid: board.uid, factor })
+}
+
+// "Adjust camera move?" - returns 'stretch' | 'end' | null (cancelled, only from the button)
+const askCameraMoveRetime = async ({ count, oldMs, newMs, fromButton }) => {
+  const pref = prefsModule.getPrefs().cameraMoveRetime
+  if (!fromButton && (pref === 'stretch' || pref === 'end')) return pref
+  const s = ms => (ms / 1000).toFixed(2).replace(/\.?0+$/, '') + ' s'
+  const what = count > 1 ? `${count} boards have a keyframed camera move.` : 'This board has a keyframed camera move.'
+  const detail = fromButton
+    ? `${what}\n\nStretch move: the keys are spread so the move ends with the shot (${s(newMs)}).\nChange end only: the keys stay where they are.`
+    : `${what} The shot is now ${s(newMs)} instead of ${s(oldMs)}.\n\nStretch move: all key times are scaled, the move fills the new length.\nChange end only: the keys stay. A longer shot holds the last pose, a shorter one cuts the move off.`
+  const { response, checkboxChecked } = await remote.dialog.showMessageBox(remote.getCurrentWindow(), {
+    type: 'question',
+    title: 'Adjust camera move?',
+    message: 'Adjust camera move?',
+    detail,
+    buttons: fromButton ? ['Stretch move', 'Change end only', 'Cancel'] : ['Stretch move', 'Change end only'],
+    defaultId: 0,
+    cancelId: fromButton ? 2 : 1,
+    noLink: true,
+    ...(fromButton ? {} : { checkboxLabel: "Don't ask again (Preferences > Timeline)" })
+  })
+  const choice = ['stretch', 'end', null][response] || null
+  if (!fromButton && checkboxChecked && choice) prefsModule.set('cameraMoveRetime', choice, true)
+  return choice
+}
+
+// After a duration change (changes = [[index, durationBeforeMs]]): ask once how the camera moves follow
+let durationsBefore = new Map()
+const rememberDurations = () => {
+  durationsBefore = new Map([...selections].concat(currentBoard)
+    .filter(i => boardData.boards[i])
+    .map(i => [i, boardModel.boardDuration(boardData, boardData.boards[i])]))
+}
+let retimeAsking = false
+const afterDurationChange = async changes => {
+  const hits = changes.filter(([index, oldMs]) => {
+    const b = boardData.boards[index]
+    return b && hasKeyframedMove(b) && oldMs > 0 && Math.abs(boardModel.boardDuration(boardData, b) - oldMs) > 1
+  })
+  if (!hits.length || retimeAsking) { renderCameraMoveRow(); return }
+  retimeAsking = true
+  try {
+    const [i0, old0] = hits[0]
+    const choice = await askCameraMoveRetime({
+      count: hits.length, oldMs: old0, newMs: boardModel.boardDuration(boardData, boardData.boards[i0])
+    })
+    if (choice === 'stretch') storeUndoStateForScene(true)
+    hits.forEach(([index, oldMs]) => retimeBoardKeys(index,
+      choice === 'stretch' ? boardModel.boardDuration(boardData, boardData.boards[index]) / oldMs : null))
+    if (choice === 'stretch') {
+      storeUndoStateForScene(false)
+      markBoardFileDirty()
+    }
+  } catch (err) {
+    log.error('Could not retime the camera move', err)
+  } finally {
+    retimeAsking = false
+  }
+  renderCameraMoveRow()
+}
+
+// Button "Retime movement": stretch = last key on the shot end
+const retimeCurrentBoardMove = async () => {
+  const index = currentBoard
+  const board = boardData.boards[index]
+  if (!hasKeyframedMove(board)) return
+  const keys = activeCameraKeys(board)
+  const lastMs = keys[keys.length - 1].t * 1000
+  const newMs = boardModel.boardDuration(boardData, board)
+  const choice = await askCameraMoveRetime({ count: 1, oldMs: lastMs, newMs, fromButton: true })
+  if (!choice) return
+  if (choice === 'stretch' && lastMs > 0) {
+    storeUndoStateForScene(true)
+    retimeBoardKeys(index, newMs / lastMs)
+    storeUndoStateForScene(false)
+    markBoardFileDirty()
+  } else {
+    retimeBoardKeys(index, null)
+  }
+  renderCameraMoveRow()
+}
+
+// new sheet from the Shot Generator (it was outdated): store it like "Save to Board" does, nothing else
+ipcRenderer.on('saveCameraMove', (event, { uid, cameraMove }) => {
+  const index = boardData.boards.findIndex(b => b.uid === uid)
+  if (index < 0 || !cameraMove || !cameraMove.dataUrl) return
+  const board = boardData.boards[index]
+  const { dataUrl, ...move } = cameraMove
+  const url = cameraMoveSheet.cameraMoveFilename(board)
+  saveDataURLtoFile(dataUrl, url)
+  boardData.boards[index] = { ...board, cameraMove: { url, ...move, rev: Date.now() } }
+  retimedMoves.delete(uid)
+  markBoardFileDirty()
+  cameraMovePlayer && cameraMovePlayer.invalidate()
+  renderCameraMoveRow()
+  log.info(`Camera move of board ${board.shot || index + 1} updated (${move.frames} frames, ${move.duration} ms)`)
+  ipcRenderer.send('shot-generator:update', { board: boardForShotGenerator(boardData.boards[index]) })
+})
 // Tell the Shot Generator about a changed board duration (timeline, timing field)
 const notifyShotGeneratorDuration = index => {
   const board = boardData.boards[index]
@@ -7857,6 +8021,10 @@ ipcRenderer.on('insertShot', async (event, { data, images, currentBoard }) => {
   await gotoBoard(index)
 
   let uid = boardData.boards[index].uid
+  // camera move: the new board gets the shot length the move was rendered for
+  if (images.cameraMove && images.cameraMove.duration > 0) {
+    boardData.boards[index].duration = images.cameraMove.duration
+  }
 
   storeUndoStateForScene(true)
   await saveToBoardFromShotGenerator({ uid, data, images })

@@ -232,7 +232,19 @@ const channelKeyIndices = (keys, channel, eps = 1e-4) => {
 
 const poseEquals = (a, b, eps = 1e-4) => !!a && !!b && POSE_KEYS.every(k => Math.abs((a[k] || 0) - (b[k] || 0)) < eps)
 
+// Retime: all key times x factor (snapped to frames; keys landing on the same frame: the later one wins)
+const scaleKeyTimes = (keys, factor) => {
+  const out = []
+  keys.forEach(k => {
+    const t = snap(k.t * factor)
+    if (out.length && sameTime(out[out.length - 1].t, t)) out[out.length - 1] = { ...k, t }
+    else out.push({ ...k, t })
+  })
+  return out
+}
+
 module.exports = {
+  scaleKeyTimes,
   setEditTime,
   getEditTime,
   keyIndexAt,

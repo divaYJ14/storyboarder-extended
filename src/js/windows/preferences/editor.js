@@ -52,6 +52,11 @@ const SHOT_HINT_OPTIONS = [
   { value: 'panel', label: 'Preview in panel' }
 ]
 
+const RETIME_OPTIONS = [
+  { value: 'ask', label: 'Ask' },
+  { value: 'stretch', label: 'Stretch move' },
+  { value: 'end', label: 'Change end only' }
+]
 const ARROW_SIZE_OPTIONS = [
   { value: 'medium', label: 'Medium' },
   { value: 'large', label: 'Large' }
@@ -81,6 +86,7 @@ const SETTINGS = [
 
   // Timeline
   { cat: 'Timeline', type: 'seconds', key: 'defaultBoardTiming', name: 'Default board duration', hint: 'New boards start with this length.', words: 'timing seconds' },
+  { cat: 'Timeline', type: 'seg', key: 'cameraMoveRetime', name: 'Camera move on duration change', hint: 'When a board with a keyframed camera move gets a new duration: ask, stretch the move to the new length, or keep the keys and only change the end.', options: RETIME_OPTIONS, fallback: 'ask', words: 'keyframes retime stretch timing' },
 
   // Camera arrows
   { cat: 'Camera arrows', type: 'seg', key: 'cameraArrowSize', name: 'Arrow size', hint: 'Size of the camera move arrows drawn on the board. Medium is about three quarters of Large.', options: ARROW_SIZE_OPTIONS, fallback: 'large', words: 'camera move push pull pan zoom' },

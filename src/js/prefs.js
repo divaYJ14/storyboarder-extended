@@ -35,6 +35,9 @@ const defaultPrefs = {
   // Camera arrows on the board: 'medium' | 'large'
   cameraArrowSize: 'large',
 
+  // Board duration changed with a keyframed camera move: 'ask' | 'stretch' | 'end'
+  cameraMoveRetime: 'ask',
+
   // Shot Generator: tooltips on the shot chips - 'text' | 'picture' | 'preview'
   shotGeneratorShotHints: 'picture',
 

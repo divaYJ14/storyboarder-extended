@@ -1569,7 +1569,9 @@ const mainReducer = (state/* = initialState*/, action) => {
           notes,
           // shot length in ms = board duration of the main window (durationMs includes the default timing)
           duration: action.payload.durationMs != null ? Number(action.payload.durationMs)
-            : action.payload.duration != null ? Number(action.payload.duration) : undefined
+            : action.payload.duration != null ? Number(action.payload.duration) : undefined,
+          // precomputed camera move no longer fits (main window): the Editor renders a new one after loading
+          cameraMoveStale: !!action.payload.cameraMoveStale
         }
         return
 

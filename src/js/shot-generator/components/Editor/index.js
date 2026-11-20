@@ -26,8 +26,10 @@ import {
   setMainViewCamera,
   getIsSceneDirty,
   getSceneObjects,
-  getSelections
+  getSelections,
+  markSaved
 } from './../../../shared/reducers/shot-generator'
+import { keyframesOf, scaleKeyTimes } from '../../../shared/camera-keyframes'
 
 import notifications from './../../../window/notifications'
 import Icon from '../Icon'
@@ -211,9 +213,47 @@ const Editor = React.memo(({
     smallCanvasData.current.gl = gl
   }
 
-  const { insertNewShot, saveCurrentShot } = useSaveToStoryboarder(
+  const { insertNewShot, saveCurrentShot, refreshCameraMove } = useSaveToStoryboarder(
     largeCanvasData, smallCanvasData, aspectRatio, world.shadingMode, world.backgroundColor
   )
+  // Main window retimed the keys of this board (or only changed its end): same keys here, new move sheet
+  useEffect(() => {
+    const onChanged = (event, { uid, factor }) => {
+      const state = store.getState()
+      if (!state.board || state.board.uid !== uid) return
+      if (factor != null && isFinite(factor) && factor > 0 && Math.abs(factor - 1) > 1e-6) {
+        const wasDirty = getIsSceneDirty(state)
+        Object.values(getSceneObjects(state)).forEach(o => {
+          if (o.type === 'camera' && keyframesOf(o).length) {
+            // merged into the last undo step: Ctrl+Z here must not bring back the old timing
+            store.dispatch({ type: 'UPDATE_OBJECT', payload: { id: o.id, keyframes: scaleKeyTimes(o.keyframes, factor) }, meta: { mergeHistory: true } })
+          }
+        })
+        if (!wasDirty) store.dispatch(markSaved()) // the main window already has these keys
+      }
+      setTimeout(refreshCameraMove, 0)
+    }
+    ipcRenderer.on('shot-generator:camera-move-changed', onChanged)
+    return () => ipcRenderer.removeListener('shot-generator:camera-move-changed', onChanged)
+  }, [refreshCameraMove])
+  // Board opened with an outdated move sheet: render a new one once the scene has loaded
+  useEffect(() => {
+    if (!board.cameraMoveStale) return
+    const uid = board.uid
+    let cancelled = false
+    let timer
+    const tryRefresh = () => {
+      if (cancelled) return
+      const state = store.getState()
+      if (!state.board || state.board.uid !== uid) return
+      const loading = Object.values(state.attachments || {}).some(a => a.status === 'Loading' || a.status === 'NotAsked')
+      if (loading || !largeCanvasData.current.scene) { timer = setTimeout(tryRefresh, 500); return }
+      // models are loaded; give the scene a moment to build them
+      timer = setTimeout(() => { if (!cancelled) refreshCameraMove() }, 1000)
+    }
+    timer = setTimeout(tryRefresh, 1000)
+    return () => { cancelled = true; clearTimeout(timer) }
+  }, [board.uid, board.cameraMoveStale])
   useEffect(() => {
     ipcRenderer.on('requestSaveShot', saveCurrentShot)
     return () => ipcRenderer.removeListener('requestSaveShot', saveCurrentShot)

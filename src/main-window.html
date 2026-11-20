@@ -497,6 +497,11 @@
             data-tooltip-keys=""
             data-tooltip-position="left middle"></button>
           </div>
+          <div class="bm-row bm-move-row" id="camera-move-row" style="display:none">
+            <span id="camera-move-stale" class="bm-move-stale" title="The camera move was precomputed for other key times. It is updated the next time the Shot Generator opens this board or saves it.">Move outdated</span>
+            <span class="sp"></span>
+            <button type="button" id="camera-move-retime" class="bm-mini" title="Fit the keyframed camera move to the board duration">Retime movement</button>
+          </div>
           <div class="bm-row">
             <label class="bm-k" for="newShot">New shot</label>
             <span id="new-shot"

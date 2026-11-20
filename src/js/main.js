@@ -1666,6 +1666,14 @@ ipcMain.on('saveShot',
   (event, data) => mainWindow.webContents.send('saveShot', data))
 ipcMain.on('insertShot',
   (event, data) => mainWindow.webContents.send('insertShot', data))
+// precomputed camera move re-rendered in the Shot Generator (sheet was outdated)
+ipcMain.on('saveCameraMove',
+  (event, data) => mainWindow.webContents.send('saveCameraMove', data))
+// main window retimed the keys of a board (or only changed its end) -> Shot Generator follows, renders a new sheet
+ipcMain.on('shot-generator:camera-move-changed', (event, data) => {
+  let win = shotGeneratorWindow.getWindow()
+  if (win) win.webContents.send('shot-generator:camera-move-changed', data)
+})
 ipcMain.on('storyboarder:get-boards',
   event => mainWindow.webContents.send('storyboarder:get-boards'))
 ipcMain.on('shot-generator:get-boards', (event, data) => {
