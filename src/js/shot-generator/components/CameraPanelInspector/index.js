@@ -16,7 +16,8 @@ import { TWO_SHOT_SIZES } from '../../utils/shotPose'
 import { HINTS } from '../../utils/shotHints'
 import { beginCameraMode } from '../../utils/cameraMode'
 import { SIDES, SIDE_LABELS, MOVE_LABELS, poseOfCamera, keyState, moveOfKeys, moveKeysOf } from '../../utils/moveKeys'
-import { keyframesOf, upsertKey, removeKeyAt, shotLengthOf } from '../../../shared/camera-keyframes'
+import { keyframesOf, upsertKey, removeKeyAt, shotLengthOf, keyIndexAt, snap } from '../../../shared/camera-keyframes'
+import { usePlayhead, seek } from '../../utils/keyframeView'
 import { SIZE_CHIPS, ANGLE_CHIPS, FRAMING_CHIPS, focalLengthMm } from '../../utils/shotChips'
 
 import KeyCommandsSingleton from '../KeyHandler/KeyCommandsSingleton'
@@ -146,6 +147,21 @@ const KeyDiamond = ({ side, state, onSet, onClear }) => {
   )
 }
 
+// Key diamond at the timeline playhead: filled = on a key (edits go into it), hollow = between keys,
+// grey = no keys yet. Click = set a key at the playhead, right-click = delete the key there.
+const PlayheadDiamond = ({ state, onSet, onClear }) => {
+  const title = state === 'here' ? 'On a key: changes go into this key. Click = set again, right-click = delete key'
+    : state === 'off' ? 'Between keys: click = set a key at the playhead'
+    : 'Set a key at the playhead'
+  return (
+    <a href="#" className={'key-diamond key-diamond--' + state} title={title}
+       onClick={e => { e.preventDefault(); e.altKey ? onClear() : onSet() }}
+       onContextMenu={e => { e.preventDefault(); onClear() }}>
+      <svg viewBox="0 0 12 12" width="12" height="12"><path d="M6 1 L11 6 L6 11 L1 6 Z"/></svg>
+    </a>
+  )
+}
+
 // Lens preset chip
 const LensChip = ({ mm, active, onClick }) => (
   <div
@@ -194,6 +210,7 @@ const CameraPanelInspector = connect(
     const hintsMode = useShotHintsMode()
     const store = useStore()
     const [keySide, setKeySide] = useState('start')
+    const playhead = usePlayhead()
 
     // Keyboard shortcuts (keep existing behavior)
     useEffect(() => {
@@ -292,10 +309,25 @@ const CameraPanelInspector = connect(
     const clearKeys = () => updateObject(activeCamera.id, { keyframes: undefined })
     const pickSide = side => {
       setKeySide(side)
-      if (moveKeys && moveKeys[side]) updateObject(activeCamera.id, poseOfCamera(moveKeys[side])) // jump to the pose (with undo)
+      // jump to the pose: through the timeline playhead (otherwise the pose would be written into the key under it)
+      if (moveKeys && moveKeys[side]) {
+        if (playhead != null) seek(sideTime(side))
+        else updateObject(activeCamera.id, poseOfCamera(moveKeys[side]))
+      }
     }
     const suggestedMove = moveOfKeys(moveKeys)
     const diamond = <KeyDiamond side={keySide} state={diamondState} onSet={setKey} onClear={clearKey}/>
+    // with the timeline open: diamonds work at the playhead (one key holds all values)
+    const atIndex = keyIndexAt(keyframes, playhead)
+    const phState = !keyframes.length ? 'none' : atIndex >= 0 ? 'here' : 'off'
+    const setKeyAtPlayhead = () => updateObject(activeCamera.id, { keyframes: upsertKey(keyframes, snap(playhead), poseOfCamera(activeCamera)) })
+    const clearKeyAtPlayhead = () => {
+      if (atIndex < 0) return
+      const next = removeKeyAt(keyframes, atIndex)
+      updateObject(activeCamera.id, { keyframes: next.length ? next : undefined })
+    }
+    const keyDiamond = playhead == null ? diamond
+      : <PlayheadDiamond state={phState} onSet={setKeyAtPlayhead} onClear={clearKeyAtPlayhead}/>
 
     // Shot chips: setCameraShot -> SceneManagerR3fLarge applies setShot. stamp = timestamp, so clicking again recomputes.
     const shot = cameraShots[activeCamera.id] || {}
@@ -409,6 +441,7 @@ const CameraPanelInspector = connect(
           <div className="cam-section-title">
             Lens
             <span className="cam-section-value">{focalLength} mm</span>
+            {playhead != null && keyDiamond}
           </div>
           <div className="cam-chips">
             {LENS_CHIPS.map(mm => (
@@ -424,7 +457,7 @@ const CameraPanelInspector = connect(
 
         {/* Position */}
         <div className="cam-section">
-          <div className="cam-section-title">Position{diamond}</div>
+          <div className="cam-section-title">Position{keyDiamond}</div>
           <NumericRow
             label="X" color="var(--x)" unit=" m"
             value={activeCamera.x} step={0.1} precision={2}
@@ -444,7 +477,7 @@ const CameraPanelInspector = connect(
 
         {/* Rotation */}
         <div className="cam-section">
-          <div className="cam-section-title">Rotation{diamond}</div>
+          <div className="cam-section-title">Rotation{keyDiamond}</div>
           <NumericRow
             label="Pan" unit="°"
             value={panDeg} step={1} precision={0}

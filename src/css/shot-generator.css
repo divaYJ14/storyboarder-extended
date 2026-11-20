@@ -3039,6 +3039,7 @@ a.panel__head-name:hover, a.panel__head-name.open { background: var(--bg-3); }
 .key-diamond svg path { stroke-width: 1.2; stroke-linejoin: miter; fill: none; stroke: var(--text-3); }
 .key-diamond--here svg path { fill: var(--keyframe); stroke: var(--keyframe); }
 .key-diamond--off svg path { fill: none; stroke: var(--keyframe); }
+.cam-section-value + .key-diamond { margin-left: 6px; }
 .cam-keyside .sg-chip.has-key:not(.sg-chip--active) { box-shadow: inset 0 0 0 1px var(--keyframe); }
 .cam-move-result { display: flex; align-items: baseline; gap: 8px; margin-top: 4px; }
 .cam-move-result b { color: var(--text); font-weight: 700; }

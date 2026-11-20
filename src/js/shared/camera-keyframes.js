@@ -205,6 +205,16 @@ const timecode = (t, fps = FPS) => {
 }
 
 // Same pose (tolerance as in moveKeys.poseMatches)
+// Playhead of the keyframe timeline while it is open and not playing (null otherwise).
+// The reducer reads it: a pose change of the camera (with undo) while the playhead sits on a key
+// writes the new values into that key as well (same action = one undo step). Plain module state
+// instead of Redux: it is a view position, saving or undo must not see it.
+let editTime = null
+const setEditTime = t => { editTime = (t == null || !isFinite(t)) ? null : t }
+const getEditTime = () => editTime
+// index of the key at time t (or -1)
+const keyIndexAt = (keys, t) => (t == null || !keys) ? -1 : keys.findIndex(k => sameTime(k.t, t))
+
 // Sub-tracks of the keyframe timeline. A key always stores ALL values (data model unchanged);
 // a channel shows a key only where its own values differ from the previous key (first key: always).
 const CHANNELS = [
@@ -223,6 +233,9 @@ const channelKeyIndices = (keys, channel, eps = 1e-4) => {
 const poseEquals = (a, b, eps = 1e-4) => !!a && !!b && POSE_KEYS.every(k => Math.abs((a[k] || 0) - (b[k] || 0)) < eps)
 
 module.exports = {
+  setEditTime,
+  getEditTime,
+  keyIndexAt,
   CHANNELS,
   channelKeyIndices,
   POSE_KEYS,

@@ -9,7 +9,7 @@ const R = require('ramda')
 
 const batchGroupBy = require('./shot-generator/batchGroupBy')
 const serializeSceneObject = require('./shot-generator/serialize-scene-object')
-const { migrateMoveKeys } = require('../camera-keyframes')
+const { migrateMoveKeys, POSE_KEYS, getEditTime, keyIndexAt } = require('../camera-keyframes')
 
 const ObjectModelFileDescriptions = require('../../../data/shot-generator/objects/objects.json')
 const AttachablesModelFileDescriptions = require('../../../data/shot-generator/attachables/attachables.json')
@@ -1085,15 +1085,25 @@ const sceneObjectsReducer = (state = {}, action) => {
     
         return withDisplayNames(draft)
 
-      case 'UPDATE_OBJECT':
-        if (draft[action.payload.id] == null) return
+      case 'UPDATE_OBJECT': {
+        const target = draft[action.payload.id]
+        if (target == null) return
+        // Keyframes: a pose change of the camera (with undo) while the timeline playhead sits on a key
+        // also updates that key. Checked before updateObject, which consumes fields of the payload.
+        const keyIndex = (target.type === 'camera' && !(action.meta && action.meta.noHistory) &&
+          !action.payload.hasOwnProperty('keyframes') && POSE_KEYS.some(k => action.payload.hasOwnProperty(k)))
+          ? keyIndexAt(target.keyframes, getEditTime()) : -1
         updateObject(
-          draft[action.payload.id],
+          target,
           state[action.payload.id],
           action.payload,
           { models: initialState.models }
         )
+        if (keyIndex >= 0 && target.keyframes && target.keyframes[keyIndex]) {
+          POSE_KEYS.forEach(k => { target.keyframes[keyIndex][k] = Number(target[k]) || 0 })
+        }
         return
+      }
 
       case 'UPDATE_OBJECTS':
         for (let [ key, value ] of Object.entries(action.payload)) {

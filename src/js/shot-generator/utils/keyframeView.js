@@ -1,6 +1,7 @@
 // View options of the keyframe timeline that other views need too (free view: camera path on/off).
 // Small module with listeners instead of Redux: pure display setting, no undo step, no dirty scene.
 import { useEffect, useState } from 'react'
+import { setEditTime } from '../../shared/camera-keyframes'
 
 const STORAGE_KEY = 'sg-keyframes-show-path'
 const listeners = new Set()
@@ -24,3 +25,26 @@ export const useShowPath = () => {
   }, [])
   return value
 }
+
+// Playhead of the timeline for other views (inspector key diamond). null = timeline not ready / playing.
+// Also handed to the shared keyframe module, so the reducer can update the key at the playhead.
+const playheadListeners = new Set()
+let playhead = null
+export const getPlayhead = () => playhead
+export const setPlayhead = value => {
+  playhead = value == null ? null : value
+  setEditTime(playhead)
+  playheadListeners.forEach(fn => fn(playhead))
+}
+export const usePlayhead = () => {
+  const [value, setValue] = useState(playhead)
+  useEffect(() => {
+    playheadListeners.add(setValue)
+    return () => playheadListeners.delete(setValue)
+  }, [])
+  return value
+}
+// another view asks the timeline to move the playhead (pose follows, no undo step)
+let seeker = null
+export const setSeeker = fn => { seeker = fn }
+export const seek = t => { if (seeker) seeker(t) }
