@@ -124,16 +124,17 @@ const checkForSkeletonChanges = (state, draft, actionPayloadId) => {
     let preset = statePreset.state.skeleton
     let curr = draftSkeleton
 
-    if (Object.values(curr).length != Object.values(preset).length) {
-      // changed, no longer matches preset
-      getSceneObjects(draft)[actionPayloadId].posePresetId = undefined
-      return true
-    }
+    // fork: compare only the bones the preset defines. The character skeleton also carries eyes and
+    // finger bones the preset leaves out (29 vs 54), so the old bone-count check turned every
+    // library pose into "Custom" right away. Tiny float noise from the IK sync is ignored.
+    const EPS = 1e-4
     for (let name in preset) {
-      if (
-        preset[name].rotation.x !== curr[name].rotation.x ||
-        preset[name].rotation.y !== curr[name].rotation.y ||
-        preset[name].rotation.z !== curr[name].rotation.z
+      const a = preset[name] && preset[name].rotation, b = curr && curr[name] && curr[name].rotation
+      if (!a) continue
+      if (!b ||
+        Math.abs(a.x - b.x) > EPS ||
+        Math.abs(a.y - b.y) > EPS ||
+        Math.abs(a.z - b.z) > EPS
       ) {
         // changed, no longer matches preset
         getSceneObjects(draft)[actionPayloadId].posePresetId = undefined
