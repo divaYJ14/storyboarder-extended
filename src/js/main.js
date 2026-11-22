@@ -1684,6 +1684,21 @@ ipcMain.on('shot-generator:camera-move-changed', (event, data) => {
   let win = shotGeneratorWindow.getWindow()
   if (win) win.webContents.send('shot-generator:camera-move-changed', data)
 })
+// export at a higher size than the stored camera move sheets: the Shot Generator renders the moves
+// (opened first if needed), the result goes back to the main window
+ipcMain.on('export:render-moves', (event, data) => {
+  let win = shotGeneratorWindow.getWindow()
+  if (win && !win.isDestroyed()) {
+    win.webContents.send('shot-generator:render-moves', data)
+  } else {
+    shotGeneratorWindow.show(win => {
+      win.webContents.send('shot-generator:reload')
+      win.webContents.send('shot-generator:render-moves', data)
+    })
+  }
+})
+ipcMain.on('shot-generator:render-moves:done',
+  (event, data) => mainWindow.webContents.send('export:render-moves:done', data))
 ipcMain.on('storyboarder:get-boards',
   event => mainWindow.webContents.send('storyboarder:get-boards'))
 ipcMain.on('shot-generator:get-boards', (event, data) => {

@@ -168,20 +168,28 @@ const flattenBoardToCanvas = (board, canvas, size, projectFileAbsolutePath) => {
  * @param {string} projectFileAbsolutePath full path to .storyboarder project
  * @param {number} durationMs board duration in the export
  * @param {function} onFrame async (canvas, { index, durationMs }) => {}, canvas is reused
+ * @param {object} rendered optional { fps, frames, files }: the move rendered again for this export
+ *   (one image file per frame, see shot-generator window 'shot-generator:render-moves'); replaces the sheet
  */
-const flattenCameraMoveFrames = async (board, size, projectFileAbsolutePath, durationMs, onFrame) => {
-  const move = board.cameraMoveSheet
+const flattenCameraMoveFrames = async (board, size, projectFileAbsolutePath, durationMs, onFrame, rendered = null) => {
+  const move = rendered || board.cameraMoveSheet
   const sources = (await getCanvasImageSourcesDataForBoard(board, projectFileAbsolutePath))
     .filter(source => source.layerIndex !== 0)
-  const sheet = await getImage(
-    path.join(path.dirname(projectFileAbsolutePath), 'images', move.url) + '?' + Math.random()
-  )
+  const sheet = rendered
+    ? null
+    : await getImage(path.join(path.dirname(projectFileAbsolutePath), 'images', move.url) + '?' + Math.random())
   const context = createWhiteContext(size)
+  context.imageSmoothingQuality = 'high'
   for (let frame of exportFramesFor(move, durationMs)) {
     context.fillStyle = 'white'
     context.fillRect(0, 0, size[0], size[1])
-    const [sx, sy, sw, sh] = frameRect(move, frame.index)
-    context.drawImage(sheet, sx, sy, sw, sh, 0, 0, size[0], size[1])
+    if (rendered) {
+      const image = await getImage('file:///' + rendered.files[frame.index].replace(/\\/g, '/').replace(/^\/+/, ''))
+      context.drawImage(image, 0, 0, size[0], size[1])
+    } else {
+      const [sx, sy, sw, sh] = frameRect(move, frame.index)
+      context.drawImage(sheet, sx, sy, sw, sh, 0, 0, size[0], size[1])
+    }
     flattenCanvasImageSourcesDataToContext(context, sources, size)
     await onFrame(context.canvas, frame)
   }

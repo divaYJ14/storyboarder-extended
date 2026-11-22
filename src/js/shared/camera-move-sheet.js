@@ -17,19 +17,32 @@ const FPS = 24
 const LONG_SHOT_FPS = 12 // above MAX_FRAMES_FULL_RATE frames
 const MAX_FRAMES_FULL_RATE = 240 // 10 s at 24 fps
 const FRAME_HEIGHT = 450 // 800x450 at 16:9: sharp enough for the main window, ~1 MB per second (JPEG 0.78)
+// Preview quality presets (prefs key cameraMovePreviewQuality), named by their 16:9 size. Other aspect
+// ratios keep about the same pixel count: 9:16 = 450x800, 2.39:1 ~ 928x388.
+const PREVIEW_PRESETS = { '800x450': [800, 450], '1280x720': [1280, 720], '1920x1080': [1920, 1080] }
+const DEFAULT_PREVIEW_PRESET = '800x450'
+const presetPixels = key => {
+  const p = PREVIEW_PRESETS[key] || PREVIEW_PRESETS[DEFAULT_PREVIEW_PRESET]
+  return p[0] * p[1]
+}
+// frame size for a pixel count and aspect ratio (w/h)
+const frameSizeForPixels = (pixels, aspectRatio) => {
+  const ar = aspectRatio > 0 ? aspectRatio : 16 / 9
+  return [Math.round(Math.sqrt(pixels * ar)), Math.round(Math.sqrt(pixels / ar))]
+}
 const MAX_SIDE = 16000 // canvas limit per side (Chromium 16384)
 const MAX_AREA = 80e6 // px per sheet (memory: ~320 MB decoded at most)
 
 // Size and grid of the sheet for a shot length (s) and board aspect ratio (w/h)
-const layoutCameraMoveSheet = (duration, aspectRatio) => {
+// pixels = frame pixel count of the preview preset (default 800x450)
+const layoutCameraMoveSheet = (duration, aspectRatio, pixels = presetPixels(DEFAULT_PREVIEW_PRESET)) => {
   let fps = FPS
   let frames = Math.max(1, Math.round(duration * fps))
   if (frames > MAX_FRAMES_FULL_RATE) {
     fps = LONG_SHOT_FPS
     frames = Math.max(1, Math.round(duration * fps))
   }
-  let height = aspectRatio >= 1 ? FRAME_HEIGHT : Math.round(FRAME_HEIGHT * aspectRatio)
-  let width = Math.round(height * aspectRatio)
+  let [width, height] = frameSizeForPixels(pixels, aspectRatio)
   // shrink frames until the sheet fits the area and side limits
   const scaleFor = (w, h) => {
     let s = Math.min(1, Math.sqrt(MAX_AREA / (frames * w * h)))
@@ -104,6 +117,11 @@ const exportFramesFor = (move, durationMs) => {
 
 module.exports = {
   FPS,
+  FRAME_HEIGHT,
+  PREVIEW_PRESETS,
+  DEFAULT_PREVIEW_PRESET,
+  presetPixels,
+  frameSizeForPixels,
   layoutCameraMoveSheet,
   frameIndexAt,
   frameRect,

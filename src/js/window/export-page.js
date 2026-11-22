@@ -5,6 +5,9 @@ const path = require('path')
 const { shell } = require('electron')
 const remote = require('@electron/remote')
 
+const cameraMoveSheet = require('../shared/camera-move-sheet')
+const { boardDuration } = require('../models/board')
+
 const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 
 const ITEMS = [
@@ -37,6 +40,26 @@ const UNDER = [
   ['cameraData', 'Camera data', 'lens · size · angle']
 ]
 
+// Animatic video and GIF settings. Video sizes are a 16:9 box; the project aspect ratio is fitted into it
+// (portrait: box turned). 'default' = as before (900 px high, project frame rate / GIF 888 px, 12 fps).
+const VIDEO_SIZES = [['default', 'Standard', null], ['720', '720p', [1280, 720]], ['1080', '1080p', [1920, 1080]], ['1440', '1440p', [2560, 1440]], ['2160', '4K', [3840, 2160]]]
+const VIDEO_FPS = [['default', 'Project'], ['24', '24'], ['25', '25'], ['30', '30'], ['60', '60']]
+const GIF_WIDTHS = [['480', '480'], ['640', '640'], ['888', '888'], ['1280', '1280'], ['1920', '1920']]
+const GIF_FPS = [['8', '8'], ['12', '12'], ['15', '15'], ['24', '24']]
+
+const GIF_BYTES_PER_PX = 0.1 // measured 0.012 (simple 3D move) to 0.45 (drawn boards), strongly content dependent
+const MP4_STILL_BYTES_PER_PX_S = 0.004
+const MP4_MOVE_BYTES_PER_PX = 0.012
+
+const even = n => Math.max(2, 2 * Math.round(n / 2))
+const fitBox = ([bw, bh], ar) => {
+  const box = ar < 1 ? [bh, bw] : [bw, bh]
+  const w = Math.min(box[0], box[1] * ar)
+  return [even(w), even(w / ar)]
+}
+const mb = bytes => bytes >= 1e9 ? (bytes / 1e9).toFixed(1) + ' GB' : bytes >= 1e7 ? Math.round(bytes / 1e6) + ' MB' : (bytes / 1e6).toFixed(1) + ' MB'
+const fmtTime = ms => { const t = Math.round(ms / 1000); return t >= 60 ? `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')} min` : `${t} s` }
+
 const ExportPage = {
   inited: false,
   visible: false,
@@ -44,7 +67,8 @@ const ExportPage = {
     item: 'pdf', template: 'review', rows: 2, cols: 4, paper: 'a4', orientation: 'landscape', scenes: 'headings',
     shotNumber: true, cameraMove: true, arrows: true, arrowMode: 'image', dialogue: true, action: false, notes: false, cameraData: false,
     header: true, title: '', stamp: 'DRAFT', pageNumbers: true, format: 'pdf',
-    page: 0, openWhenDone: true
+    page: 0, openWhenDone: true,
+    videoSize: 'default', videoFps: 'default', gifWidth: '888', gifFps: '12'
   },
 
   // opts: { el, getContext(), prepare(): Promise (e.g. save image), actions: { video, images, fcp, gif }, onClose() }
@@ -134,9 +158,89 @@ const ExportPage = {
     return `<div class="ex__seg"><span>${label}</span><input class="ex__field" type="text" data-text="${name}" spellcheck="false" placeholder="${esc(placeholder)}" value="${esc(this.state[name])}"></div>`
   },
 
+  // ---- animatic video / GIF ----
+  isMedia () { const k = this.currentItem().key; return k === 'video' || k === 'gif' },
+  scene () { return this.opts.getContext().boardData },
+  aspect () { const sc = this.scene(); return (sc && Number(sc.aspectRatio)) || 16 / 9 },
+
+  // { size: [w, h], fps, opts (for the main window action), moves, renders, durationMs, sizeBytes }
+  media () {
+    const s = this.state
+    const sc = this.scene()
+    const ar = this.aspect()
+    const boards = (sc && sc.boards) || []
+    const isGif = this.currentItem().key === 'gif'
+    let size, fps, opts
+    if (isGif) {
+      const w = Number(s.gifWidth)
+      size = [w, Math.floor(w / ar)]
+      fps = Number(s.gifFps)
+      opts = (s.gifWidth === '888' && s.gifFps === '12') ? {} : { width: w, fps }
+    } else {
+      const preset = VIDEO_SIZES.find(v => v[0] === s.videoSize)
+      size = preset[2] ? fitBox(preset[2], ar) : [even(900 * ar), 900]
+      fps = s.videoFps === 'default' ? Number(sc.fps) || 24 : Number(s.videoFps)
+      opts = {}
+      if (preset[2]) opts.size = size
+      if (s.videoFps !== 'default') opts.fps = fps
+    }
+    const moves = boards.filter(cameraMoveSheet.hasCameraMove)
+    // same rule as main-window#movesNeedingRender; only when a size is chosen explicitly
+    const renders = (isGif ? !!opts.width : !!opts.size)
+      ? moves.filter(b => size[0] > b.cameraMoveSheet.width * 1.15 || fps > b.cameraMoveSheet.fps + 0.5)
+      : []
+    let durationMs = 0
+    let moveMs = 0
+    for (const b of boards) {
+      const d = boardDuration(sc, b)
+      durationMs += d
+      if (cameraMoveSheet.hasCameraMove(b)) moveMs += d
+    }
+    // rough size estimate (calibrated with test exports, see PROJEKT-STATUS "Exporteinstellungen")
+    const px = size[0] * size[1]
+    let sizeBytes
+    if (isGif) {
+      const frames = (boards.length - moves.length) + Math.round(moveMs / 1000 * fps)
+      sizeBytes = frames * px * GIF_BYTES_PER_PX
+    } else {
+      // stills cost almost nothing per frame, moves cost like real footage
+      sizeBytes = ((durationMs - moveMs) / 1000) * px * MP4_STILL_BYTES_PER_PX_S + (moveMs / 1000) * px * fps * MP4_MOVE_BYTES_PER_PX + 100e3
+    }
+    return { size, fps, opts, moves, renders, durationMs, sizeBytes, isGif }
+  },
+
+  mediaRightHtml () {
+    if (this.currentItem().key === 'gif') {
+      return `<div class="ex__h">Size</div>${this.seg('gifWidth', 'Width in pixels', GIF_WIDTHS)}
+        <div class="ex__h">Camera moves</div>${this.seg('gifFps', 'Frame rate', GIF_FPS)}
+        <p class="ex__hint-p">Still boards are one GIF frame each, the frame rate only applies to camera moves. 888 px and 12 fps is the previous export. GIFs always use 256 colors.</p>`
+    }
+    return `<div class="ex__h">Resolution</div>${this.seg('videoSize', 'Size', VIDEO_SIZES.map(v => [v[0], v[1]]))}
+      <div class="ex__h">Frame rate</div>${this.seg('videoFps', 'Frames per second', VIDEO_FPS)}
+      <p class="ex__hint-p">Standard is the previous export: 900 px high at the project frame rate. The sizes are named for 16:9 and fitted to the project aspect ratio.</p>`
+  },
+
+  mediaNoteHtml () {
+    const it = this.currentItem()
+    const m = this.media()
+    const lines = [
+      `<div class="ex__kv"><span>Output</span><b>${m.size[0]} × ${m.size[1]} · ${m.fps} fps</b></div>`,
+      `<div class="ex__kv"><span>Length</span><b>${fmtTime(m.durationMs)}</b></div>`,
+      `<div class="ex__kv"><span>File size</span><b>≈ ${mb(m.sizeBytes)}</b><small>${m.isGif ? "rough, depends a lot on the images" : "rough estimate"}</small></div>`
+    ]
+    if (m.moves.length) {
+      const n = m.moves.length
+      lines.push(m.renders.length
+        ? `<p class="ex__hint-p ex__hint-p--accent">${m.renders.length} of ${n} camera move${n > 1 ? 's' : ''} will be rendered again at this size in the Shot Generator. Only for this export, the stored preview in the board stays as it is.</p>`
+        : `<p class="ex__hint-p">${n} camera move${n > 1 ? 's use' : ' uses'} the stored preview.</p>`)
+    }
+    return `<div class="ex__note ex__note--media"><b>${esc(it.title)}</b><p>${esc(it.text)}.</p>${lines.join('')}<a href="#" class="ex__primary ex__run">Export…</a></div>`
+  },
+
   rightHtml () {
     const s = this.state
     const it = this.currentItem()
+    if (this.isMedia()) return this.mediaRightHtml()
     if (!it.kind) return ''
     const page = this.seg('paper', 'Paper', [['a4', 'A4'], ['letter', 'Letter']]) + this.seg('orientation', 'Orientation', [['landscape', 'Landscape'], ['portrait', 'Portrait']])
     const headFoot = `<div class="ex__h">Header and footer</div>
@@ -168,7 +272,7 @@ const ExportPage = {
   renderRight () {
     const r = this.el.querySelector('.ex__right')
     r.innerHTML = this.rightHtml()
-    r.style.visibility = this.currentItem().kind ? 'visible' : 'hidden'
+    r.style.visibility = (this.currentItem().kind || this.isMedia()) ? 'visible' : 'hidden'
   },
 
   build () {
@@ -220,7 +324,9 @@ const ExportPage = {
     } else {
       this.el.querySelector('.ex__pager').style.display = 'none'
       this.el.querySelector('.ex__info').textContent = it.title
-      this.stage.innerHTML = `<div class="ex__note"><b>${esc(it.title)}</b><p>${esc(it.text)}.</p><a href="#" class="ex__primary ex__run">Export…</a></div>`
+      this.stage.innerHTML = this.isMedia()
+        ? this.mediaNoteHtml()
+        : `<div class="ex__note"><b>${esc(it.title)}</b><p>${esc(it.text)}.</p><a href="#" class="ex__primary ex__run">Export…</a></div>`
     }
   },
 
@@ -243,13 +349,17 @@ const ExportPage = {
         this.state[name] = a.dataset.v
         a.parentNode.querySelectorAll('a').forEach(x => x.classList.toggle('on', x === a))
         if (name === 'format') { this.renderRight(); this.resetFilename(); this.updateFolder() }
+        if (this.isMedia()) { this.stage.innerHTML = this.mediaNoteHtml(); return }
         this.refreshPreview()
       } else if (a.dataset.page) {
         const n = this.pages || 1
         this.state.page = (this.state.page + Number(a.dataset.page) + n) % n
         this.refreshPreview()
       } else if (a.classList.contains('ex__run')) {
-        this.opts.actions[this.currentItem().action]()
+        const it = this.currentItem()
+        const media = this.isMedia() ? this.media().opts : undefined
+        this.lastRun = { action: it.action, opts: media }
+        this.opts.actions[it.action](media)
       } else if (a.classList.contains('ex__change')) {
         const file = remote.dialog.showSaveDialogSync({
           defaultPath: path.join(this.dir(), this.state.filename),
@@ -324,6 +434,8 @@ const ExportPage = {
       s.page = Math.min(s.page, this.pages - 1)
       const r = this.stage.getBoundingClientRect()
       const canvas = await this.service.renderPage(this.project, kind, cfg, s.page, Math.max(200, r.width - 48), Math.max(150, r.height - 32))
+      // switched to video/GIF/images while rendering: do not draw over that entry
+      if (!this.currentItem().kind) { pager.style.display = 'none'; return }
       this.stage.innerHTML = ''
       this.stage.appendChild(canvas)
       this.el.querySelector('.ex__info').textContent = `Preview · ${s.paper === 'a4' ? 'A4' : 'Letter'} ${s.orientation} · ${s.page + 1} of ${this.pages}`

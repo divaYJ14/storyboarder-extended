@@ -274,6 +274,70 @@ ipcRenderer.on('loadBoardByUid', async (event, uid) => {
   await loadBoard(board)
 })
 
+// Export with a higher size or frame rate than the stored camera move sheets (export settings, 22.11.2026):
+// load each board, render its move frame by frame into JPEG files, then load the original board again.
+// The stored sheets and scenes stay untouched. Refuses with unsaved changes (loading would replace them).
+const { getMoveRenderer } = require('../../shot-generator/utils/moveExport')
+const { getIsSceneDirty } = require('../../shared/reducers/shot-generator')
+const waitMs = ms => new Promise(resolve => setTimeout(resolve, ms))
+const isSceneLoading = state =>
+  Object.values(state.attachments || {}).some(a => a.status === 'Loading' || a.status === 'NotAsked')
+const waitForScene = async (uid, timeoutMs = 60000) => {
+  const t0 = Date.now()
+  while (Date.now() - t0 < timeoutMs) {
+    const state = store.getState()
+    if (getMoveRenderer() && state.board && state.board.uid && (!uid || state.board.uid === uid) && !isSceneLoading(state)) {
+      // models are loaded; give the scene a moment to build them
+      await waitMs(1000)
+      return true
+    }
+    await waitMs(250)
+  }
+  return false
+}
+let renderingMoves = false
+ipcRenderer.on('shot-generator:render-moves', async (event, { requestId, uids, width, height, fps, dir }) => {
+  const reply = data => ipcRenderer.send('shot-generator:render-moves:done', { requestId, ...data })
+  if (renderingMoves) return reply({ error: 'busy' })
+  renderingMoves = true
+  const results = {}
+  let originalUid = null
+  try {
+    if (!await waitForScene(null)) return reply({ error: 'Shot Generator did not finish loading' })
+    let state = store.getState()
+    if (getIsSceneDirty(state)) return reply({ error: 'unsaved' })
+    originalUid = state.board.uid
+    for (const uid of uids) {
+      if (store.getState().board.uid !== uid) {
+        const board = await service.getBoard(uid)
+        if (!board) continue
+        await loadBoard(board)
+        if (!await waitForScene(uid)) continue
+      }
+      try {
+        const r = getMoveRenderer()({ width, height, fps, dir, prefix: uid })
+        if (r) results[uid] = r
+      } catch (err) {
+        log.error('Could not render the camera move for the export', err)
+      }
+    }
+    reply({ results })
+  } catch (err) {
+    log.error(err)
+    reply({ error: err.message, results })
+  } finally {
+    try {
+      if (originalUid && store.getState().board && store.getState().board.uid !== originalUid) {
+        const board = await service.getBoard(originalUid)
+        if (board) await loadBoard(board)
+      }
+    } catch (err) {
+      log.error(err)
+    }
+    renderingMoves = false
+  }
+})
+
 // Ctrl+Z / Ctrl+Shift+Z arrive as menu accelerators, also while a text field has the focus:
 // there they are the field's own text undo, everywhere else (viewport, timeline, panels) scene undo
 const isTextField = el => !!el && (el.isContentEditable ||

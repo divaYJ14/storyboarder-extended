@@ -13,6 +13,7 @@ import Toolbar from './../Toolbar'
 import FatalErrorBoundary from './../FatalErrorBoundary'
 
 import useSaveToStoryboarder from '../../hooks/use-save-to-storyboarder'
+import { setMoveRenderer } from '../../utils/moveExport'
 import { useExportToGltf, loadCameraModel } from '../../../hooks/use-export-to-gltf'
 
 import useComponentSize from './../../../hooks/use-component-size'
@@ -213,9 +214,14 @@ const Editor = React.memo(({
     smallCanvasData.current.gl = gl
   }
 
-  const { insertNewShot, saveCurrentShot, refreshCameraMove } = useSaveToStoryboarder(
+  const { insertNewShot, saveCurrentShot, refreshCameraMove, renderMoveFrames } = useSaveToStoryboarder(
     largeCanvasData, smallCanvasData, aspectRatio, world.shadingMode, world.backgroundColor
   )
+  // export at a higher size: windows/shot-generator/window.js renders the moves through this
+  useEffect(() => {
+    setMoveRenderer(renderMoveFrames)
+    return () => setMoveRenderer(null)
+  }, [renderMoveFrames])
   // Main window retimed the keys of this board (or only changed its end): same keys here, new move sheet
   useEffect(() => {
     const onChanged = (event, { uid, factor }) => {

@@ -108,6 +108,15 @@ const convert = async (opts, args) =>
 
 const convertToVideo = async opts => {
   const { outputPath, sceneFilePath, scene } = opts
+  // export settings (export page): opts.size [w, h] (even numbers) and opts.fps; without them as before
+  // (board size scaled to 900 px height, project frame rate). opts.renderedMoves: Map uid -> { fps, frames, files }
+  // = camera moves rendered again at this size by the Shot Generator (otherwise the stored sheet is used)
+  const outSize = opts.size || null
+  const frameSize = outSize || boardModel.boardFileImageSize(scene)
+  const outFps = opts.fps || scene.fps
+  const renderedMoves = opts.renderedMoves || new Map()
+  // large frames as JPEG (PNG encoding of 4K frames takes about a second each)
+  const largeFrames = frameSize[0] * frameSize[1] > 2.5e6
 
   let tmpDir = tmp.dirSync()
   let outputFilePath
@@ -133,18 +142,19 @@ const convertToVideo = async opts => {
           let entries = []
           await exporterCommon.flattenCameraMoveFrames(
             board,
-            boardModel.boardFileImageSize(scene),
+            frameSize,
             sceneFilePath,
             durationMs,
             async (canvas, frame) => {
-              let file = board.url.replace('.png', `-camera-move-${String(frame.index).padStart(4, '0')}.png`)
+              let file = board.url.replace('.png', `-camera-move-${String(frame.index).padStart(4, '0')}${largeFrames ? '.jpg' : '.png'}`)
               fs.writeFileSync(
                 path.join(tmpDir.name, file),
-                canvas.toDataURL().replace(/^data:image\/\w+;base64,/, ''),
+                (largeFrames ? canvas.toDataURL('image/jpeg', 0.95) : canvas.toDataURL()).replace(/^data:image\/\w+;base64,/, ''),
                 'base64'
               )
               entries.push({ file, durationMs: frame.durationMs })
-            }
+            },
+            renderedMoves.get(board.uid) || null
           )
           entriesByBoard.set(board, entries)
           return
@@ -152,10 +162,22 @@ const convertToVideo = async opts => {
           console.error('camera move export failed, using the still image', err)
         }
       }
+      if (largeFrames) {
+        // same image format for all entries of the ffconcat list
+        let file = board.url.replace('.png', '.jpg')
+        let canvas = await exporterCommon.flattenBoardToCanvas(board, null, frameSize, sceneFilePath)
+        fs.writeFileSync(
+          path.join(tmpDir.name, file),
+          canvas.toDataURL('image/jpeg', 0.95).replace(/^data:image\/\w+;base64,/, ''),
+          'base64'
+        )
+        entriesByBoard.set(board, [{ file, durationMs }])
+        return
+      }
       await exporterCommon.exportFlattenedBoard(
         board,
         board.url,
-        boardModel.boardFileImageSize(scene),
+        frameSize,
         sceneFilePath,
         tmpDir.name
       )
@@ -254,7 +276,7 @@ const convertToVideo = async opts => {
 			[
                           // via https://stackoverflow.com/a/20848224
                           // fixes "width not divisible by 2"
-                          '[0]scale=-2:900[frame]',
+                          outSize ? `[0]scale=${outSize[0]}:${outSize[1]}:flags=lanczos[frame]` : '[0]scale=-2:900[frame]',
 
 													...(shouldWatermark
                           	? [
@@ -281,7 +303,7 @@ const convertToVideo = async opts => {
     ])
 
     args = args.concat([
-      '-r', scene.fps,
+      '-r', outFps,
       '-vcodec', 'libx264',
       '-acodec', 'aac',
 
@@ -292,7 +314,10 @@ const convertToVideo = async opts => {
       // TODO tweak settings for best output
       // via https://trac.ffmpeg.org/wiki/Encode/H.264
       '-tune', 'stillimage',
-      '-preset', 'veryslow'
+      // veryslow takes minutes for 4K frames
+      '-preset', frameSize[0] * frameSize[1] > 2.5e6 ? 'slow' : 'veryslow',
+      // chosen size (e.g. for DaVinci): higher quality than the default crf 23
+      ...(outSize ? ['-crf', '18'] : [])
 
       // via https://medium.com/@forasoft/the-grip-of-ffmpeg-4b05d7f7678c
       // '-b:v', '700k',

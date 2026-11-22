@@ -138,7 +138,10 @@ class Exporter {
     })
   }
 
-  async exportAnimatedGif (boards, boardSize, destWidth, projectFileAbsolutePath, mark, boardData, watermarkSrc = './img/watermark.png') {
+  // opts (export page): { fps = 12 for camera moves, renderedMoves: Map uid -> { fps, frames, files } }
+  async exportAnimatedGif (boards, boardSize, destWidth, projectFileAbsolutePath, mark, boardData, watermarkSrc = './img/watermark.png', opts = {}) {
+    const gifFps = opts.fps || 12
+    const renderedMoves = opts.renderedMoves || new Map()
     let aspect = boardSize.height / boardSize.width
     let destSize = {
       width: destWidth,
@@ -286,12 +289,13 @@ class Exporter {
       } else {
         duration = boardData.defaultBoardTiming
       }
-      // precomputed camera move (stage 1b): the move frames, reduced to ~12 fps to keep the GIF small
+      // precomputed camera move (stage 1b): the move frames, reduced to the GIF frame rate (default ~12 fps)
       if (hasCameraMove(boards[i])) {
         try {
-          const move = boards[i].cameraMoveSheet
+          const rendered = renderedMoves.get(boards[i].uid) || null
+          const move = rendered || boards[i].cameraMoveSheet
           const list = exportFramesFor(move, duration)
-          const step = Math.max(1, Math.round(move.fps / 12))
+          const step = Math.max(1, Math.round(move.fps / gifFps))
           await flattenCameraMoveFrames(
             boards[i],
             [destSize.width, destSize.height],
@@ -302,7 +306,8 @@ class Exporter {
               if (n % step !== 0) return
               const delay = list.slice(n, n + step).reduce((sum, f) => sum + f.durationMs, 0)
               addDecoratedFrame(canvas.getContext('2d'), i, Math.round(delay))
-            }
+            },
+            rendered
           )
           continue
         } catch (err) {
@@ -326,7 +331,10 @@ class Exporter {
         scene,
         progressCallback: opts.progressCallback,
         shouldWatermark: opts.shouldWatermark,
-        watermarkImagePath: opts.watermarkImagePath
+        watermarkImagePath: opts.watermarkImagePath,
+        size: opts.size,
+        fps: opts.fps,
+        renderedMoves: opts.renderedMoves
       }
     )
   }

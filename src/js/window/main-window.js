@@ -1582,10 +1582,10 @@ const loadBoardUI = async () => {
     getContext: () => ({ scriptData, currentScene, boardFilename, boardData, scriptFilePath }),
     prepare: () => saveImageFile(),
     actions: {
-      video: () => exportVideo(),
+      video: opts => exportVideo(opts),
       images: () => exportImages(),
       fcp: () => exportFcp(),
-      gif: () => exportAnimatedGif()
+      gif: opts => exportAnimatedGif(opts)
     },
     onClose: () => showPage('board')
   })
@@ -1756,6 +1756,11 @@ const loadBoardUI = async () => {
     getCurrent: () => currentBoard,
     getBoardData: () => boardData,
     getFile: () => boardFilename,
+    // export settings checks (22.11.): page, export actions with options, path of the last export
+    showPage: page => showPage(page),
+    exportVideo: opts => exportVideo(opts),
+    exportAnimatedGif: opts => exportAnimatedGif(opts),
+    lastExportPath: () => window.__lastExportPath,
     guidesState: () => Object.assign({}, guides.state),
     toolbarState: () => Object.assign({}, store.getState().toolbar),
     onionEnabled: () => onionSkin.state.enabled,
@@ -6224,7 +6229,50 @@ let copyBoards = async () => {
   }
 }
 
-const exportAnimatedGif = async () => {
+// Export settings (export page): when the chosen size or frame rate is above the stored camera move
+// preview, the shot generator renders those moves again for this export only (temp folder,
+// see 'shot-generator:render-moves'). The stored sheet in the board stays untouched.
+const movesNeedingRender = (boards, width, fps) =>
+  boards.filter(board => cameraMoveSheet.hasCameraMove(board) &&
+    (width > board.cameraMoveSheet.width * 1.15 || fps > board.cameraMoveSheet.fps + 0.5))
+
+const renderMovesForExport = async (boards, width, height, fps) => {
+  const todo = movesNeedingRender(boards, width, fps)
+  if (!todo.length) return { renderedMoves: new Map(), cleanup: () => {} }
+  const os = require('os')
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-export-moves-'))
+  const cleanup = () => { try { fs.removeSync(dir) } catch (err) { log.warn(err) } }
+  const requestId = Date.now() + '-' + Math.random().toString(36).slice(2)
+  notifications.notify({
+    message: `Rendering ${todo.length} camera move${todo.length > 1 ? 's' : ''} at ${width}×${height} in the Shot Generator …`,
+    timing: 10
+  })
+  const data = await new Promise(resolve => {
+    const timer = setTimeout(() => { ipcRenderer.removeListener('export:render-moves:done', onDone); resolve({ error: 'timeout' }) }, 15 * 60 * 1000)
+    const onDone = (event, data) => {
+      if (!data || data.requestId !== requestId) return
+      clearTimeout(timer)
+      ipcRenderer.removeListener('export:render-moves:done', onDone)
+      resolve(data)
+    }
+    ipcRenderer.on('export:render-moves:done', onDone)
+    ipcRenderer.send('export:render-moves', { requestId, uids: todo.map(b => b.uid), width, height, fps, dir })
+  })
+  const renderedMoves = new Map()
+  for (const [uid, result] of Object.entries(data.results || {})) {
+    if (result && result.files && result.files.length > 1) renderedMoves.set(uid, result)
+  }
+  if (data.error) {
+    const why = data.error === 'unsaved'
+      ? 'The Shot Generator has unsaved changes.'
+      : data.error === 'busy' ? 'The Shot Generator is busy.' : String(data.error)
+    notifications.notify({ message: `${why} Camera moves use the stored preview instead.`, timing: 15 })
+  }
+  log.info('main-window#renderMovesForExport', todo.length, 'requested,', renderedMoves.size, 'rendered', data.error || '')
+  return { renderedMoves, cleanup }
+}
+
+const exportAnimatedGif = async (opts = {}) => {
   log.info('main-window#exportAnimatedGif', selections)
   if (selections.has(currentBoard)) {
     saveImageFile()
@@ -6252,13 +6300,25 @@ const exportAnimatedGif = async () => {
     let shouldWatermark = prefsModule.getPrefs().enableWatermark
     let watermarkSrc = watermarkModel.watermarkImagePath(prefsModule.getPrefs(), app.getPath('userData'))
 
-    let exportPath = await exporter.exportAnimatedGif(boards, boardSize, 888, boardFilename, shouldWatermark, boardData, watermarkSrc)
+    const gifWidth = opts.width || 888
+    const gifFps = opts.fps || 12
+    const gifHeight = Math.floor(gifWidth * boardSize.height / boardSize.width)
+    const { renderedMoves, cleanup } = opts.width
+      ? await renderMovesForExport(boards, gifWidth, gifHeight, gifFps)
+      : { renderedMoves: new Map(), cleanup: () => {} }
+    let exportPath
+    try {
+      exportPath = await exporter.exportAnimatedGif(boards, boardSize, gifWidth, boardFilename, shouldWatermark, boardData, watermarkSrc, { fps: gifFps, renderedMoves })
+    } finally {
+      cleanup()
+    }
     notifications.notify({
       message: 'I exported your board selection as a GIF. Share it with your friends! Post it to your twitter thing or your slack dingus.',
       timing: 20
     })
     sfx.positive()
     shell.showItemInFolder(exportPath)
+    window.__lastExportPath = exportPath
   } catch (err) {
     log.error(err)
     notifications.notify({ message: 'Could not export. An error occurred.' })
@@ -6317,27 +6377,39 @@ const exportCleanup = () => {
   })
 }
 
-const exportVideo = async () => {
+const exportVideo = async (opts = {}) => {
   notifications.notify({ message: "Exporting " + boardData.boards.length + " boards to video. For long scenes this could take a few minutes. Please wait...", timing: 30 })
 
   let scene = boardData
   let sceneFilePath = boardFilename
 
+  let cleanup = () => {}
   try {
+    // opts.size [w, h] and opts.fps from the export page; without them as before (900 px, project fps)
+    let renderedMoves = new Map()
+    if (opts.size) {
+      ({ renderedMoves, cleanup } = await renderMovesForExport(scene.boards, opts.size[0], opts.size[1], opts.fps || scene.fps))
+    }
     let outputFilePath = await exporter.exportVideo(
       scene,
       sceneFilePath,
       {
         shouldWatermark: prefsModule.getPrefs().enableWatermark,
         watermarkImagePath: watermarkModel.watermarkImagePath(prefsModule.getPrefs(), app.getPath('userData')),
-        progressCallback: progress => {}
+        progressCallback: progress => {},
           // notifications.notify({message: `${Math.round(progress * 100)}% complete`, timing: 1})
+        size: opts.size,
+        fps: opts.fps,
+        renderedMoves
       }
     )
+    cleanup()
     notifications.notify({message: "Your scene has been exported to video.", timing: 20})
     sfx.positive()
     shell.showItemInFolder(outputFilePath)
+    window.__lastExportPath = outputFilePath
   } catch (err) {
+    cleanup()
     log.error(err)
     notifications.notify({ message: 'Could not export. An error occurred.' })
     notifications.notify({ message: err.toString() })

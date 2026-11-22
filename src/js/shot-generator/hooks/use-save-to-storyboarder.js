@@ -15,7 +15,16 @@ import { SHOT_LAYERS } from '../utils/ShotLayers'
 import useShadingEffect from '../hooks/use-shading-effect'
 import { buildShotMeta } from '../utils/shotMeta'
 import { keyframesOf, shotLengthOf, poseAt } from '../../shared/camera-keyframes'
-import { layoutCameraMoveSheet } from '../../shared/camera-move-sheet'
+import { layoutCameraMoveSheet, presetPixels } from '../../shared/camera-move-sheet'
+
+// pixel count of the preview quality preset (prefs cameraMovePreviewQuality, default 800x450)
+const previewPixels = () => {
+  try {
+    return presetPixels(require('@electron/remote').require('./prefs').getPrefs('camera-move').cameraMovePreviewQuality)
+  } catch (err) {
+    return presetPixels()
+  }
+}
 
 const renderAll = (
   shotRenderer, cameraPlotRenderer,
@@ -99,7 +108,7 @@ const renderCameraMove = (renderer, scene, originalCamera, state, aspectRatio) =
   if (keys.length < 2) return null
 
   const duration = shotLengthOf(state.board) // s
-  const layout = layoutCameraMoveSheet(duration, aspectRatio)
+  const layout = layoutCameraMoveSheet(duration, aspectRatio, previewPixels())
   const { fps, frames, cols, rows, width, height } = layout
 
   const sheet = document.createElement('canvas')
@@ -128,6 +137,42 @@ const renderCameraMove = (renderer, scene, originalCamera, state, aspectRatio) =
     fps, frames, cols, width, height,
     duration: Math.round(duration * 1000)
   }
+}
+
+// Camera move for an export (higher size or frame rate than the stored sheet): renders the move of the
+// active camera frame by frame at width x height and writes one JPEG per frame into dir
+// (<prefix>-0000.jpg ...). The stored sheet of the board stays as it is.
+// Returns { fps, frames, width, height, files } or null (no move).
+const renderCameraMoveFrames = (renderer, scene, originalCamera, state, { width, height, fps, dir, prefix, quality = 0.92 }) => {
+  const fs = require('fs')
+  const path = require('path')
+  const present = state.undoable.present
+  const cam = present.sceneObjects[present.activeCamera]
+  const keys = keyframesOf(cam)
+  if (keys.length < 2) return null
+
+  const duration = shotLengthOf(state.board) // s
+  const frames = Math.max(1, Math.round(duration * fps))
+  const camera = originalCamera.clone()
+  camera.layers.set(SHOT_LAYERS)
+  renderer.setSize(width, height)
+  const files = []
+  for (let i = 0; i < frames; i++) {
+    const pose = poseAt(keys, i / fps)
+    camera.position.set(pose.x, pose.z, pose.y)
+    camera.rotation.set(pose.tilt, pose.rotation, pose.roll, 'YXZ')
+    camera.fov = pose.fov
+    camera.aspect = width / height
+    camera.updateProjectionMatrix()
+    camera.updateMatrixWorld(true)
+    renderer.render(scene, camera)
+    // read in the same task as the render (the WebGL drawing buffer is not preserved)
+    const data = renderer.domElement.toDataURL('image/jpeg', quality).replace(/^data:image\/\w+;base64,/, '')
+    const file = path.join(dir, `${prefix}-${String(i).padStart(4, '0')}.jpg`)
+    fs.writeFileSync(file, data, 'base64')
+    files.push(file)
+  }
+  return { fps, frames, width, height, files }
 }
 
 const saveCurrentShot = (shotRenderer, cameraPlotRenderer, largeCanvasData, smallCanvasData, shotSize, cameraPlotSize, aspectRatio) => (dispatch, getState) => {
@@ -271,10 +316,22 @@ const useSaveToStoryboarder = (largeCanvasData, smallCanvasData, aspectRatio, sh
     []
   )
 
+  // export: render the move of the loaded board at the export size (see renderCameraMoveFrames)
+  const renderMoveFramesCb = useCallback(
+    opts => dispatch((_, getState) => {
+      if (!largeCanvasData.current.scene) return null
+      return renderCameraMoveFrames(
+        shotRenderer.current, largeCanvasData.current.scene, largeCanvasData.current.camera, getState(), opts
+      )
+    }),
+    []
+  )
+
   return {
     saveCurrentShot: saveCurrentShotCb,
     insertNewShot: insertNewShotCb,
-    refreshCameraMove: refreshCameraMoveCb
+    refreshCameraMove: refreshCameraMoveCb,
+    renderMoveFrames: renderMoveFramesCb
   }
 }
 

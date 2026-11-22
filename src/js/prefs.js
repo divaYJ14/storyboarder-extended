@@ -38,6 +38,9 @@ const defaultPrefs = {
   // Board duration changed with a keyframed camera move: 'ask' | 'stretch' | 'end'
   cameraMoveRetime: 'ask',
 
+  // Precomputed camera move (animatic preview), named by the 16:9 size: '800x450' | '1280x720' | '1920x1080'
+  cameraMovePreviewQuality: '800x450',
+
   // Shot Generator: tooltips on the shot chips - 'text' | 'picture' | 'preview'
   shotGeneratorShotHints: 'picture',
 
