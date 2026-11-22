@@ -34,8 +34,10 @@ const GERMAN = {
 
 const textOf = preset => `${preset.name || ''} ${preset.keywords || ''}`.toLowerCase()
 
+// own poses can carry their own category (chosen when saving); without one they stay under "My poses"
+const customCategory = label => ({ key: 'custom:' + label.toLowerCase(), label, custom: true })
 const categoryOf = (preset, isCustom) => {
-  if (isCustom) return CUSTOM
+  if (isCustom) return preset.category && String(preset.category).trim() ? customCategory(String(preset.category).trim()) : CUSTOM
   const text = textOf(preset)
   return CATEGORIES.find(c => c.re.test(text)) || OTHER
 }
@@ -58,4 +60,47 @@ const matchesQuery = (preset, categoryLabel, query) => {
 
 const ALL_CATEGORIES = [...CATEGORIES, OTHER, CUSTOM]
 
-module.exports = { ALL_CATEGORIES, categoryOf, matchesQuery }
+// natural order: "step2" before "step10", case-insensitive
+const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' })
+const naturalCompare = (a, b) => collator.compare(a, b)
+
+// Pose families: same name apart from a trailing number ("guitar1", "guitar 2" -> "guitar")
+const familyKey = name => (name || '').toLowerCase().replace(/[\s_-]*\(?\d+\)?$/, '').trim()
+
+// Build the grid list: families with 2+ poses become one collapsible tile, followed by its poses when open.
+// Singles stay plain poses. Order follows the first pose of each family.
+const groupFamilies = (presets, openFamilies) => {
+  const families = new Map()
+  presets.forEach(p => {
+    const k = familyKey(p.name) || p.id
+    if (!families.has(k)) families.set(k, [])
+    families.get(k).push(p)
+  })
+  const out = []
+  families.forEach((members, key) => {
+    if (members.length < 2) { out.push(members[0]); return }
+    members.sort((a, b) => naturalCompare(a.name, b.name))
+    const open = openFamilies.has(key)
+    out.push({ id: 'family:' + key, family: key, members, open, name: members[0].name.replace(/[\s_-]*\(?\d+\)?$/, '') || members[0].name })
+    if (open) members.forEach(m => out.push({ ...m, inFamily: key }))
+  })
+  return out
+}
+
+// Search suggestions: every word of names/keywords (+ German search words that find something),
+// starting with the last typed word; no duplicates, natural order
+const vocabularyOf = presets => {
+  const words = new Set()
+  presets.forEach(p => textOf(p).split(/[^a-z0-9äöüß]+/).forEach(w => { if (w.length > 1 && !/^\d+$/.test(w)) words.add(w) }))
+  const hay = [...words].join(' ')
+  Object.keys(GERMAN).forEach(de => { if (hasWordStart(hay, GERMAN[de])) words.add(de) })
+  return [...words].sort(naturalCompare)
+}
+const suggestionsFor = (vocabulary, query, limit = 8) => {
+  const m = /(\S+)$/.exec(query || '')
+  if (!m) return []
+  const w = m[1].toLowerCase()
+  return vocabulary.filter(v => v.startsWith(w) && v !== w).slice(0, limit)
+}
+
+module.exports = { ALL_CATEGORIES, CUSTOM, categoryOf, matchesQuery, naturalCompare, groupFamilies, vocabularyOf, suggestionsFor }

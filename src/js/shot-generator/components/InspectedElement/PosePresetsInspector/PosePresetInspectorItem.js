@@ -102,7 +102,42 @@ const setupRenderer = ({ thumbnailRenderer, attachment, preset }) => {
   }
 }
 
-const PosePresetsEditorItem = React.memo(({ style, id, posePresetId, data : preset, updateObject, attachment, thumbnailRenderer, undoGroupStart, undoGroupEnd, onRemoval }) => {
+// fork: family tile (several poses with the same base name) – click opens/closes the group
+// renders the preview image of a pose once and caches it as jpg in userData/presets/poses
+const ensureThumbnail = (src, preset, attachment, thumbnailRenderer) => {
+  if (fs.existsSync(src)) return
+  thumbnailRenderer.current = thumbnailRenderer.current || new ThumbnailRenderer()
+  setupRenderer({
+    thumbnailRenderer: thumbnailRenderer.current,
+    attachment,
+    preset
+  })
+  thumbnailRenderer.current.render()
+  let dataURL = thumbnailRenderer.current.toDataURL('image/jpg')
+  thumbnailRenderer.current.clear()
+  fs.ensureDirSync(path.dirname(src))
+  fs.writeFileSync(src, dataURL.replace(/^data:image\/\w+;base64,/, ''), 'base64')
+}
+
+const FamilyItem = ({ style, data: family, imageHeight, posePresetId, toggleFamily, attachment, thumbnailRenderer }) => {
+  const first = family.members[0]
+  const src = path.join(remote.app.getPath('userData'), 'presets', 'poses', `${first.id}.jpg`)
+  useMemo(() => ensureThumbnail(src, first, attachment, thumbnailRenderer), [src])
+  const selected = family.members.some(m => m.id === posePresetId)
+  return <div className={ classNames('thumbnail-search__item pose-family', { 'pose-family--open': family.open, 'thumbnail-search__item--selected': selected && !family.open }) }
+    style={ style } title={ family.members.map(m => m.name).join(String.fromCharCode(10)) }
+    onPointerUp={ e => { e.preventDefault(); toggleFamily(family.family) } }>
+    <div className="pose-thumb" style={{ height: imageHeight }}>
+      <Image src={ src } className="thumbnail" fallback={ <div className="pose-thumb__ph"/> }/>
+      <span className="pose-family__count">{ family.open ? '▾' : '▸' } { family.members.length }</span>
+    </div>
+    <div className="thumbnail-search__name">{ family.name }</div>
+  </div>
+}
+
+const PosePresetsEditorItem = React.memo(props => props.data && props.data.family ? <FamilyItem { ...props }/> : <PoseItem { ...props }/>)
+
+const PoseItem = ({ style, id, posePresetId, data : preset, updateObject, attachment, thumbnailRenderer, undoGroupStart, undoGroupEnd, onRemoval, imageHeight = IMAGE_HEIGHT }) => {
   const src = path.join(remote.app.getPath('userData'), 'presets', 'poses', `${preset.id}.jpg`)
 
   const onPointerDown = event => {
@@ -118,32 +153,11 @@ const PosePresetsEditorItem = React.memo(({ style, id, posePresetId, data : pres
     }, 50)
   }
 
-  useMemo(() => {
-    let hasRendered = fs.existsSync(src)
-
-    if (!hasRendered) {
-      thumbnailRenderer.current = thumbnailRenderer.current || new ThumbnailRenderer()
-      setupRenderer({
-        thumbnailRenderer: thumbnailRenderer.current,
-        attachment,
-        preset
-      })
-      thumbnailRenderer.current.render()
-      let dataURL = thumbnailRenderer.current.toDataURL('image/jpg')
-      thumbnailRenderer.current.clear()
-
-      fs.ensureDirSync(path.dirname(src))
-
-      fs.writeFileSync(
-        src,
-        dataURL.replace(/^data:image\/\w+;base64,/, ''),
-        'base64'
-      )
-    }
-  }, [src])
+  useMemo(() => ensureThumbnail(src, preset, attachment, thumbnailRenderer), [src])
 
   let className = classNames("thumbnail-search__item", {
-    "thumbnail-search__item--selected": posePresetId === preset.id
+    "thumbnail-search__item--selected": posePresetId === preset.id,
+    "pose-family__member": !!preset.inFamily
   })
 
   return <RemovableItem 
@@ -154,17 +168,14 @@ const PosePresetsEditorItem = React.memo(({ style, id, posePresetId, data : pres
       onRemoval= { onRemoval }
       data={ preset }
       isRemovable={ !isDefaultPreset(preset.id) }> 
-      <div style={{ width: IMAGE_WIDTH, height: IMAGE_HEIGHT }}>
-        <Image src={ src } className="thumbnail"/>
+      {/* fork: image scales with the size slider; calm placeholder until the image is loaded */}
+      <div className="pose-thumb" style={{ height: imageHeight }}>
+        <Image src={ src } className="thumbnail" fallback={ <div className="pose-thumb__ph"/> }/>
       </div>
-      <div className="thumbnail-search__name"
-        style={{
-          width: ITEM_WIDTH ,
-          height: ITEM_HEIGHT - IMAGE_HEIGHT - GUTTER_SIZE
-        }}>
+      <div className="thumbnail-search__name">
       { preset.name }
       </div>
     </RemovableItem>
-})
+}
 
 export default PosePresetsEditorItem
