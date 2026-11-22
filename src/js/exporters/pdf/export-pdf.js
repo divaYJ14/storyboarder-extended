@@ -11,6 +11,7 @@ const moment = require('moment')
 
 const pkg = require('../../../../package.json')
 const CameraMove = require('../../shared/camera-move')
+const MoveInfo = require('./move-info')
 const BoardInfo = require('../../window/board-info')
 const stringContainsForeign = require('./string-contains-foreign')
 const { boardDuration, boardFilenameForPosterFrame } = require('../../models/board')
@@ -46,7 +47,9 @@ const normalize = (opts = {}) => {
     scenes: 'headings', // 'headings' | 'page' | 'off'
     shotNumber: true, cameraMove: true, arrows: true, arrowMode: 'image', // 'image' | 'outside'
     dialogue: true, action: false, notes: false, cameraData: false,
-    header: true, pageNumbers: true, title: '', stamp: 'DRAFT', textSize: 8, fileLabel: ''
+    header: true, pageNumbers: true, title: '', stamp: 'DRAFT', textSize: 8, fileLabel: '',
+    // camera moves: default display (board.pdfMoveStyle wins), frameImage(file, [sx, sy, sw, sh]) -> image buffer (optional, cuts a frame out of the sheet)
+    moveStyle: MoveInfo.DEFAULT_STYLE, frameImage: null
   }, opts)
   o.paperSize = opts.paperSize || paperSize(o.paper, o.orientation)
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number(v)) || lo))
@@ -76,7 +79,33 @@ const moveParts = board => {
   return custom ? { head: auto.split(' – ')[0] || mv.type.toUpperCase(), body: custom } : { head: h, body: '' }
 }
 
-const moveLabel = board => {
+// Camera move from keyframes/sheet (null = board without a move, PDF as before); cached per board object
+const infoCache = new WeakMap()
+const moveOf = (board, scene) => {
+  const aspect = (scene && scene.data && scene.data.aspectRatio) || 16 / 9
+  const hit = infoCache.get(board)
+  if (hit && hit.aspect === aspect && hit.sig === boardSig(board)) return hit.info
+  const info = MoveInfo.moveInfo(board, aspect)
+  infoCache.set(board, { aspect, sig: boardSig(board), info })
+  return info
+}
+const boardSig = board => JSON.stringify([board.cameraMove, board.cameraMoveSheet, board.sg && board.sg.data && board.sg.data.activeCamera,
+  board.sg && board.sg.data && board.sg.data.sceneObjects && board.sg.data.sceneObjects[board.sg.data.activeCamera]])
+
+// Display of the move: 'b1' | 'b2' | 'b3' | 'start'; without sheet only the start image; c = columns
+const styleOfTile = (board, mv, o) => {
+  if (!mv) return null
+  if (!mv.frames) return 'start'
+  const st = MoveInfo.styleOf(board, o.moveStyle)
+  return st === 'b1' && o.gridDim[0] === 1 ? 'b2' : st
+}
+
+// Boards with a move but without a precomputed sheet (hint on the export page)
+const movesWithoutPreview = project => flatBoards(project).filter(({ scene, board }) => { const m = moveOf(board, scene); return m && !m.frames }).length
+
+const moveLabel = (board, scene) => {
+  const info = moveOf(board, scene)
+  if (info && info.label) return info.label
   const mv = board.cameraMove && board.cameraMove.type
   if (!mv) return 'Static'
   const m = CameraMove.MOVES.find(x => x.key === mv)
@@ -138,7 +167,7 @@ const shotRows = project => flatBoards(project).map(({ scene, board }) => {
       framing,
       info.camera || '',
       info.mm != null ? `${info.mm} mm` : '',
-      moveLabel(board),
+      moveLabel(board, scene),
       String(seconds(boardDuration(scene.data, board))),
       description
     ]
@@ -198,9 +227,11 @@ const drawSegs = (doc, segs, size, x, y, w) => {
 }
 
 // Content below a board, in the order of the export page
-const textLines = (board, o) => {
+const textLines = (board, o, mv) => {
   const lines = []
-  if (o.cameraMove) {
+  if (o.cameraMove && mv) {
+    lines.push([{ t: mv.head, font: BOLD }, ...(mv.rest ? [{ t: mv.rest, font: REGULAR }] : [])])
+  } else if (o.cameraMove) {
     const m = moveParts(board)
     lines.push([{ t: m.head, font: BOLD }, ...(m.body ? [{ t: ' – ' + m.body, font: REGULAR }] : [])])
   }
@@ -241,15 +272,62 @@ const drawImage = (doc, file, x, y, w, h) => {
   doc.save().lineWidth(0.5).strokeColor('#000').rect(x, y, w, h).stroke().restore()
 }
 
+// Frame of the camera move sheet: cut out by o.frameImage (export page: Electron nativeImage),
+// otherwise the whole sheet clipped (pdfkit embeds it once per file)
+const sheetPath = (scene, sheet) => path.join(path.dirname(scene.storyboarderFilePath), 'images', sheet.url)
+const drawFrame = (doc, o, scene, board, mv, i, x, y, w, h) => {
+  const file = mv && mv.frames ? sheetPath(scene, mv.sheet) : null
+  if (!file || !fs.existsSync(file)) return drawImage(doc, imagePath(scene, board), x, y, w, h)
+  const r = mv.frames[i]
+  let buf = null
+  if (o.frameImage) { try { buf = o.frameImage(file, r) } catch (e) { buf = null } }
+  if (buf) {
+    doc.image(buf, x, y, { width: w, height: h })
+  } else {
+    const k = w / r[2], sh = mv.sheet
+    doc.save().rect(x, y, w, h).clip()
+    doc.image(file, x - r[0] * k, y - r[1] * k, { width: sh.cols * sh.width * k, height: Math.ceil(sh.frames / sh.cols) * sh.height * k })
+    doc.restore()
+  }
+  doc.save().lineWidth(0.5).strokeColor('#000').rect(x, y, w, h).stroke().restore()
+}
+
+// Small label in the lower left image corner (B2/B3)
+const frameTag = (doc, text, x, y, h) => {
+  doc.save().font(BOLD).fontSize(6)
+  const tw = doc.widthOfString(text) + 6
+  doc.rect(x, y + h - 8, tw, 8).fill('#fff')
+  doc.fillColor('#000').text(text, x + 3, y + h - 7, { lineBreak: false })
+  doc.restore()
+}
+
+// Dashed end frame in the start image (B3), after the arrows
+const queueEndFrame = (pending, ef, rect) => {
+  if (!ef) return
+  pending.push({ draw: doc => {
+    const w = rect.w * ef.w, h = w * rect.h / rect.w
+    const x = rect.x + rect.w * ef.cx - w / 2, y = rect.y + rect.h * ef.cy - h / 2
+    doc.save().lineWidth(2.6).strokeColor('#fff').rect(x, y, w, h).stroke()
+    doc.lineWidth(1.3).dash(5, { space: 3 }).strokeColor('#151515').rect(x, y, w, h).stroke().undash()
+    doc.font(BOLD).fontSize(6.5)
+    const tw = doc.widthOfString(ef.label)
+    doc.lineWidth(2).lineJoin('round').strokeColor('#151515').fillColor('#fff')
+    doc.text(ef.label, x + w - 2 - tw, y - 9, { lineBreak: false, stroke: true, fill: true })
+    doc.fillColor('#fff').text(ef.label, x + w - 2 - tw, y - 9, { lineBreak: false })
+    doc.restore()
+  } })
+}
+
 // Camera arrows are drawn after all boards of a page (they extend beyond the image edge)
 const flushArrows = (doc, pending) => {
-  for (const { move, rect, compact } of pending) CameraMove.toPDF(doc, CameraMove.layout(move, rect, compact || CameraMove.TWO_FRAMES.includes(move.type) ? { compact: true } : {}).prims)
+  for (const { move, rect, compact, draw } of pending) if (draw) draw(doc); else CameraMove.toPDF(doc, CameraMove.layout(move, rect, compact || CameraMove.TWO_FRAMES.includes(move.type) ? { compact: true } : {}).prims)
   pending.length = 0
 }
 
-const queueArrow = (pending, board, rect, o) => {
-  if (!o.arrows || !board.cameraMove || !board.cameraMove.type) return
-  pending.push({ move: board.cameraMove, rect, compact: o.arrowMode !== 'outside' })
+const queueArrow = (pending, board, rect, o, mv) => {
+  const move = mv ? mv.arrow : board.cameraMove
+  if (!o.arrows || !move || !move.type) return
+  pending.push({ move, rect, compact: o.arrowMode !== 'outside' })
 }
 
 /* ---------- Header, footer ---------- */
@@ -304,7 +382,11 @@ const drawChrome = (doc, ctx, pageIndex, total) => {
 
 /* ---------- Storyboard (grid) ---------- */
 
-// Boards -> pages made of rows (counting only, no measuring)
+// Width of a board in grid slots: normal 1, B2/B3 1.5 (start image + small column), B1 the whole row
+const slotUnits = (style, c) => style === 'b1' ? c : ((style === 'b2' || style === 'b3') && c >= 2 ? 1.5 : 1)
+
+// Boards -> pages made of rows (counting only, no measuring). The rows fill up by slot widths,
+// so boards with a camera move take more room and the following boards move along.
 const planRows = (project, o) => {
   const [c, r] = o.gridDim
   const pages = []
@@ -319,24 +401,30 @@ const planRows = (project, o) => {
     const aspect = scene.data.aspectRatio || 16 / 9
     boards.forEach((board, k) => {
       const sceneStart = k === 0
+      const mv = moveOf(board, scene)
+      const style = styleOfTile(board, mv, o)
+      const units = slotUnits(style, c)
       // A scene change starts a new row, except with "Off" and the same aspect ratio (then the grid continues)
       const breaks = sceneStart && (o.scenes !== 'off' || !prevScene || (prevScene.data.aspectRatio || 16 / 9) !== aspect)
-      if (!row || row.boards.length >= c || breaks) {
+      if (!row || (row.boards.length && row.units + units > c + 1e-6) || breaks) {
         if (page.rows.length >= r) newPage()
-        row = { scene, sceneIndex: si, boards: [], firstIndex: k, aspect, heading: false, cont: false }
+        row = { scene, sceneIndex: si, boards: [], units: 0, firstIndex: k, aspect, heading: false, cont: false }
         if (o.scenes !== 'off') {
           if (sceneStart) row.heading = true
           else if (page.rows.length === 0) { row.heading = true; row.cont = true }
         }
         page.rows.push(row)
       }
-      row.boards.push({ board, scene })
+      row.boards.push({ board, scene, mv, style, units })
+      row.units += units
     })
     prevScene = scene
   })
   if (!pages.length) newPage()
   return pages
 }
+
+const CAPTION_H = 9.5 // B1: caption line under each frame
 
 // Measure heights and choose the image size so the page fits without losing text
 const measureRows = (doc, rows, g, o, anyMove) => {
@@ -348,18 +436,22 @@ const measureRows = (doc, rows, g, o, anyMove) => {
   const padY = outside ? 10 : 0
   const size = o.textSize
   const topH = o.shotNumber ? TOP_H : 0
+  const slotW = u => u * Wc + (u - 1) * GAP_X
   for (const row of rows) {
     const aspect = row.aspect
     const imgMaxW = side ? Wc * 0.56 - 2 * padX : Wc - 2 * padX
     const tw = side ? Wc - (imgMaxW + 2 * padX) - 12 : imgMaxW
-    row.tiles = row.boards.map(({ board, scene }) => {
-      const lines = textLines(board, o)
-      return { board, scene, lines, textH: linesHeight(doc, lines, size, tw) }
+    row.tiles = row.boards.map(({ board, scene, mv, style, units }) => {
+      const lines = textLines(board, o, mv)
+      // text under a wide tile runs over its whole width
+      const w = side ? tw : (style === 'b1' ? g.w - 2 * padX : (units > 1 ? slotW(units) - 2 * padX : tw))
+      return { board, scene, mv, style, units, lines, tw: w, textH: linesHeight(doc, lines, size, w) }
     })
-    Object.assign(row, { aspect, imgMaxW, tw, textH: Math.max(...row.tiles.map(t => t.textH)), headingH: row.heading ? HEADING_H : 0, topH, padX, padY, side, Wc })
+    const capH = row.tiles.some(t => t.style === 'b1') ? CAPTION_H : 0
+    Object.assign(row, { aspect, imgMaxW, tw, textH: Math.max(...row.tiles.map(t => t.textH)), headingH: row.heading ? HEADING_H : 0, topH, padX, padY, side, Wc, capH })
   }
   const rowH = (row, s, textH) => {
-    const imgBlock = row.imgMaxW * s / row.aspect + 2 * row.padY
+    const imgBlock = row.imgMaxW * s / row.aspect + 2 * row.padY + row.capH
     const body = row.side ? Math.max(imgBlock, textH) : imgBlock + (textH ? 3 + textH : 0)
     return row.headingH + row.topH + body
   }
@@ -371,6 +463,7 @@ const measureRows = (doc, rows, g, o, anyMove) => {
     const rest = total(s, 0)
     f = Math.max(0.1, (g.h - rest) / Math.max(1, total(s, 1) - rest))
   }
+  let y = g.y
   for (const row of rows) {
     row.s = s
     row.iw = row.imgMaxW * s
@@ -378,39 +471,96 @@ const measureRows = (doc, rows, g, o, anyMove) => {
     row.textShown = row.textH * f
     row.natural = rowH(row, 1, row.textH) // Height without shrinking: grows with the text
     row.h = rowH(row, s, row.textShown)
-    for (const t of row.tiles) t.h = row.h // all tiles in a row have the same height
+    row.y = y
+    // tile positions (also for clicks in the preview): x moves on by the slot width
+    let x = g.x
+    for (const t of row.tiles) {
+      t.h = row.h // all tiles in a row have the same height
+      t.x = x
+      t.w = row.side || t.style === 'b1' ? g.w : slotW(t.units)
+      t.y = y + row.headingH
+      x += t.w + GAP_X
+    }
+    y += row.h + GAP_Y
   }
+}
+
+// B2/B3: large start image + two small frames stacked beside it (3 pt gaps); total = used width
+const stackSize = (row, tile) => {
+  const a = row.aspect
+  const avail = row.side ? row.iw : tile.w - 2 * row.padX
+  const iw = Math.min(row.iw, (avail - 3 + 1.5 * a) / 1.5), ih = iw / a
+  const sh = (ih - 3) / 2, sw = sh * a
+  return { iw, ih, sh, sw, total: iw + 3 + sw }
+}
+
+// Images of one tile: normal board, B1 (three frames in a row), B2/B3 (start + small middle/end), start only
+const drawTileImages = (doc, row, tile, ix, iy, o, pending) => {
+  const { board, scene, mv, style } = tile
+  const a = row.aspect
+  if (!mv) {
+    drawImage(doc, imagePath(scene, board), ix, iy, row.iw, row.ih)
+    queueArrow(pending, board, { x: ix, y: iy, w: row.iw, h: row.ih }, o)
+    return
+  }
+  const avail = row.side ? row.iw : tile.w - 2 * row.padX
+  if (style === 'b1') {
+    const fw = Math.min(row.iw, (avail - 2 * GAP_X) / 3), fh = fw / a
+    const step = fw === row.iw ? row.Wc + GAP_X : fw + GAP_X
+    for (let i = 0; i < 3; i++) {
+      const fx = ix + i * step
+      drawFrame(doc, o, scene, board, mv, i, fx, iy, fw, fh)
+      doc.save().font(REGULAR).fontSize(6.5).fillColor('#333').text(mv.captions[i], fx, iy + fh + 1.5, { width: fw, lineBreak: false }).restore()
+    }
+    queueArrow(pending, board, { x: ix, y: iy, w: fw, h: fh }, o, mv)
+    return
+  }
+  if (style === 'b2' || style === 'b3') {
+    const { iw, ih, sh, sw } = stackSize(row, tile)
+    drawFrame(doc, o, scene, board, mv, 0, ix, iy, iw, ih)
+    drawFrame(doc, o, scene, board, mv, 1, ix + iw + 3, iy, sw, sh)
+    drawFrame(doc, o, scene, board, mv, 2, ix + iw + 3, iy + sh + 3, sw, sh)
+    frameTag(doc, mv.captions[1], ix + iw + 3, iy, sh)
+    frameTag(doc, mv.captions[2], ix + iw + 3, iy + sh + 3, sh)
+    const rect = { x: ix, y: iy, w: iw, h: ih }
+    queueArrow(pending, board, rect, o, mv)
+    if (style === 'b3') queueEndFrame(pending, mv.endFrame, rect)
+    pending.push({ draw: d => frameTag(d, mv.captions[0], ix, iy, ih) }) // start label on top of the arrows
+    return
+  }
+  // start only (also: move without a sheet -> poster frame)
+  drawFrame(doc, o, scene, board, mv, 0, ix, iy, row.iw, row.ih)
+  queueArrow(pending, board, { x: ix, y: iy, w: row.iw, h: row.ih }, o, mv)
 }
 
 const drawRows = (doc, rows, g, o, project) => {
   const pending = []
-  let y = g.y
   for (const row of rows) {
+    const y = row.y
     if (row.heading) {
       doc.save().font(BOLD).fontSize(9).fillColor('#000')
         .text((sceneLabel(project, row.scene) + (row.cont ? '  (cont.)' : '')).toUpperCase(), g.x, y + 2, { width: g.w, lineBreak: false })
       doc.lineWidth(0.6).strokeColor('#000').moveTo(g.x, y + 13).lineTo(g.x + g.w, y + 13).stroke().restore()
     }
     const ty = y + row.headingH
-    row.tiles.forEach((tile, i) => {
-      const x = g.x + i * (row.Wc + GAP_X)
+    row.tiles.forEach(tile => {
       const { board } = tile
-      const ix = x + row.padX
+      const ix = tile.x + row.padX
+      const headW = row.side || !tile.mv || tile.style === 'start' ? row.iw
+        : (tile.style === 'b1' ? tile.w - 2 * row.padX : Math.min(tile.w - 2 * row.padX, stackSize(row, tile).total))
       if (o.shotNumber) {
         doc.font(board.newShot ? BOLD : THIN).fontSize(o.textSize).fillColor('#000')
-          .text(shotLabel(board), ix, ty, { width: row.iw, lineBreak: false, continued: false })
+          .text(shotLabel(board), ix, ty, { width: headW, lineBreak: false, continued: false })
         doc.font(THIN).fontSize(o.textSize - 1).fillColor('#444')
-          .text(fmtDur(boardDuration(tile.scene.data, board)), ix, ty + 0.5, { width: row.iw, align: 'right', lineBreak: false })
+          .text(fmtDur(boardDuration(tile.scene.data, board)), ix, ty + 0.5, { width: headW, align: 'right', lineBreak: false })
       }
       const iy = ty + row.topH + row.padY
-      drawImage(doc, imagePath(tile.scene, board), ix, iy, row.iw, row.ih)
-      queueArrow(pending, board, { x: ix, y: iy, w: row.iw, h: row.ih }, o)
+      drawTileImages(doc, row, tile, ix, iy, o, pending)
       if (tile.lines.length) {
         if (row.side) drawLines(doc, tile.lines, o.textSize, ix + row.iw + row.padX + 12, iy, row.tw, row.textShown)
-        else drawLines(doc, tile.lines, o.textSize, ix, iy + row.ih + row.padY + 3, row.tw, row.textShown)
+        else drawLines(doc, tile.lines, o.textSize, ix, iy + row.ih + row.capH + row.padY + 3, tile.tw, row.textShown)
       }
     })
-    y += row.h + GAP_Y
   }
   flushArrows(doc, pending)
 }
@@ -458,7 +608,11 @@ const shootingCells = (board, scene, project) => {
     info.angle && [{ t: ANGLE_NAMES[info.angle] || info.angle, font: REGULAR }],
     info.framing && [{ t: info.on ? `${info.framing} on ${info.on}` : info.framing, font: REGULAR }]
   ].filter(Boolean)
-  const move = [[{ t: moveLabel(board), font: BOLD }], ...(m.body ? [[{ t: m.body, font: REGULAR, color: '#444' }]] : [])]
+  const mv = moveOf(board, scene)
+  const mvRest = mv && mv.rest.replace(/^ ⋅ /, '')
+  const move = mv
+    ? [[{ t: mv.head, font: BOLD }], ...(mvRest ? [[{ t: mvRest, font: REGULAR, color: '#444' }]] : [])]
+    : [[{ t: moveLabel(board, scene), font: BOLD }], ...(m.body ? [[{ t: m.body, font: REGULAR, color: '#444' }]] : [])]
   const text = []
   if (dia.line) text.push(dia.name ? [{ t: dia.name + ' ', font: BOLD }, { t: dia.line, font: REGULAR }] : [{ t: dia.line, font: REGULAR }])
   if (String(board.action || '').trim()) text.push([{ t: String(board.action).trim(), font: REGULAR }])
@@ -497,8 +651,10 @@ const drawShooting = (doc, plan, page, o, project) => {
     const iy = y + 4
     doc.font(BOLD).fontSize(13).fillColor('#000').text(shotLabel(row.board), cols.xs[0], iy, { width: cols.shotW, lineBreak: false })
     if (project.script) doc.font(THIN).fontSize(6.5).fillColor('#555').text(`SC ${row.scene.sceneNumber}`, cols.xs[0], iy + 16, { width: cols.shotW, lineBreak: false })
-    drawImage(doc, imagePath(row.scene, row.board), cols.xs[1], iy, cols.imgW, row.ih)
-    queueArrow(pending, row.board, { x: cols.xs[1], y: iy, w: cols.imgW, h: row.ih }, { arrows: true, arrowMode: 'image' })
+    const mv = moveOf(row.board, row.scene)
+    if (mv) drawFrame(doc, o, row.scene, row.board, mv, 0, cols.xs[1], iy, cols.imgW, row.ih)
+    else drawImage(doc, imagePath(row.scene, row.board), cols.xs[1], iy, cols.imgW, row.ih)
+    queueArrow(pending, row.board, { x: cols.xs[1], y: iy, w: cols.imgW, h: row.ih }, { arrows: true, arrowMode: 'image' }, mv)
     row.cells.forEach((lines, i) => drawLines(doc, lines, size, cols.xs[i + 2], iy, cols.widths[i], row.h - 8))
   }
   flushArrows(doc, pending)
@@ -555,7 +711,7 @@ const plan = (kind, doc, project, o) => {
   if (kind === 'shotlist') return planShotList(doc, project, o)
   const g = contentRect(o)
   const pages = planRows(project, o)
-  const anyMove = flatBoards(project).some(b => b.board.cameraMove && b.board.cameraMove.type)
+  const anyMove = flatBoards(project).some(b => (b.board.cameraMove && b.board.cameraMove.type) || moveOf(b.board, b.scene))
   for (const page of pages) measureRows(doc, page.rows, g, o, anyMove)
   return { g, pages, kindLabel: '' }
 }
@@ -593,4 +749,12 @@ const generate = (kind, { project }, opts) => {
   return doc
 }
 
-module.exports = { KINDS, normalize, paperSize, layout, pageCount, generate, shotRows, shotListCsv, cameraData, SHOT_COLUMNS, fmtDur }
+// Board rectangles of one storyboard page in PDF points (clicks in the preview): [{ uid, x, y, w, h, move }]
+const tileRects = (project, opts, pageIndex) => {
+  const p = layout('storyboard', project, opts)
+  const page = p.pages[pageIndex]
+  if (!page) return []
+  return [].concat(...page.rows.map(row => row.tiles.map(t => ({ uid: t.board.uid, x: t.x, y: t.y, w: t.w, h: row.h - row.headingH, move: !!t.mv, style: t.style, hasSheet: !!(t.mv && t.mv.frames) }))))
+}
+
+module.exports = { KINDS, normalize, paperSize, layout, pageCount, generate, shotRows, shotListCsv, cameraData, SHOT_COLUMNS, fmtDur, tileRects, movesWithoutPreview, MOVE_STYLES: MoveInfo.STYLES }

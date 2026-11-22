@@ -1587,7 +1587,23 @@ const loadBoardUI = async () => {
       fcp: () => exportFcp(),
       gif: opts => exportAnimatedGif(opts)
     },
-    onClose: () => showPage('board')
+    onClose: () => showPage('board'),
+    // PDF camera move display per board (board.pdfMoveStyle): current scene -> normal save,
+    // other scenes of a script project -> written straight into their .storyboarder file
+    onBoardChanged: (scene, board) => {
+      if (scene.data === boardData) return markBoardFileDirty()
+      try {
+        let file = scene.storyboarderFilePath
+        let data = JSON.parse(fs.readFileSync(file, 'utf-8'))
+        let b = data.boards.find(x => x.uid === board.uid)
+        if (!b) return
+        if (board.pdfMoveStyle) b.pdfMoveStyle = board.pdfMoveStyle
+        else delete b.pdfMoveStyle
+        fs.writeFileSync(file, JSON.stringify(data, null, 2))
+      } catch (err) {
+        console.error(err)
+      }
+    }
   })
 
   trackTimeline = new TrackTimeline({

@@ -2,6 +2,7 @@
 //
 // Data model per board: board.cameraMove = {
 //   type: 'zoom-in' | 'zoom-out' | 'push-in' | 'pull-out' | 'track-right' | 'track-left' | 'pan' | 'tilt' | 'pan-next',
+//         'arc-left' | 'arc-right' (curved arrow, so far only drawn automatically in the PDF, not in the menu),
 //   color: 'white' | 'red' | 'yellow',
 //   target: { cx, cy, w },   // target frame relative to the image (w in image widths)
 //   second: { dx, dy },       // end frame for pan/tilt, relative to the image size
@@ -87,6 +88,34 @@ const blockArrow = (out, S, E, o, col, sw, openTail, bounds) => {
   if (openTail) out.push({ t: 'polyline', pts, stroke: col.stroke, sw })
 }
 
+// Curved block arrow for an arc (orbit): along the front half of an ellipse in the lower image part,
+// tip on the left (arc left) or right (arc right). Shaft = the curve offset to both sides, closed with the head.
+const ARC = { sw: 20, hw: 50, hl: 32 }
+const arcArrow = (out, frame, right, o, col, sw) => {
+  const { x, y, w, h } = frame
+  const cx = x + w / 2, cy = y + h * 0.56, rx = w * 0.33, ry = h * 0.2
+  const N = 40, a0 = -25 * Math.PI / 180, a1 = 205 * Math.PI / 180
+  let pts = []
+  for (let i = 0; i <= N; i++) { const a = a0 + (a1 - a0) * i / N; pts.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a)]) }
+  if (right) pts.reverse() // the move runs along the front of the subject, the tip shows the direction
+  const tip = pts[pts.length - 1]
+  while (pts.length > 3 && Math.hypot(pts[pts.length - 1][0] - tip[0], pts[pts.length - 1][1] - tip[1]) < o.hl) pts.pop()
+  const neck = pts[pts.length - 1]
+  const nrm = i => {
+    const p = pts[Math.max(0, i - 1)], q = pts[Math.min(pts.length - 1, i + 1)]
+    const [ux, uy] = norm2(q[0] - p[0], q[1] - p[1])
+    return [-uy, ux]
+  }
+  const L = [], R = []
+  pts.forEach((p, i) => {
+    const [nx, ny] = nrm(i), half = (o.sw / 2) * (0.55 + 0.45 * i / (pts.length - 1)) // thinner at the back
+    L.push([p[0] + nx * half, p[1] + ny * half]); R.push([p[0] - nx * half, p[1] - ny * half])
+  })
+  const [hx, hy] = norm2(tip[0] - neck[0], tip[1] - neck[1]), nx = -hy, ny = hx
+  const poly = [...L, [neck[0] + nx * o.hw / 2, neck[1] + ny * o.hw / 2], tip, [neck[0] - nx * o.hw / 2, neck[1] - ny * o.hw / 2], ...R.reverse()]
+  out.push({ t: 'poly', pts: poly, fill: col.fill, stroke: col.stroke, sw })
+}
+
 // frame: { x, y, w, h } in target coordinates
 // opts.compact (PDF): no end frame for pan/tilt (would reach into neighboring cells); all arrows are inside the image anyway.
 // opts.size: 'large' (default) | 'medium' (0.75x). move.hideTarget hides the target frame (handles remain).
@@ -140,6 +169,8 @@ const layout = (move, frame, opts = {}) => {
       }
     })
   }
+
+  if (mv === 'arc-left' || mv === 'arc-right') arcArrow(prims, frame, mv === 'arc-right', sc(ARC), col, strokeW)
 
   // Pan/track/tilt: large arrow, grows open-ended out of the image edge (starts just outside, tip at 46 % or 54 %)
   let secondRect = null

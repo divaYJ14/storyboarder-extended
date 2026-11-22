@@ -8,6 +8,10 @@ const remote = require('@electron/remote')
 const cameraMoveSheet = require('../shared/camera-move-sheet')
 const { boardDuration } = require('../models/board')
 
+// Camera moves in the storyboard PDF: [key, label]; mini pictures in CSS (.ex__mv--b1 ...)
+const MOVE_STYLES = [['b1', 'Whole row'], ['b2', 'Large + small'], ['b3', 'With end frame'], ['start', 'Start only']]
+const moveStyleLabel = k => (MOVE_STYLES.find(m => m[0] === k) || [k, k])[1]
+
 const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 
 const ITEMS = [
@@ -67,11 +71,12 @@ const ExportPage = {
     item: 'pdf', template: 'review', rows: 2, cols: 4, paper: 'a4', orientation: 'landscape', scenes: 'headings',
     shotNumber: true, cameraMove: true, arrows: true, arrowMode: 'image', dialogue: true, action: false, notes: false, cameraData: false,
     header: true, title: '', stamp: 'DRAFT', pageNumbers: true, format: 'pdf',
-    page: 0, openWhenDone: true,
+    page: 0, openWhenDone: true, moveStyle: 'b3',
     videoSize: 'default', videoFps: 'default', gifWidth: '888', gifFps: '12'
   },
 
-  // opts: { el, getContext(), prepare(): Promise (e.g. save image), actions: { video, images, fcp, gif }, onClose() }
+  // opts: { el, getContext(), prepare(): Promise (e.g. save image), actions: { video, images, fcp, gif }, onClose(),
+  //   onBoardChanged(scene, board): save a changed board field (pdfMoveStyle) in the project }
   init (opts) {
     this.opts = opts
     this.el = opts.el
@@ -113,6 +118,7 @@ const ExportPage = {
     this.visible = false
     this.el.style.display = 'none'
     this.el.innerHTML = ''
+    this.menu = null
     window.removeEventListener('keydown', this.keyHandler, true)
   },
 
@@ -266,7 +272,17 @@ const ExportPage = {
     return `<div class="ex__h">Template</div><div class="ex__tpls">${tpls}</div>${custom}
       <div class="ex__h">Page</div>${page}
       ${this.seg('scenes', 'Scenes', [['headings', 'Headings'], ['page', 'New page'], ['off', 'Off']])}
-      <div class="ex__h">Under each board</div>${unders}${headFoot}`
+      <div class="ex__h">Under each board</div>${unders}${this.movesHtml()}${headFoot}`
+  },
+
+  // Camera moves: default for all boards; a click on a move in the preview changes just that board
+  movesHtml () {
+    const s = this.state
+    const cards = MOVE_STYLES.map(([k, l]) => `<a href="#" class="ex__mv${k === s.moveStyle ? ' active' : ''}" data-mv="${k}"><div class="ex__mv-pic ex__mv--${k}"><i></i><i></i><i></i></div><span>${l}</span></a>`).join('')
+    const n = this.service.movesWithoutPreview(this.project)
+    const missing = n ? `<p class="ex__hint-p ex__hint-p--accent">${n} camera move${n > 1 ? 's have' : ' has'} no preview yet – open ${n > 1 ? 'them' : 'it'} once in the Shot Generator. Until then only the start image is shown.</p>` : ''
+    return `<div class="ex__h">Camera moves</div><div class="ex__mvs">${cards}</div>
+      <p class="ex__hint-p">Default for all boards. Click a camera move in the preview to change just that board.</p>${missing}`
   },
 
   renderRight () {
@@ -335,7 +351,13 @@ const ExportPage = {
       const a = e.target.closest('a')
       if (a) e.preventDefault()
       if (!a) return
-      if (a.dataset.item) {
+      if (a.dataset.mv) {
+        this.state.moveStyle = a.dataset.mv
+        this.el.querySelectorAll('.ex__mv').forEach(x => x.classList.toggle('active', x === a))
+        this.refreshPreview()
+      } else if (a.dataset.boardMv) {
+        this.setBoardStyle(this.menuUid, a.dataset.boardMv)
+      } else if (a.dataset.item) {
         this.state.item = a.dataset.item
         this.state.page = 0
         this.showItem()
@@ -375,6 +397,12 @@ const ExportPage = {
       } else if (a.classList.contains('ex__primary') && !a.classList.contains('ex__run')) {
         this.exportFile()
       }
+    })
+    // board in the preview: menu for the display of its camera move
+    this.el.addEventListener('mousedown', e => {
+      if (this.menu && !this.menu.contains(e.target)) this.closeMenu()
+      const hot = e.target.closest && e.target.closest('.ex__hot')
+      if (hot && e.button === 0) { e.preventDefault(); this.openMenu(hot, e) }
     })
     this.el.addEventListener('change', e => {
       const t = e.target
@@ -436,8 +464,25 @@ const ExportPage = {
       const canvas = await this.service.renderPage(this.project, kind, cfg, s.page, Math.max(200, r.width - 48), Math.max(150, r.height - 32))
       // switched to video/GIF/images while rendering: do not draw over that entry
       if (!this.currentItem().kind) { pager.style.display = 'none'; return }
+      this.closeMenu()
       this.stage.innerHTML = ''
-      this.stage.appendChild(canvas)
+      const wrap = document.createElement('div')
+      wrap.className = 'ex__canvas'
+      wrap.appendChild(canvas)
+      // camera moves: clickable areas over the boards (PDF points -> CSS pixels)
+      if (kind === 'storyboard') {
+        const k = parseFloat(canvas.style.width) / cfg.paperSize[0]
+        for (const t of this.service.tileRects(this.project, cfg, s.page)) {
+          if (!t.move) continue
+          const d = document.createElement('div')
+          d.className = 'ex__hot'
+          d.dataset.uid = t.uid
+          d.title = `Camera move: ${moveStyleLabel(t.style)}${t.hasSheet ? '' : ' (no preview yet)'} – click to change`
+          Object.assign(d.style, { left: t.x * k + 'px', top: t.y * k + 'px', width: t.w * k + 'px', height: t.h * k + 'px' })
+          wrap.appendChild(d)
+        }
+      }
+      this.stage.appendChild(wrap)
       this.el.querySelector('.ex__info').textContent = `Preview · ${s.paper === 'a4' ? 'A4' : 'Letter'} ${s.orientation} · ${s.page + 1} of ${this.pages}`
       this.el.querySelector('.ex__page').textContent = `Page ${s.page + 1} of ${this.pages}`
     } catch (err) {
@@ -447,6 +492,49 @@ const ExportPage = {
       this.busy = false
       if (this.again) { this.again = false; this.drawPreview() }
     }
+  },
+
+  findBoard (uid) {
+    for (const scene of this.project.scenes) {
+      const board = (scene.data.boards || []).find(b => b.uid === uid)
+      if (board) return { scene, board }
+    }
+    return null
+  },
+
+  openMenu (hot, e) {
+    this.closeMenu()
+    const found = this.findBoard(hot.dataset.uid)
+    if (!found) return
+    const cur = found.board.pdfMoveStyle
+    this.menuUid = hot.dataset.uid
+    const m = document.createElement('div')
+    m.className = 'ex__menu'
+    m.innerHTML = `<div class="ex__menu-cap">Show this camera move as</div>` +
+      [['default', `Default (${moveStyleLabel(this.state.moveStyle)})`]].concat(MOVE_STYLES).map(([k, l]) =>
+        `<a href="#" data-board-mv="${k}" class="${(cur || 'default') === k ? 'on' : ''}">${k === 'default' ? '' : `<span class="ex__mv-pic ex__mv--${k}"><i></i><i></i><i></i></span>`}${esc(l)}</a>`).join('')
+    this.el.appendChild(m)
+    const box = this.el.getBoundingClientRect()
+    const x = Math.min(e.clientX - box.left, box.width - 220)
+    const y = Math.min(e.clientY - box.top, box.height - 200)
+    Object.assign(m.style, { left: x + 'px', top: y + 'px' })
+    this.menu = m
+  },
+
+  closeMenu () {
+    if (this.menu) this.menu.remove()
+    this.menu = null
+  },
+
+  // per board choice: stored in the project (board.pdfMoveStyle), 'default' removes it
+  setBoardStyle (uid, style) {
+    this.closeMenu()
+    const found = this.findBoard(uid)
+    if (!found) return
+    if (style === 'default') delete found.board.pdfMoveStyle
+    else found.board.pdfMoveStyle = style
+    if (this.opts.onBoardChanged) this.opts.onBoardChanged(found.scene, found.board)
+    this.refreshPreview()
   },
 
   async exportFile () {

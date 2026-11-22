@@ -6,13 +6,28 @@ const os = require('os')
 const path = require('path')
 const moment = require('moment')
 const remote = require('@electron/remote')
-const { shell } = require('electron')
+const { shell, nativeImage } = require('electron')
 const { pipeline } = require('stream/promises')
 
 const pdfjsLib = require('pdfjs-dist')
 pdfjsLib.GlobalWorkerOptions.workerSrc = '../node_modules/pdfjs-dist/build/pdf.worker.js'
 
 const X = require('../exporters/pdf/export-pdf')
+const MoveInfo = require('../exporters/pdf/move-info')
+
+// Camera move frames: cut one frame out of the sheet (pdfkit would otherwise embed the whole sheet per frame).
+// Cached per file + change time + rectangle.
+const frameCache = new Map()
+const frameImage = (file, [x, y, width, height]) => {
+  const key = `${file}|${fs.statSync(file).mtimeMs}|${x},${y},${width},${height}`
+  if (!frameCache.has(key)) {
+    if (frameCache.size > 300) frameCache.clear()
+    const img = nativeImage.createFromPath(file)
+    if (img.isEmpty()) return null
+    frameCache.set(key, img.crop({ x: Math.round(x), y: Math.round(y), width: Math.round(width), height: Math.round(height) }).toJPEG(90))
+  }
+  return frameCache.get(key)
+}
 const { getProjectData } = require('../windows/print-project/data')
 
 // Export page UI state -> options of exporters/pdf/export-pdf.js
@@ -20,8 +35,13 @@ const buildConfig = o => X.normalize({
   paper: o.paper, orientation: o.orientation, gridDim: o.gridDim,
   scenes: o.scenes, shotNumber: o.shotNumber, cameraMove: o.cameraMove, arrows: o.arrows, arrowMode: o.arrowMode,
   dialogue: o.dialogue, action: o.action, notes: o.notes, cameraData: o.cameraData,
-  header: o.header, pageNumbers: o.pageNumbers, title: o.title, stamp: o.stamp, fileLabel: o.fileLabel
+  header: o.header, pageNumbers: o.pageNumbers, title: o.title, stamp: o.stamp, fileLabel: o.fileLabel,
+  moveStyle: o.moveStyle, frameImage
 })
+
+// Boards of one preview page in PDF points (clicks on camera moves) and the page size
+const tileRects = (project, cfg, pageIndex) => X.tileRects(project, cfg, pageIndex)
+const movesWithoutPreview = project => X.movesWithoutPreview(project)
 
 const loadProject = ctx =>
   getProjectData({
@@ -104,4 +124,4 @@ const renderPage = async (project, kind, cfg, pageIndex, maxW, maxH) => {
   }
 }
 
-module.exports = { buildConfig, loadProject, pageCount, writePdf, writeCsv, csvPreview, printPdf, printCommand, exportsDir, defaultFilename, renderPage, moment }
+module.exports = { MOVE_STYLES: MoveInfo.STYLES, MOVE_STYLE_LABELS: MoveInfo.STYLE_LABELS, tileRects, movesWithoutPreview, buildConfig, loadProject, pageCount, writePdf, writeCsv, csvPreview, printPdf, printCommand, exportsDir, defaultFilename, renderPage, moment }

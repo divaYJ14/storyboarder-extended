@@ -44,6 +44,7 @@ export const MOVE_LABELS = {
   'zoom-out': 'Zoom out',
   'track-right': 'Track right',
   'track-left': 'Track left',
+  'dolly-zoom': 'Dolly zoom',
   'move': 'Move'
 }
 
@@ -77,7 +78,7 @@ export const classifyMove = (start, end) => {
   }
 
   // Dolly: decompose the offset into the start pose's camera directions (forward, right, up)
-  if (zoomed || dRot > ANG_LOOSE || dTilt > ANG_LOOSE) return 'move'
+  if (dRot > ANG_LOOSE || dTilt > ANG_LOOSE) return 'move'
   const sr = Math.sin(start.rotation), cr = Math.cos(start.rotation), st = Math.sin(start.tilt), ct = Math.cos(start.tilt)
   const fwd = dx * (-sr * ct) + dy * (-cr * ct) + dz * st
   const side = dx * cr + dy * -sr
@@ -85,6 +86,9 @@ export const classifyMove = (start, end) => {
   const a = [Math.abs(fwd), Math.abs(side), Math.abs(up)]
   const top = Math.max(...a)
   const second = [...a].sort((p, q) => q - p)[1]
+  // Dolly zoom (vertigo): the camera moves forward/back while the focal length runs the opposite way
+  // (push in + zoom out = fov grows, pull out + zoom in = fov shrinks)
+  if (zoomed) return top === a[0] && top >= 2 * second && (fwd > 0) === (dFov > 0) ? 'dolly-zoom' : 'move'
   if (top < 2 * second) return 'move' // no axis clearly dominant
   if (top === a[0]) return fwd > 0 ? 'push-in' : 'pull-out'
   if (top === a[1]) return side > 0 ? 'track-right' : 'track-left'
