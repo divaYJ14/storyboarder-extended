@@ -25,6 +25,8 @@ import {useServerConnect, SERVER_STATUS} from '../../../services/server'
 import { useTranslation } from 'react-i18next'
 import { useInsertImage } from '../../hooks/use-insert-image'
 import { LAYOUTS, LAYOUT_ORDER, usePanelPrefs, setLayout } from '../../utils/panelLayout'
+import { startFxPlacement, cancelFxPlacement, useFxPlacing } from '../../utils/fxPlacement'
+import { getSceneTime } from '../../utils/keyframeView'
 // because webpack
 const { shell } = require('electron')
 
@@ -52,7 +54,8 @@ const Toolbar = connect(
       createLight: SceneObjectCreators.createLight,
       createVolume: SceneObjectCreators.createVolume,
       createImage: SceneObjectCreators.createImage,
-      createArrow: SceneObjectCreators.createArrow
+      createArrow: SceneObjectCreators.createArrow,
+      createImpact: SceneObjectCreators.createImpact
     }
 )(
   React.memo(({
@@ -74,6 +77,7 @@ const Toolbar = connect(
     createVolume,
     createImage,
     createArrow,
+    createImpact,
 
     // props
     ipcRenderer,
@@ -220,6 +224,22 @@ const Toolbar = connect(
 
 
 
+    // Bullet impact: next click on a surface (shot view or free view) places it there.
+    // Starts 0.5 s before the current scene time, so the playhead shows the cloud right away.
+    const fxPlacing = useFxPlacing()
+    const onCreateImpactClick = () => {
+      if (fxPlacing) { cancelFxPlacement(); return }
+      startFxPlacement(hit => {
+        let id = THREE.Math.generateUUID()
+        initCamera()
+        const startTime = Math.round(((getSceneTime() || 0) - 0.5) * 100) / 100
+        undoGroupStart()
+        createImpact(id, camera.current, room.visible && roomObject3d, hit, startTime)
+        selectObject(id)
+        undoGroupEnd()
+      })
+    }
+
     const onSaveToBoardClick = () => {
       ipcRenderer.send('shot-generator:requestSaveShot')
     }
@@ -278,6 +298,10 @@ const Toolbar = connect(
       t("shot-generator.toolbar.arrow.tooltip.description", "Movement arrow for characters or the camera. Drawn as a 3D ribbon in the scene, so perspective is always correct. Use the Inspector to change width and how much it turns toward the camera."),
       null, "bottom center")
 
+    const impactTooltipEvents = useTooltip(
+      t("shot-generator.toolbar.impact.tooltip.title", "Add bullet impact"),
+      t("shot-generator.toolbar.impact.tooltip.description", "Click, then click a wall, object or the floor: hole, splinters, muzzle-bright flash and a dust cloud thrown out of the surface. Follows the timeline. Esc cancels."),
+      null, "bottom center")
     const vrTooltipEvents = useTooltip(t("shot-generator.toolbar.open-in-vr.tooltip.title"), t("shot-generator.toolbar.open-in-vr.tooltip.description"), null, "bottom center")
 
     const saveTooltipEvents = useTooltip(t("shot-generator.toolbar.save-to-board.tooltip.title"), t("shot-generator.toolbar.save-to-board.tooltip.description"), "CommandOrControl+S", "bottom center")
@@ -354,6 +378,14 @@ const Toolbar = connect(
               </div>
             )}
           </span>
+          <a href="#"
+             id="toolbar-add-impact"
+             className={fxPlacing ? 'active' : null}
+             onClick={preventDefault(onCreateImpactClick)}
+             {...impactTooltipEvents}>
+            <Icon src="icon-toolbar-impact"/>
+            <span>{fxPlacing ? t("shot-generator.toolbar.impact.placing", "Click a surface…") : t("shot-generator.toolbar.impact.title", "Bullet impact")}</span>
+          </a>
           <SetLibrary/>
         </div>
         <div className="toolbar__layout row">

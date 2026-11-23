@@ -17,6 +17,7 @@ import { buildShotMeta } from '../utils/shotMeta'
 import { keyframesOf, shotLengthOf, poseAt } from '../../shared/camera-keyframes'
 import { layoutCameraMoveSheet, presetPixels } from '../../shared/camera-move-sheet'
 import log from '../../shared/storyboarder-electron-log'
+import { renderFxAt, clearFxOverride } from '../utils/fxClock'
 
 // pixel count of the preview quality preset (prefs cameraMovePreviewQuality, default 800x450)
 const previewPixels = () => {
@@ -121,8 +122,11 @@ const renderCameraMove = (renderer, scene, originalCamera, state, aspectRatio) =
   const camera = originalCamera.clone()
   camera.layers.set(SHOT_LAYERS)
   renderer.setSize(width, height)
+  try {
   for (let i = 0; i < frames; i++) {
     const pose = poseAt(keys, i / fps)
+    // effects (bullet impact) at this frame's scene time
+    renderFxAt(i / fps)
     camera.position.set(pose.x, pose.z, pose.y)
     camera.rotation.set(pose.tilt, pose.rotation, pose.roll, 'YXZ')
     camera.fov = pose.fov
@@ -133,6 +137,7 @@ const renderCameraMove = (renderer, scene, originalCamera, state, aspectRatio) =
     // draw in the same task as the render (the WebGL drawing buffer is not preserved)
     ctx.drawImage(renderer.domElement, (i % cols) * width, Math.floor(i / cols) * height, width, height)
   }
+  } finally { clearFxOverride() }
 
   return {
     dataUrl: sheet.toDataURL('image/jpeg', 0.78),
@@ -159,8 +164,11 @@ const renderCameraMoveFrames = (renderer, scene, originalCamera, state, { width,
   camera.layers.set(SHOT_LAYERS)
   renderer.setSize(width, height)
   const files = []
+  try {
   for (let i = 0; i < frames; i++) {
     const pose = poseAt(keys, i / fps)
+    // effects (bullet impact) at this frame's scene time
+    renderFxAt(i / fps)
     camera.position.set(pose.x, pose.z, pose.y)
     camera.rotation.set(pose.tilt, pose.rotation, pose.roll, 'YXZ')
     camera.fov = pose.fov
@@ -174,6 +182,7 @@ const renderCameraMoveFrames = (renderer, scene, originalCamera, state, { width,
     fs.writeFileSync(file, data, 'base64')
     files.push(file)
   }
+  } finally { clearFxOverride() }
   return { fps, frames, width, height, files }
 }
 

@@ -18,6 +18,7 @@ import LightInspector from './Light'
 import CharacterInspector from './Character'
 import VolumeInspector from './Volume'
 import ArrowInspector from './Arrow'
+import ImpactInspector from './Impact'
 
 const InspectorComponents = {
   object: ObjectInspector,
@@ -26,7 +27,8 @@ const InspectorComponents = {
   light: LightInspector,
   character: CharacterInspector,
   volume: VolumeInspector,
-  arrow: ArrowInspector
+  arrow: ArrowInspector,
+  fx: ImpactInspector
 }
 
 const GeneralInspector = React.memo(({updateObject, sceneObject, storyboarderFilePath, selectedBone, updateCharacterSkeleton}) => {
