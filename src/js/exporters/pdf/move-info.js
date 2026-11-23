@@ -246,11 +246,15 @@ const moveInfo = (board, aspect) => {
   const custom = arrow && arrow.text && arrow.text.trim()
   const head = d ? d.head : (arrow ? (arrow.type.toUpperCase().replace(/-/g, ' ')) : 'CAMERA MOVE')
   // frames from the sheet: start, middle, end
-  let frames = null
+  // (frames = rectangles inside their file, frameFiles = file name of each, partSizes = [w, h] of each file)
+  let frames = null, frameFiles = null, partSizes = null
   if (sheet) {
     const a = t0 != null ? t0 * 1000 : 0
     const b = t1 != null ? t1 * 1000 : sheet.duration || (sheet.frames / sheet.fps) * 1000
-    frames = [a, (a + b) / 2, b].map(ms => Sheet.frameRect(sheet, Sheet.frameIndexAt(sheet, ms)))
+    const srcs = [a, (a + b) / 2, b].map(ms => Sheet.frameSource(sheet, Sheet.frameIndexAt(sheet, ms)))
+    frames = srcs.map(s => s.rect)
+    frameFiles = srcs.map(s => s.url)
+    partSizes = srcs.map(s => Sheet.partSize(sheet, s.part))
   }
   const hasTimes = t0 != null && t1 > t0
   const captions = hasTimes
@@ -264,6 +268,8 @@ const moveInfo = (board, aspect) => {
     endFrame: d ? d.endFrame : null,
     sheet,
     frames,
+    frameFiles,
+    partSizes,
     captions,
     label: d ? d.head.split(' + ').map(p => p.charAt(0) + p.slice(1).toLowerCase()).join(' + ') : null
   }

@@ -277,9 +277,10 @@ const drawImage = (doc, file, x, y, w, h) => {
 
 // Frame of the camera move sheet: cut out by o.frameImage (export page: Electron nativeImage),
 // otherwise the whole sheet clipped (pdfkit embeds it once per file)
-const sheetPath = (scene, sheet) => path.join(path.dirname(scene.storyboarderFilePath), 'images', sheet.url)
+// Long moves: each frame names its own sheet file (mv.frameFiles, see move-info.js)
+const sheetPath = (scene, url) => path.join(path.dirname(scene.storyboarderFilePath), 'images', url)
 const drawFrame = (doc, o, scene, board, mv, i, x, y, w, h) => {
-  const file = mv && mv.frames ? sheetPath(scene, mv.sheet) : null
+  const file = mv && mv.frames ? sheetPath(scene, (mv.frameFiles && mv.frameFiles[i]) || mv.sheet.url) : null
   if (!file || !fs.existsSync(file)) return drawImage(doc, imagePath(scene, board), x, y, w, h)
   const r = mv.frames[i]
   let buf = null
@@ -288,8 +289,9 @@ const drawFrame = (doc, o, scene, board, mv, i, x, y, w, h) => {
     doc.image(buf, x, y, { width: w, height: h })
   } else {
     const k = w / r[2], sh = mv.sheet
+    const [pw, ph] = mv.partSizes ? mv.partSizes[i] : [sh.cols * sh.width, Math.ceil(sh.frames / sh.cols) * sh.height]
     doc.save().rect(x, y, w, h).clip()
-    doc.image(file, x - r[0] * k, y - r[1] * k, { width: sh.cols * sh.width * k, height: Math.ceil(sh.frames / sh.cols) * sh.height * k })
+    doc.image(file, x - r[0] * k, y - r[1] * k, { width: pw * k, height: ph * k })
     doc.restore()
   }
   doc.save().lineWidth(0.5).strokeColor('#000').rect(x, y, w, h).stroke().restore()

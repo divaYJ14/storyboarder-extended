@@ -102,8 +102,8 @@ const renderCameraPlot = (renderer, scene, originalCamera) => {
 
 // Camera move (stage 1b, "precompute the images"): if the active camera has more than one keyframe,
 // render the move from the shot camera frame by frame (same shading as the board image) into one
-// JPEG sprite sheet. The main window plays it in the animatic instead of the still image.
-// Returns { dataUrl, fps, frames, cols, width, height, duration } or null.
+// JPEG sprite sheet (several files for long moves). The main window plays it in the animatic instead of the still image.
+// Returns { dataUrls, dataUrl, fps, frames, cols, width, height, perPart, parts, duration } or null.
 const renderCameraMove = (renderer, scene, originalCamera, state, aspectRatio) => {
   const present = state.undoable.present
   const cam = present.sceneObjects[present.activeCamera]
@@ -112,18 +112,27 @@ const renderCameraMove = (renderer, scene, originalCamera, state, aspectRatio) =
 
   const duration = shotLengthOf(state.board) // s
   const layout = layoutCameraMoveSheet(duration, aspectRatio, previewPixels())
-  const { fps, frames, cols, rows, width, height } = layout
+  const { fps, frames, cols, width, height, perPart, parts } = layout
 
+  // one canvas, refilled per file (part): frames of part k go to file k (see shared/camera-move-sheet.js)
   const sheet = document.createElement('canvas')
-  sheet.width = cols * width
-  sheet.height = rows * height
   const ctx = sheet.getContext('2d')
+  const dataUrls = []
+  const startPart = k => {
+    const n = Math.min(perPart, frames - k * perPart)
+    sheet.width = cols * width
+    sheet.height = Math.ceil(n / cols) * height
+    ctx.fillStyle = 'black'
+    ctx.fillRect(0, 0, sheet.width, sheet.height)
+  }
 
   const camera = originalCamera.clone()
   camera.layers.set(SHOT_LAYERS)
   renderer.setSize(width, height)
   try {
   for (let i = 0; i < frames; i++) {
+    const local = i % perPart
+    if (local === 0) startPart(i / perPart)
     const pose = poseAt(keys, i / fps)
     // effects (bullet impact) at this frame's scene time
     renderFxAt(i / fps)
@@ -135,13 +144,17 @@ const renderCameraMove = (renderer, scene, originalCamera, state, aspectRatio) =
     camera.updateMatrixWorld(true)
     renderer.render(scene, camera)
     // draw in the same task as the render (the WebGL drawing buffer is not preserved)
-    ctx.drawImage(renderer.domElement, (i % cols) * width, Math.floor(i / cols) * height, width, height)
+    ctx.drawImage(renderer.domElement, (local % cols) * width, Math.floor(local / cols) * height, width, height)
+    if (local === perPart - 1 || i === frames - 1) dataUrls.push(sheet.toDataURL('image/jpeg', 0.78))
   }
   } finally { clearFxOverride() }
+  sheet.width = sheet.height = 1
 
   return {
-    dataUrl: sheet.toDataURL('image/jpeg', 0.78),
-    fps, frames, cols, width, height,
+    // dataUrls[k] = file of part k; dataUrl = part 0 (older receivers)
+    dataUrls,
+    dataUrl: dataUrls[0],
+    fps, frames, cols, width, height, perPart, parts,
     duration: Math.round(duration * 1000)
   }
 }

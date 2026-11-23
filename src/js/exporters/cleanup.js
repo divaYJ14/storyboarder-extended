@@ -3,7 +3,7 @@ const path = require('path')
 const trash = require('trash')
 
 const boardModel = require('../models/board')
-const { cameraMoveFilename } = require('../shared/camera-move-sheet')
+const { cameraMoveFilename, sheetUrls } = require('../shared/camera-move-sheet')
 const util = require('../utils')
 
 const zip = (a, b) => a.map((v, n) => [v, b[n]])
@@ -123,10 +123,10 @@ const prepareCleanup = boardData => {
     cleanedData.boards.map(boardModel.boardFilenameForPosterFrame)
   )
 
-  let cameraMovePairs = zip(
-    originalData.boards.map(b => b.cameraMoveSheet && b.cameraMoveSheet.url),
-    cleanedData.boards.map(b => b.cameraMoveSheet && b.cameraMoveSheet.url)
-  ).filter(([a]) => !!a)
+  // all files (parts) of each sheet
+  let cameraMovePairs = flatten(pairs.map(([o, c]) =>
+    zip(sheetUrls(o.cameraMoveSheet), sheetUrls(c.cameraMoveSheet))
+  )).filter(([a]) => !!a)
 
   // concat file pairs
   let renamablePairs = [...layerFilenamePairs, ...thumbnailPairs, ...linkPairs, ...posterframePairs, ...cameraMovePairs]

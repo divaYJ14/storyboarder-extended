@@ -9,7 +9,7 @@ const {
 } = require('../models/board')
 
 const util = require('../utils')
-const { exportFramesFor, frameRect, hasCameraMove } = require('../shared/camera-move-sheet')
+const { exportFramesFor, frameSource, hasCameraMove } = require('../shared/camera-move-sheet')
 
 const DEFAULT_REFERENCE_LAYER_OPACITY = 0.75
 
@@ -162,7 +162,7 @@ const flattenBoardToCanvas = (board, canvas, size, projectFileAbsolutePath) => {
 /**
  * Precomputed camera move (stage 1b): flattens one image per move frame, with the frame of the
  * sprite sheet in place of the shot generator layer and the drawing layers on top.
- * Layer images and the sheet are loaded once.
+ * Layer images are loaded once, the sheet files (parts) one after another.
  * @param {object} board board with board.cameraMoveSheet
  * @param {array} size [width:int, height:int]
  * @param {string} projectFileAbsolutePath full path to .storyboarder project
@@ -175,9 +175,10 @@ const flattenCameraMoveFrames = async (board, size, projectFileAbsolutePath, dur
   const move = rendered || board.cameraMoveSheet
   const sources = (await getCanvasImageSourcesDataForBoard(board, projectFileAbsolutePath))
     .filter(source => source.layerIndex !== 0)
-  const sheet = rendered
-    ? null
-    : await getImage(path.join(path.dirname(projectFileAbsolutePath), 'images', move.url) + '?' + Math.random())
+  // sheet files (parts) are loaded one at a time, in frame order
+  const bust = '?' + Math.random()
+  let sheet = null
+  let sheetUrl = null
   const context = createWhiteContext(size)
   context.imageSmoothingQuality = 'high'
   for (let frame of exportFramesFor(move, durationMs)) {
@@ -187,7 +188,12 @@ const flattenCameraMoveFrames = async (board, size, projectFileAbsolutePath, dur
       const image = await getImage('file:///' + rendered.files[frame.index].replace(/\\/g, '/').replace(/^\/+/, ''))
       context.drawImage(image, 0, 0, size[0], size[1])
     } else {
-      const [sx, sy, sw, sh] = frameRect(move, frame.index)
+      const src = frameSource(move, frame.index)
+      if (src.url !== sheetUrl) {
+        sheet = await getImage(path.join(path.dirname(projectFileAbsolutePath), 'images', src.url) + bust)
+        sheetUrl = src.url
+      }
+      const [sx, sy, sw, sh] = src.rect
       context.drawImage(sheet, sx, sy, sw, sh, 0, 0, size[0], size[1])
     }
     flattenCanvasImageSourcesDataToContext(context, sources, size)

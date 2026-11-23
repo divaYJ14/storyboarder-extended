@@ -1,5 +1,6 @@
 const path = require('path')
 const util = require('../utils/index')
+const { sheetUrls } = require('../shared/camera-move-sheet')
 
 const boardFileImageSize = boardFileData =>
   (boardFileData.aspectRatio >= 1)
@@ -129,8 +130,8 @@ const getMediaDescription = board => {
       : {},
     ...(board.sg ? { sg: {
       plot: boardFilenameForCameraPlot(board),
-      // precomputed camera move (sprite sheet), see shared/camera-move-sheet.js
-      ...(board.cameraMoveSheet && board.cameraMoveSheet.url ? { cameraMove: board.cameraMoveSheet.url } : {})
+      // precomputed camera move (sprite sheet, one or more files), see shared/camera-move-sheet.js
+      ...(board.cameraMoveSheet && board.cameraMoveSheet.url ? { cameraMove: sheetUrls(board.cameraMoveSheet) } : {})
     } } : {})
   }
 }
@@ -146,7 +147,8 @@ const getMediaFilenames = board => {
     ...Object.values(media.layerThumbnails),
     ...media.sg ? Object.values(media.sg) : []
   ].reduce((coll, value) => {
-    if (value) coll.push(value)
+    if (Array.isArray(value)) coll.push(...value.filter(Boolean))
+    else if (value) coll.push(value)
     return coll
   }, [])
 }

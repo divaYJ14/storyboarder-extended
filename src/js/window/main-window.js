@@ -3780,9 +3780,11 @@ let duplicateBoard = async () => {
     })
 
     // precomputed camera move
-    if (cameraMoveSheet.hasCameraMove(boardSrc) && fs.existsSync(path.join(boardPath, 'images', boardSrc.cameraMoveSheet.url))) {
+    if (cameraMoveSheet.hasCameraMove(boardSrc) &&
+        cameraMoveSheet.sheetUrls(boardSrc.cameraMoveSheet).every(f => fs.existsSync(path.join(boardPath, 'images', f)))) {
       boardDst.cameraMoveSheet = { ...boardSrc.cameraMoveSheet, url: cameraMoveSheet.cameraMoveFilename(boardDst) }
-      filePairs.push({ from: boardSrc.cameraMoveSheet.url, to: boardDst.cameraMoveSheet.url })
+      const to = cameraMoveSheet.sheetUrls(boardDst.cameraMoveSheet)
+      cameraMoveSheet.sheetUrls(boardSrc.cameraMoveSheet).forEach((from, k) => filePairs.push({ from, to: to[k] }))
     } else {
       delete boardDst.cameraMoveSheet
     }
@@ -7890,11 +7892,8 @@ const saveToBoardFromShotGenerator = async ({ uid, data, images }) => {
 
   // precomputed camera move (keyframes): one JPEG sprite sheet, the still image above stays the board image
   if (images.cameraMove && images.cameraMove.dataUrl) {
-    const { dataUrl, ...move } = images.cameraMove
-    const url = cameraMoveSheet.cameraMoveFilename(board)
-    saveDataURLtoFile(dataUrl, url)
     // a fresh sheet is never stale; the 2D arrow (board.cameraMove) stays untouched
-    boardData.boards[index] = board = { ...board, cameraMoveSheet: { url, ...move, rev: Date.now() } }
+    boardData.boards[index] = board = { ...board, cameraMoveSheet: writeCameraMoveSheet(board, images.cameraMove) }
   } else if (board.cameraMoveSheet) {
     // no move anymore: board shows the still image again (the old file goes with the next cleanup)
     let { cameraMoveSheet, ...rest } = board
@@ -8108,15 +8107,34 @@ const retimeCurrentBoardMove = async () => {
   renderCameraMoveRow()
 }
 
+// Writes the sheet files of a move rendered by the Shot Generator ({ dataUrls | dataUrl, fps, ... }):
+// part 0 = board-N-UID-camera-move.jpg, part k = ...-camera-move-k.jpg (shared/camera-move-sheet.js).
+// Part files of an older, longer move are removed. Returns the board.cameraMoveSheet description.
+const writeCameraMoveSheet = (board, cameraMove) => {
+  const { dataUrl, dataUrls, ...move } = cameraMove
+  const list = dataUrls && dataUrls.length ? dataUrls : [dataUrl]
+  const url = cameraMoveSheet.cameraMoveFilename(board)
+  list.forEach((d, k) => saveDataURLtoFile(d, cameraMoveSheet.partUrl(url, k)))
+  try {
+    const dir = path.join(boardPath, 'images')
+    cameraMoveSheet.unusedPartFiles(fs.readdirSync(dir), url, list.length)
+      .forEach(f => fs.unlinkSync(path.join(dir, f)))
+  } catch (err) {
+    log.warn('camera move: could not remove old part files', err)
+  }
+  const sheet = { url, ...move, rev: Date.now() }
+  if (list.length > 1) sheet.parts = list.length
+  else { delete sheet.parts; delete sheet.perPart }
+  return sheet
+}
+
 // new sheet from the Shot Generator (it was outdated): store it like "Save to Board" does, nothing else
 ipcRenderer.on('saveCameraMove', (event, { uid, cameraMove }) => {
   const index = boardData.boards.findIndex(b => b.uid === uid)
   if (index < 0 || !cameraMove || !cameraMove.dataUrl) return
   const board = boardData.boards[index]
-  const { dataUrl, ...move } = cameraMove
-  const url = cameraMoveSheet.cameraMoveFilename(board)
-  saveDataURLtoFile(dataUrl, url)
-  boardData.boards[index] = { ...board, cameraMoveSheet: { url, ...move, rev: Date.now() } }
+  const move = writeCameraMoveSheet(board, cameraMove)
+  boardData.boards[index] = { ...board, cameraMoveSheet: move }
   markBoardFileDirty()
   cameraMovePlayer && cameraMovePlayer.invalidate()
   renderCameraMoveRow()
