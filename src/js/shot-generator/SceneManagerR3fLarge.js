@@ -35,6 +35,8 @@ import Light from './components/Three/Light'
 import Volume from './components/Three/Volume'
 import Image from './components/Three/Image'
 import Arrow from './components/Three/Arrow'
+import Impact from './components/Three/Impact'
+import { useFxPlacement } from './utils/fxPlacement'
 import InteractionManager from './components/Three/InteractionManager'
 import SGIkHelper from '../shared/IK/SGIkHelper'
 import SimpleErrorBoundary from './components/SimpleErrorBoundary'
@@ -166,6 +168,13 @@ const SceneManagerR3fLarge = connect(
     const arrowIds = useMemo(() => {
       return Object.values(sceneObjects).filter(o => o.type === 'arrow').map(o => o.id)
     }, [sceneObjectLength])
+
+    const fxIds = useMemo(() => {
+      return Object.values(sceneObjects).filter(o => o.type === 'fx').map(o => o.id)
+    }, [sceneObjectLength])
+
+    // "Bullet impact" in the toolbar: next click on a surface places the effect
+    useFxPlacement(renderData ? null : { scene, camera, gl })
 
     useEffect(() => {
       let sgIkHelper = SGIkHelper.getInstance()
@@ -495,6 +504,17 @@ const SceneManagerR3fLarge = connect(
                 isSelected={ selections.includes(id) }
                 updateObject={ updateObject }
                 objectRotationControl={ objectRotationControl.current }
+                />
+              </SimpleErrorBoundary>
+        })
+    }
+    {
+        fxIds.map(id => {
+            let sceneObject = sceneObjects[id]
+            return <SimpleErrorBoundary key={ id }>
+              <Impact
+                sceneObject={ sceneObject }
+                isSelected={ selections.includes(id) }
                 />
               </SimpleErrorBoundary>
         })

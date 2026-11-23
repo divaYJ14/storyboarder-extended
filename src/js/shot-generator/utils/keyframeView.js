@@ -48,3 +48,8 @@ export const usePlayhead = () => {
 let seeker = null
 export const setSeeker = fn => { seeker = fn }
 export const seek = t => { if (seeker) seeker(t) }
+// Scene time of the timeline (also while playing). null = no timeline mounted.
+// Read every frame by time-dependent effects (fx), so no listeners/state here.
+let sceneTime = null
+export const getSceneTime = () => sceneTime
+export const setSceneTime = value => { sceneTime = value == null ? null : value }

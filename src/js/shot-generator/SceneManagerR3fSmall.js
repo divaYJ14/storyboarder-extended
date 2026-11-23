@@ -17,6 +17,7 @@ import { topViewColors } from './components/IconsComponent/labelLayout'
 import path from 'path'
 import ModelObject from './components/Three/ModelObject'
 import Arrow from './components/Three/Arrow'
+import Impact from './components/Three/Impact'
 import ModelLoader from '../services/model-loader'
 import { useDraggingManager } from './hooks/use-dragging-manager'
 import useShadingEffect from './hooks/use-shading-effect'
@@ -77,6 +78,10 @@ const SceneManagerR3fSmall = connect(
 
     const arrowIds = useMemo(() => {
       return Object.values(sceneObjects).filter(o => o.type === 'arrow').map(o => o.id)
+    }, [sceneObjectLength])
+
+    const fxIds = useMemo(() => {
+      return Object.values(sceneObjects).filter(o => o.type === 'fx').map(o => o.id)
     }, [sceneObjectLength])
 
     const iconIds = useMemo(() => {
@@ -467,6 +472,16 @@ const SceneManagerR3fSmall = connect(
         arrowIds.map(id => {
           let sceneObject = sceneObjects[id]
           return <Arrow
+              key={ id }
+              sceneObject={ sceneObject }
+              isIcon={ true }
+              isSelected={ selections.includes(id) }/>
+        })
+    }
+    {
+        fxIds.map(id => {
+          let sceneObject = sceneObjects[id]
+          return <Impact
               key={ id }
               sceneObject={ sceneObject }
               isIcon={ true }

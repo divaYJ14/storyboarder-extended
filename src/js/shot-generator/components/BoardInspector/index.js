@@ -23,7 +23,7 @@ import {
   upsertKey, removeKeyAt, moveKey, setInterp, poseAt, timecode,
   CHANNELS, channelKeyIndices
 } from '../../../shared/camera-keyframes'
-import { setShowPath, useShowPath, setPlayhead, setSeeker } from '../../utils/keyframeView'
+import { setShowPath, useShowPath, setPlayhead, setSeeker, setSceneTime } from '../../utils/keyframeView'
 
 const INTERP_LABELS = { smooth: 'Smooth', linear: 'Linear', hold: 'Hold' }
 const PAD = 14            // px left/right inside the track area
@@ -174,6 +174,8 @@ const KeyframeTimeline = connect(
   useEffect(() => { if (selected != null && selected >= keys.length) setSelected(null) }, [keys.length])
   // playhead for the inspector diamond and for editing the key under it (not while playing)
   useEffect(() => { setPlayhead(playing ? null : t) }, [t, playing])
+  useEffect(() => { setSceneTime(t) }, [t])
+  useEffect(() => () => setSceneTime(null), [])
   useEffect(() => {
     setSeeker(time => { pause(); goTo(snap(time)) })
     return () => { setSeeker(null); setPlayhead(null) }
