@@ -58,7 +58,8 @@ class ShotItem {
     
     toString(t) {
         if(!this.camera) return
-        let focalLength = this.camera.getFocalLength()
+        // same mm as the Shot Generator inspector (shared/focal-length.js), not the explorer camera's aspect
+        let focalLength = require('../shared/focal-length').focalLengthExact(this.camera.fov)
         let index = indexIn(mms, focalLength)
         return `${this.size}, ${this.angle} ${t("shot-explorer.on")} ${this.character && this.character.userData.name}, ${mms[index]}mm`;
     }

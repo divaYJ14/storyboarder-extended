@@ -88,30 +88,41 @@ const blockArrow = (out, S, E, o, col, sw, openTail, bounds) => {
   if (openTail) out.push({ t: 'polyline', pts, stroke: col.stroke, sw })
 }
 
-// Curved block arrow for an arc (orbit): along the front half of an ellipse in the lower image part,
-// tip on the left (arc left) or right (arc right). Shaft = the curve offset to both sides, closed with the head.
-const ARC = { sw: 20, hw: 50, hl: 32 }
-const arcArrow = (out, frame, right, o, col, sw) => {
+// Curved block arrow for an arc (orbit): the front half of a flat ellipse in the lower image half, like a
+// circle on the floor around the subject seen in perspective. Even shaft width, straight cut at the tail,
+// head along the tangent; tip on the right (arc right) or left (arc left).
+// move.orbit.cx (optional, 0..1): horizontal centre = subject in the image.
+const ARC = { sw: 18, hw: 46, hl: 30 }
+const arcArrow = (out, frame, right, o, col, sw, orbit) => {
   const { x, y, w, h } = frame
-  const cx = x + w / 2, cy = y + h * 0.56, rx = w * 0.33, ry = h * 0.2
-  const N = 40, a0 = -25 * Math.PI / 180, a1 = 205 * Math.PI / 180
-  let pts = []
-  for (let i = 0; i <= N; i++) { const a = a0 + (a1 - a0) * i / N; pts.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a)]) }
-  if (right) pts.reverse() // the move runs along the front of the subject, the tip shows the direction
-  const tip = pts[pts.length - 1]
-  while (pts.length > 3 && Math.hypot(pts[pts.length - 1][0] - tip[0], pts[pts.length - 1][1] - tip[1]) < o.hl) pts.pop()
-  const neck = pts[pts.length - 1]
-  const nrm = i => {
-    const p = pts[Math.max(0, i - 1)], q = pts[Math.min(pts.length - 1, i + 1)]
-    const [ux, uy] = norm2(q[0] - p[0], q[1] - p[1])
-    return [-uy, ux]
+  const ocx = orbit && orbit.cx != null ? clamp(orbit.cx, 0.35, 0.65) : 0.5
+  const rx = w * 0.34, ry = h * 0.085
+  const cx = x + w * ocx, cy = y + h * 0.78
+  const D2R = Math.PI / 180
+  // sweep along the front (lower) half: from slightly behind on one side to slightly behind on the other
+  const aTail = right ? 192 * D2R : -12 * D2R, aTip = right ? -12 * D2R : 192 * D2R
+  const P = a => [cx + rx * Math.cos(a), cy + ry * Math.sin(a)]
+  const T = a => norm2(-rx * Math.sin(a), ry * Math.cos(a)) // tangent for increasing angle
+  const dirSign = aTip > aTail ? 1 : -1
+  // neck: walk back from the tip by the head length (arc length)
+  const N = 90, step = (aTip - aTail) / N
+  let aNeck = aTip, acc = 0
+  for (let i = N; i > 0; i--) {
+    const a = aTail + step * i, b = aTail + step * (i - 1)
+    const p = P(a), q = P(b)
+    acc += Math.hypot(p[0] - q[0], p[1] - q[1])
+    aNeck = b
+    if (acc >= o.hl) break
   }
   const L = [], R = []
-  pts.forEach((p, i) => {
-    const [nx, ny] = nrm(i), half = (o.sw / 2) * (0.55 + 0.45 * i / (pts.length - 1)) // thinner at the back
-    L.push([p[0] + nx * half, p[1] + ny * half]); R.push([p[0] - nx * half, p[1] - ny * half])
-  })
-  const [hx, hy] = norm2(tip[0] - neck[0], tip[1] - neck[1]), nx = -hy, ny = hx
+  const M = Math.max(8, Math.round(N * (aNeck - aTail) / (aTip - aTail)))
+  for (let i = 0; i <= M; i++) {
+    const a = aTail + (aNeck - aTail) * i / M
+    const p = P(a), [tx, ty] = T(a), nx = -ty * dirSign, ny = tx * dirSign
+    L.push([p[0] + nx * o.sw / 2, p[1] + ny * o.sw / 2]); R.push([p[0] - nx * o.sw / 2, p[1] - ny * o.sw / 2])
+  }
+  const neck = P(aNeck), [tx, ty] = T(aNeck), dx = tx * dirSign, dy = ty * dirSign, nx = -dy, ny = dx
+  const tip = [neck[0] + dx * o.hl, neck[1] + dy * o.hl]
   const poly = [...L, [neck[0] + nx * o.hw / 2, neck[1] + ny * o.hw / 2], tip, [neck[0] - nx * o.hw / 2, neck[1] - ny * o.hw / 2], ...R.reverse()]
   out.push({ t: 'poly', pts: poly, fill: col.fill, stroke: col.stroke, sw })
 }
@@ -170,7 +181,7 @@ const layout = (move, frame, opts = {}) => {
     })
   }
 
-  if (mv === 'arc-left' || mv === 'arc-right') arcArrow(prims, frame, mv === 'arc-right', sc(ARC), col, strokeW)
+  if (mv === 'arc-left' || mv === 'arc-right') arcArrow(prims, frame, mv === 'arc-right', sc(ARC), col, strokeW, move.orbit)
 
   // Pan/track/tilt: large arrow, grows open-ended out of the image edge (starts just outside, tip at 46 % or 54 %)
   let secondRect = null

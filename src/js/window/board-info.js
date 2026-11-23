@@ -1,13 +1,8 @@
 // Pure helper functions for the board panel and the caption below the board (no DOM, no dependency on the Shot Generator bundle)
 const CameraMove = require('../shared/camera-move')
 
-// Focal length in mm from the vertical fov – the same computation as in the Shot Generator (utils/shotChips.js focalLengthMm):
-// THREE.PerspectiveCamera with aspect ratio 2.348927875243665 (upstream), film width 35 mm
-const FAKE_ASPECT = 2.348927875243665
-const focalLengthMm = fov => {
-  const filmHeight = 35 / Math.max(FAKE_ASPECT, 1)
-  return Math.round(0.5 * filmHeight / Math.tan(Math.PI / 180 * 0.5 * fov))
-}
+// Focal length in mm from the vertical fov – the one computation of the Shot Generator (shared/focal-length.js)
+const { focalLengthMm } = require('../shared/focal-length')
 
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 

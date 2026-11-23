@@ -1,7 +1,7 @@
 // Shot chips (size/angle/framing) and focal length: shared source for the camera inspector (chips)
 // and the image info HUD in the shot camera panel, so both show the same terms and values.
-import * as THREE from 'three'
 import { ShotSizes, ShotAngles } from './cameraUtils'
+const FocalLength = require('../../shared/focal-length')
 
 // Chip -> value in utils/cameraUtils
 export const SIZE_CHIPS = [
@@ -30,13 +30,9 @@ const FRAMING_LABEL = { single: 'Single', ots: 'OTS', two: 'Two shot', pov: 'POV
 // long form of the angle for the HUD (chip "Eye" -> "Eye level")
 const ANGLE_LONG = { Low: 'Low angle', Eye: 'Eye level', High: 'High angle', Overhead: 'Overhead' }
 
-// Focal length in mm from the vertical fov – exactly as in the camera inspector ("Lens"),
-// the camera symbol of the top view and the panel header (aspect ratio 2.3489 as upstream)
-const fakeCamera = new THREE.PerspectiveCamera(50, 2.348927875243665)
-export const focalLengthMm = fov => {
-  fakeCamera.fov = fov
-  return Math.round(fakeCamera.getFocalLength())
-}
+// Focal length in mm from the vertical fov – one computation for every display (shared/focal-length.js,
+// same as the camera inspector "Lens": aspect ratio 2.3489 as upstream)
+export const focalLengthMm = FocalLength.focalLengthMm
 
 const labelFor = (chips, value) => {
   const hit = chips.find(([, v]) => v !== null && v === value)

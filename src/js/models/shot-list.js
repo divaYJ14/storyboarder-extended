@@ -8,7 +8,8 @@ const fountainDataParser = require('../fountain-data-parser')
 const degToRad = deg => deg * Math.PI / 180
 const radToDeg = rad => rad * 180 / Math.PI
 
-const getFovAsFocalLength = (fov, aspect) => new PerspectiveCamera(fov, aspect).getFocalLength()
+// same mm as the Shot Generator inspector (shared/focal-length.js), independent of the board aspect
+const getFovAsFocalLength = (fov, aspect) => require('../shared/focal-length').focalLengthExact(fov)
 
 const comparable = (a, b, tolerance) => Math.abs(a - b) < tolerance
 

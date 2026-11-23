@@ -301,19 +301,27 @@ const frameTag = (doc, text, x, y, h) => {
   doc.restore()
 }
 
-// Dashed end frame in the start image (B3), after the arrows
+// Dashed end frame in the start image (B3), after the arrows. ef.quad = the end camera's view projected
+// into the start image ([TL, TR, BR, BL] in image sizes, a quadrilateral in perspective); clipped to the image.
 const queueEndFrame = (pending, ef, rect) => {
-  if (!ef) return
+  if (!ef || !ef.quad) return
   pending.push({ draw: doc => {
-    const w = rect.w * ef.w, h = w * rect.h / rect.w
-    const x = rect.x + rect.w * ef.cx - w / 2, y = rect.y + rect.h * ef.cy - h / 2
-    doc.save().lineWidth(2.6).strokeColor('#fff').rect(x, y, w, h).stroke()
-    doc.lineWidth(1.3).dash(5, { space: 3 }).strokeColor('#151515').rect(x, y, w, h).stroke().undash()
-    doc.font(BOLD).fontSize(6.5)
+    const pts = ef.quad.map(([u, v]) => [rect.x + rect.w * u, rect.y + rect.h * v])
+    doc.save().rect(rect.x, rect.y, rect.w, rect.h).clip()
+    doc.polygon(...pts).lineWidth(2.6).lineJoin('miter').strokeColor('#fff').stroke()
+    doc.polygon(...pts).lineWidth(1.3).dash(5, { space: 3 }).strokeColor('#151515').stroke().undash()
+    doc.restore()
+    // label above the upper right corner, kept inside the image
+    doc.save().font(BOLD).fontSize(6.5)
     const tw = doc.widthOfString(ef.label)
+    const [tr, tl] = [pts[1], pts[0]]
+    let lx = Math.min(tr[0], rect.x + rect.w) - 2 - tw
+    let ly = Math.min(tr[1], tl[1]) - 9
+    lx = Math.max(rect.x + 2, Math.min(rect.x + rect.w - 2 - tw, lx))
+    ly = Math.max(rect.y + 2, Math.min(rect.y + rect.h - 10, ly))
     doc.lineWidth(2).lineJoin('round').strokeColor('#151515').fillColor('#fff')
-    doc.text(ef.label, x + w - 2 - tw, y - 9, { lineBreak: false, stroke: true, fill: true })
-    doc.fillColor('#fff').text(ef.label, x + w - 2 - tw, y - 9, { lineBreak: false })
+    doc.text(ef.label, lx, ly, { lineBreak: false, stroke: true, fill: true })
+    doc.fillColor('#fff').text(ef.label, lx, ly, { lineBreak: false })
     doc.restore()
   } })
 }
@@ -443,19 +451,29 @@ const measureRows = (doc, rows, g, o, anyMove) => {
     const tw = side ? Wc - (imgMaxW + 2 * padX) - 12 : imgMaxW
     row.tiles = row.boards.map(({ board, scene, mv, style, units }) => {
       const lines = textLines(board, o, mv)
-      // text under a wide tile runs over its whole width
-      const w = side ? tw : (style === 'b1' ? g.w - 2 * padX : (units > 1 ? slotW(units) - 2 * padX : tw))
-      return { board, scene, mv, style, units, lines, tw: w, textH: linesHeight(doc, lines, size, w) }
+      // text width at image scale s = width of what is drawn above it (never wider than the image):
+      // B1 -> whole row, B2/B3 -> start image + stack, otherwise -> the image
+      const avail = slotW(units) - 2 * padX
+      const twAt = side ? () => tw
+        : style === 'b1' ? () => g.w - 2 * padX
+        : (mv && (style === 'b2' || style === 'b3')) ? s => {
+          const iw = Math.min(imgMaxW * s, (avail - 3 + 1.5 * aspect) / 1.5)
+          return Math.min(avail, iw + 3 + iw / 2 - 1.5 * aspect)
+        }
+        : s => imgMaxW * s
+      const textHAt = s => linesHeight(doc, lines, size, twAt(s))
+      return { board, scene, mv, style, units, lines, twAt, textHAt, tw: twAt(1), textH: textHAt(1) }
     })
     const capH = row.tiles.some(t => t.style === 'b1') ? CAPTION_H : 0
     Object.assign(row, { aspect, imgMaxW, tw, textH: Math.max(...row.tiles.map(t => t.textH)), headingH: row.heading ? HEADING_H : 0, topH, padX, padY, side, Wc, capH })
+    row.textHAt = s => Math.max(...row.tiles.map(t => t.textHAt(s)))
   }
   const rowH = (row, s, textH) => {
     const imgBlock = row.imgMaxW * s / row.aspect + 2 * row.padY + row.capH
     const body = row.side ? Math.max(imgBlock, textH) : imgBlock + (textH ? 3 + textH : 0)
     return row.headingH + row.topH + body
   }
-  const total = (s, f) => rows.reduce((sum, row) => sum + rowH(row, s, row.textH * f), 0) + Math.max(0, rows.length - 1) * GAP_Y
+  const total = (s, f) => rows.reduce((sum, row) => sum + rowH(row, s, row.textHAt(s) * f), 0) + Math.max(0, rows.length - 1) * GAP_Y
   let s = 1
   while (s > MIN_SCALE && total(s, 1) > g.h) s -= 0.02
   let f = 1
@@ -466,10 +484,12 @@ const measureRows = (doc, rows, g, o, anyMove) => {
   let y = g.y
   for (const row of rows) {
     row.s = s
+    row.textH = row.textHAt(s)
+    row.tiles.forEach(t => { t.tw = t.twAt(s) })
     row.iw = row.imgMaxW * s
     row.ih = row.iw / row.aspect
     row.textShown = row.textH * f
-    row.natural = rowH(row, 1, row.textH) // Height without shrinking: grows with the text
+    row.natural = rowH(row, 1, row.textHAt(1)) // Height without shrinking: grows with the text
     row.h = rowH(row, s, row.textShown)
     row.y = y
     // tile positions (also for clicks in the preview): x moves on by the slot width
