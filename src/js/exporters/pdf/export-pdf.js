@@ -11,6 +11,8 @@ const moment = require('moment')
 
 const pkg = require('../../../../package.json')
 const CameraMove = require('../../shared/camera-move')
+// log file in the app, console in Node test harnesses (no Electron there)
+const logWarn = (...args) => { try { require('../../shared/storyboarder-electron-log').warn(...args) } catch (e) { console.warn(...args) } }
 const MoveInfo = require('./move-info')
 const BoardInfo = require('../../window/board-info')
 const stringContainsForeign = require('./string-contains-foreign')
@@ -281,7 +283,7 @@ const drawFrame = (doc, o, scene, board, mv, i, x, y, w, h) => {
   if (!file || !fs.existsSync(file)) return drawImage(doc, imagePath(scene, board), x, y, w, h)
   const r = mv.frames[i]
   let buf = null
-  if (o.frameImage) { try { buf = o.frameImage(file, r) } catch (e) { buf = null } }
+  if (o.frameImage) { try { buf = o.frameImage(file, r) } catch (e) { buf = null; logWarn(`PDF export: could not cut frame ${i} out of the camera move sheet ${file} (board ${board.uid}), using the whole sheet clipped`, e) } }
   if (buf) {
     doc.image(buf, x, y, { width: w, height: h })
   } else {
@@ -329,7 +331,21 @@ const queueEndFrame = (pending, ef, rect) => {
 
 // Camera arrows are drawn after all boards of a page (they extend beyond the image edge)
 const flushArrows = (doc, pending) => {
-  for (const { move, rect, compact, overhang, draw } of pending) if (draw) draw(doc); else CameraMove.toPDF(doc, CameraMove.layout(move, rect, { compact: compact || CameraMove.TWO_FRAMES.includes(move.type), overhang }).prims)
+  for (const { move, rect, compact, overhang, draw } of pending) {
+    if (draw) { draw(doc); continue }
+    const { prims } = CameraMove.layout(move, rect, { compact: compact || CameraMove.TWO_FRAMES.includes(move.type), overhang })
+    // overhang: the outline stays inside the image, so the part outside gets the same light margin as in the main window
+    // (camera-move-layer__margin), otherwise white arrows would vanish on the white page (Yannic 23.11.)
+    const over = overhang ? CameraMove.primsOverflow(prims, rect) : 0
+    if (over > 0.5) {
+      const m = over + 8 * rect.w / 360
+      doc.save()
+      doc.rect(rect.x - m, rect.y - m, rect.w + 2 * m, rect.h + 2 * m).rect(rect.x, rect.y, rect.w, rect.h).fill('#e9e9e6', 'even-odd')
+      doc.rect(rect.x - m, rect.y - m, rect.w + 2 * m, rect.h + 2 * m).lineWidth(0.5).stroke('#9a9aa2')
+      doc.restore()
+    }
+    CameraMove.toPDF(doc, prims)
+  }
   pending.length = 0
 }
 

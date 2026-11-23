@@ -2,6 +2,7 @@
 // connection of two boards in the thumbnail strip. Geometry: shared/camera-move.js
 const CameraMove = require('../shared/camera-move')
 const MoveInfo = require('../exporters/pdf/move-info')
+const log = require('../shared/storyboarder-electron-log')
 
 const NS = 'http://www.w3.org/2000/svg'
 const SHOW_KEY = 'sb.cameraMove.show'
@@ -344,7 +345,7 @@ class CameraMoveView {
     const board = this.board()
     if (!board || board.cameraMove || !board.sg || !board.sg.data) return null
     let a = null
-    try { a = MoveInfo.suggestedArrow(board, this.opts.getAspectRatio ? this.opts.getAspectRatio() : 16 / 9) } catch (e) { a = null }
+    try { a = MoveInfo.suggestedArrow(board, this.opts.getAspectRatio ? this.opts.getAspectRatio() : 16 / 9) } catch (e) { a = null; log.warn(`Camera arrows: could not derive the arrow from the keyframes (board ${board && board.uid})`, e) }
     if (a && CameraMove.MOVES.some(x => x.key === a.type)) return a
     const m = board.sg.data.shotMeta && board.sg.data.shotMeta.move
     return m && m !== 'static' && m !== 'pan-next' && CameraMove.MOVES.some(x => x.key === m) ? { type: m } : null
@@ -409,17 +410,11 @@ class CameraMoveView {
     const two = CameraMove.TWO_FRAMES.includes(mv.type)
     const d = two ? CameraMove.secondOffset(mv) : { dx: 0, dy: 0 }
     const span = 1 + Math.max(Math.abs(d.dx), Math.abs(d.dy))
-    // push/pull with overhang: board plus margin must fit (margin measured on the current frame)
-    let ovZoom = 0.8
-    const f = this.frame()
-    if (!two && f && f.w > 10 && CameraMove.HAS_OVERHANG.includes(mv.type)) {
-      const { prims } = CameraMove.layout(mv, f, { size: this.arrowSize(), overhang: CameraMove.overhangOf(mv, this.overhangDefault()) })
-      const m = CameraMove.primsOverflow(prims, f) + 8 * f.w / 360
-      ovZoom = Math.min(0.8, 0.94 / (1 + 2 * Math.max(m / f.w, m / f.h)))
-    }
-    const zoom = two ? Math.max(0.35, 0.92 / span) : ovZoom
+    // push/pull: the overhang (arrows and light margin outside the image) does not change the size, it reaches
+    // into the free space around the board and may be cut off at the stage edge (Yannic 23.11.)
+    const zoom = two ? Math.max(0.35, 0.92 / span) : 0.8
     // zoomCenter also resets the position, otherwise the shift would accumulate
-    if (two || CameraMove.HAS_OVERHANG.includes(mv.type) || sp.sketchPane.zoom > zoom) sp.zoomCenter(Math.min(two ? sp.sketchPane.zoom : 1, zoom))
+    if (two || sp.sketchPane.zoom > zoom) sp.zoomCenter(Math.min(sp.sketchPane.zoom, zoom))
     if (two) {
       const c = sp.sketchPane.sketchPaneContainer
       c.position.x -= sp.sketchPane.width * c.scale.x * d.dx / 2

@@ -80,7 +80,8 @@ const norm2 = (x, y) => { const l = Math.hypot(x, y) || 1; return [x / l, y / l]
 
 // Block arrow S -> E. o: sw shaft width, hw head width, hl head length, barb pulls the barbs back, taper (shaft narrower at the back).
 // openTail: outline only around the head and shaft sides, open at the back (the arrow grows out of the image edge).
-const blockArrow = (out, S, E, o, col, sw, openTail, bounds) => {
+// clip: { x, y, w, h } = the outline is drawn only inside this rectangle (overhang: no outline outside the image)
+const blockArrow = (out, S, E, o, col, sw, openTail, bounds, clip) => {
   const [dx, dy] = norm2(E[0] - S[0], E[1] - S[1]), nx = -dy, ny = dx
   const L = Math.hypot(E[0] - S[0], E[1] - S[1])
   // short arrows: the head shrinks too, so the tip never falls behind the shaft
@@ -99,7 +100,7 @@ const blockArrow = (out, S, E, o, col, sw, openTail, bounds) => {
     const my = Math.max(0, bounds.y - Math.min(...ys)) - Math.max(0, Math.max(...ys) - (bounds.y + bounds.h))
     pts.forEach(q => { q[0] += mx; q[1] += my })
   }
-  out.push({ t: 'poly', pts, fill: col.fill, stroke: openTail ? null : col.stroke, sw })
+  out.push({ t: 'poly', pts, fill: col.fill, stroke: openTail ? null : col.stroke, sw, ...(clip && !openTail ? { clip: { x: clip.x, y: clip.y, w: clip.w, h: clip.h } } : {}) })
   if (openTail) out.push({ t: 'polyline', pts, stroke: col.stroke, sw })
 }
 
@@ -204,10 +205,10 @@ const layout = (move, frame, opts = {}) => {
       const out = [p[0] - ux * len * ov, p[1] - uy * len * ov] // outer end on the diagonal
       if (mv === 'push-in' || mv === 'dolly-zoom-in') {
         const a = ov ? out : lerp(p, q, 0.02)
-        blockArrow(prims, a, [a[0] + ux * len, a[1] + uy * len], sc(PUSH_IMG), col, strokeW, false, ov ? null : frame)
+        blockArrow(prims, a, [a[0] + ux * len, a[1] + uy * len], sc(PUSH_IMG), col, strokeW, false, ov ? null : frame, ov ? frame : null)
       } else {
         const b = ov ? out : lerp(q, p, 0.98)
-        blockArrow(prims, [b[0] + ux * len, b[1] + uy * len], b, sc(PUSH_IMG), col, strokeW, false, ov ? null : frame)
+        blockArrow(prims, [b[0] + ux * len, b[1] + uy * len], b, sc(PUSH_IMG), col, strokeW, false, ov ? null : frame, ov ? frame : null)
       }
     })
   }
@@ -260,6 +261,13 @@ const layout = (move, frame, opts = {}) => {
 const n = v => Math.round(v * 10) / 10
 const ptsAttr = pts => pts.map(q => n(q[0]) + ',' + n(q[1])).join(' ')
 const toSVG = prims => prims.map(p => {
+  if (p.t === 'poly' && p.stroke && p.clip) {
+    // outline only inside the clip rectangle (the image): fill everywhere, outline in a nested, clipping <svg>
+    const c = p.clip, pts = ptsAttr(p.pts)
+    return `<polygon points="${pts}" fill="${p.fill}" stroke="none"/>` +
+      `<svg x="${n(c.x)}" y="${n(c.y)}" width="${n(c.w)}" height="${n(c.h)}" viewBox="${n(c.x)} ${n(c.y)} ${n(c.w)} ${n(c.h)}" overflow="hidden">` +
+      `<polygon points="${pts}" fill="none" stroke="${p.stroke}" stroke-width="${n(p.sw)}" stroke-linejoin="round"/></svg>`
+  }
   if (p.t === 'poly') {
     return `<polygon points="${ptsAttr(p.pts)}" fill="${p.fill}"` +
       (p.stroke ? ` stroke="${p.stroke}" stroke-width="${n(p.sw)}" stroke-linejoin="round"` : ' stroke="none"') +
@@ -285,7 +293,14 @@ const toPDF = (doc, prims) => {
     if (p.t === 'poly') {
       doc.polygon(...p.pts)
       doc.fillOpacity(p.opacity != null ? p.opacity : 1)
-      if (p.stroke) doc.lineWidth(p.sw).lineJoin('round').fillAndStroke(p.fill, p.stroke)
+      if (p.stroke && p.clip) {
+        // outline only inside the image (overhang): fill everywhere, then the outline clipped to the frame
+        doc.fill(p.fill)
+        doc.save()
+        doc.rect(p.clip.x, p.clip.y, p.clip.w, p.clip.h).clip()
+        doc.polygon(...p.pts).lineWidth(p.sw).lineJoin('round').stroke(p.stroke)
+        doc.restore()
+      } else if (p.stroke) doc.lineWidth(p.sw).lineJoin('round').fillAndStroke(p.fill, p.stroke)
       else doc.fill(p.fill)
       doc.fillOpacity(1)
     } else if (p.t === 'polyline') {
