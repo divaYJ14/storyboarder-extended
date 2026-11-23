@@ -1,5 +1,6 @@
 // Keyboard axis control for the selected objects/characters (fork), in every viewport:
-//   hold X / Y / Z while dragging = move only along that axis (Y = height, like in three.js)
+//   hold X / Y / Z while dragging = move only along that axis (Z = height, like the Inspector;
+//   the lock value uses the redux/Inspector names: x = side, y = depth, z = height)
 //   arrows = nudge on the floor (relative to the shot camera, snapped to 90°), Shift = bigger steps
 //   Page Up / Page Down = height, End = drop to floor (same as Ctrl+B)
 // Only active while something movable other than a camera is selected; otherwise the keys keep

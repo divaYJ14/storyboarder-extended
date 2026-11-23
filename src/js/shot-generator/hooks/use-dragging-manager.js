@@ -95,10 +95,10 @@ const useDraggingManager = (useIcons) => {
                 target.updateMatrixWorld(true)
                 prevMouse.current = mouse
               } else {
-                // X / Y / Z held (axisKeys): only that axis; three y = height = redux z, three z = redux y
+                // X / Y / Z held (axisKeys, Inspector names): only that axis; redux z = height = three y, redux y = three z
                 const lock = getAxisLock(), s0 = starts.current[selection]
                 if (lock && s0) {
-                  if (lock === 'y') {
+                  if (lock === 'z') {
                     const h = Math.max(0, intersection.current.y - offsets.current[selection].y)
                     target.position.set( s0.x, h, s0.z )
                     objectChanges.current[selection] = { x: s0.x, y: s0.z, z: h }

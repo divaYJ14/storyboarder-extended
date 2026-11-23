@@ -57,6 +57,23 @@ const matchesQuery = (preset, categoryLabel, query) => {
     (w.length >= 3 && Object.keys(GERMAN).some(de => de.startsWith(w) && hasWordStart(hay, GERMAN[de])))
   )
 }
+// Search rank, judged on the visible name first: 0 = every word starts a word of the name,
+// 1 = every word is in the name, some only inside a word ("sit" in "hesitant", from 2 letters),
+// 2 = found only via keywords/category (also inside a word), -1 = no match.
+// Results: rank 0 first, then 1, then 2; alphabetical within each group.
+const wordStartHit = (hay, w) => hasWordStart(hay, w) ||
+  (GERMAN[w] && hasWordStart(hay, GERMAN[w])) ||
+  (w.length >= 3 && Object.keys(GERMAN).some(de => de.startsWith(w) && hasWordStart(hay, GERMAN[de])))
+const rankIn = (hay, words) =>
+  words.every(w => wordStartHit(hay, w)) ? 0
+  : words.every(w => wordStartHit(hay, w) || (w.length >= 2 && hay.includes(w))) ? 1 : -1
+const matchRank = (preset, categoryLabel, query) => {
+  const words = (query || '').toLowerCase().split(/\s+/).filter(Boolean)
+  if (!words.length) return 0
+  const inName = rankIn((preset.name || '').toLowerCase(), words)
+  if (inName >= 0) return inName
+  return rankIn(`${textOf(preset)} ${categoryLabel.toLowerCase()}`, words) >= 0 ? 2 : -1
+}
 
 const ALL_CATEGORIES = [...CATEGORIES, OTHER, CUSTOM]
 
@@ -103,4 +120,4 @@ const suggestionsFor = (vocabulary, query, limit = 8) => {
   return vocabulary.filter(v => v.startsWith(w) && v !== w).slice(0, limit)
 }
 
-module.exports = { ALL_CATEGORIES, CUSTOM, categoryOf, matchesQuery, naturalCompare, groupFamilies, vocabularyOf, suggestionsFor }
+module.exports = { ALL_CATEGORIES, CUSTOM, categoryOf, matchesQuery, matchRank, naturalCompare, groupFamilies, vocabularyOf, suggestionsFor }

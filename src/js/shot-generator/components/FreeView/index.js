@@ -431,8 +431,8 @@ const AxisHint = connect(state => ({ active: hasNudgeTargets(state) }))(({ activ
   return (
     <span className="free-view__hint">
       { lock
-        ? <>{ ax(lock) } { { x: t("shot-generator.free-view.axis-x", "side"), y: t("shot-generator.free-view.axis-y", "height"), z: t("shot-generator.free-view.axis-z", "depth") }[lock] } {t("shot-generator.free-view.hint-axis-locked", "only")} · <b>{t("shot-generator.free-view.hint-drag", "Drag")}</b> {t("shot-generator.free-view.hint-axis-move", "moves along this axis")}</>
-        : <><b>{t("shot-generator.free-view.hint-hold", "Hold")}</b> { ax('x') } { ax('y') } { ax('z') } {t("shot-generator.free-view.hint-axis", "axis (Y = height)")} · <b>← → ↑ ↓</b> {t("shot-generator.free-view.hint-nudge", "nudge")} · <b>Shift</b> ×5 · <b>PgUp PgDn</b> {t("shot-generator.free-view.hint-height", "height")} · <b>End</b> {t("shot-generator.free-view.hint-floor", "floor")} · <b>W E R</b></> }
+        ? <>{ ax(lock) } { { x: t("shot-generator.free-view.axis-x", "side"), y: t("shot-generator.free-view.axis-y", "depth"), z: t("shot-generator.free-view.axis-z", "height") }[lock] } {t("shot-generator.free-view.hint-axis-locked", "only")} · <b>{t("shot-generator.free-view.hint-drag", "Drag")}</b> {t("shot-generator.free-view.hint-axis-move", "moves along this axis")}</>
+        : <><b>{t("shot-generator.free-view.hint-hold", "Hold")}</b> { ax('x') } { ax('y') } { ax('z') } {t("shot-generator.free-view.hint-axis", "axis (Z = height)")} · <b>← → ↑ ↓</b> {t("shot-generator.free-view.hint-nudge", "nudge")} · <b>Shift</b> ×5 · <b>PgUp PgDn</b> {t("shot-generator.free-view.hint-height", "height")} · <b>End</b> {t("shot-generator.free-view.hint-floor", "floor")} · <b>W E R</b></> }
     </span>
   )
 })
@@ -505,7 +505,7 @@ const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera,
     const apply = () => {
       frame = null
       const lock = getAxisLock()
-      const vertical = lock === 'y' || (!lock && shiftStart)
+      const vertical = lock === 'z' || (!lock && shiftStart)
       const p = apiRef.current.ray(last).intersectPlane(vertical ? planes.vertical : planes.floor, new THREE.Vector3())
       if (!p) return
       const d = p.sub(hit.point)
@@ -514,7 +514,7 @@ const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera,
         dispatch(updateObject(id, vertical
           ? { x: s.x, y: s.y, z: Math.max(0, s.z + d.y) }
           : lock === 'x' ? { x: s.x + d.x, y: s.y, z: s.z }
-          : lock === 'z' ? { x: s.x, y: s.y + d.z, z: s.z }
+          : lock === 'y' ? { x: s.x, y: s.y + d.z, z: s.z }
           : { x: s.x + d.x, y: s.y + d.z, z: s.z }))
       }))
     }

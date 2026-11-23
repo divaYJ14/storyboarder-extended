@@ -24,7 +24,7 @@ import Modal from '../../Modal'
 import { filepathFor } from '../../../utils/filepathFor'
 import deepEqualSelector from './../../../../utils/deepEqualSelector'
 import PosePresetInspectorItem from './PosePresetInspectorItem'
-import { ALL_CATEGORIES, categoryOf, matchesQuery, naturalCompare, groupFamilies, vocabularyOf, suggestionsFor } from '../../../utils/poseLibrary'
+import { ALL_CATEGORIES, categoryOf, matchRank, naturalCompare, groupFamilies, vocabularyOf, suggestionsFor } from '../../../utils/poseLibrary'
 import Grid from '../../Grid'
 import Scrollable from '../../Scrollable';
 import { currentPoseId } from '../../../utils/currentPose'
@@ -113,8 +113,10 @@ React.memo(({
   const colWidth = libWidth ? (libWidth - 10) / cols : 68
   const imageHeight = Math.round(Math.max(50, colWidth - 6) * 100 / 68)
   // narrow columns get one more line for the name, so long names are not cut
-  const nameLines = colWidth < 90 ? 4 : 3
-  const itemHeight = imageHeight + 8 + nameLines * 14
+  // large view: tighter rows (names rarely need more than two lines in the wide columns there)
+  const nameLines = isLarge ? (colWidth < 90 ? 3 : 2) : (colWidth < 90 ? 4 : 3)
+  const namePad = isLarge ? 3 : 8
+  const itemHeight = imageHeight + namePad + nameLines * 14
 
   // fork: pose families (same name, different number) as open/closable groups
   const [openFamilies, setOpenFamilies] = useState(() => new Set())
@@ -150,8 +152,9 @@ React.memo(({
     setSuggestIndex(-1)
   }
 
+  // word-start matches first, then matches inside a word; alphabetical within each group
   const matching = useMemo(
-    () => presets.filter(p => matchesQuery(p.preset, p.category.label, query)),
+    () => presets.map(p => ({ ...p, rank: matchRank(p.preset, p.category.label, query) })).filter(p => p.rank >= 0),
     [presets, query]
   )
   const counts = useMemo(() => {
@@ -160,8 +163,8 @@ React.memo(({
     return c
   }, [matching])
   const results = useMemo(
-    () => matching.filter(p => !category || p.category.key === category).map(p => p.preset)
-      .sort((a, b) => naturalCompare(a.name, b.name)),
+    () => matching.filter(p => !category || p.category.key === category)
+      .sort((a, b) => (a.rank - b.rank) || naturalCompare(a.preset.name, b.preset.name)).map(p => p.preset),
     [matching, category]
   )
   const display = useMemo(() => groupFamilies(results, openFamilies), [results, openFamilies])
@@ -345,7 +348,7 @@ React.memo(({
         </button>
       </div>
    </Modal>
-   <div ref={ libRef } style={{ '--pose-name-lines': nameLines }} className={ 'thumbnail-search column pose-library' + (isLarge ? ' pose-library--large' : '') + (forceLarge ? ' pose-library--panel' : '') }>
+   <div ref={ libRef } style={{ '--pose-name-lines': nameLines, '--pose-name-pad': namePad + 'px' }} className={ 'thumbnail-search column pose-library' + (isLarge ? ' pose-library--large' : '') + (forceLarge ? ' pose-library--panel' : '') }>
       { isLarge && <div className="pose-library__title">
         <span>{t("shot-generator.inspector.pose-preset.library", "Pose library")}</span>
         <a href="#" onClick={ e => { e.preventDefault(); setLarge(false) } }>✕</a>
