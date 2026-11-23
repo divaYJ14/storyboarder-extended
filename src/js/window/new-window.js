@@ -1,3 +1,5 @@
+// unhandled errors: log with stack + error dialog (like the main window)
+require('../shared/catch-renderer-errors').catchRendererErrors('New project window')
 const { ipcRenderer, shell } = require('electron')
 const remote = require('@electron/remote')
 

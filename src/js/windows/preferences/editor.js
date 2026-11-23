@@ -2,6 +2,8 @@
 // Changes apply immediately: prefs.set(..., sync) + 'prefs:change' (primitive top-level values) to main.js,
 // which passes them on to the main window and the Shot Generator.
 require('electron-redux/preload')
+// unhandled errors: log with stack + error dialog (like the main window)
+require('./js/shared/catch-renderer-errors').catchRendererErrors('Preferences')
 const { ipcRenderer, shell } = require('electron')
 const remote = require('@electron/remote')
 const path = require('path')

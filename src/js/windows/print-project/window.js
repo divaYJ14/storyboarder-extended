@@ -1,3 +1,5 @@
+// unhandled errors: log with stack + error dialog (like the main window)
+require('../../shared/catch-renderer-errors').catchRendererErrors('Print window')
 const { ipcRenderer } = require('electron')
 const remote = require('@electron/remote')
 const { interpret } = require('xstate')

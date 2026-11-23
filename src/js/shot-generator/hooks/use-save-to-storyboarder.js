@@ -16,12 +16,14 @@ import useShadingEffect from '../hooks/use-shading-effect'
 import { buildShotMeta } from '../utils/shotMeta'
 import { keyframesOf, shotLengthOf, poseAt } from '../../shared/camera-keyframes'
 import { layoutCameraMoveSheet, presetPixels } from '../../shared/camera-move-sheet'
+import log from '../../shared/storyboarder-electron-log'
 
 // pixel count of the preview quality preset (prefs cameraMovePreviewQuality, default 800x450)
 const previewPixels = () => {
   try {
     return presetPixels(require('@electron/remote').require('./prefs').getPrefs('camera-move').cameraMovePreviewQuality)
   } catch (err) {
+    log.warn('Camera move preview: could not read the quality preference, using 800x450', err)
     return presetPixels()
   }
 }
@@ -204,6 +206,7 @@ const saveCurrentShot = (shotRenderer, cameraPlotRenderer, largeCanvasData, smal
       )
     } catch (err) {
       console.error('Could not render the camera move', err)
+      log.error(`Could not render the camera move (board ${state.board && state.board.uid})`, err)
     }
 
     ipcRenderer.send('saveShot', {
@@ -251,6 +254,7 @@ const insertNewShot = (shotRenderer, cameraPlotRenderer, largeCanvasData, smallC
       )
     } catch (err) {
       console.error('Could not render the camera move', err)
+      log.error(`Could not render the camera move (board ${state.board && state.board.uid})`, err)
     }
 
     ipcRenderer.send('insertShot', {
@@ -276,6 +280,7 @@ const refreshCameraMove = (shotRenderer, largeCanvasData, aspectRatio) => (dispa
     )
   } catch (err) {
     console.error('Could not render the camera move', err)
+    log.error(`Could not render the camera move (board ${state.board && state.board.uid})`, err)
   }
   if (cameraMove) ipcRenderer.send('saveCameraMove', { uid: state.board.uid, cameraMove })
 }

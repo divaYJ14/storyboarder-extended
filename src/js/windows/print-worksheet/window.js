@@ -1,3 +1,5 @@
+// unhandled errors: log with stack + error dialog (like the main window)
+require('../../shared/catch-renderer-errors').catchRendererErrors('Worksheet window')
 // NOTE this window’s session state is stored in prefs as `printingWindowState`
 // with the name unchanged for backward compatibility
 // even though it only handles worksheet printing now.

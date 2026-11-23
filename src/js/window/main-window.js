@@ -979,6 +979,7 @@ const loadBoardUI = async () => {
     getSketchPane: () => storyboarderSketchPane && storyboarderSketchPane.sketchPane,
     getBoardPath: () => boardPath
   })
+  let cameraMoveTickError = null
   const cameraMoveTick = () => {
     try {
       let board = boardData && boardData.boards[currentBoard]
@@ -996,6 +997,9 @@ const loadBoardUI = async () => {
       cameraMovePlayer.update(board, offset)
     } catch (err) {
       console.error('camera move', err)
+      // runs every frame: log each distinct error only once
+      const msg = String(err && err.message)
+      if (msg !== cameraMoveTickError) { cameraMoveTickError = msg; log.error('Camera move playback failed (logged once per error)', err) }
     }
     requestAnimationFrame(cameraMoveTick)
   }
@@ -1604,6 +1608,7 @@ const loadBoardUI = async () => {
         fs.writeFileSync(file, JSON.stringify(data, null, 2))
       } catch (err) {
         console.error(err)
+        log.error(`Export page: could not save the PDF move style of board ${board.uid} into ${scene.storyboarderFilePath}`, err)
       }
     }
   })

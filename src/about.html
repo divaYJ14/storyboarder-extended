@@ -52,6 +52,7 @@
     <div class="tech" id="tech"></div>
   </body>
   <script>
+    require('./js/shared/catch-renderer-errors').catchRendererErrors('About')
     const pkg = require('../package.json')
     document.getElementById('version').textContent = pkg.version
     document.getElementById('tech').textContent =

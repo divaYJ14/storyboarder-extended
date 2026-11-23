@@ -1,3 +1,5 @@
+// unhandled errors: log with stack + error dialog (like the main window)
+require('../../shared/catch-renderer-errors').catchRendererErrors('Shot Explorer')
 const ReactDOM = require('react-dom')
 const React = require('react')
 const { ipcRenderer, shell } = electron = require('electron')

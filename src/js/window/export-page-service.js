@@ -6,6 +6,7 @@ const os = require('os')
 const path = require('path')
 const moment = require('moment')
 const remote = require('@electron/remote')
+const log = require('../shared/storyboarder-electron-log')
 const { shell, nativeImage } = require('electron')
 const { pipeline } = require('stream/promises')
 
@@ -37,7 +38,7 @@ const buildConfig = o => X.normalize({
   dialogue: o.dialogue, action: o.action, notes: o.notes, cameraData: o.cameraData,
   header: o.header, pageNumbers: o.pageNumbers, title: o.title, stamp: o.stamp, fileLabel: o.fileLabel,
   moveStyle: o.moveStyle, frameImage,
-  arrowOverhang: (() => { try { return remote.require('./prefs').getPrefs().cameraArrowOverhang } catch (e) { return undefined } })()
+  arrowOverhang: (() => { try { return remote.require('./prefs').getPrefs().cameraArrowOverhang } catch (e) { log.warn('Export page: could not read the arrow overhang preference, using the default', e); return undefined } })()
 })
 
 // Boards of one preview page in PDF points (clicks on camera moves) and the page size

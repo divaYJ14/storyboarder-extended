@@ -4,6 +4,7 @@
 const path = require('path')
 const { shell } = require('electron')
 const remote = require('@electron/remote')
+const log = require('../shared/storyboarder-electron-log')
 
 const cameraMoveSheet = require('../shared/camera-move-sheet')
 const { boardDuration } = require('../models/board')
@@ -97,6 +98,7 @@ const ExportPage = {
       this.fileLabel = path.basename(ctx.scriptFilePath || ctx.boardFilename || '')
     } catch (err) {
       console.error(err)
+      log.error('Export page: could not load the project / PDF module', err)
       this.el.innerHTML = `<div class="ex__loading">The export page could not load its PDF module (${esc(err.message)}).<br>Run <code>npm run build:export-page</code> once.</div>`
       return
     }
@@ -487,6 +489,7 @@ const ExportPage = {
       this.el.querySelector('.ex__page').textContent = `Page ${s.page + 1} of ${this.pages}`
     } catch (err) {
       console.error(err)
+      log.error(`Export page: preview of page ${s.page + 1} failed`, err)
       this.stage.innerHTML = `<div class="ex__note"><b>Preview failed</b><p>${esc(err.message)}</p></div>`
     } finally {
       this.busy = false
@@ -561,6 +564,7 @@ const ExportPage = {
       this.updateFolder()
     } catch (err) {
       console.error(err)
+      log.error('Export page: export failed', err)
       btn.textContent = 'Export failed'
       this.lastError = err
     }
@@ -573,6 +577,7 @@ const ExportPage = {
       this.lastPrint = await this.service.printPdf(this.project, this.currentItem().kind, this.config())
     } catch (err) {
       console.error(err)
+      log.error('Export page: printing failed', err)
       this.lastError = err
     }
   }
