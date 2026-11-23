@@ -18,6 +18,8 @@ const ICONS = {
   'track-left': `<rect x="10" y="4" width="22" height="14" fill="none" stroke="#777"/><path d="M18 11 L2 11 M7 6 L2 11 L7 16" stroke="currentColor" stroke-width="3" fill="none"/>`,
   'pan': `<rect x="1" y="5" width="16" height="11" fill="none" stroke="#777"/><rect x="17" y="5" width="16" height="11" fill="none" stroke="#777"/><path d="M16 3 L32 3 M3 18 L17 18" stroke="currentColor"/>`,
   'tilt': `<rect x="9" y="1" width="16" height="10" fill="none" stroke="#777"/><rect x="9" y="11" width="16" height="10" fill="none" stroke="#777"/><path d="M7 20 L7 2 M27 20 L27 2" stroke="currentColor"/>`,
+  'arc-right': `<ellipse cx="17" cy="15" rx="13" ry="4" fill="none" stroke="#777"/><rect x="14" y="4" width="6" height="9" fill="none" stroke="#777"/><path d="M4 16 Q17 23 29 15" stroke="currentColor" stroke-width="3" fill="none"/><path d="M25 11 L32 14 L27 19 Z" fill="currentColor"/>`,
+  'arc-left': `<ellipse cx="17" cy="15" rx="13" ry="4" fill="none" stroke="#777"/><rect x="14" y="4" width="6" height="9" fill="none" stroke="#777"/><path d="M30 16 Q17 23 5 15" stroke="currentColor" stroke-width="3" fill="none"/><path d="M9 11 L2 14 L7 19 Z" fill="currentColor"/>`,
   'pan-next': `<rect x="1" y="5" width="14" height="11" fill="#555"/><rect x="19" y="5" width="14" height="11" fill="#555"/><path d="M14 3 L32 3 M2 18 L19 18" stroke="currentColor"/>`
 }
 const icon = key => `<svg viewBox="0 0 34 22">${ICONS[key] || ''}</svg>`
@@ -231,11 +233,13 @@ class CameraMoveView {
         ${chip('tilt', 'Tilt', tip('tilt'))}
         ${chip('track-right', 'Track', 'Track right – camera moves sideways to the right (left under More)')}
         ${chip('zoom-in', 'Zoom', 'Zoom in – onto the marked area (zoom out under More)')}
+        ${chip('arc-right', 'Arc', 'Arc right – camera circles around the subject to the right (left under More)')}
         <a href="#" class="chip" data-more>More…</a>
       </div>
       <div class="camera-move-panel__chips camera-move-panel__more">
         ${chip('track-left', 'Track left', tip('track-left'))}
         ${chip('zoom-out', 'Zoom out', tip('zoom-out'))}
+        ${chip('arc-left', 'Arc left', tip('arc-left'))}
         ${chip('pan-next', 'Pan to next board', tip('pan-next'))}
       </div>
       <div class="camera-move-panel__suggest" style="display:none">Suggested: <b data-sug-name></b><a href="#" class="bm-mini" data-use title="Use the camera move the Shot Generator suggests">Use</a></div>
@@ -411,14 +415,14 @@ class CameraMoveView {
     this.panel.querySelector('.camera-move-panel__suggest').style.display = sug ? '' : 'none'
     if (sug) this.panel.querySelector('[data-sug-name]').textContent = CameraMoveView.moveLabel(sug)
     // more moves expanded: on request or if the active move is in there
-    const extra = ['track-left', 'zoom-out', 'pan-next'].includes(type) || ['track-left', 'zoom-out'].includes(sug)
+    const extra = ['track-left', 'zoom-out', 'arc-left', 'pan-next'].includes(type) || ['track-left', 'zoom-out', 'arc-left'].includes(sug)
     const open = this.moreOpen || extra
     this.panel.querySelector('.camera-move-panel__more').style.display = open ? '' : 'none'
     this.panel.querySelector('[data-more]').textContent = open ? 'Less' : 'More…'
     this.panel.querySelectorAll('[data-color]').forEach(a => a.classList.toggle('active', !!mv && a.dataset.color === (mv.color || 'white')))
     this.panel.querySelector('.camera-move-panel__colors').style.display = mv ? '' : 'none'
     this.panel.querySelector('.camera-move-panel__opts').style.display = mv ? '' : 'none'
-    const hasTarget = !!mv && !CameraMove.TWO_FRAMES.includes(mv.type) && !['track-left', 'track-right'].includes(mv.type)
+    const hasTarget = !!mv && !CameraMove.TWO_FRAMES.includes(mv.type) && !['track-left', 'track-right', 'arc-left', 'arc-right'].includes(mv.type)
     // overhang only for push/pull; "Default (…)" names the current global value
     const ovRow = this.panel.querySelector('.camera-move-panel__ov')
     ovRow.style.display = mv && CameraMove.HAS_OVERHANG.includes(mv.type) ? '' : 'none'

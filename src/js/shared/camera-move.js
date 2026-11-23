@@ -2,7 +2,7 @@
 //
 // Data model per board: board.cameraMove = {
 //   type: 'zoom-in' | 'zoom-out' | 'push-in' | 'pull-out' | 'track-right' | 'track-left' | 'pan' | 'tilt' | 'pan-next',
-//         'arc-left' | 'arc-right' (curved arrow, so far only drawn automatically in the PDF, not in the menu),
+//         'arc-left' | 'arc-right' (curved arrow along the floor around the subject),
 //   color: 'white' | 'red' | 'yellow',
 //   target: { cx, cy, w },   // target frame relative to the image (w in image widths)
 //   second: { dx, dy },       // end frame for pan/tilt, relative to the image size
@@ -28,6 +28,8 @@ const MOVES = [
   { group: 'Camera moves', key: 'pull-out', label: 'Pull out', text: 'PULL OUT – camera dollies back from the marked area.' },
   { group: 'Camera moves', key: 'track-right', label: 'Track right', text: 'TRACK RIGHT – camera moves sideways to the right.' },
   { group: 'Camera moves', key: 'track-left', label: 'Track left', text: 'TRACK LEFT – camera moves sideways to the left.' },
+  { group: 'Camera moves', key: 'arc-right', label: 'Arc right', text: 'ARC RIGHT – camera circles around the subject to the right.' },
+  { group: 'Camera moves', key: 'arc-left', label: 'Arc left', text: 'ARC LEFT – camera circles around the subject to the left.' },
   { group: 'Camera turns', key: 'pan', label: 'Pan', text: 'PAN – camera pans from the first to the second framing.' },
   { group: 'Camera turns', key: 'tilt', label: 'Tilt', text: 'TILT – camera tilts from the first to the second framing.' },
   { group: 'Between boards', key: 'pan-next', label: 'Pan to next board', text: 'PAN – continues without a cut into the next board.' }
