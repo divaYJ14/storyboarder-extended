@@ -203,6 +203,8 @@ const createArrow = (id, camera, room, presetKey = 'walk', anchor = null) => {
 
 // Einschuss-Effekt. hit = { x, y, z, normal: {x,y,z} } in Redux-Koordinaten (y = Tiefe, z = Höhe).
 // Ohne hit: vor der Kamera wie andere Objekte, Normale zur Kamera.
+const { SMOKE_PRESETS } = require('../../shot-generator/utils/impactFx')
+
 const createImpact = (id, camera, room, hit = null, startTime = 0) => {
   let pos, normal
   if (hit) {
@@ -224,6 +226,8 @@ const createImpact = (id, camera, room, hit = null, startTime = 0) => {
     seed: Math.floor(Math.random() * 1e6),
     size: 1,
     smoke: 1,
+    smokePreset: 'spray',
+    smokeParams: { ...SMOKE_PRESETS.spray },
     startTime,
     rotation: { x: 0, y: 0, z: 0 },
     visible: true,

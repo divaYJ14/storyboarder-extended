@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import React, { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from 'react-three-fiber'
 import { SHOT_LAYERS } from '../../utils/ShotLayers'
-import { createImpact } from '../../utils/impactFx'
+import { createImpact, resolveSmoke } from '../../utils/impactFx'
 import { fxStateTime, registerFx } from '../../utils/fxClock'
 import log from '../../../shared/storyboarder-electron-log'
 
@@ -20,6 +20,8 @@ const Impact = React.memo(({ sceneObject, isSelected, isIcon }) => {
   const size = sceneObject.size || 1
   const normal = sceneObject.normal || { x: 0, y: 1, z: 0 }
   // Redux normal (y = depth, z = height) -> Three (x, z, y)
+  // smoke shape (preset or custom values); older scenes without these fields get the default preset (Spray)
+  const smokeParams = useMemo(() => resolveSmoke(sceneObject), [sceneObject.smokePreset, sceneObject.smokeParams])
   const nThree = useMemo(() => new THREE.Vector3(normal.x, normal.z, normal.y).normalize(), [normal.x, normal.y, normal.z])
 
   const startTimeRef = useRef(sceneObject.startTime || 0)
@@ -28,7 +30,7 @@ const Impact = React.memo(({ sceneObject, isSelected, isIcon }) => {
   const fx = useMemo(() => {
     if (isIcon) return null
     try {
-      const f = createImpact(THREE, { seed, smoke, normal: nThree, height: z, size })
+      const f = createImpact(THREE, { seed, smoke, smokeParams, normal: nThree, height: z, size })
       // effect parts are not clickable themselves (pick sphere below), and never in the outline pass
       f.root.traverse(o => { o.raycast = noRaycast })
       return f
@@ -36,9 +38,15 @@ const Impact = React.memo(({ sceneObject, isSelected, isIcon }) => {
       log.error('Impact: effect could not be built', err)
       return null
     }
-  }, [seed, smoke, isIcon])
+  }, [seed, isIcon])
 
   useEffect(() => () => { if (fx) fx.dispose() }, [fx])
+
+  // amount and shape only change instance values (fixed instance count) -> no rebuild, no shader compile
+  useEffect(() => {
+    if (!fx) return
+    try { fx.setSmoke(smokeParams, smoke) } catch (err) { log.error('Impact: setSmoke failed', err) }
+  }, [fx, smokeParams, smoke])
 
   useEffect(() => {
     if (!fx) return

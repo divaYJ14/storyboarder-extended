@@ -4,7 +4,11 @@ import { NumberSlider } from '../../NumberSlider'
 import Checkbox from '../../Checkbox'
 import { Section, Fold, XYZ, posValue, Row, Btn } from '../../InspectorKit'
 import { fxStateTime, setFxPreview, hasTimeline } from '../../../utils/fxClock'
-import { IMPACT_DURATION } from '../../../utils/impactFx'
+import { IMPACT_DURATION, SMOKE_PARAMS, SMOKE_PRESETS, resolveSmoke } from '../../../utils/impactFx'
+
+const PRESET_NAMES = [['puff', 'Puff'], ['debris', 'Debris'], ['spray', 'Spray']]
+const PARAM_UNIT = { puffSize: ' m', reach: ' m', spread: '°', burst: '', rise: ' m/s', life: ' s' }
+const fmtParam = (key, v) => key === 'count' ? String(Math.round(v)) : (key === 'spread' ? Math.round(v) + '°' : (Math.round(v * 1000) / 1000) + (PARAM_UNIT[key] || ''))
 
 const r2 = v => Math.round(v * 100) / 100
 
@@ -19,6 +23,11 @@ const ImpactInspector = React.memo(({ updateObject, sceneObject }) => {
   const setSize = useCallback(size => updateObject(id, { size }), [id])
   const setSmoke = useCallback(smoke => updateObject(id, { smoke }), [id])
   const setStart = useCallback(startTime => updateObject(id, { startTime: r2(startTime) }), [id])
+  // smoke shape: choosing a preset sets all values, changing a value makes it "Custom"
+  const smokeParams = resolveSmoke(sceneObject)
+  const preset = sceneObject.smokePreset && (sceneObject.smokePreset === 'custom' || SMOKE_PRESETS[sceneObject.smokePreset]) ? sceneObject.smokePreset : 'spray'
+  const setPreset = useCallback(p => updateObject(id, { smokePreset: p, smokeParams: { ...SMOKE_PRESETS[p] } }), [id])
+  const setParam = useCallback((key, v) => updateObject(id, { smokePreset: 'custom', smokeParams: { ...smokeParams, [key]: key === 'count' ? Math.round(v) : v } }), [id, smokeParams])
   const setVisibleToCam = useCallback(() => updateObject(id, { visibleToCam: !sceneObject.visibleToCam }), [id, sceneObject.visibleToCam])
 
   // current state time (scene time - start time, or preview), polled: the timeline lives outside Redux
@@ -47,6 +56,20 @@ const ImpactInspector = React.memo(({ updateObject, sceneObject }) => {
         </Row>
         <NumberSlider label="Size" value={size} min={0.25} max={3} step={0.05} onSetValue={setSize}/>
         <NumberSlider label="Smoke" value={smoke} min={0} max={2} step={0.05} onSetValue={setSmoke}/>
+        <Row label="Smoke look">
+          <div className="cam-chips">
+            {PRESET_NAMES.map(([p, label]) => (
+              <div key={p} className={'sg-chip' + (preset === p ? ' sg-chip--active' : '')} onClick={() => setPreset(p)}>{label}</div>
+            ))}
+            {preset === 'custom' && <div className="sg-chip sg-chip--active" title="Values changed under Advanced">Custom</div>}
+          </div>
+        </Row>
+        <Fold title="Advanced" value={preset === 'custom' ? 'custom' : ''} storageKey="fx.smokeAdvanced">
+          {SMOKE_PARAMS.map(p => (
+            <NumberSlider key={p.key} label={p.label} value={smokeParams[p.key]} min={p.min} max={p.max} step={p.step}
+              formatter={v => fmtParam(p.key, v)} onSetValue={v => setParam(p.key, v)}/>
+          ))}
+        </Fold>
         <Checkbox label="Visible to camera" checked={sceneObject.visibleToCam} onClick={setVisibleToCam}/>
       </Section>
 

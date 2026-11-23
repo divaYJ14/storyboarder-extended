@@ -21,6 +21,41 @@ const WALL_FRONT = 0.07    // Tiefe des Schusskanals
 const CRATER_DEPTH = 0.015
 const SEG = 28
 const GRAV = -9.81
+const MAX_GRAINS = 280     // feste Instanzanzahl (Maximum); überzählige Kugeln werden auf 0 skaliert -> nie neu kompilieren
+
+// ---------- Rauch-Parameter ----------
+// Die ganze Rauchform ergibt sich aus diesen 8 Werten (pro Objekt gespeichert in smokeParams).
+//   count    Anzahl Kugeln              puffSize Kugelradius (m)
+//   reach    Länge des Strahls (m)      stretch  0 = alle Kugeln gleich weit (Ball), 1 = vom Loch bis zur Spitze verteilt (Strahl)
+//   spread   Kegelöffnung (Grad)        burst    Ausstoß: wie schnell der Strahl herausschießt und abbremst (1/s)
+//   rise     Aufsteigen (m/s)           life     Lebensdauer (s)
+const SMOKE_PARAMS = [
+  { key: 'count', label: 'Puffs', min: 4, max: 140, step: 1 },
+  { key: 'puffSize', label: 'Puff size', min: 0.015, max: 0.12, step: 0.005 },
+  { key: 'reach', label: 'Length', min: 0.05, max: 1.5, step: 0.01 },
+  { key: 'stretch', label: 'Stretch', min: 0, max: 1, step: 0.01 },
+  { key: 'spread', label: 'Cone', min: 3, max: 90, step: 1 },
+  { key: 'burst', label: 'Burst', min: 2, max: 25, step: 0.5 },
+  { key: 'rise', label: 'Rise', min: 0, max: 0.4, step: 0.01 },
+  { key: 'life', label: 'Lifetime', min: 0.4, max: 3, step: 0.05 }
+]
+const SMOKE_PRESETS = {
+  puff: { count: 24, puffSize: 0.075, reach: 0.3, stretch: 0.35, spread: 32, burst: 9, rise: 0.16, life: 2.4 },
+  debris: { count: 115, puffSize: 0.03, reach: 0.45, stretch: 0.55, spread: 55, burst: 11, rise: 0.12, life: 2.2 },
+  spray: { count: 44, puffSize: 0.042, reach: 0.95, stretch: 0.9, spread: 10, burst: 9, rise: 0.1, life: 2.0 }
+}
+const DEFAULT_SMOKE_PRESET = 'spray'
+// Werte eines Szenenobjekts: gespeicherte smokeParams vor Preset vor Standard (Spray); alles auf den Bereich begrenzt
+function resolveSmoke (obj) {
+  obj = obj || {}
+  const base = SMOKE_PRESETS[obj.smokePreset] || SMOKE_PRESETS[DEFAULT_SMOKE_PRESET]
+  const out = {}
+  SMOKE_PARAMS.forEach(p => {
+    const v = obj.smokeParams && typeof obj.smokeParams[p.key] === 'number' ? obj.smokeParams[p.key] : base[p.key]
+    out[p.key] = Math.min(p.max, Math.max(p.min, v))
+  })
+  return out
+}
 
 function rng (seed) {
   return function () {
@@ -156,11 +191,10 @@ function instSet (THREE, geo, count, mat, hmat) {
 }
 
 // ---------- Effekt ----------
-// opts: seed, smoke (0..2, Rauchmenge), normal {x,y,z}, height (Abstand Einschlag–Boden, m), size (Maßstab)
+// opts: seed, smoke (0..2, Rauchmenge), smokeParams (siehe SMOKE_PARAMS), normal {x,y,z}, height (Abstand Einschlag–Boden, m), size (Maßstab)
 function createImpact (THREE, opts) {
   opts = opts || {}
   const seed = opts.seed == null ? 7 : opts.seed
-  const smoke = opts.smoke == null ? 1 : Math.max(0, opts.smoke)
   const R = rng(seed)
   const disposables = []
   const keep = x => { disposables.push(x); return x }
@@ -257,41 +291,49 @@ function createImpact (THREE, opts) {
     star.position.z = 0.02; hole.add(star)
   }
 
-  // ---------- Rauch: viele kleine Staubkörner, aus der Wand geschleudert ----------
-  // Richtung als (Winkel a, Abweichung th) im Wand-Rahmen -> bleibt gültig, wenn die Normale sich ändert
-  const cone = maxAng => ({ a: R() * Math.PI * 2, th: Math.sqrt(R()) * maxAng })
+  // ---------- Rauch: Kugeln, gerichtet aus dem Loch geschleudert (Form aus SMOKE_PARAMS) ----------
+  // Zufallswerte je Kugel-Index fest aus dem Seed (eigener Generator): mehr Kugeln = dieselben plus neue,
+  // Slider ändern nur die Formel, nicht die Zufallszahlen; die Splitter bleiben davon unberührt.
+  const U = 12, uni = new Float32Array(MAX_GRAINS * U)
+  { const RS = rng(seed * 7919 + 101); for (let i = 0; i < uni.length; i++) uni[i] = RS() }
   const grains = []
-  const nMain = Math.round(115 * smoke), nAfter = Math.round(10 * Math.min(smoke, 1.5))
-  for (let i = 0; i < nMain + nAfter; i++) {
-    const u = i / Math.max(1, nMain)
-    let g
-    if (i >= nMain) {           // Nachrauch: verzögert, langsam, quillt aus dem Loch
-      g = { d: cone(0.5), v0: 0.25 + R() * 0.5, k: 2.5 + R() * 1.5, s1: 0.025 + R() * 0.025, delay: 0.2 + R() * 0.7, f0: 0.5 + R() * 0.4, f1: 1.8 + R() * 0.8, r: 0.10 + R() * 0.06 }
-    } else if (u < 0.55) {      // Strahl: schnell, schmal, klein, früh weg
-      g = { d: cone(0.52), v0: 6 + R() * 4, k: 11 + R() * 7, s1: 0.016 + R() * 0.02, delay: R() * 0.015, f0: 0.25 + R() * 0.25, f1: 0.8 + R() * 0.6, r: 0.08 + R() * 0.08 }
-    } else if (u < 0.9) {       // Körper: langsamer, größer, bleibt länger
-      g = { d: cone(0.95), v0: 2 + R() * 5, k: 8 + R() * 8, s1: 0.03 + R() * 0.035, delay: R() * 0.03, f0: 0.5 + R() * 0.5, f1: 1.8 + R() * 1.0, r: 0.10 + R() * 0.10 }
-    } else {                    // Wand-Körner: flach an der Wand entlang
-      g = { d: cone(1.4), v0: 1 + R() * 1.5, k: 9 + R() * 5, s1: 0.02 + R() * 0.025, delay: R() * 0.02, f0: 0.4 + R() * 0.4, f1: 1.4 + R() * 0.8, r: 0.06 + R() * 0.06 }
+  for (let i = 0; i < MAX_GRAINS; i++) {
+    const u = k => uni[i * U + k]
+    grains.push({
+      a: u(0) * Math.PI * 2, thU: Math.sqrt(u(1)), along: u(2), sz: u(3), kU: u(4), riseU: u(5),
+      f0U: u(6), f1U: u(7), delay: u(8) * 0.03, spin: u(9) * Math.PI * 2, spinW: (u(10) - 0.5) * 2, wob: u(11) * 6,
+      drift: new THREE.Vector3(uni[(i * U + 3) % uni.length] - 0.5, 0, uni[(i * U + 7) % uni.length] - 0.5),
+      d: { a: 0, th: 0 }, geo: i % 2, slot: i >> 1
+    })
+  }
+  let sp = resolveSmoke({ smokeParams: opts.smokeParams }), nGrains = 0
+  function setSmoke (params, amount) {
+    sp = resolveSmoke({ smokeParams: params })
+    const a = amount == null ? 1 : Math.max(0, amount)
+    nGrains = Math.min(MAX_GRAINS, Math.round(sp.count * a))
+    const spr = sp.spread * Math.PI / 180
+    for (let i = 0; i < MAX_GRAINS; i++) {
+      const g = grains[i]
+      g.on = i < nGrains
+      g.d.a = g.a; g.d.th = g.thU * spr
+      // Entfernung auf der Strahlachse: stretch verteilt die Kugeln zwischen Loch und Spitze
+      const f = 1 - sp.stretch * Math.pow(g.along, 0.85)
+      g.dist = sp.reach * f
+      g.k = sp.burst * (0.75 + 0.5 * g.kU)
+      // Spitze dünner, Kugeln am Loch dicker (Spray); bei stretch 0 alle ähnlich
+      g.s1 = sp.puffSize * (0.6 + 0.8 * g.sz) * (1 - 0.45 * sp.stretch * (1 - f))
+      g.r = sp.rise * (0.6 + 0.8 * g.riseU)
+      const lf = sp.life * (1 - 0.3 * sp.stretch * (1 - f))   // Spitze verfliegt früher
+      g.f0 = lf * (0.3 + 0.25 * g.f0U)
+      g.f1 = lf * (0.75 + 0.25 * g.f1U)
     }
-    g.sag = R() < 0.4 ? 0.03 + R() * 0.05 : 0        // schwere Körner sacken leicht ab
-    g.drift = new THREE.Vector3((R() - 0.5) * 0.12, 0, (R() - 0.5) * 0.12)
-    g.off = new THREE.Vector3(R() - 0.5, R() - 0.5, R() - 0.5).multiplyScalar(0.02)
-    g.spin = R() * Math.PI * 2
-    g.spinW = (R() - 0.5) * 2
-    g.wob = R() * 6
-    g.geo = i % 2
-    grains.push(g)
+    frameVersion++
   }
   const smokeMat = keep(fxMaterial(THREE, 0xf2f2f2, { flash, flashGain: 0.2 })), smokeHull = keep(hullMaterial(THREE, 0x5a5a5a, 0.0028))
   const LUMPS = [0, 1].map(k => keep(lumpGeo(THREE, k + (seed % 3))))
-  const smokeSets = LUMPS.map((geo, k) => {
-    const cnt = grains.filter(g => g.geo === k).length
-    return instSet(THREE, geo, Math.max(1, cnt), smokeMat, smokeHull)
-  })
-  grains.forEach(g => { g.slot = 0 })
-  { const c = [0, 0]; grains.forEach(g => { g.slot = c[g.geo]++ }) }
+  const smokeSets = LUMPS.map(geo => instSet(THREE, geo, MAX_GRAINS / 2, smokeMat, smokeHull))
 
+  const cone = maxAng => ({ a: R() * Math.PI * 2, th: Math.sqrt(R()) * maxAng })
   // ---------- Splitter: grobe Putzbrocken + feiner Staub, Physik in festen Schritten ----------
   const chips = []
   for (let i = 0; i < 46; i++) {
@@ -337,6 +379,7 @@ function createImpact (THREE, opts) {
     frameVersion++
   }
   setFrame(opts.normal, opts.height, opts.size)
+  setSmoke(opts.smokeParams, opts.smoke)
 
   // ---------- Zustand zur Zeit t (Sekunden nach dem Einschlag) ----------
   const P = new THREE.Vector3(), V = new THREE.Vector3(), D = new THREE.Vector3(), S = new THREE.Vector3()
@@ -361,23 +404,23 @@ function createImpact (THREE, opts) {
     // Stern nie unsichtbar schalten (erstes Zeigen würde einen Shader kompilieren), sondern auf fast null skalieren
     star.scale.setScalar(t < 0.05 ? 0.6 + t / 0.05 : 1e-5)
 
-    // Rauch: schnell entlang der Normalen heraus, stark abbremsen, dann langsam aufsteigen und treiben
+    // Rauch: gerichtet heraus (Strahl), stark abbremsen, aufweiten, dann langsam aufsteigen und ausblenden
     for (const g of grains) {
       const set = smokeSets[g.geo], tau = t - g.delay
-      if (tau <= 0 || tau >= g.f1) { set.set(g.slot, P, Q, S, 0); continue }
+      if (!g.on || tau <= 0 || tau >= g.f1) { set.set(g.slot, P, Q, S, 0); continue }
       const op = tau < g.f0 ? 1 : Math.max(0, 1 - (tau - g.f0) / (g.f1 - g.f0))
       dirOf(g.d, D)
       const e = Math.exp(-g.k * tau)
-      const travel = g.v0 * (1 - e) / g.k
-      const speed = g.v0 * e
+      const travel = g.dist * (1 - e)
+      const speed = g.dist * g.k * e
       const tauR = 0.35
       const rise = g.r * (tau - tauR * (1 - Math.exp(-tau / tauR)))
-      const sag = g.sag * (1 - Math.exp(-2.5 * tau))
-      const grow = 0.3 + 0.7 * (1 - Math.exp(-7 * tau))
-      let s = g.s1 * grow * (1 + 0.22 * tau) * (1 - 0.35 * (1 - op)) * Math.min(1, tau / 0.02 + 0.2)
-      P.copy(g.off).addScaledVector(D, travel)
-      P.y += rise - sag + Math.sin(g.wob + tau * 2.2) * 0.008 * tau
-      P.addScaledVector(g.drift, tau)
+      const grow = 0.3 + 0.7 * (1 - Math.exp(-8 * tau))
+      const widen = 1 + 0.7 * tau / sp.life                       // aufweiten nach dem Abbremsen
+      let s = g.s1 * grow * widen * (1 - 0.3 * (1 - op)) * Math.min(1, tau / 0.02 + 0.2)
+      P.copy(D).multiplyScalar(travel)
+      P.y += rise + Math.sin(g.wob + tau * 2.2) * 0.008 * tau
+      P.addScaledVector(g.drift, 0.1 * tau)
       // nicht in die Wand, nicht in den Boden
       const dn = P.dot(N)
       if (dn < 0.7 * s) P.addScaledVector(N, 0.7 * s - dn)
@@ -418,7 +461,7 @@ function createImpact (THREE, opts) {
     if (root.parent) root.parent.remove(root)
   }
 
-  return { root, light, setTime, setFrame, dispose, duration: T_END }
+  return { root, light, setTime, setFrame, setSmoke, dispose, duration: T_END }
 }
 
-module.exports = { createImpact, IMPACT_DURATION: T_END }
+module.exports = { createImpact, IMPACT_DURATION: T_END, SMOKE_PARAMS, SMOKE_PRESETS, DEFAULT_SMOKE_PRESET, resolveSmoke }
