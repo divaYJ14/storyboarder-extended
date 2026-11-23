@@ -15,7 +15,7 @@ import deepEqualSelector from './../../../utils/deepEqualSelector'
 import Item from './Item'
 import clampElementToView from '../../../utils/clampElementToView'
 
-const sortPriority = ['camera', 'character', 'object', 'image', 'arrow', 'light', 'volume', 'group']
+const sortPriority = ['camera', 'character', 'object', 'image', 'arrow', 'fx', 'light', 'volume', 'group']
 
 // Groups of the scene list (order = display order)
 const CATEGORIES = [
@@ -23,7 +23,7 @@ const CATEGORIES = [
   { id: 'characters', title: 'CHARACTERS', types: ['character'] },
   { id: 'objects', title: 'OBJECTS', types: ['object'] },
   { id: 'lights', title: 'LIGHTS', types: ['light'] },
-  { id: 'other', title: 'OTHER', types: ['image', 'volume', 'arrow', 'group'] }
+  { id: 'other', title: 'OTHER', types: ['image', 'volume', 'arrow', 'fx', 'group'] }
 ]
 
 const itemName = item => (item.name || item.displayName || '')

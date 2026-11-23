@@ -146,7 +146,7 @@ function instSet (THREE, geo, count, mat, hmat) {
   hull.frustumCulled = false
   const m4 = new THREE.Matrix4(), zero = new THREE.Matrix4().makeScale(0, 0, 0)
   return {
-    mesh, hull, geo: g,
+    mesh, hull, geo: g, n: count,
     set (i, pos, quat, scl, op) {
       if (op <= 0) { mesh.setMatrixAt(i, zero); aOp.array[i] = 0; return }
       m4.compose(pos, quat, scl); mesh.setMatrixAt(i, m4); aOp.array[i] = op
@@ -349,16 +349,17 @@ function createImpact (THREE, opts) {
     lastT = t; lastVersion = frameVersion
     // vor dem Einschlag: nichts zu sehen; das Licht bleibt in der Szene (Intensität 0), sonst kompiliert Three die Shader neu
     const before = t < 0
-    hole.visible = !before
-    allSets().forEach(s => { s.mesh.visible = !before; s.hull.visible = !before })
-    if (before) { light.intensity = 0; flash.value = 0; return }
+    // nicht per visible schalten: das erste Zeigen eines Teils würde einen Shader kompilieren
+    hole.scale.setScalar(before ? 1e-5 : 1)
+    allSets().forEach(s => { s.mesh.count = before ? 0 : s.n; s.hull.count = before ? 0 : s.n })
+    if (before) { light.intensity = 0; flash.value = 0; star.scale.setScalar(1e-5); return }
 
     // Blitz
     const fl = t < 0.06 ? 1 - t / 0.06 : 0
     light.intensity = 4 * fl
     flash.value = fl
-    star.visible = t < 0.05
-    star.scale.setScalar(0.6 + t / 0.05)
+    // Stern nie unsichtbar schalten (erstes Zeigen würde einen Shader kompilieren), sondern auf fast null skalieren
+    star.scale.setScalar(t < 0.05 ? 0.6 + t / 0.05 : 1e-5)
 
     // Rauch: schnell entlang der Normalen heraus, stark abbremsen, dann langsam aufsteigen und treiben
     for (const g of grains) {

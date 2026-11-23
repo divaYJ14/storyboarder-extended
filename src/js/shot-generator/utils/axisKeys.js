@@ -8,7 +8,7 @@
 // so the camera handlers further down never see a key that was used here.
 const { ipcRenderer } = require('electron')
 
-const NUDGE = ['character', 'object', 'light', 'image', 'volume', 'arrow']
+const NUDGE = ['character', 'object', 'light', 'image', 'volume', 'arrow', 'fx']
 const STEP = 0.1, STEP_BIG = 0.5
 const AXES = { KeyX: 'x', KeyY: 'y', KeyZ: 'z' }
 

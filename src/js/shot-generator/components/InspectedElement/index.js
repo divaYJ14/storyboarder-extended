@@ -14,7 +14,7 @@ import GeneralInspector from './GeneralInspector/index'
 import { InspHead } from '../InspectorKit'
 import Modal from '../Modal'
 
-const TYPE_LABELS = { character: 'Character', object: 'Object', light: 'Light', image: 'Image', volume: 'Volume', arrow: 'Arrow', attachable: 'Attachable', camera: 'Camera' }
+const TYPE_LABELS = { character: 'Character', object: 'Object', light: 'Light', image: 'Image', volume: 'Volume', arrow: 'Arrow', fx: 'Bullet impact', attachable: 'Attachable', camera: 'Camera' }
 
 // Header (name + type) and the type's inspector. Characters/objects bring their own libraries (pose, emotion, model ...).
 const Inspector = React.memo(({id, selectedName, selectedType, updateObject}) => {

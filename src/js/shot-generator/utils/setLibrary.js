@@ -16,7 +16,7 @@ export const includedTypes = ({ withCharacters, withCameras }) => [
   ...BASE_TYPES,
   ...(withCharacters ? ['character', 'attachable'] : []),
   ...(withCameras ? ['camera'] : []),
-  ...(withCharacters || withCameras ? ['arrow'] : [])
+  ...(withCharacters || withCameras ? ['arrow', 'fx'] : [])
 ]
 
 export const listSets = presets =>
@@ -91,7 +91,7 @@ export const applySet = (store, preset) => {
 
 export const describe = preset => {
   const objs = Object.values((preset.state && preset.state.sceneObjects) || {})
-  const n = objs.filter(o => o.type !== 'group' && o.type !== 'camera' && o.type !== 'character' && o.type !== 'arrow' && o.type !== 'attachable').length
+  const n = objs.filter(o => o.type !== 'group' && o.type !== 'camera' && o.type !== 'character' && o.type !== 'arrow' && o.type !== 'fx' && o.type !== 'attachable').length
   const parts = [n + (n === 1 ? ' object' : ' objects')]
   if (preset.withCharacters) parts.push('figures')
   if (preset.withCameras) parts.push('cameras')

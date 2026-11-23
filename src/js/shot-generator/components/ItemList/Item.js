@@ -76,7 +76,8 @@ const Item = React.memo((props) => {
     'light': <Icon src='icon-item-light'/>,
     'volume': <Icon src='icon-item-volume'/>,
     'image': <Icon src='icon-item-image'/>,
-    'arrow': <Icon src='icon-item-object'/>
+    'arrow': <Icon src='icon-item-object'/>,
+    'fx': <Icon src='icon-item-volume'/>
   }
 
   return (

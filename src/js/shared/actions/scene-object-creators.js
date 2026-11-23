@@ -201,7 +201,38 @@ const createArrow = (id, camera, room, presetKey = 'walk', anchor = null) => {
   })
 }
 
+// Einschuss-Effekt. hit = { x, y, z, normal: {x,y,z} } in Redux-Koordinaten (y = Tiefe, z = Höhe).
+// Ohne hit: vor der Kamera wie andere Objekte, Normale zur Kamera.
+const createImpact = (id, camera, room, hit = null, startTime = 0) => {
+  let pos, normal
+  if (hit) {
+    pos = { x: hit.x, y: hit.y, z: hit.z }
+    normal = hit.normal
+  } else {
+    const { x, y } = generatePositionAndRotation(camera, room)
+    pos = { x, y, z: 1.4 }
+    const dx = camera.position.x - x, dy = camera.position.z - y, l = Math.hypot(dx, dy) || 1
+    normal = { x: dx / l, y: dy / l, z: 0 }
+  }
+  return createObject({
+    id,
+    type: 'fx',
+    fxType: 'impact',
+    name: 'Impact',
+    ...pos,
+    normal: { x: normal.x, y: normal.y, z: normal.z },
+    seed: Math.floor(Math.random() * 1e6),
+    size: 1,
+    smoke: 1,
+    startTime,
+    rotation: { x: 0, y: 0, z: 0 },
+    visible: true,
+    visibleToCam: true
+  })
+}
+
 module.exports = {
+  createImpact,
   createArrow,
   createCamera,
   createModelObject,

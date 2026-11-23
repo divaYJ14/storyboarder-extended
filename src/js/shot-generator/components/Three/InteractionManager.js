@@ -52,7 +52,7 @@ const getIntersectionTarget = intersect => {
 
   if(intersect.object.parent.userData.type === 'object' || intersect.object.userData.type === 'attachable'
     || intersect.object.parent.userData.type === 'image' || intersect.object.userData.type === 'light'
-    || intersect.object.parent.userData.type === 'arrow') {
+    || intersect.object.parent.userData.type === 'arrow' || intersect.object.parent.userData.type === 'fx') {
     return intersect.object.parent
   }
 }

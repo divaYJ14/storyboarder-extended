@@ -81,7 +81,7 @@ const ACTIVE_COLOR = 0x7c6aef
 const CAMERA_COLOR = 0xe07a7a
 const FRUSTUM_LENGTH = 1.2 // m
 const CLICK_TOLERANCE = 4  // px – below this it's a click, not a drag
-const MOVABLE = ['character', 'object', 'light', 'image', 'volume', 'arrow', 'camera']
+const MOVABLE = ['character', 'object', 'light', 'image', 'volume', 'arrow', 'fx', 'camera']
 
 // The view point survives re-renders and showing/hiding the panel
 const view = { target: null, yaw: 0, pitch: -0.45, distance: 6 }
