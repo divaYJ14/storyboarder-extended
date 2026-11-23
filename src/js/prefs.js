@@ -34,6 +34,7 @@ const defaultPrefs = {
 
   // Camera arrows on the board: 'medium' | 'large'
   cameraArrowSize: 'large',
+  cameraArrowOverhang: 'third', // push/pull arrows: 'inside' | 'third' | 'half' of the arrow length outside the image
 
   // Board duration changed with a keyframed camera move: 'ask' | 'stretch' | 'end'
   cameraMoveRetime: 'ask',

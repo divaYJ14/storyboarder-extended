@@ -62,6 +62,11 @@ const PREVIEW_QUALITY_OPTIONS = [
   { value: '1280x720', label: '1280 × 720' },
   { value: '1920x1080', label: '1920 × 1080' }
 ]
+const ARROW_OVERHANG_OPTIONS = [
+  { value: 'inside', label: 'In image' },
+  { value: 'third', label: '1/3 out' },
+  { value: 'half', label: '1/2 out' }
+]
 const ARROW_SIZE_OPTIONS = [
   { value: 'medium', label: 'Medium' },
   { value: 'large', label: 'Large' }
@@ -95,6 +100,7 @@ const SETTINGS = [
 
   // Camera arrows
   { cat: 'Camera arrows', type: 'seg', key: 'cameraArrowSize', name: 'Arrow size', hint: 'Size of the camera move arrows drawn on the board. Medium is about three quarters of Large.', options: ARROW_SIZE_OPTIONS, fallback: 'large', words: 'camera move push pull pan zoom' },
+  { cat: 'Camera arrows', type: 'seg', key: 'cameraArrowOverhang', name: 'Arrow overhang', hint: 'How far push and pull arrows reach out of the image, as part of the arrow length. Each board can override it. Zoom arrows always stay inside.', options: ARROW_OVERHANG_OPTIONS, fallback: 'third', words: 'camera move push pull arrow outside edge margin style' },
 
   // Shot Generator
   { cat: 'Shot Generator', type: 'seg', key: 'shotGeneratorShotHints', name: 'Shot hints', hint: 'How hints on shot chips appear: text only, text with a picture, or a live preview in the panel.', options: SHOT_HINT_OPTIONS, fallback: 'picture', words: 'tooltips chips' },

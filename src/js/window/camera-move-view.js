@@ -63,6 +63,8 @@ class CameraMoveView {
   }
 
   arrowSize () { return this.opts.getArrowSize ? this.opts.getArrowSize() : 'large' }
+  // global default of the arrow overhang (prefs), the board's own value wins
+  overhangDefault () { return this.opts.getArrowOverhang ? this.opts.getArrowOverhang() : CameraMove.DEFAULT_OVERHANG }
 
   setSnap (v) {
     this.snap = !!v
@@ -92,8 +94,15 @@ class CameraMoveView {
     const mv = this.move()
     const f = this.frame()
     if (!this.show || !mv || !f || f.w < 10) { svg.innerHTML = ''; return }
-    const { prims, handles, secondRect } = CameraMove.layout(mv, f, { size: this.arrowSize() })
+    const { prims, handles, secondRect } = CameraMove.layout(mv, f, { size: this.arrowSize(), overhang: CameraMove.overhangOf(mv, this.overhangDefault()) })
     let html = ''
+    // arrows reaching beyond the image (overhang): a margin around the board, like the cell in the PDF
+    const over = CameraMove.HAS_OVERHANG.includes(mv.type) ? CameraMove.primsOverflow(prims, f) : 0
+    if (over > 0.5) {
+      const m = over + 8 * f.w / 360
+      const r = (x, y, w, h) => `M${x} ${y}h${w}v${h}h${-w}z`
+      html += `<path class="camera-move-layer__margin" fill-rule="evenodd" d="${r(f.x - m, f.y - m, f.w + 2 * m, f.h + 2 * m)} ${r(f.x, f.y, f.w, f.h)}"/>`
+    }
     if (mv.type === 'pan-next' && secondRect) {
       // next board as a second frame
       const next = this.opts.getNextBoard()
@@ -238,6 +247,13 @@ class CameraMoveView {
         <span class="sp"></span>
         <span class="camera-move-panel__tgt"><span class="bm-k">Target frame</span><a href="#" class="bm-sw" data-target-toggle title="Show or hide the marked area. The arrows stay."><span></span></a></span>
       </div>
+      <div class="camera-move-panel__opts camera-move-panel__ov">
+        <span class="bm-k" title="How far the push/pull arrows reach out of the image (part of the arrow length). Default comes from the preferences.">Overhang</span>
+        <span class="camera-move-panel__chips">
+          <a href="#" class="chip" data-ov="default" title="Use the default from the preferences"></a>
+          ${CameraMove.OVERHANG_LABELS.map(([k, l]) => `<a href="#" class="chip" data-ov="${k}">${l}</a>`).join('')}
+        </span>
+      </div>
       <div class="camera-move-panel__textrow">
         <textarea class="camera-move-panel__text" rows="2" spellcheck="false" title="Description under the board and in the PDF. Leave empty to use the automatic text."></textarea>
         <a href="#" class="camera-move-panel__auto" data-auto title="Back to the automatic text">↺ Auto</a>
@@ -255,6 +271,7 @@ class CameraMoveView {
       if (a.dataset.auto != null) { this.setText(''); return }
       if (a.dataset.use != null) { const sug = this.suggestedMove(); if (sug) this.setType(sug); return }
       if (a.dataset.targetToggle != null) { this.toggleTarget(); return }
+      if (a.dataset.ov) { this.setOverhang(a.dataset.ov); return }
       if (a.dataset.move) this.setType(a.dataset.move)
       if (a.dataset.color) this.setColor(a.dataset.color)
     }
@@ -336,6 +353,17 @@ class CameraMoveView {
     this.opts.afterChange()
   }
 
+  // per board overhang ('default' = follow the preferences)
+  setOverhang (key) {
+    const board = this.board()
+    if (!board || !board.cameraMove) return
+    this.opts.beforeChange()
+    if (key === 'default' || CameraMove.OVERHANG[key] == null) delete board.cameraMove.overhang
+    else board.cameraMove.overhang = key
+    this.opts.afterChange()
+    this.fitIfNeeded()
+  }
+
   setColor (color) {
     const board = this.board()
     if (!board || !board.cameraMove) return
@@ -353,9 +381,17 @@ class CameraMoveView {
     const two = CameraMove.TWO_FRAMES.includes(mv.type)
     const d = two ? CameraMove.secondOffset(mv) : { dx: 0, dy: 0 }
     const span = 1 + Math.max(Math.abs(d.dx), Math.abs(d.dy))
-    const zoom = two ? Math.max(0.35, 0.92 / span) : 0.8
+    // push/pull with overhang: board plus margin must fit (margin measured on the current frame)
+    let ovZoom = 0.8
+    const f = this.frame()
+    if (!two && f && f.w > 10 && CameraMove.HAS_OVERHANG.includes(mv.type)) {
+      const { prims } = CameraMove.layout(mv, f, { size: this.arrowSize(), overhang: CameraMove.overhangOf(mv, this.overhangDefault()) })
+      const m = CameraMove.primsOverflow(prims, f) + 8 * f.w / 360
+      ovZoom = Math.min(0.8, 0.94 / (1 + 2 * Math.max(m / f.w, m / f.h)))
+    }
+    const zoom = two ? Math.max(0.35, 0.92 / span) : ovZoom
     // zoomCenter also resets the position, otherwise the shift would accumulate
-    if (two || sp.sketchPane.zoom > zoom) sp.zoomCenter(Math.min(sp.sketchPane.zoom, zoom))
+    if (two || CameraMove.HAS_OVERHANG.includes(mv.type) || sp.sketchPane.zoom > zoom) sp.zoomCenter(Math.min(two ? sp.sketchPane.zoom : 1, zoom))
     if (two) {
       const c = sp.sketchPane.sketchPaneContainer
       c.position.x -= sp.sketchPane.width * c.scale.x * d.dx / 2
@@ -383,6 +419,12 @@ class CameraMoveView {
     this.panel.querySelector('.camera-move-panel__colors').style.display = mv ? '' : 'none'
     this.panel.querySelector('.camera-move-panel__opts').style.display = mv ? '' : 'none'
     const hasTarget = !!mv && !CameraMove.TWO_FRAMES.includes(mv.type) && !['track-left', 'track-right'].includes(mv.type)
+    // overhang only for push/pull; "Default (…)" names the current global value
+    const ovRow = this.panel.querySelector('.camera-move-panel__ov')
+    ovRow.style.display = mv && CameraMove.HAS_OVERHANG.includes(mv.type) ? '' : 'none'
+    const defLabel = (CameraMove.OVERHANG_LABELS.find(o => o[0] === CameraMove.overhangKey(null, this.overhangDefault())) || [])[1] || ''
+    ovRow.querySelector('[data-ov="default"]').textContent = `Default (${defLabel})`
+    ovRow.querySelectorAll('[data-ov]').forEach(a => a.classList.toggle('on', a.dataset.ov === ((mv && mv.overhang) || 'default')))
     const tt = this.panel.querySelector('[data-target-toggle]')
     tt.parentNode.style.display = hasTarget ? '' : 'none'
     tt.setAttribute('aria-checked', String(!(mv && mv.hideTarget)))
@@ -407,7 +449,7 @@ CameraMoveView.applyType = (board, type) => {
   else {
     const prev = board.cameraMove
     // custom text is kept when the type changes (↺ Auto resets it)
-    board.cameraMove = { ...CameraMove.defaults(type), ...(prev ? { color: prev.color, target: prev.target } : {}), ...(prev && prev.hideTarget ? { hideTarget: true } : {}), ...(prev && prev.text ? { text: prev.text } : {}), type }
+    board.cameraMove = { ...CameraMove.defaults(type), ...(prev ? { color: prev.color, target: prev.target } : {}), ...(prev && prev.hideTarget ? { hideTarget: true } : {}), ...(prev && prev.text ? { text: prev.text } : {}), ...(prev && prev.overhang ? { overhang: prev.overhang } : {}), type }
     if (prev && prev.second && type === 'pan' && prev.type === 'pan') board.cameraMove.second = prev.second
   }
 }

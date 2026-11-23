@@ -1028,6 +1028,7 @@ const loadBoardUI = async () => {
     onShowChange: () => stageLayers && stageLayers.setState(stageLayerState()),
     onSnapChange: () => stageLayers && stageLayers.setState(stageLayerState()),
     getArrowSize: () => prefsModule.getPrefs().cameraArrowSize === 'medium' ? 'medium' : 'large',
+    getArrowOverhang: () => prefsModule.getPrefs().cameraArrowOverhang,
     onRender: () => renderCaption(),
     // update the caption live while typing (previously only when leaving the field)
     onTextChange: () => { renderCaption(); markBoardFileDirty() },
@@ -2249,8 +2250,8 @@ const loadBoardUI = async () => {
       }
 
       if (changedPrefs.enableNotifications != null) notifications.setEnabled(changedPrefs.enableNotifications)
-      if (changedPrefs.cameraArrowSize != null && cameraMoveView) cameraMoveView.renderLayer()
-      const live = ['cameraArrowSize', 'defaultBoardTiming', 'enableAutoSave', 'enableNotifications', 'allowNotificationsForLineMileage', 'enableAspirationalMessages', 'shotGeneratorShotHints', 'lastUsedFps']
+      if ((changedPrefs.cameraArrowSize != null || changedPrefs.cameraArrowOverhang != null) && cameraMoveView) cameraMoveView.render()
+      const live = ['cameraArrowSize', 'cameraArrowOverhang', 'defaultBoardTiming', 'enableAutoSave', 'enableNotifications', 'allowNotificationsForLineMileage', 'enableAspirationalMessages', 'shotGeneratorShotHints', 'lastUsedFps']
       if (Object.keys(changedPrefs).some(k => !live.includes(k))) {
         notifications.notify({ message: 'Reopen this project to apply the changed setting.' })
       }

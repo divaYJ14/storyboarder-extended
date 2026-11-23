@@ -7,7 +7,9 @@
 //   target: { cx, cy, w },   // target frame relative to the image (w in image widths)
 //   second: { dx, dy },       // end frame for pan/tilt, relative to the image size
 //   text: '...',              // optional: custom description, replaces the auto text (board panel, PDF)
-//   hideTarget: true          // optional: hide the target frame, show only the arrows
+//   hideTarget: true,         // optional: hide the target frame, show only the arrows
+//   overhang: 'inside' | 'third' | 'half'  // optional (push/pull): part of the arrow outside the image;
+//                             // missing = global default (pref cameraArrowOverhang, 'third')
 // }
 // 'pan-next' connects the board to the next one without a cut (timeline connection).
 //
@@ -41,6 +43,15 @@ const defaults = type => ({
 })
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
+
+// Overhang of push/pull arrows: part of the arrow length outside the image (conventions: camera arrows
+// start outside the frame and reach over the edge). Zoom arrows stay inside (lens, not camera).
+const OVERHANG = { inside: 0, third: 1 / 3, half: 1 / 2 }
+const OVERHANG_LABELS = [['inside', 'In image'], ['third', '1/3 out'], ['half', '1/2 out']]
+const DEFAULT_OVERHANG = 'third'
+const overhangKey = (move, def) => (move && OVERHANG[move.overhang] != null) ? move.overhang : (OVERHANG[def] != null ? def : DEFAULT_OVERHANG)
+const overhangOf = (move, def) => OVERHANG[overhangKey(move, def)]
+const HAS_OVERHANG = ['push-in', 'pull-out']
 
 // End frame offset in image sizes, restricted depending on the move
 const secondOffset = move => {
@@ -130,6 +141,7 @@ const arcArrow = (out, frame, right, o, col, sw, orbit) => {
 // frame: { x, y, w, h } in target coordinates
 // opts.compact (PDF): no end frame for pan/tilt (would reach into neighboring cells); all arrows are inside the image anyway.
 // opts.size: 'large' (default) | 'medium' (0.75x). move.hideTarget hides the target frame (handles remain).
+// opts.overhang: 0..0.5 part of the push/pull arrow length outside the image (default 0 = fully inside).
 // returns { prims, handles, secondRect }
 const layout = (move, frame, opts = {}) => {
   const prims = [], handles = []
@@ -166,17 +178,20 @@ const layout = (move, frame, opts = {}) => {
   }
   if (mv === 'push-in' || mv === 'pull-out') {
     targetRect()
-    // four wide arrows in the image corners: from the corner to the target frame (push) or back to the corner (pull)
+    // four wide arrows in the image corners: from the corner to the target frame (push) or back out of the corner (pull).
+    // With overhang the arrow sits on the diagonal through the corner, ov of its length outside the image.
+    const ov = clamp(opts.overhang || 0, 0, 0.5)
     F.forEach((p, i) => {
       const q = T[i], L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1
       const [ux, uy] = norm2(q[0] - p[0], q[1] - p[1])
-      const len = Math.min(PUSH_IMG.len * k * sz, L * 0.96)
+      const len = Math.min(PUSH_IMG.len * k * sz, L * 0.96 / (1 - ov))
+      const out = [p[0] - ux * len * ov, p[1] - uy * len * ov] // outer end on the diagonal
       if (mv === 'push-in') {
-        const a = lerp(p, q, 0.02)
-        blockArrow(prims, a, [a[0] + ux * len, a[1] + uy * len], sc(PUSH_IMG), col, strokeW, false, frame)
+        const a = ov ? out : lerp(p, q, 0.02)
+        blockArrow(prims, a, [a[0] + ux * len, a[1] + uy * len], sc(PUSH_IMG), col, strokeW, false, ov ? null : frame)
       } else {
-        const b = lerp(q, p, 0.98)
-        blockArrow(prims, [b[0] + ux * len, b[1] + uy * len], b, sc(PUSH_IMG), col, strokeW, false, frame)
+        const b = ov ? out : lerp(q, p, 0.98)
+        blockArrow(prims, [b[0] + ux * len, b[1] + uy * len], b, sc(PUSH_IMG), col, strokeW, false, ov ? null : frame)
       }
     })
   }
@@ -279,4 +294,14 @@ const primsBottom = prims => prims.reduce((m, p) => {
   return m
 }, -Infinity)
 
-module.exports = { COLORS, MOVES, TWO_FRAMES, SIZES, defaults, layout, toSVG, toPDF, moveText, autoText, primsBottom, secondOffset, clamp }
+// How far the primitives reach beyond the frame (for the margin around the board), in target units
+const primsOverflow = (prims, frame) => {
+  let m = 0
+  for (const p of prims) {
+    if (p.t !== 'poly' && p.t !== 'polyline') continue
+    for (const [x, y] of p.pts) m = Math.max(m, frame.x - x, x - (frame.x + frame.w), frame.y - y, y - (frame.y + frame.h))
+  }
+  return m
+}
+
+module.exports = { OVERHANG, OVERHANG_LABELS, DEFAULT_OVERHANG, HAS_OVERHANG, overhangKey, overhangOf, primsOverflow, COLORS, MOVES, TWO_FRAMES, SIZES, defaults, layout, toSVG, toPDF, moveText, autoText, primsBottom, secondOffset, clamp }

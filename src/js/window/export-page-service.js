@@ -36,7 +36,8 @@ const buildConfig = o => X.normalize({
   scenes: o.scenes, shotNumber: o.shotNumber, cameraMove: o.cameraMove, arrows: o.arrows, arrowMode: o.arrowMode,
   dialogue: o.dialogue, action: o.action, notes: o.notes, cameraData: o.cameraData,
   header: o.header, pageNumbers: o.pageNumbers, title: o.title, stamp: o.stamp, fileLabel: o.fileLabel,
-  moveStyle: o.moveStyle, frameImage
+  moveStyle: o.moveStyle, frameImage,
+  arrowOverhang: (() => { try { return remote.require('./prefs').getPrefs().cameraArrowOverhang } catch (e) { return undefined } })()
 })
 
 // Boards of one preview page in PDF points (clicks on camera moves) and the page size

@@ -46,6 +46,7 @@ const normalize = (opts = {}) => {
     paper: 'a4', orientation: 'landscape', gridDim: [3, 2], // gridDim = [columns, rows]
     scenes: 'headings', // 'headings' | 'page' | 'off'
     shotNumber: true, cameraMove: true, arrows: true, arrowMode: 'image', // 'image' | 'outside'
+    arrowOverhang: CameraMove.DEFAULT_OVERHANG, // 'outside': default overhang of push/pull arrows (board.cameraMove.overhang wins)
     dialogue: true, action: false, notes: false, cameraData: false,
     header: true, pageNumbers: true, title: '', stamp: 'DRAFT', textSize: 8, fileLabel: '',
     // camera moves: default display (board.pdfMoveStyle wins), frameImage(file, [sx, sy, sw, sh]) -> image buffer (optional, cuts a frame out of the sheet)
@@ -328,14 +329,16 @@ const queueEndFrame = (pending, ef, rect) => {
 
 // Camera arrows are drawn after all boards of a page (they extend beyond the image edge)
 const flushArrows = (doc, pending) => {
-  for (const { move, rect, compact, draw } of pending) if (draw) draw(doc); else CameraMove.toPDF(doc, CameraMove.layout(move, rect, compact || CameraMove.TWO_FRAMES.includes(move.type) ? { compact: true } : {}).prims)
+  for (const { move, rect, compact, overhang, draw } of pending) if (draw) draw(doc); else CameraMove.toPDF(doc, CameraMove.layout(move, rect, { compact: compact || CameraMove.TWO_FRAMES.includes(move.type), overhang }).prims)
   pending.length = 0
 }
 
 const queueArrow = (pending, board, rect, o, mv) => {
   const move = mv ? mv.arrow : board.cameraMove
   if (!o.arrows || !move || !move.type) return
-  pending.push({ move, rect, compact: o.arrowMode !== 'outside' })
+  // "In image": everything inside; "Outside": push/pull reach out like on the board (overhang per board or default)
+  const outside = o.arrowMode === 'outside'
+  pending.push({ move, rect, compact: !outside, overhang: outside ? CameraMove.overhangOf(board.cameraMove && board.cameraMove.type === move.type ? board.cameraMove : move, o.arrowOverhang) : 0 })
 }
 
 /* ---------- Header, footer ---------- */
@@ -441,7 +444,8 @@ const measureRows = (doc, rows, g, o, anyMove) => {
   const outside = o.arrows && o.arrowMode === 'outside' && anyMove
   const Wc = (g.w - (c - 1) * GAP_X) / c
   const padX = outside ? Wc * 0.15 : 0
-  const padY = outside ? 10 : 0
+  // vertical room for push/pull arrows reaching out of the top/bottom corners
+  const padY = outside ? Math.max(10, Wc * 0.1) : 0
   const size = o.textSize
   const topH = o.shotNumber ? TOP_H : 0
   const slotW = u => u * Wc + (u - 1) * GAP_X
