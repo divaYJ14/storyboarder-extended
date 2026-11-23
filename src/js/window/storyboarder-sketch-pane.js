@@ -12,6 +12,7 @@ const { SketchPane } = require('alchemancy')
 const SketchPaneUtil = require('alchemancy').util
 
 const MarqueeStrategy = require('./storyboarder-sketch-pane/marquee-strategy')
+const DrawLayers = require('../shared/draw-layers')
 
 const LineMileageCounter = require('./line-mileage-counter')
 
@@ -113,6 +114,20 @@ class StoryboarderSketchPane extends EventEmitter {
     this.sketchPane.newLayer({ name: 'guides' })
     // 9 = composite
     this.sketchPane.newLayer({ name: 'composite' })
+    // 10-17 = drawing layers with a time range (pool, see shared/draw-layers.js).
+    // alchemancy only appends layers: in the stack they go above ink, below onion/notes/guides/composite.
+    for (let name of DrawLayers.POOL) this.sketchPane.newLayer({ name })
+    {
+      const lc = this.sketchPane.layersContainer
+      const below = this.sketchPane.layers.findByName('onion').container
+      for (let name of DrawLayers.POOL) {
+        const c = this.sketchPane.layers.findByName(name).container
+        lc.removeChild(c)
+        lc.addChildAt(c, lc.getChildIndex(below))
+      }
+    }
+    // name of the drawing layer strokes go to (null = the tool's own layer)
+    this.drawLayerTarget = null
 
     this.sketchPane.setCurrentLayerIndex(
       this.sketchPane.layers.findByName('fill').index
@@ -127,7 +142,8 @@ class StoryboarderSketchPane extends EventEmitter {
       this.sketchPane.layers.findByName('tone').index,
       this.sketchPane.layers.findByName('pencil').index,
       this.sketchPane.layers.findByName('ink').index,
-      this.sketchPane.layers.findByName('notes').index
+      this.sketchPane.layers.findByName('notes').index,
+      ...DrawLayers.POOL.map(name => this.sketchPane.layers.findByName(name).index)
     ]
 
     // TODO minimum update (e.g.: maybe just cursor size?)
@@ -147,7 +163,7 @@ class StoryboarderSketchPane extends EventEmitter {
         if (toolbarState.activeTool !== 'eraser') {
           // ... set the current layer based on the active tool
           this.sketchPane.setCurrentLayerIndex(
-            this.sketchPane.layers.findByName(tool.defaultLayerName).index
+            this.sketchPane.layers.findByName(this.drawLayerTarget || tool.defaultLayerName).index
           )
         }
 
@@ -159,6 +175,7 @@ class StoryboarderSketchPane extends EventEmitter {
       // TODO update pointer?
     }
 
+    this.syncSketchPaneState = syncSketchPaneState
     // sync on change
     observeStore(
       this.store,
@@ -475,6 +492,13 @@ class StoryboarderSketchPane extends EventEmitter {
   // getLayerCanvas (index) {
   //   return this.sketchPane.getLayerCanvas(index)
   // }
+  // Strokes go to this drawing layer (name from the pool) instead of the tool's layer; null = the tool's layer again
+  setDrawLayerTarget (name) {
+    if (this.drawLayerTarget === name) return
+    this.drawLayerTarget = name || null
+    if (this.syncSketchPaneState) this.syncSketchPaneState(this.store.getState().toolbar)
+  }
+
   clearLayer (index) {
     this.sketchPane.clearLayer(index)
   }
@@ -703,6 +727,7 @@ class LineDrawingStrategy {
         : false
     }
 
+    if (!options.erase) this.context.emit('beforeStroke')
     this.context.sketchPane.down(nextEvent, options)
 
     this.context.lineMileageCounter.reset()
@@ -869,6 +894,7 @@ class DrawingStrategy {
     // sync sketchPane to the current toolbar state
     // syncSketchPaneState(this.store.getState().toolbar)
 
+    if (!options.erase) this.context.emit('beforeStroke')
     this.context.sketchPane.down(e, options)
     this.context.lineMileageCounter.reset()
 

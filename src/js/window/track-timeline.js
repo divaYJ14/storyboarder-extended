@@ -3,10 +3,25 @@
 // Drag duration: right edge of a V1 clip -> onSetDuration(index, ms).
 // Drag playhead (ruler / red line) -> onSeek(ms); drag V1 clips -> onMoveBoards(position);
 // Click CAM clip -> menu -> onSetCameraMove(indices, type); double-click DIA -> onSetDialogue(index, text).
+//
+// Drawing layers (moving boards, shared/draw-layers.js): group track "Drawing" below V1, one lane per layer position.
+// Tabs above the tracks: a kind of track (KINDS) moves to its own tab from a threshold of tracks (default 4);
+// state per project in boardData.timelineTabs via getTabState/onSetTabState.
 const CameraMove = require('../shared/camera-move')
 const CameraMoveView = require('./camera-move-view')
+const DrawLayers = require('../shared/draw-layers')
 
 const ROW = { ruler: 24, v1: 60, cam: 22, dia: 22, a1: 44 }
+const V1_IN_TAB = 30 // boards row inside a track tab (orientation only)
+// track heights S/M/L for CAM, DIA and the drawing lanes
+const SIZES = { S: { cam: 18, lane: 20 }, M: { cam: 22, lane: 30 }, L: { cam: 30, lane: 44 } }
+const SUMMARY_H = 22
+// Kinds of tracks that can move to their own tab. Later: cameras, characters, FX.
+const KINDS = { draw: { label: 'Drawing', short: 'DRW' } }
+const DEFAULT_THRESHOLD = 4
+const LANE_COLORS = ['#574b3e', '#4b5a45', '#5a4552', '#3f5560', '#5f5a3c', '#4a4a62', '#604640', '#3e5a55']
+const EYE = '<svg viewBox="0 0 16 16" width="12" height="12"><path d="M8 4C4.5 4 2 8 2 8s2.5 4 6 4 6-4 6-4-2.5-4-6-4zm0 6.5A2.5 2.5 0 1 1 8 5.5a2.5 2.5 0 0 1 0 5z" fill="currentColor"/></svg>'
+const EYE_OFF = '<svg viewBox="0 0 16 16" width="12" height="12"><path d="M2 8s2.5-4 6-4 6 4 6 4-2.5 4-6 4-6-4-6-4z" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M3 13L13 3" stroke="currentColor" stroke-width="1.2"/></svg>'
 const MIN_DURATION = 100 // ms
 const PAD_END = 80 // room for "+" at the end (px)
 const DRAG_START = 5 // px, from here on a V1 click becomes a reorder
@@ -42,6 +57,19 @@ class TrackTimeline {
     this.press = null // V1 click, becomes a reorder when moved
     this.reorder = null
     this.lastCurrent = -1
+    this.tab = 'main' // open tab (view only, not saved)
+    this.freshTab = null // tab created automatically, highlighted until opened
+    this.startHere = null // { index, ms }: next drawing layer starts here (set by a scrub with the magnet off)
+    this.ddrag = null // drag on a drawing clip (edge, fade, move)
+    this.laneSel = new Set() // selected lane heads ('draw:0' …) for "New tab from selection"
+    this.size = 'M'
+    this.hiddenRows = new Set()
+    this.collapsed = new Set()
+    try {
+      this.size = SIZES[localStorage.getItem('sb.tt.size')] ? localStorage.getItem('sb.tt.size') : 'M'
+      this.hiddenRows = new Set(JSON.parse(localStorage.getItem('sb.tt.hidden') || '[]'))
+      this.collapsed = new Set(JSON.parse(localStorage.getItem('sb.tt.collapsed') || '[]'))
+    } catch (e) {}
     this.build()
     window.addEventListener('pointermove', e => this.onPointerMove(e))
     window.addEventListener('pointerup', e => this.onPointerUp(e))
@@ -49,42 +77,61 @@ class TrackTimeline {
     // close menu/editor on a click outside (capture: before a new one opens)
     document.addEventListener('pointerdown', e => {
       if (this.menuEl && !this.menuEl.contains(e.target)) this.closeMenu()
+      // the move pop-up stays while painting; a click in the timeline (or Esc) closes it
+      if (this.popEl && !this.popEl.contains(e.target) && this.el.contains(e.target)) this.closePop()
     }, true)
-    window.addEventListener('keydown', e => { if (e.key === 'Escape' && this.menuEl) this.closeMenu() })
-    const tick = () => { this.movePlayhead(); this.autoScroll(); this.raf = requestAnimationFrame(tick) }
+    window.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return
+      if (this.menuEl) this.closeMenu()
+      if (this.popEl) this.closePop()
+      if (this.startHere) this.clearStartHere()
+    })
+    const tick = () => { this.movePlayhead(); this.autoScroll(); this.checkStartHere(); this.raf = requestAnimationFrame(tick) }
     this.raf = requestAnimationFrame(tick)
   }
 
   build () {
     this.el.classList.add('tt')
     this.el.innerHTML = `
-      <div class="tt__heads">
-        <div class="tt__head tt__head--ruler"></div>
-        <div class="tt__head" style="height:${ROW.v1}px"><b>V1</b><span>Boards</span></div>
-        <div class="tt__head" style="height:${ROW.cam}px"><b>CAM</b><span>Camera</span></div>
-        <div class="tt__head" style="height:${ROW.dia}px"><b>DIA</b><span>Dialogue</span></div>
-        <div class="tt__head" style="height:${ROW.a1}px"><b>A1</b><span>Audio</span></div>
+      <div class="tt__grip" title="Drag to change the height of the timeline"></div>
+      <div class="tt__bar">
+        <div class="tt__tabs"></div>
+        <div class="tt__tools">
+          <a href="#" data-tracklist title="Show or hide tracks">Tracks</a>
+          <span class="tt__sizes" title="Track height">${Object.keys(SIZES).map(s => `<a href="#" data-size="${s}">${s}</a>`).join('')}</span>
+        </div>
       </div>
-      <div class="tt__scroll"><div class="tt__content">
-        <div class="tt__row tt__ruler" style="height:${ROW.ruler}px"></div>
-        <div class="tt__row tt__v1" style="height:${ROW.v1}px"></div>
-        <div class="tt__row tt__cam" style="height:${ROW.cam}px"></div>
-        <div class="tt__row tt__dia" style="height:${ROW.dia}px"></div>
-        <div class="tt__row tt__a1" style="height:${ROW.a1}px"></div>
-        <div class="tt__drop" style="display:none"></div>
-        <div class="tt__playhead"><div class="tt__playhead-flag"></div></div>
-      </div></div>`
+      <div class="tt__body">
+        <div class="tt__heads"></div>
+        <div class="tt__scroll"><div class="tt__content">
+          <div class="tt__rows"></div>
+          <div class="tt__drop" style="display:none"></div>
+          <div class="tt__playhead"><div class="tt__playhead-flag"></div></div>
+        </div></div>
+      </div>`
     this.scrollEl = this.el.querySelector('.tt__scroll')
     this.contentEl = this.el.querySelector('.tt__content')
-    this.rows = {
-      ruler: this.el.querySelector('.tt__ruler'),
-      v1: this.el.querySelector('.tt__v1'),
-      cam: this.el.querySelector('.tt__cam'),
-      dia: this.el.querySelector('.tt__dia'),
-      a1: this.el.querySelector('.tt__a1')
-    }
+    this.headsEl = this.el.querySelector('.tt__heads')
+    this.rowsEl = this.el.querySelector('.tt__rows')
+    this.tabsEl = this.el.querySelector('.tt__tabs')
+    this.rows = {}
     this.playheadEl = this.el.querySelector('.tt__playhead')
     this.dropEl = this.el.querySelector('.tt__drop')
+    try {
+      const h = Number(localStorage.getItem('sb.tt.h'))
+      if (h >= 120) this.el.style.height = h + 'px'
+    } catch (e) {}
+    this.el.querySelector('.tt__grip').addEventListener('pointerdown', e => {
+      e.preventDefault()
+      this.hdrag = { y0: e.clientY, h0: this.el.getBoundingClientRect().height }
+      document.body.classList.add('tt-hresizing')
+    })
+    this.el.querySelector('.tt__bar').addEventListener('pointerdown', e => this.onBarDown(e))
+    this.el.querySelector('.tt__bar').addEventListener('contextmenu', e => this.onBarContext(e))
+    this.headsEl.addEventListener('pointerdown', e => this.onHeadDown(e))
+    this.headsEl.addEventListener('contextmenu', e => this.onHeadContext(e))
+    this.contentEl.addEventListener('contextmenu', e => this.onContentContext(e))
+    this.scrollEl.addEventListener('scroll', () => this.placeOpenButtons())
 
     // Timecode, summary + zoom in the transport bar
     const tr = this.opts.transportEl
@@ -144,10 +191,6 @@ class TrackTimeline {
   setTall (tall) {
     ROW.v1 = tall ? 120 : 60
     ROW.a1 = tall ? 72 : 44
-    const heads = this.el.querySelectorAll('.tt__heads .tt__head')
-    heads[1].style.height = this.rows.v1.style.height = ROW.v1 + 'px'
-    heads[4].style.height = this.rows.a1.style.height = ROW.a1 + 'px'
-    this.dropEl.style.height = ROW.v1 + 'px'
     this.sig = null
     if (this.visible) this.render()
   }
@@ -193,7 +236,10 @@ class TrackTimeline {
   signature (scene) {
     return JSON.stringify([
       scene.aspectRatio, this.pxPerMs, this.scrollEl.clientWidth, this.opts.getSceneLabel(), this.opts.getSceneCount(), this.opts.getNextSceneLabel && this.opts.getNextSceneLabel(),
-      scene.boards.map(b => [b.uid, b.time, b.duration, b.dialogue, b.cameraMove, b.audio && [b.audio.filename, b.audio.duration], b.shot, this.opts.getThumbSrc(b), b.sg && b.sg.data && b.sg.data.activeCamera])
+      scene.boards.map(b => [b.uid, b.time, b.duration, b.dialogue, b.cameraMove, b.audio && [b.audio.filename, b.audio.duration], b.shot, this.opts.getThumbSrc(b), b.sg && b.sg.data && b.sg.data.activeCamera,
+        b.drawLayers, this.isMoving(b), this.opts.getLayerSrc && DrawLayers.drawLayersOf(b).map(dl => this.opts.getLayerSrc(b, dl.layer))]),
+      this.tab, this.tabState(), this.size, [...this.hiddenRows], [...this.collapsed], [...this.laneSel], this.startHere, this.freshTab,
+      this.opts.getActiveDrawLayer && this.opts.getActiveDrawLayer(), ROW.v1, ROW.a1, this.opts.getCurrentIndex()
     ])
   }
 
@@ -266,7 +312,10 @@ class TrackTimeline {
     this.zoomEl.querySelector('[data-z="fit"]').classList.toggle('on', this.fit)
     const cur = this.opts.getCurrentIndex()
     this.lastCurrent = cur
+    this.autoMove(scene)
     this.sig = this.signature(scene)
+    this.renderTabs(scene)
+    this.buildRows(scene)
 
     // Ruler: ticks + scene markers (marker of the current scene at the start; covers the ticks below it)
     const step = rulerStep(ppm)
@@ -292,10 +341,10 @@ class TrackTimeline {
       const left = Math.round((b.time || 0) * ppm)
       const w = Math.max(4, Math.round(this.durationOf(b) * ppm) - 2)
       const src = this.opts.getThumbSrc(b)
-      const thumbW = Math.min(w, Math.round((ROW.v1 - 2) * (scene.aspectRatio || 1.78)))
+      const thumbW = Math.min(w, Math.round((this.v1H - 2) * (scene.aspectRatio || 1.78)))
       v1 += `<div class="tt__clip tt__clip--board${i === cur ? ' sel' : (sels.has(i) ? ' msel' : '')}" data-index="${i}" style="left:${left}px;width:${w}px">` +
         (src ? `<img draggable="false" src="${esc(src)}" style="width:${thumbW}px">` : `<div class="tt__noimg" style="width:${thumbW}px"></div>`) +
-        (w - thumbW > 34 ? `<div class="tt__label"><b>${esc(b.shot)}</b><span>${(this.durationOf(b) / 1000).toFixed(1)}s</span></div>` : '') +
+        (w - thumbW > 34 && this.v1H >= 40 ? `<div class="tt__label"><b>${esc(b.shot)}</b><span>${(this.durationOf(b) / 1000).toFixed(1)}s</span></div>` : '') +
         (i > 0 ? `<div class="tt__handle tt__handle--start" data-handle="${i}" data-edge="start" title="Drag to move the cut: this board starts earlier or later, the board before gets shorter or longer"></div>` : '') +
         `<div class="tt__handle" data-handle="${i}" title="Drag to change duration (magnet on: 0.1 s steps, Shift 1 s)"></div></div>`
     })
@@ -321,7 +370,7 @@ class TrackTimeline {
       const m = CameraMove.MOVES.find(m => m.key === mv.type)
       cam += this.clip('cam', boards[i].time, boards[i].time + this.durationOf(boards[i]), m ? m.label : mv.type, i)
     }
-    this.rows.cam.innerHTML = cam
+    if (this.rows.cam) this.rows.cam.innerHTML = cam
 
     // DIA
     let dia = ''
@@ -329,7 +378,7 @@ class TrackTimeline {
       if (!b.dialogue || !b.dialogue.trim()) return
       dia += this.clip('dia', b.time, b.time + this.durationOf(b), b.dialogue.trim(), i)
     })
-    this.rows.dia.innerHTML = dia
+    if (this.rows.dia) this.rows.dia.innerHTML = dia
 
     // A1
     let a1 = ''
@@ -339,8 +388,13 @@ class TrackTimeline {
       const w = Math.max(4, Math.round((b.audio.duration || this.durationOf(b)) * ppm))
       a1 += `<div class="tt__clip tt__clip--aud" data-index="${i}" style="left:${left}px;width:${w}px"><canvas width="${w}" height="${ROW.a1 - 4}" data-audio="${esc(b.audio.filename)}"></canvas></div>`
     })
-    this.rows.a1.innerHTML = a1
-    this.rows.a1.querySelectorAll('canvas[data-audio]').forEach(c => this.drawWave(c))
+    if (this.rows.a1) {
+      this.rows.a1.innerHTML = a1
+      this.rows.a1.querySelectorAll('canvas[data-audio]').forEach(c => this.drawWave(c))
+    }
+
+    this.renderDraw(scene)
+    if (this.promptTab) { const id = this.promptTab; this.promptTab = null; setTimeout(() => this.openMovePrompt(id), 0) }
 
     this.summaryEl.textContent = `${boards.length} ${boards.length === 1 ? 'board' : 'boards'} · ${this.opts.getSceneCount()} ${this.opts.getSceneCount() === 1 ? 'scene' : 'scenes'} · ${this.cameraCount()} ${this.cameraCount() === 1 ? 'camera' : 'cameras'}`
     this.updateReadout()
@@ -450,6 +504,7 @@ class TrackTimeline {
       e.stopPropagation()
       return
     }
+    if (this.onDrawDown(e)) return
     if (e.target.closest('.tt__scene--next')) {
       e.preventDefault()
       this.opts.onNextScene && this.opts.onNextScene()
@@ -493,6 +548,12 @@ class TrackTimeline {
   clampMs (ms) { return Math.min(Math.max(0, ms), Math.max(0, this.totalMs() - 1)) }
 
   onPointerMove (e) {
+    if (this.hdrag) {
+      const h = Math.round(Math.max(120, Math.min(window.innerHeight * 0.75, this.hdrag.h0 - (e.clientY - this.hdrag.y0))))
+      this.el.style.height = h + 'px'
+      return
+    }
+    if (this.ddrag) { this.moveDrawDrag(e); return }
     if (this.scrub) {
       this.scrubMs = this.clampMs(this.msAt(e))
       this.pointerX = e.clientX
@@ -529,6 +590,14 @@ class TrackTimeline {
   }
 
   onPointerUp (e) {
+    if (this.hdrag) {
+      this.hdrag = null
+      document.body.classList.remove('tt-hresizing')
+      try { localStorage.setItem('sb.tt.h', String(Math.round(this.el.getBoundingClientRect().height))) } catch (err) {}
+      window.dispatchEvent(new Event('resize')) // sketch pane takes the new room
+      return
+    }
+    if (this.ddrag) { this.finishDrawDrag(); return }
     if (this.scrub) {
       this.scrub = false
       const ms = this.scrubMs
@@ -536,6 +605,15 @@ class TrackTimeline {
       this.free = this.magnet ? null : { ms, index: this.indexAtMs(ms) }
       this.lastX = -1
       this.seekTo(ms)
+      // Magnet off on a moving board: the playhead was set on purpose -> the next drawing layer starts here
+      const index = this.indexAtMs(ms)
+      const b = this.opts.getScene().boards[index]
+      const within = b ? ms - (b.time || 0) : 0
+      this.startHere = !this.magnet && b && this.isMoving(b) && within > 40 && within < this.durationOf(b) - 40
+        ? { index, ms: Math.round(within) }
+        : null
+      this.sig = null
+      this.render()
       return
     }
     if (this.reorder) { this.finishReorder(e); return }
@@ -737,6 +815,534 @@ class TrackTimeline {
     if (this.opts.onTextInput) this.opts.onTextInput(false)
     ta.remove()
   }
+
+  /* ---------- Track model: kinds, tabs (boardData.timelineTabs) ---------- */
+  isMoving (b) { return !!(this.opts.isMovingBoard && this.opts.isMovingBoard(b)) }
+
+  tabState () {
+    const s = (this.opts.getTabState && this.opts.getTabState()) || {}
+    return { tabs: s.tabs || [], movedBack: s.movedBack || [], never: s.never || [], threshold: s.threshold || {}, prompted: s.prompted || [], colors: s.colors || {} }
+  }
+
+  setTabState (patch, render = true) {
+    if (!this.opts.onSetTabState) return
+    this.opts.onSetTabState({ ...this.tabState(), ...patch })
+    this.sig = null
+    if (render) this.render()
+  }
+
+  kindTab (kind) { return this.tabState().tabs.find(t => t.kinds && t.kinds.includes(kind)) || null }
+  threshold (kind) { return Number(this.tabState().threshold[kind]) || DEFAULT_THRESHOLD }
+
+  // drawing: one lane per layer position (1st layer of every board = lane 1 …)
+  laneCount (scene) { return scene.boards.reduce((n, b) => Math.max(n, DrawLayers.drawLayersOf(b).length), 0) }
+  trackCount (kind, scene) { return kind === 'draw' ? this.laneCount(scene) : 0 }
+  showDraw (scene) { return this.laneCount(scene) > 0 || scene.boards.some(b => this.isMoving(b)) }
+  laneColor (k) { return this.tabState().colors['draw:' + k] || 'var(--tr-drw)' }
+  laneItems (scene, k) {
+    const items = []
+    scene.boards.forEach((b, index) => { const dl = DrawLayers.drawLayersOf(b)[k]; if (dl) items.push({ index, name: dl.layer, dl }) })
+    return items
+  }
+  laneHidden (scene, k) { const items = this.laneItems(scene, k); return items.length > 0 && items.every(i => i.dl.hidden) }
+
+  // From the threshold on, a kind moves to its own tab (not when switched off or moved back by hand in this project)
+  autoMove (scene) {
+    if (!this.opts.onSetTabState) return
+    for (const kind of Object.keys(KINDS)) {
+      const st = this.tabState()
+      if (st.never.includes(kind) || st.movedBack.includes(kind) || this.kindTab(kind)) continue
+      if (this.trackCount(kind, scene) < this.threshold(kind)) continue
+      const tab = this.moveKindToTab(kind, false)
+      this.freshTab = tab.id
+      if (!st.prompted.includes(kind)) {
+        this.setTabState({ prompted: [...this.tabState().prompted, kind] }, false)
+        this.promptTab = tab.id
+      }
+    }
+  }
+
+  moveKindToTab (kind, render = true) {
+    const st = this.tabState()
+    const tab = { id: 'kind-' + kind, title: KINDS[kind].label, kinds: [kind] }
+    this.setTabState({ tabs: [...st.tabs.filter(t => t.id !== tab.id), tab], movedBack: st.movedBack.filter(k => k !== kind) }, render)
+    return tab
+  }
+
+  moveKindBack (kind) {
+    const st = this.tabState()
+    const tab = this.kindTab(kind)
+    if (tab && this.tab === tab.id) this.tab = 'main'
+    if (tab && this.freshTab === tab.id) this.freshTab = null
+    this.setTabState({ tabs: st.tabs.filter(t => t !== tab), movedBack: [...st.movedBack.filter(k => k !== kind), kind] })
+  }
+
+  newTabFromSelection (keys) {
+    if (!keys.length) return
+    const st = this.tabState()
+    const nums = keys.map(k => 'D' + (Number(k.split(':')[1]) + 1))
+    const tab = { id: 'sel-' + Date.now().toString(36), title: nums.length > 3 ? `Drawing (${nums.length})` : nums.join(', '), tracks: keys }
+    this.tab = tab.id
+    this.laneSel = new Set()
+    this.setTabState({ tabs: [...st.tabs, tab] })
+  }
+
+  closeTab (id) {
+    if (this.tab === id) this.tab = 'main'
+    this.setTabState({ tabs: this.tabState().tabs.filter(t => t.id !== id) })
+  }
+
+  openTab (id) {
+    this.tab = id
+    if (this.freshTab === id) this.freshTab = null
+    this.closePop()
+    this.sig = null
+    this.render()
+  }
+
+  saveView () {
+    try {
+      localStorage.setItem('sb.tt.size', this.size)
+      localStorage.setItem('sb.tt.hidden', JSON.stringify([...this.hiddenRows]))
+      localStorage.setItem('sb.tt.collapsed', JSON.stringify([...this.collapsed]))
+    } catch (e) {}
+  }
+
+  renderTabs (scene) {
+    const st = this.tabState()
+    if (this.tab !== 'main' && !st.tabs.find(t => t.id === this.tab)) this.tab = 'main'
+    let h = `<a href="#" data-tab="main" class="${this.tab === 'main' ? 'on' : ''}">Timeline</a>`
+    for (const t of st.tabs) {
+      const n = t.kinds ? this.trackCount(t.kinds[0], scene) : t.tracks.length
+      h += `<a href="#" data-tab="${esc(t.id)}" class="${this.tab === t.id ? 'on' : ''}${this.freshTab === t.id ? ' fresh' : ''}" title="Right-click for options">${esc(t.title)}<span>${n}</span></a>`
+    }
+    h += '<a href="#" data-tab-add title="New tab">+</a>'
+    this.tabsEl.innerHTML = h
+    this.el.querySelectorAll('[data-size]').forEach(a => a.classList.toggle('on', a.dataset.size === this.size))
+  }
+
+  // Rows of the open tab: heads + empty rows, this.rows[key] for the renderers
+  buildRows (scene) {
+    const st = this.tabState()
+    const sz = SIZES[this.size]
+    const lanes = this.laneCount(scene)
+    const specs = []
+    const add = (key, cls, h, head, headCls = '') => specs.push({ key, cls, h, head, headCls })
+    const laneHead = k => {
+      const hidden = this.laneHidden(scene, k)
+      return `<i class="tt__swatch" style="background:${this.laneColor(k)}"></i><b>D${k + 1}</b>` +
+        `<a href="#" class="tt__eye${hidden ? ' off' : ''}" data-eye="${k}" title="Track output on/off (sketch pane, playback, export)">${hidden ? EYE_OFF : EYE}</a>`
+    }
+    add('ruler', 'tt__ruler', ROW.ruler, '', 'tt__head--ruler')
+    const tab = st.tabs.find(t => t.id === this.tab)
+    if (!tab) {
+      this.v1H = ROW.v1
+      add('v1', 'tt__v1', ROW.v1, '<b>V1</b><span>Boards</span>')
+      if (this.showDraw(scene) && !this.hiddenRows.has('draw')) {
+        const moved = !!this.kindTab('draw')
+        const open = !moved && !this.collapsed.has('draw')
+        add('draw-sum', 'tt__dsum', SUMMARY_H,
+          `<a href="#" class="tt__fold" data-fold="draw" title="${moved ? 'In its own tab' : open ? 'Collapse' : 'Expand'}">${moved ? '' : open ? '▾' : '▸'}</a><b>DRW</b><span>${lanes || ''}</span>`, 'tt__head--group')
+        if (open) for (let k = 0; k < lanes; k++) add('draw:' + k, 'tt__lane', sz.lane, laneHead(k), 'tt__head--lane')
+      }
+      if (!this.hiddenRows.has('cam')) add('cam', 'tt__cam', sz.cam, '<b>CAM</b><span>Camera</span>')
+      if (!this.hiddenRows.has('dia')) add('dia', 'tt__dia', sz.cam, '<b>DIA</b><span>Dialogue</span>')
+      if (!this.hiddenRows.has('a1')) add('a1', 'tt__a1', ROW.a1, '<b>A1</b><span>Audio</span>')
+    } else {
+      this.v1H = V1_IN_TAB
+      add('v1', 'tt__v1', V1_IN_TAB, '<b>V1</b><span>Boards</span>')
+      const keys = tab.kinds
+        ? Array.from({ length: lanes }, (_, k) => 'draw:' + k)
+        : tab.tracks.filter(key => Number(key.split(':')[1]) < lanes)
+      keys.forEach(key => add(key, 'tt__lane', sz.lane, laneHead(Number(key.split(':')[1])), 'tt__head--lane'))
+    }
+    this.headsEl.innerHTML = specs.map(s =>
+      `<div class="tt__head ${s.headCls}${this.laneSel.has(s.key) ? ' sel' : ''}" data-row="${s.key}" style="height:${s.h}px">${s.head}</div>`).join('')
+    this.rowsEl.innerHTML = specs.map(s => `<div class="tt__row ${s.cls}" data-row="${s.key}" style="height:${s.h}px"></div>`).join('')
+    this.rows = {}
+    this.rowsEl.querySelectorAll('.tt__row').forEach(r => { this.rows[r.dataset.row] = r })
+    this.dropEl.style.height = this.v1H + 'px'
+  }
+
+  /* ---------- Drawing track ---------- */
+  renderDraw (scene) {
+    const ppm = this.pxPerMs
+    const boards = scene.boards
+    const active = this.opts.getActiveDrawLayer ? this.opts.getActiveDrawLayer() : null
+    const sum = this.rows['draw-sum']
+    if (sum) {
+      let h = ''
+      boards.forEach((b, i) => {
+        const n = DrawLayers.drawLayersOf(b).length
+        if (!n) return
+        h += `<div class="tt__clip tt__clip--dsum" data-index="${i}" style="left:${Math.round((b.time || 0) * ppm)}px;width:${Math.max(4, Math.round(this.durationOf(b) * ppm) - 2)}px" title="${n} drawing ${n === 1 ? 'layer' : 'layers'}"><span>${n} ${n === 1 ? 'layer' : 'layers'}</span></div>`
+      })
+      if (this.kindTab('draw')) h += '<a href="#" class="tt__open" data-open-kind="draw" title="The drawing tracks are in their own tab">Open tab ↗</a>'
+      sum.innerHTML = h
+    }
+    Object.keys(this.rows).filter(key => key.startsWith('draw:')).forEach(key => {
+      const k = Number(key.slice(5))
+      let h = ''
+      boards.forEach((b, i) => {
+        const dl = DrawLayers.drawLayersOf(b)[k]
+        if (dl) h += this.drawClip(scene, b, i, dl, k, active)
+      })
+      this.rows[key].innerHTML = h
+    })
+    // "Start here": flag in the ruler, dashed preview where the next layer goes
+    const sh = this.startHere
+    const b = sh && boards[sh.index]
+    if (b) {
+      const x = Math.round(((b.time || 0) + sh.ms) * ppm)
+      const endX = Math.round(((b.time || 0) + this.durationOf(b)) * ppm)
+      this.rows.ruler.insertAdjacentHTML('beforeend',
+        `<div class="tt__flag" style="left:${x}px" title="The next stroke on this board starts a new drawing layer here. Playback, another board or Esc removes the flag."><span>Start here</span><a href="#" data-flag-x title="Remove (Esc)">×</a></div>`)
+      const laneKeys = Object.keys(this.rows).filter(key => key.startsWith('draw:'))
+      const row = this.rows['draw:' + DrawLayers.drawLayersOf(b).length] || this.rows['draw-sum'] || this.rows[laneKeys[laneKeys.length - 1]]
+      if (row) row.insertAdjacentHTML('beforeend', `<div class="tt__preview" style="left:${x}px;width:${Math.max(4, endX - x - 2)}px"></div>`)
+    }
+    this.placeOpenButtons()
+  }
+
+  drawClip (scene, b, i, dl, k, active) {
+    const ppm = this.pxPerMs
+    const d = this.durationOf(b)
+    const { start, end } = DrawLayers.rangeOf(dl, d)
+    const left = Math.round(((b.time || 0) + start) * ppm)
+    const w = Math.max(6, Math.round((end - start) * ppm) - 2)
+    const fiW = Math.round(Math.min(Number(dl.fadeIn) || 0, end - start) * ppm)
+    const foW = Math.round(Math.min(Number(dl.fadeOut) || 0, end - start) * ppm)
+    const h = SIZES[this.size].lane - 4
+    const thumbW = Math.round(h * (scene.aspectRatio || 1.78))
+    const src = h >= 16 && w > thumbW + 24 && this.opts.getLayerSrc ? this.opts.getLayerSrc(b, dl.layer) : null
+    const sel = active && active.uid === b.uid && active.layer === dl.layer
+    const secs = ((end - start) / 1000).toFixed(this.magnet ? 1 : 2) + 's'
+    return `<div class="tt__clip tt__clip--drw${sel ? ' sel' : ''}${dl.hidden ? ' off' : ''}" data-index="${i}" data-layer="${esc(dl.layer)}" data-lane="${k}" ` +
+      `style="left:${left}px;width:${w}px;background:${this.laneColor(k)}" title="${esc(dl.name)} · ${secs}. Drag the edges for the time range, the top corners for a fade. Right-click for options.">` +
+      (src ? `<img draggable="false" src="${esc(src)}" style="width:${thumbW}px">` : '') +
+      `<span class="tt__dname">${esc(dl.name)}</span>` + (w > thumbW + 90 || (!src && w > 80) ? `<span class="tt__ddur">${secs}</span>` : '') +
+      (fiW > 0 ? `<svg class="tt__fadeov" style="left:0;width:${fiW}px" viewBox="0 0 10 10" preserveAspectRatio="none"><path d="M0 0H10L0 10z"/><path class="ln" d="M0 10L10 0"/></svg>` : '') +
+      (foW > 0 ? `<svg class="tt__fadeov" style="right:0;width:${foW}px" viewBox="0 0 10 10" preserveAspectRatio="none"><path d="M0 0H10V10z"/><path class="ln" d="M0 0L10 10"/></svg>` : '') +
+      '<div class="tt__dh" data-dedge="start"></div><div class="tt__dh tt__dh--end" data-dedge="end"></div>' +
+      `<div class="tt__fg" data-fade="in" style="left:${fiW}px" title="Drag for a fade in"></div><div class="tt__fg tt__fg--out" data-fade="out" style="right:${foW}px" title="Drag for a fade out"></div></div>`
+  }
+
+  onDrawDown (e) {
+    if (e.target.closest('[data-flag-x]')) { e.preventDefault(); this.clearStartHere(); return true }
+    const open = e.target.closest('[data-open-kind]')
+    if (open) { e.preventDefault(); const t = this.kindTab(open.dataset.openKind); if (t) this.openTab(t.id); return true }
+    const clip = e.target.closest('.tt__clip--drw')
+    if (!clip) return false
+    e.preventDefault()
+    e.stopPropagation()
+    const index = Number(clip.dataset.index)
+    const layer = clip.dataset.layer
+    const scene = this.opts.getScene()
+    const b = scene.boards[index]
+    const dl = DrawLayers.drawLayersOf(b).find(l => l.layer === layer)
+    if (!dl) return true
+    const d = this.durationOf(b)
+    const r = DrawLayers.rangeOf(dl, d)
+    const edge = e.target.closest('[data-dedge]')
+    const fade = e.target.closest('[data-fade]')
+    const mode = fade ? 'fade-' + fade.dataset.fade : edge ? edge.dataset.dedge : 'move'
+    const fi = Number(dl.fadeIn) || 0, fo = Number(dl.fadeOut) || 0
+    this.ddrag = { index, layer, lane: Number(clip.dataset.lane), mode, x0: e.clientX, d, dl, b, clip, moved: false,
+      start0: r.start, end0: r.end, fi0: fi, fo0: fo, start: r.start, end: r.end, fi, fo }
+    document.body.classList.add(mode === 'move' ? 'tt-moving' : 'tt-resizing')
+    return true
+  }
+
+  moveDrawDrag (e) {
+    const g = this.ddrag
+    if (Math.abs(e.clientX - g.x0) > 2) g.moved = true
+    if (!g.moved) return
+    const fps = this.opts.getScene().fps || 24
+    const snap = this.magnet ? (e.shiftKey ? 1000 : 100) : 1000 / fps
+    const q = v => Math.round(Math.round(v / snap) * snap)
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
+    const delta = (e.clientX - g.x0) / this.pxPerMs
+    const MIN = 100
+    if (g.mode === 'start') g.start = clamp(q(g.start0 + delta), 0, g.end0 - MIN)
+    else if (g.mode === 'end') g.end = clamp(q(g.end0 + delta), g.start0 + MIN, g.d)
+    else if (g.mode === 'move') { const len = g.end0 - g.start0; g.start = clamp(q(g.start0 + delta), 0, g.d - len); g.end = g.start + len }
+    else if (g.mode === 'fade-in') g.fi = clamp(q(g.fi0 + delta), 0, g.end - g.start)
+    else if (g.mode === 'fade-out') g.fo = clamp(q(g.fo0 - delta), 0, g.end - g.start)
+    const tmp = document.createElement('div')
+    tmp.innerHTML = this.drawClip(this.opts.getScene(), g.b, g.index, { ...g.dl, start: g.start, end: g.end, fadeIn: g.fi, fadeOut: g.fo }, g.lane,
+      this.opts.getActiveDrawLayer ? this.opts.getActiveDrawLayer() : null)
+    const n = tmp.firstChild
+    g.clip.replaceWith(n)
+    g.clip = n
+  }
+
+  finishDrawDrag () {
+    const g = this.ddrag
+    this.ddrag = null
+    document.body.classList.remove('tt-moving', 'tt-resizing')
+    if (!g.moved) { this.opts.onSelectDrawLayer && this.opts.onSelectDrawLayer(g.index, g.layer); return }
+    const change = {}
+    let label = 'Drawing layer: time range'
+    if (g.mode.startsWith('fade')) {
+      change.fadeIn = g.fi > 0 ? g.fi : null
+      change.fadeOut = g.fo > 0 ? g.fo : null
+      label = 'Drawing layer: fade'
+    } else {
+      change.start = g.start > 0 ? g.start : null
+      change.end = g.end < g.d ? g.end : null
+    }
+    this.opts.onSetDrawLayer(g.index, g.layer, change, label)
+  }
+
+  toggleLaneOutput (k) {
+    const scene = this.opts.getScene()
+    const items = this.laneItems(scene, k)
+    if (!items.length || !this.opts.onSetDrawLayers) return
+    const hidden = this.laneHidden(scene, k)
+    this.opts.onSetDrawLayers(items.map(i => ({ index: i.index, name: i.name, change: { hidden: hidden ? null : true } })),
+      hidden ? `Drawing track D${k + 1} on` : `Drawing track D${k + 1} off`)
+  }
+
+  /* ---------- "Start here" flag ---------- */
+  checkStartHere () {
+    if (!this.startHere || this.seekBusy || this.scrub) return
+    const playing = this.opts.isPlaying && this.opts.isPlaying()
+    if (playing || this.opts.getCurrentIndex() !== this.startHere.index) this.clearStartHere()
+  }
+
+  clearStartHere () {
+    this.startHere = null
+    this.sig = null
+    this.render()
+  }
+
+  // ms within board `index` where the next layer starts (clears the flag), or null
+  takeStartHere (index) {
+    if (!this.startHere || this.startHere.index !== index) return null
+    const ms = this.startHere.ms
+    this.startHere = null
+    this.sig = null
+    return ms
+  }
+
+  placeOpenButtons () {
+    this.el.querySelectorAll('.tt__open').forEach(a => { a.style.left = (this.scrollEl.scrollLeft + 6) + 'px' })
+  }
+
+  /* ---------- Tab bar, heads, menus ---------- */
+  onBarDown (e) {
+    const tab = e.target.closest('[data-tab]')
+    if (tab) { e.preventDefault(); if (e.button === 0) this.openTab(tab.dataset.tab); return }
+    const add = e.target.closest('[data-tab-add]')
+    if (add) { e.preventDefault(); this.openAddMenu(add); return }
+    const size = e.target.closest('[data-size]')
+    if (size) { e.preventDefault(); this.size = size.dataset.size; this.saveView(); this.sig = null; this.render(); return }
+    const list = e.target.closest('[data-tracklist]')
+    if (list) { e.preventDefault(); this.openTrackList(list) }
+  }
+
+  onBarContext (e) {
+    const el = e.target.closest('[data-tab]')
+    if (!el || el.dataset.tab === 'main') return
+    e.preventDefault()
+    const tab = this.tabState().tabs.find(t => t.id === el.dataset.tab)
+    if (!tab) return
+    const r = el.getBoundingClientRect()
+    const items = [{ title: tab.title }]
+    if (tab.kinds) {
+      tab.kinds.forEach(kind => items.push({ label: 'Move back to timeline', action: () => this.moveKindBack(kind) }))
+      items.push('-', ...this.thresholdItems(tab.kinds[0]))
+    } else items.push({ label: 'Close tab', action: () => this.closeTab(tab.id) })
+    this.openMenu(items, { x: r.left, y: r.top, above: true })
+  }
+
+  openAddMenu (anchor) {
+    const scene = this.opts.getScene()
+    const items = [{ title: 'New tab' }]
+    for (const kind of Object.keys(KINDS)) {
+      if (this.kindTab(kind) || !this.trackCount(kind, scene)) continue
+      items.push({ label: `${KINDS[kind].label} tracks`, action: () => this.openTab(this.moveKindToTab(kind).id) })
+    }
+    items.push({ label: 'New tab from selection', disabled: !this.laneSel.size, action: () => this.newTabFromSelection([...this.laneSel]) })
+    const r = anchor.getBoundingClientRect()
+    this.openMenu(items, { x: r.left, y: r.top, above: true })
+  }
+
+  openTrackList (anchor) {
+    const scene = this.opts.getScene()
+    const rows = [['cam', 'CAM  Camera'], ['dia', 'DIA  Dialogue'], ['a1', 'A1  Audio']]
+    if (this.showDraw(scene)) rows.splice(0, 0, ['draw', 'DRW  Drawing'])
+    const items = [{ title: 'Tracks (shown in the timeline)' }]
+    rows.forEach(([key, label]) => items.push({ label, eye: true, on: !this.hiddenRows.has(key), action: () => {
+      if (this.hiddenRows.has(key)) this.hiddenRows.delete(key); else this.hiddenRows.add(key)
+      this.saveView(); this.sig = null; this.render()
+    } }))
+    const lanes = this.laneCount(scene)
+    if (lanes) {
+      items.push('-', { title: 'Drawing tracks (output)' })
+      for (let k = 0; k < lanes; k++) items.push({ label: `D${k + 1}`, eye: true, on: !this.laneHidden(scene, k), color: this.laneColor(k), action: () => this.toggleLaneOutput(k) })
+    }
+    const r = anchor.getBoundingClientRect()
+    this.openMenu(items, { x: r.left, y: r.top, above: true })
+  }
+
+  onHeadDown (e) {
+    const fold = e.target.closest('[data-fold]')
+    if (fold) {
+      e.preventDefault()
+      const kind = fold.dataset.fold
+      if (this.kindTab(kind)) return
+      if (this.collapsed.has(kind)) this.collapsed.delete(kind); else this.collapsed.add(kind)
+      this.saveView(); this.sig = null; this.render()
+      return
+    }
+    const eye = e.target.closest('[data-eye]')
+    if (eye) { e.preventDefault(); this.toggleLaneOutput(Number(eye.dataset.eye)); return }
+    const head = e.target.closest('.tt__head--lane')
+    if (head && e.button === 0) {
+      const key = head.dataset.row
+      if (e.ctrlKey || e.metaKey || e.shiftKey) { if (this.laneSel.has(key)) this.laneSel.delete(key); else this.laneSel.add(key) }
+      else this.laneSel = this.laneSel.size === 1 && this.laneSel.has(key) ? new Set() : new Set([key])
+      this.sig = null
+      this.render()
+    }
+  }
+
+  thresholdItems (kind) {
+    const st = this.tabState()
+    const th = this.threshold(kind)
+    const items = [{ title: 'Own tab from' }]
+    for (const n of [2, 3, 4, 6, 8]) {
+      items.push({ label: `${n} tracks`, check: true, on: n === th && !st.never.includes(kind), action: () => {
+        // a new threshold counts as a new decision: moving out automatically is allowed again
+        this.setTabState({ threshold: { ...st.threshold, [kind]: n }, never: st.never.filter(k => k !== kind), movedBack: st.movedBack.filter(k => k !== kind) })
+      } })
+    }
+    items.push({ label: 'Never move to tab', check: true, on: st.never.includes(kind), action: () => {
+      const never = st.never.includes(kind) ? st.never.filter(k => k !== kind) : [...st.never, kind]
+      this.setTabState({ never })
+    } })
+    return items
+  }
+
+  onHeadContext (e) {
+    const head = e.target.closest('.tt__head')
+    if (!head) return
+    const key = head.dataset.row
+    if (key !== 'draw-sum' && !key.startsWith('draw:')) return
+    e.preventDefault()
+    const lane = key.startsWith('draw:') ? key : null
+    const moved = this.kindTab('draw')
+    const items = [{ title: lane ? `Drawing · D${Number(lane.slice(5)) + 1}` : 'Drawing' }]
+    if (moved && this.tab === 'main') items.push({ label: 'Open tab', action: () => this.openTab(moved.id) })
+    items.push(moved
+      ? { label: 'Move back to timeline', action: () => this.moveKindBack('draw') }
+      : { label: 'Move to own tab', action: () => this.openTab(this.moveKindToTab('draw').id) })
+    if (lane) {
+      const keys = this.laneSel.has(lane) ? [...this.laneSel] : [lane]
+      items.push({ label: keys.length > 1 ? `New tab from selection (${keys.length})` : 'New tab from selection', action: () => this.newTabFromSelection(keys) })
+    }
+    items.push('-', ...this.thresholdItems('draw'))
+    if (lane) {
+      const st = this.tabState()
+      items.push('-', { title: 'Track color' }, { swatches: LANE_COLORS, on: st.colors[lane], action: c => this.setTabState({ colors: { ...st.colors, [lane]: c } }) })
+    }
+    this.openMenu(items, { x: e.clientX, y: e.clientY, above: true })
+  }
+
+  onContentContext (e) {
+    const row = e.target.closest('.tt__row')
+    if (!row || !(row.dataset.row === 'draw-sum' || row.dataset.row.startsWith('draw:'))) return
+    e.preventDefault()
+    const scene = this.opts.getScene()
+    const clip = e.target.closest('.tt__clip--drw')
+    const ms = this.msAt(e)
+    const index = clip ? Number(clip.dataset.index) : this.indexAtMs(ms)
+    const b = scene.boards[index]
+    if (!b) return
+    const items = []
+    if (clip) {
+      const layer = clip.dataset.layer
+      const dl = DrawLayers.drawLayersOf(b).find(l => l.layer === layer)
+      items.push({ title: `${dl ? dl.name : layer} · ${b.shot}` },
+        { label: 'Paint on this layer', action: () => this.opts.onSelectDrawLayer(index, layer) },
+        { label: 'Delete layer', action: () => this.opts.onDeleteDrawLayer(index, layer) }, '-')
+    } else items.push({ title: `Board ${b.shot}` })
+    if (this.isMoving(b)) {
+      const within = Math.max(0, Math.round(ms - (b.time || 0)))
+      items.push({ label: '+ New layer here', action: () => this.opts.onAddDrawLayer(index, within < 40 ? null : within) })
+    } else items.push({ label: 'Drawing layers need a camera move', disabled: true, action: () => {} })
+    this.openMenu(items, { x: e.clientX, y: e.clientY, above: true })
+  }
+
+  // items: { label, action, on, check, eye, color, disabled } | { title } | { swatches, on, action } | '-'
+  openMenu (items, pos) {
+    this.closeMenu()
+    const acts = []
+    const el = document.createElement('div')
+    el.className = 'tt__menu'
+    el.innerHTML = items.map(it => {
+      if (it === '-') return '<div class="tt__menu-sep"></div>'
+      if (it.title) return `<div class="tt__menu-title">${esc(it.title)}</div>`
+      if (it.swatches) {
+        return '<div class="tt__swatches">' + it.swatches.map(c => {
+          acts.push(() => it.action(c))
+          return `<a href="#" data-act="${acts.length - 1}" class="${c === it.on ? 'on' : ''}" style="background:${c}"></a>`
+        }).join('') + '</div>'
+      }
+      acts.push(it.action)
+      return `<a href="#" data-act="${acts.length - 1}" class="${it.on && !it.check && !it.eye ? 'on' : ''}${it.disabled ? ' dis' : ''}">` +
+        (it.eye ? `<i class="tt__meye${it.on ? '' : ' off'}">${it.on ? EYE : EYE_OFF}</i>` : '') +
+        (it.color ? `<i class="tt__swatch" style="background:${it.color}"></i>` : '') +
+        `<span>${esc(it.label)}</span>` + (it.check ? `<i class="tt__check">${it.on ? '✓' : ''}</i>` : '') + '</a>'
+    }).join('')
+    document.body.appendChild(el)
+    this.menuEl = el
+    const w = el.offsetWidth, h = el.offsetHeight
+    el.style.left = Math.max(4, Math.min(pos.x, window.innerWidth - w - 4)) + 'px'
+    el.style.top = Math.max(4, Math.min(pos.above ? pos.y - h - 4 : pos.y, window.innerHeight - h - 4)) + 'px'
+    el.addEventListener('pointerdown', ev => {
+      const a = ev.target.closest('[data-act]')
+      if (!a) return
+      ev.preventDefault()
+      ev.stopPropagation()
+      if (a.classList.contains('dis')) return
+      this.closeMenu()
+      acts[Number(a.dataset.act)]()
+    })
+  }
+
+  // First automatic move of a kind in this project: say what happened, offer the alternatives
+  openMovePrompt (id) {
+    const tab = this.tabState().tabs.find(t => t.id === id)
+    const tabEl = this.tabsEl.querySelector(`[data-tab="${id}"]`)
+    if (!tab || !tabEl || !tab.kinds) return
+    const kind = tab.kinds[0]
+    this.closePop()
+    const el = document.createElement('div')
+    el.className = 'tt__pop'
+    el.innerHTML = `<p>${esc(KINDS[kind].label)} has ${this.trackCount(kind, this.opts.getScene())} tracks and moved to its own tab.</p>` +
+      '<div><a href="#" data-p="open" class="pri">Open</a><a href="#" data-p="keep">Keep here</a><a href="#" data-p="th">Change threshold</a></div>'
+    document.body.appendChild(el)
+    this.popEl = el
+    const r = tabEl.getBoundingClientRect()
+    el.style.left = Math.max(4, Math.min(r.left, window.innerWidth - el.offsetWidth - 4)) + 'px'
+    el.style.top = Math.max(4, r.top - el.offsetHeight - 6) + 'px'
+    el.addEventListener('pointerdown', ev => {
+      const a = ev.target.closest('[data-p]')
+      if (!a) return
+      ev.preventDefault()
+      ev.stopPropagation()
+      const p = a.dataset.p
+      const rr = el.getBoundingClientRect()
+      this.closePop()
+      if (p === 'open') this.openTab(id)
+      else if (p === 'keep') this.moveKindBack(kind)
+      else this.openMenu(this.thresholdItems(kind), { x: rr.left, y: rr.bottom, above: true })
+    })
+  }
+
+  closePop () { if (this.popEl) { this.popEl.remove(); this.popEl = null } }
 
   destroy () { cancelAnimationFrame(this.raf) }
 }

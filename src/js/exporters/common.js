@@ -10,6 +10,7 @@ const {
 
 const util = require('../utils')
 const { exportFramesFor, frameSource, hasCameraMove } = require('../shared/camera-move-sheet')
+const DrawLayers = require('../shared/draw-layers')
 
 const DEFAULT_REFERENCE_LAYER_OPACITY = 0.75
 
@@ -79,6 +80,15 @@ const getCanvasImageSourcesDataForBoard = (board, projectFileAbsolutePath) => {
 
   return new Promise((resolve, reject) => {
     let { indices, filenames } = boardOrderedLayerFilenames(board)
+    // drawing layers with a time range: index -> entry; tracks switched off are not exported
+    const drawByIndex = {}
+    for (let dl of DrawLayers.drawLayersOf(board)) {
+      const n = DrawLayers.POOL.indexOf(dl.layer)
+      if (n >= 0) drawByIndex[10 + n] = dl
+    }
+    const keep = indices.map(i => !(drawByIndex[i] && drawByIndex[i].hidden))
+    indices = indices.filter((_, n) => keep[n])
+    filenames = filenames.filter((_, n) => keep[n])
 
     let getImageFilePath = (filename) => path.join(path.dirname(projectFileAbsolutePath), 'images', filename)
 
@@ -110,7 +120,8 @@ const getCanvasImageSourcesDataForBoard = (board, projectFileAbsolutePath) => {
           canvasImageSourcesData.push({
             layerIndex,
             canvasImageSource,
-            opacity
+            opacity,
+            drawLayer: drawByIndex[layerIndex] || null
           })
         }
       })
@@ -181,7 +192,12 @@ const flattenCameraMoveFrames = async (board, size, projectFileAbsolutePath, dur
   let sheetUrl = null
   const context = createWhiteContext(size)
   context.imageSmoothingQuality = 'high'
+  // drawing layers with a time range: visible and faded per frame (frame time = sum of the previous frame durations)
+  const timed = sources.some(source => source.drawLayer)
+  let frameMs = 0
   for (let frame of exportFramesFor(move, durationMs)) {
+    const t = frameMs
+    frameMs += frame.durationMs
     context.fillStyle = 'white'
     context.fillRect(0, 0, size[0], size[1])
     if (rendered) {
@@ -196,7 +212,14 @@ const flattenCameraMoveFrames = async (board, size, projectFileAbsolutePath, dur
       const [sx, sy, sw, sh] = src.rect
       context.drawImage(sheet, sx, sy, sw, sh, 0, 0, size[0], size[1])
     }
-    flattenCanvasImageSourcesDataToContext(context, sources, size)
+    const frameSources = timed
+      ? sources
+        .map(source => source.drawLayer
+          ? { ...source, opacity: source.opacity * DrawLayers.alphaAt(source.drawLayer, t, durationMs) }
+          : source)
+        .filter(source => source.opacity > 0)
+      : sources
+    flattenCanvasImageSourcesDataToContext(context, frameSources, size)
     await onFrame(context.canvas, frame)
   }
 }

@@ -47,6 +47,8 @@ const boardOrderedLayerFilenames = board => {
     [4, 'pencil'],
     [5, 'ink'],
     // 6 = onion
+    // 10-17 = drawing layers with a time range (shared/draw-layers.js), in the sketch pane below notes
+    ...[1, 2, 3, 4, 5, 6, 7, 8].map(n => [9 + n, `draw-${n}`]),
     [7, 'notes']
     // 8 = guides
     // 9 = composite

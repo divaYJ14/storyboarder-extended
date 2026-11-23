@@ -56,6 +56,7 @@ const FormatPreview = require('./format-preview')
 const exportPage = require('./export-page')
 const TrackTimeline = require('./track-timeline')
 const cameraMoveSheet = require('../shared/camera-move-sheet')
+const DrawLayers = require('../shared/draw-layers')
 const cameraKeyframes = require('../shared/camera-keyframes')
 const CameraMovePlayer = require('./camera-move-player')
 
@@ -995,6 +996,7 @@ const loadBoardUI = async () => {
         }
       }
       cameraMovePlayer.update(board, offset)
+      updateDrawLayers(board)
     } catch (err) {
       console.error('camera move', err)
       // runs every frame: log each distinct error only once
@@ -1751,6 +1753,97 @@ const loadBoardUI = async () => {
         renderMetaData()
       }
     },
+    // Drawing layers (moving boards) and timeline tabs
+    isMovingBoard: board => isMovingBoard(board),
+    isPlaying: () => playbackMode,
+    getActiveDrawLayer: () => {
+      let board = boardData && boardData.boards[currentBoard]
+      let active = board && activeDrawLayerOf(board)
+      return active ? { uid: board.uid, layer: active.layer } : null
+    },
+    getLayerSrc: (board, name) => {
+      let l = board.layers && board.layers[name]
+      if (!l || !l.url) return null
+      let file = path.join(boardPath, 'images', l.url)
+      return fs.existsSync(file) ? file + '?' + getEtag(file) : null
+    },
+    onSelectDrawLayer: async (index, name) => {
+      if (currentBoard !== index) {
+        await saveImageFile()
+        selections.clear()
+        await gotoBoard(index)
+      }
+      activeDrawLayer = { uid: boardData.boards[index].uid, layer: name }
+      syncDrawLayerTarget()
+      renderSceneTimeline()
+    },
+    onAddDrawLayer: async (index, startMs) => {
+      if (currentBoard !== index) {
+        await saveImageFile()
+        selections.clear()
+        await gotoBoard(index)
+      }
+      createDrawLayer(index, startMs)
+    },
+    onSetDrawLayer: (index, name, change, label) => {
+      let board = boardData.boards[index]
+      let dl = DrawLayers.drawLayersOf(board).find(l => l.layer === name)
+      if (!dl) return
+      storeUndoStateForScene(true)
+      for (let key of Object.keys(change)) {
+        if (change[key] == null) delete dl[key]
+        else dl[key] = change[key]
+      }
+      storeUndoStateForScene(false)
+      markBoardFileDirty()
+      renderSceneTimeline()
+      if (label) notifyUndo(label)
+    },
+    // several layers at once (eye of a track: all layers on that track)
+    onSetDrawLayers: (items, label) => {
+      storeUndoStateForScene(true)
+      for (let { index, name, change } of items) {
+        let dl = DrawLayers.drawLayersOf(boardData.boards[index]).find(l => l.layer === name)
+        if (!dl) continue
+        for (let key of Object.keys(change)) {
+          if (change[key] == null) delete dl[key]
+          else dl[key] = change[key]
+        }
+      }
+      storeUndoStateForScene(false)
+      markBoardFileDirty()
+      renderSceneTimeline()
+      if (label) notifyUndo(label)
+    },
+    onDeleteDrawLayer: async (index, name) => {
+      if (currentBoard !== index) {
+        await saveImageFile()
+        selections.clear()
+        await gotoBoard(index)
+      }
+      let board = boardData.boards[index]
+      let layerIndex = storyboarderSketchPane.sketchPane.layers.findByName(name).index
+      // image (own undo step), then the entry
+      storeUndoStateForImage(true, [layerIndex])
+      storyboarderSketchPane.clearLayer(layerIndex)
+      storeUndoStateForImage(false, [layerIndex])
+      markImageFileDirty([layerIndex])
+      storeUndoStateForScene(true)
+      board.drawLayers = DrawLayers.drawLayersOf(board).filter(l => l.layer !== name)
+      if (!board.drawLayers.length) delete board.drawLayers
+      storeUndoStateForScene(false)
+      if (activeDrawLayer && activeDrawLayer.layer === name) activeDrawLayer = null
+      syncDrawLayerTarget()
+      markBoardFileDirty()
+      renderSceneTimeline()
+      notifyUndo('Drawing layer deleted')
+    },
+    // per project: tabs, thresholds, moved-back kinds, track colors (boardData.timelineTabs)
+    getTabState: () => (boardData && boardData.timelineTabs) || {},
+    onSetTabState: state => {
+      boardData.timelineTabs = state
+      markBoardFileDirty()
+    },
     onAdd: () => {
       newBoard(boardData.boards.length).then(index => {
         gotoBoard(index)
@@ -1980,6 +2073,21 @@ const loadBoardUI = async () => {
       ) === 0
     ) {
       layersEditor.setReferenceOpacity(exporterCommon.DEFAULT_REFERENCE_LAYER_OPACITY)
+    }
+  })
+
+  // Moving board: strokes go to a drawing layer with a time range (created on the first stroke,
+  // or a new one at the playhead while the "Start here" flag is set)
+  storyboarderSketchPane.on('beforeStroke', () => {
+    try {
+      let board = boardData.boards[currentBoard]
+      if (!board || board.link || !isMovingBoard(board)) return
+      let startHere = trackTimeline ? trackTimeline.takeStartHere(currentBoard) : null
+      let active = activeDrawLayerOf(board)
+      if (startHere == null && active) return
+      createDrawLayer(currentBoard, startHere)
+    } catch (err) {
+      log.error('drawing layer', err)
     }
   })
 
@@ -7154,6 +7262,90 @@ const notifyUndo = message => notifications.notify({
   action: { label: 'Undo', onClick: () => { if (undoStack.getCanUndo()) { undoStack.undo(); sfx.rollover() } } }
 })
 
+/* ---------- Drawing layers with a time range (shared/draw-layers.js) ---------- */
+// layer that receives the strokes on the current board: { uid, layer } (null = not chosen yet)
+let activeDrawLayer = null
+
+// a board "moves" when it has a camera move (arrow) or a precomputed move (sheet)
+const isMovingBoard = board => !!board && (
+  cameraMoveSheet.hasCameraMove(board) ||
+  !!(board.cameraMove && board.cameraMove.type && board.cameraMove.type !== 'static')
+)
+
+// active layer of this board; falls back to its last layer
+const activeDrawLayerOf = board => {
+  let layers = DrawLayers.drawLayersOf(board)
+  if (!layers.length) return null
+  if (activeDrawLayer && activeDrawLayer.uid === board.uid) {
+    let dl = layers.find(l => l.layer === activeDrawLayer.layer)
+    if (dl) return dl
+  }
+  return layers[layers.length - 1]
+}
+
+// strokes go to the active drawing layer on moving boards, otherwise to the tool's layer
+const syncDrawLayerTarget = () => {
+  if (!storyboarderSketchPane || !boardData) return
+  let board = boardData.boards[currentBoard]
+  let dl = board && isMovingBoard(board) ? activeDrawLayerOf(board) : null
+  storyboarderSketchPane.setDrawLayerTarget(dl ? dl.layer : null)
+}
+
+const createDrawLayer = (index, startMs = null) => {
+  let board = boardData.boards[index]
+  let name = DrawLayers.freeLayerName(board)
+  if (!name) {
+    notifications.notify({ message: `All ${DrawLayers.POOL_SIZE} drawing layers of this board are in use.`, timing: 5 })
+    return null
+  }
+  let entry = { layer: name, name: DrawLayers.nextLayerLabel(board) }
+  if (startMs != null && startMs > 0) entry.start = Math.round(startMs)
+  storeUndoStateForScene(true)
+  board.drawLayers = [...DrawLayers.drawLayersOf(board), entry]
+  storeUndoStateForScene(false)
+  activeDrawLayer = { uid: board.uid, layer: name }
+  if (index === currentBoard) syncDrawLayerTarget()
+  markBoardFileDirty()
+  renderSceneTimeline()
+  return entry
+}
+
+// Visibility in the sketch pane: per layer from the time range (playhead or playback time).
+// Uses the container alpha, so thumbnails/saved images (sprite alpha) stay untouched.
+// The active layer stays fully visible while not playing, so you see what you paint.
+let drawLayerVisSig = null
+const updateDrawLayers = board => {
+  syncDrawLayerTarget()
+  let layers = storyboarderSketchPane.sketchPane.layers
+  let entries = DrawLayers.drawLayersOf(board)
+  let moving = isMovingBoard(board)
+  let t = null
+  if (board && moving && entries.length) {
+    if (playbackMode) {
+      t = playbackFrom + Number((process.hrtime.bigint() - playbackStart) / NANOSECONDS_TO_MSECS) - (board.time || 0)
+    } else if (trackTimeline && trackTimeline.visible) {
+      t = trackTimeline.displayMs() - (board.time || 0)
+    }
+  }
+  let duration = board ? boardModel.boardDuration(boardData, board) : 0
+  let active = !playbackMode && board ? activeDrawLayerOf(board) : null
+  let sig = []
+  for (let name of DrawLayers.POOL) {
+    let dl = entries.find(l => l.layer === name)
+    let alpha = 1
+    if (dl) {
+      if (active && active.layer === name) alpha = 1
+      else if (t == null) alpha = dl.hidden ? 0 : 1
+      else alpha = DrawLayers.alphaAt(dl, Math.max(0, Math.min(duration, t)), duration)
+    }
+    sig.push(alpha.toFixed(3))
+    let c = layers.findByName(name).container
+    c.alpha = alpha
+    c.visible = alpha > 0
+  }
+  drawLayerVisSig = sig.join(',')
+}
+
 const storeUndoStateForScene = (isBefore) => {
   let scene = getSceneObjectByIndex(currentScene)
   // sceneId is allowed to be null (for a single storyboard with no script)
@@ -7173,6 +7365,20 @@ const applyUndoStateForScene = async (state) => {
     // migrateScene() // not required here
     await verifyScene()
     renderScript()
+  }
+  // images are not part of the scene snapshot: keep layer entries saved after the snapshot was taken
+  // (otherwise e.g. a new drawing layer's image entry is lost and the PNG is orphaned)
+  if (boardData && boardData.boards) {
+    let byUid = new Map(boardData.boards.map(b => [b.uid, b]))
+    for (let board of state.sceneData.boards || []) {
+      let curr = byUid.get(board.uid)
+      if (!curr || !curr.layers) continue
+      for (let name of Object.keys(curr.layers)) {
+        if (board.layers && board.layers[name]) continue
+        board.layers = board.layers || {}
+        board.layers[name] = curr.layers[name]
+      }
+    }
   }
   boardData = state.sceneData
   markBoardFileDirty()

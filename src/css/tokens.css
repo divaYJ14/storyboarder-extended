@@ -32,7 +32,7 @@
   --mv-white: #f2f2f2; --mv-red: #d8432f; --mv-yellow: #d9a520;
 
   /* Timeline track colors: muted, never colorful */
-  --tr-dia: #4c5f6b; --tr-cam: #4b4570; --tr-aud: #3f4a3f;
+  --tr-dia: #4c5f6b; --tr-cam: #4b4570; --tr-aud: #3f4a3f; --tr-drw: #574b3e;
   /* Axes */
   --x: #e5534b; --y: #57ab5a; --z: #539bf5;
 
