@@ -7941,16 +7941,24 @@ const saveToBoardFromShotGenerator = async ({ uid, data, images }) => {
 const boardForShotGenerator = board => board && ({
   ...board,
   durationMs: boardModel.boardDuration(boardData, board),
-  cameraMoveStale: isCameraMoveStale(board)
+  // also when the move has no sheet yet (e.g. older scenes with camera.moveKeys): opening it renders one
+  cameraMoveStale: isCameraMoveStale(board) || isCameraMoveMissing(board)
 })
 
 // ---- Keyframed camera move and board duration ----
 const activeCameraKeys = board => {
   const d = board && board.sg && board.sg.data
   const cam = d && d.sceneObjects && d.sceneObjects[d.activeCamera]
-  return cameraKeyframes.keyframesOf(cam)
+  const keys = cameraKeyframes.keyframesOf(cam)
+  // older scenes: start/end keys (camera.moveKeys), the Shot Generator migrates them the same way on load
+  if (!keys.length && cam && cam.moveKeys) {
+    return cameraKeyframes.keyframesFromMoveKeys(cam.moveKeys, boardModel.boardDuration(boardData, board) / 1000)
+  }
+  return keys
 }
 const hasKeyframedMove = board => activeCameraKeys(board).length >= 2
+// a move without a precomputed sheet (never saved from the Shot Generator since it got its keys)
+const isCameraMoveMissing = board => !!board && hasKeyframedMove(board) && !cameraMoveSheet.hasCameraMove(board)
 // the precomputed sheet no longer matches: rendered for another shot length, or keys retimed since
 const isCameraMoveStale = board => !!board && hasKeyframedMove(board) && cameraMoveSheet.hasCameraMove(board) &&
   (!!board.cameraMoveSheet.stale || Math.abs((board.cameraMoveSheet.duration || 0) - boardModel.boardDuration(boardData, board)) > 1)

@@ -76,6 +76,31 @@ const subjectDepth = (s, e, aspect, objs) => {
   return Math.hypot(e.x - s.x, e.y - s.y, e.z - s.z) + 2
 }
 
+// Depth of the background for the end camera (dolly zoom): where the centre ray leaves the room
+// (room centred on the origin, width along x, length along y, floor at z = 0); without a visible room
+// the farthest object the end camera sees; else "far away".
+const backgroundDepth = (e, aspect, objs, world) => {
+  const b = basis(e)
+  const room = world && world.room
+  if (room && room.visible && room.width > 0 && room.length > 0 && room.height > 0) {
+    const lo = [-room.width / 2, -room.length / 2, 0], hi = [room.width / 2, room.length / 2, room.height]
+    const inside = b.P.every((p, i) => p > lo[i] && p < hi[i])
+    if (inside) {
+      let t = Infinity
+      for (let i = 0; i < 3; i++) {
+        if (Math.abs(b.F[i]) < 1e-9) continue
+        t = Math.min(t, ((b.F[i] > 0 ? hi[i] : lo[i]) - b.P[i]) / b.F[i])
+      }
+      if (isFinite(t) && t > 0.1) return t
+    }
+  }
+  const depths = Object.values(objs || {})
+    .filter(o => o && (o.type === 'object' || o.type === 'character') && o.visible !== false)
+    .map(o => project(e, [o.x || 0, o.y || 0, (o.z || 0) + (o.height || 1) / 2], aspect))
+    .filter(inView).map(p => p.depth)
+  return depths.length ? Math.max(...depths) : 1e4
+}
+
 // End frame in the start image, exact: the four corners of the end camera's image plane at the subject depth,
 // projected into the start camera. quad = [TL, TR, BR, BL] in image sizes; may reach over the image edge (drawn clipped).
 const endFrameQuad = (s, e, aspect, objs, depth) => {
@@ -105,7 +130,7 @@ const insideShare = quad => {
 const quadArea = q => Math.abs(q.reduce((a, p, i) => { const r = q[(i + 1) % 4]; return a + p[0] * r[1] - r[0] * p[1] }, 0)) / 2
 
 // Analysis of start -> end: parts of the description, the main arrow, end frame
-const describe = (s, e, aspect, objs) => {
+const describe = (s, e, aspect, objs, world) => {
   aspect = aspect || 16 / 9
   const cls = classifyMove(s, e)
   if (!cls || cls === 'static') return null
@@ -155,8 +180,9 @@ const describe = (s, e, aspect, objs) => {
   // (dolly zoom: the subject keeps its size, the frame shows the background behind it)
   let endFrame = null
   if (kinds.has('push') || kinds.has('zoom') || kinds.has('dolly-zoom')) {
-    // dolly zoom: the background (far away) is what changes size -> project at a far depth
-    const ef = endFrameQuad(s, e, aspect, objs, kinds.has('dolly-zoom') ? 1e4 : null)
+    // dolly zoom: the background is what changes size -> project at the depth of the background
+    // (back wall of the room / farthest object; a fixed "far away" made the frame ~20 % too small in a 34 m room)
+    const ef = endFrameQuad(s, e, aspect, objs, kinds.has('dolly-zoom') ? backgroundDepth(e, aspect, objs, world) : null)
     if (ef) {
       const share = insideShare(ef.quad), area = quadArea(ef.quad)
       // only if a good part of it lies in the image and it does not simply cover the whole image
@@ -183,7 +209,7 @@ const moveInfo = (board, aspect) => {
   const mk = cam ? moveKeysOf(cam) : null
   const keys = cam && Array.isArray(cam.keyframes) && cam.keyframes.length >= 2 ? cam.keyframes : null
   const sheet = sheetOf(board)
-  const d = mk && mk.start && mk.end ? describe(mk.start, mk.end, aspect, board.sg.data.sceneObjects) : null
+  const d = mk && mk.start && mk.end ? describe(mk.start, mk.end, aspect, board.sg.data.sceneObjects, board.sg.data.world) : null
   if (!d && !sheet) return null
   const s = mk && mk.start, e = mk && mk.end
   const mmA = s ? focalMm(s.fov, aspect) : (cam ? focalMm(cam.fov, aspect) : null)
@@ -194,7 +220,8 @@ const moveInfo = (board, aspect) => {
   let t0 = null, t1 = null
   if (keys) { t0 = keys[0].t || 0; t1 = keys[keys.length - 1].t || 0 }
   else if (sheet && sheet.duration > 0) { t0 = 0; t1 = sheet.duration / 1000 }
-  if (keys && t1 > t0) rest.push(`${(t1 - t0).toFixed(1)} s`)
+  // older scenes (start/end keys): the move spans the whole shot = length of its sheet
+  if ((keys || (mk && sheet)) && t1 > t0) rest.push(`${(t1 - t0).toFixed(1)} s`)
   const arrow = arrowOf(board)
   const custom = arrow && arrow.text && arrow.text.trim()
   const head = d ? d.head : (arrow ? (arrow.type.toUpperCase().replace(/-/g, ' ')) : 'CAMERA MOVE')
