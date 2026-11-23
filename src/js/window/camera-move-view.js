@@ -1,6 +1,7 @@
 // Camera arrows in the main window: own layer over the board (SVG), selection in the board panel,
 // connection of two boards in the thumbnail strip. Geometry: shared/camera-move.js
 const CameraMove = require('../shared/camera-move')
+const MoveInfo = require('../exporters/pdf/move-info')
 
 const NS = 'http://www.w3.org/2000/svg'
 const SHOW_KEY = 'sb.cameraMove.show'
@@ -20,6 +21,8 @@ const ICONS = {
   'tilt': `<rect x="9" y="1" width="16" height="10" fill="none" stroke="#777"/><rect x="9" y="11" width="16" height="10" fill="none" stroke="#777"/><path d="M7 20 L7 2 M27 20 L27 2" stroke="currentColor"/>`,
   'arc-right': `<ellipse cx="17" cy="15" rx="13" ry="4" fill="none" stroke="#777"/><rect x="14" y="4" width="6" height="9" fill="none" stroke="#777"/><path d="M4 16 Q17 23 29 15" stroke="currentColor" stroke-width="3" fill="none"/><path d="M25 11 L32 14 L27 19 Z" fill="currentColor"/>`,
   'arc-left': `<ellipse cx="17" cy="15" rx="13" ry="4" fill="none" stroke="#777"/><rect x="14" y="4" width="6" height="9" fill="none" stroke="#777"/><path d="M30 16 Q17 23 5 15" stroke="currentColor" stroke-width="3" fill="none"/><path d="M9 11 L2 14 L7 19 Z" fill="currentColor"/>`,
+  'dolly-zoom-out': `<rect x="7" y="5" width="20" height="12" fill="none" stroke="#777"/><rect x="13" y="8" width="8" height="6" fill="none" stroke="currentColor"/><path d="M7 5 L1 1 M27 5 L33 1 M27 17 L33 21 M7 17 L1 21" stroke="currentColor" stroke-width="3"/><path d="M17 1 L17 7 M17 21 L17 15" stroke="currentColor"/>`,
+  'dolly-zoom-in': `<rect x="7" y="5" width="20" height="12" fill="none" stroke="#777"/><rect x="13" y="8" width="8" height="6" fill="none" stroke="currentColor"/><path d="M1 1 L7 5 M33 1 L27 5 M33 21 L27 17 M1 21 L7 17" stroke="currentColor" stroke-width="3"/><path d="M17 7 L17 1 M17 15 L17 21" stroke="currentColor"/>`,
   'pan-next': `<rect x="1" y="5" width="14" height="11" fill="#555"/><rect x="19" y="5" width="14" height="11" fill="#555"/><path d="M14 3 L32 3 M2 18 L19 18" stroke="currentColor"/>`
 }
 const icon = key => `<svg viewBox="0 0 34 22">${ICONS[key] || ''}</svg>`
@@ -99,7 +102,8 @@ class CameraMoveView {
     const { prims, handles, secondRect } = CameraMove.layout(mv, f, { size: this.arrowSize(), overhang: CameraMove.overhangOf(mv, this.overhangDefault()) })
     let html = ''
     // arrows reaching beyond the image (overhang): a margin around the board, like the cell in the PDF
-    const over = CameraMove.HAS_OVERHANG.includes(mv.type) ? CameraMove.primsOverflow(prims, f) : 0
+    const ovTypes = [mv.type, ...(Array.isArray(mv.extra) ? mv.extra.map(x => x && x.type) : [])]
+    const over = ovTypes.some(t => CameraMove.HAS_OVERHANG.includes(t)) ? CameraMove.primsOverflow(prims, f) : 0
     if (over > 0.5) {
       const m = over + 8 * f.w / 360
       const r = (x, y, w, h) => `M${x} ${y}h${w}v${h}h${-w}z`
@@ -240,6 +244,8 @@ class CameraMoveView {
         ${chip('track-left', 'Track left', tip('track-left'))}
         ${chip('zoom-out', 'Zoom out', tip('zoom-out'))}
         ${chip('arc-left', 'Arc left', tip('arc-left'))}
+        ${chip('dolly-zoom-out', 'Dolly zoom out', tip('dolly-zoom-out'))}
+        ${chip('dolly-zoom-in', 'Dolly zoom in', tip('dolly-zoom-in'))}
         ${chip('pan-next', 'Pan to next board', tip('pan-next'))}
       </div>
       <div class="camera-move-panel__suggest" style="display:none">Suggested: <b data-sug-name></b><a href="#" class="bm-mini" data-use title="Use the camera move the Shot Generator suggests">Use</a></div>
@@ -273,7 +279,7 @@ class CameraMoveView {
       if (a.dataset.more != null) { this.moreOpen = !this.moreOpen; this.render(); return }
       if (!this.opts.canEdit()) return
       if (a.dataset.auto != null) { this.setText(''); return }
-      if (a.dataset.use != null) { const sug = this.suggestedMove(); if (sug) this.setType(sug); return }
+      if (a.dataset.use != null) { this.useSuggestion(); return }
       if (a.dataset.targetToggle != null) { this.toggleTarget(); return }
       if (a.dataset.ov) { this.setOverhang(a.dataset.ov); return }
       if (a.dataset.move) this.setType(a.dataset.move)
@@ -331,12 +337,30 @@ class CameraMoveView {
     }
   }
 
-  // Suggestion from the Shot Generator (shotMeta.move), only if the board doesn't have its own move yet
-  suggestedMove () {
+  // Suggestion from the camera keyframes of the Shot Generator (same derivation as the PDF: direction,
+  // end frame, pan/tilt angle, orbit, combos), only if the board doesn't have its own move yet.
+  // Fallback: shotMeta.move (older scenes without keyframes).
+  suggestedArrow () {
     const board = this.board()
-    if (!board || board.cameraMove) return null
-    const m = board.sg && board.sg.data && board.sg.data.shotMeta && board.sg.data.shotMeta.move
-    return m && m !== 'static' && CameraMove.MOVES.some(x => x.key === m && m !== 'pan-next') ? m : null
+    if (!board || board.cameraMove || !board.sg || !board.sg.data) return null
+    let a = null
+    try { a = MoveInfo.suggestedArrow(board, this.opts.getAspectRatio ? this.opts.getAspectRatio() : 16 / 9) } catch (e) { a = null }
+    if (a && CameraMove.MOVES.some(x => x.key === a.type)) return a
+    const m = board.sg.data.shotMeta && board.sg.data.shotMeta.move
+    return m && m !== 'static' && m !== 'pan-next' && CameraMove.MOVES.some(x => x.key === m) ? { type: m } : null
+  }
+
+  suggestedMove () { const a = this.suggestedArrow(); return a ? a.type : null }
+
+  useSuggestion () {
+    const board = this.board()
+    const a = this.suggestedArrow()
+    if (!board || !a) return
+    this.opts.beforeChange()
+    board.cameraMove = { ...CameraMove.defaults(a.type), ...a }
+    this.opts.afterChange()
+    this.fitIfNeeded()
+    if (this.opts.onMoveSet) this.opts.onMoveSet(`Camera move: ${CameraMoveView.moveLabel(a.type)}`)
   }
 
   setText (text) {
@@ -415,7 +439,7 @@ class CameraMoveView {
     this.panel.querySelector('.camera-move-panel__suggest').style.display = sug ? '' : 'none'
     if (sug) this.panel.querySelector('[data-sug-name]').textContent = CameraMoveView.moveLabel(sug)
     // more moves expanded: on request or if the active move is in there
-    const extra = ['track-left', 'zoom-out', 'arc-left', 'pan-next'].includes(type) || ['track-left', 'zoom-out', 'arc-left'].includes(sug)
+    const extra = ['track-left', 'zoom-out', 'arc-left', 'dolly-zoom-out', 'dolly-zoom-in', 'pan-next'].includes(type) || ['track-left', 'zoom-out', 'arc-left', 'dolly-zoom-out', 'dolly-zoom-in'].includes(sug)
     const open = this.moreOpen || extra
     this.panel.querySelector('.camera-move-panel__more').style.display = open ? '' : 'none'
     this.panel.querySelector('[data-more]').textContent = open ? 'Less' : 'More…'
@@ -425,7 +449,7 @@ class CameraMoveView {
     const hasTarget = !!mv && !CameraMove.TWO_FRAMES.includes(mv.type) && !['track-left', 'track-right', 'arc-left', 'arc-right'].includes(mv.type)
     // overhang only for push/pull; "Default (…)" names the current global value
     const ovRow = this.panel.querySelector('.camera-move-panel__ov')
-    ovRow.style.display = mv && CameraMove.HAS_OVERHANG.includes(mv.type) ? '' : 'none'
+    ovRow.style.display = mv && [mv.type, ...(Array.isArray(mv.extra) ? mv.extra.map(x => x && x.type) : [])].some(t => CameraMove.HAS_OVERHANG.includes(t)) ? '' : 'none'
     const defLabel = (CameraMove.OVERHANG_LABELS.find(o => o[0] === CameraMove.overhangKey(null, this.overhangDefault())) || [])[1] || ''
     ovRow.querySelector('[data-ov="default"]').textContent = `Default (${defLabel})`
     ovRow.querySelectorAll('[data-ov]').forEach(a => a.classList.toggle('on', a.dataset.ov === ((mv && mv.overhang) || 'default')))

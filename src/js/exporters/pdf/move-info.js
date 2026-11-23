@@ -147,12 +147,16 @@ const describe = (s, e, aspect, objs, world) => {
   let note = ''
   const kinds = new Set()
 
+  // image width/height in degrees (fov = vertical, like three.js) for the pan/tilt end frame offset
+  const vFov = s.fov * DEG, hFov = 2 * Math.atan(Math.tan(vFov / 2) * aspect)
   if (cls === 'dolly-zoom') {
-    parts.push({ text: 'DOLLY ZOOM', arrow: { type: dFov < 0 ? 'zoom-in' : 'zoom-out' } })
+    // own arrow: wide camera arrows in the corners + thin lens arrows on the edges (camera-move.js)
+    parts.push({ text: 'DOLLY ZOOM', arrow: { type: fwd < 0 ? 'dolly-zoom-out' : 'dolly-zoom-in' } })
     note = fwd < 0 ? 'pull out + zoom in' : 'push in + zoom out'
     kinds.add('dolly-zoom')
-  } else if (dist >= 0.3 && Math.abs(dRot) >= 20 * DEG) {
-    // orbit: the camera travels sideways and turns towards the subject
+  } else if (dist >= 0.3 && Math.abs(dRot) >= 20 * DEG && Math.abs(side) >= 0.6 * Math.abs(fwd) && side * dRot > 0) {
+    // orbit: the camera travels mainly sideways and turns back towards the subject
+    // (moving right while turning left). Pan + push (forward, turning) is no orbit.
     const right = side !== 0 ? side > 0 : dRot > 0
     // the curve lies around the subject: horizontal centre = characters in the start image
     const seen = subjectPoints(objs).map(p => project(s, p, aspect)).filter(inView)
@@ -160,8 +164,10 @@ const describe = (s, e, aspect, objs, world) => {
     parts.push({ text: `ARC ${right ? 'RIGHT' : 'LEFT'} ${Math.round(Math.abs(dRot) / DEG)}°`, arrow: { type: right ? 'arc-right' : 'arc-left', orbit: { cx: ccx } } })
     kinds.add('arc')
   } else {
-    if (Math.abs(dTilt) >= 2 * DEG) parts.push({ text: dTilt < 0 ? 'TILT DOWN' : 'TILT UP', arrow: { type: 'tilt', second: { dx: 0, dy: dTilt < 0 ? 0.42 : -0.42 } } })
-    if (Math.abs(dRot) >= 2 * DEG) parts.push({ text: dRot > 0 ? 'PAN LEFT' : 'PAN RIGHT', arrow: { type: 'pan', second: { dx: dRot > 0 ? -0.9 : 0.9, dy: 0 } } })
+    // end frame offset = turned angle / image angle (one image width = hFov)
+    const rnd = v => Math.round(v * 100) / 100
+    if (Math.abs(dTilt) >= 2 * DEG) parts.push({ text: dTilt < 0 ? 'TILT DOWN' : 'TILT UP', arrow: { type: 'tilt', second: { dx: 0, dy: rnd(Math.max(-1, Math.min(1, -dTilt / vFov))) } } })
+    if (Math.abs(dRot) >= 2 * DEG) parts.push({ text: dRot > 0 ? 'PAN LEFT' : 'PAN RIGHT', arrow: { type: 'pan', second: { dx: rnd(Math.max(-1.1, Math.min(1.1, -dRot / hFov))), dy: 0 } } })
     const comps = [
       { v: Math.abs(fwd), text: fwd > 0 ? 'PUSH IN' : 'PULL OUT', arrow: { type: fwd > 0 ? 'push-in' : 'pull-out' }, kind: fwd > 0 ? 'push' : '' },
       { v: Math.abs(side), text: side > 0 ? 'TRACK RIGHT' : 'TRACK LEFT', arrow: { type: side > 0 ? 'track-right' : 'track-left' } },
@@ -192,8 +198,22 @@ const describe = (s, e, aspect, objs, world) => {
       }
     }
   }
-  const arrowPart = parts.find(p => p.arrow)
-  return { cls, head: parts.map(p => p.text).join(' + '), note, arrow: arrowPart ? arrowPart.arrow : null, endFrame }
+  // arrows: the first is the main arrow, the others are drawn with it (combos: tilt + push, pan + tilt ...).
+  // Push + zoom: the push arrows already lead to the end frame, the thin zoom arrows would cover them.
+  let arrows = parts.filter(p => p.arrow).map(p => ({ ...p.arrow }))
+  if (arrows.some(a => a.type === 'push-in' || a.type === 'pull-out')) arrows = arrows.filter(a => !/^zoom-/.test(a.type))
+  // arrows leading to the end frame aim at its real position (bounding box of the projected quad)
+  if (endFrame) {
+    const us = endFrame.quad.map(p => p[0]), vs = endFrame.quad.map(p => p[1])
+    const u0 = Math.min(...us), u1 = Math.max(...us), v0 = Math.min(...vs), v1 = Math.max(...vs)
+    const r3 = v => Math.round(v * 1000) / 1000
+    const target = { cx: r3((u0 + u1) / 2), cy: r3((v0 + v1) / 2), w: r3(Math.max(0.05, u1 - u0)) }
+    arrows.forEach(a => { if (/^(push-in|zoom-in|dolly-zoom-)/.test(a.type)) a.target = target })
+  }
+  // outward moves (and frames outside the image): the start image sits on the optical axis = centred
+  arrows.forEach(a => { if (!a.target && /^(push-in|pull-out|zoom-|dolly-zoom-)/.test(a.type)) a.target = { cx: 0.5, cy: 0.5, w: 0.42 } })
+  const arrow = arrows.length ? Object.assign(arrows[0], arrows.length > 1 ? { extra: arrows.slice(1) } : {}) : null
+  return { cls, head: parts.map(p => p.text).join(' + '), note, arrow, endFrame }
 }
 
 // fmt "0:02" / "0:02.5" from seconds
@@ -250,6 +270,16 @@ const moveInfo = (board, aspect) => {
 }
 
 // Display of a board: board.pdfMoveStyle, otherwise the default of the export page
+// Suggestion for the main window ("Use"): the arrow derived from the camera keyframes, as a cameraMove
+// (type, target = end frame, second, orbit, extra) or null
+const suggestedArrow = (board, aspect) => {
+  const cam = cameraOf(board)
+  const mk = cam ? moveKeysOf(cam) : null
+  if (!mk || !mk.start || !mk.end) return null
+  const d = describe(mk.start, mk.end, aspect, board.sg.data.sceneObjects, board.sg.data.world)
+  return d && d.arrow ? JSON.parse(JSON.stringify(d.arrow)) : null
+}
+
 const styleOf = (board, def) => (STYLES.includes(board.pdfMoveStyle) ? board.pdfMoveStyle : (STYLES.includes(def) ? def : DEFAULT_STYLE))
 
-module.exports = { moveInfo, styleOf, sheetOf, focalMm, describe, project, endFrameQuad, STYLES, STYLE_LABELS, DEFAULT_STYLE }
+module.exports = { moveInfo, suggestedArrow, styleOf, sheetOf, focalMm, describe, project, endFrameQuad, STYLES, STYLE_LABELS, DEFAULT_STYLE }

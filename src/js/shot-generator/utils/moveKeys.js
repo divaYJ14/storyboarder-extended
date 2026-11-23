@@ -4,28 +4,28 @@
 // ("Push in") and to show it in the top view as start/end symbols with a dashed line.
 // Pure computation without Redux/Three, so it is easy to test.
 
-export const POSE_KEYS = ['x', 'y', 'z', 'rotation', 'tilt', 'roll', 'fov']
-export const SIDES = ['start', 'end']
-export const SIDE_LABELS = { start: 'Start', end: 'End' }
+const POSE_KEYS = ['x', 'y', 'z', 'rotation', 'tilt', 'roll', 'fov']
+const SIDES = ['start', 'end']
+const SIDE_LABELS = { start: 'Start', end: 'End' }
 
-export const poseOfCamera = cam => {
+const poseOfCamera = cam => {
   const pose = {}
   POSE_KEYS.forEach(k => { pose[k] = cam[k] || 0 })
   return pose
 }
 
 // Key equal to the current camera? (tolerance: 0.1 mm / 0.006 degrees – the pose comes from the same camera)
-export const poseMatches = (key, cam, eps = 1e-4) =>
+const poseMatches = (key, cam, eps = 1e-4) =>
   !!key && !!cam && POSE_KEYS.every(k => Math.abs((key[k] || 0) - (cam[k] || 0)) < eps)
 
 // State of the diamond for the chosen side: 'none' (no key), 'here' (key = current pose), 'off' (key differs)
-export const keyState = (moveKeys, side, cam) => {
+const keyState = (moveKeys, side, cam) => {
   const key = moveKeys && moveKeys[side]
   return !key ? 'none' : poseMatches(key, cam) ? 'here' : 'off'
 }
 
 // moveKeys with the key set/deleted; empty -> undefined (then the scene's dirty hash stays unchanged)
-export const withKey = (moveKeys, side, pose) => {
+const withKey = (moveKeys, side, pose) => {
   const next = { ...(moveKeys || {}) }
   if (pose) next[side] = pose
   else delete next[side]
@@ -34,7 +34,7 @@ export const withKey = (moveKeys, side, pose) => {
 
 // Move types = the cameraMove types of the main window (window/camera-move-view.js); 'move' doesn't exist there
 // (free movement, treated as text/note in the main window).
-export const MOVE_LABELS = {
+const MOVE_LABELS = {
   'static': 'Static',
   'push-in': 'Push in',
   'pull-out': 'Pull out',
@@ -57,7 +57,7 @@ const FOV_EPS = 0.03          // relative fov change (ln) from about 3 %
 const wrap = a => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI }
 
 // Classifies the move start -> end. null if a key is missing.
-export const classifyMove = (start, end) => {
+const classifyMove = (start, end) => {
   if (!start || !end) return null
   const dx = end.x - start.x, dy = end.y - start.y, dz = end.z - start.z
   const dist = Math.hypot(dx, dy, dz)
@@ -97,10 +97,13 @@ export const classifyMove = (start, end) => {
 
 // Start/end view of a camera with keyframes (camera.keyframes, see shared/camera-keyframes.js):
 // start = first key, end = last key (only with 2+ keys). Old scenes (moveKeys) are migrated on load.
-export const moveKeysOf = cam => {
+const moveKeysOf = cam => {
   const keys = cam && Array.isArray(cam.keyframes) ? cam.keyframes : []
   if (!keys.length) return cam && cam.moveKeys ? cam.moveKeys : undefined
   return keys.length >= 2 ? { start: keys[0], end: keys[keys.length - 1] } : { start: keys[0] }
 }
 
-export const moveOfKeys = moveKeys => (moveKeys ? classifyMove(moveKeys.start, moveKeys.end) : null)
+const moveOfKeys = moveKeys => (moveKeys ? classifyMove(moveKeys.start, moveKeys.end) : null)
+
+// CommonJS so the main window (no babel) can require it via exporters/pdf/move-info
+module.exports = { POSE_KEYS, SIDES, SIDE_LABELS, poseOfCamera, poseMatches, keyState, withKey, MOVE_LABELS, classifyMove, moveKeysOf, moveOfKeys }

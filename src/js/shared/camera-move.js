@@ -30,6 +30,8 @@ const MOVES = [
   { group: 'Camera moves', key: 'track-left', label: 'Track left', text: 'TRACK LEFT – camera moves sideways to the left.' },
   { group: 'Camera moves', key: 'arc-right', label: 'Arc right', text: 'ARC RIGHT – camera circles around the subject to the right.' },
   { group: 'Camera moves', key: 'arc-left', label: 'Arc left', text: 'ARC LEFT – camera circles around the subject to the left.' },
+  { group: 'Camera moves', key: 'dolly-zoom-out', label: 'Dolly zoom (pull out)', text: 'DOLLY ZOOM – camera pulls out while the lens zooms in. The subject keeps its size, the background grows.' },
+  { group: 'Camera moves', key: 'dolly-zoom-in', label: 'Dolly zoom (push in)', text: 'DOLLY ZOOM – camera pushes in while the lens zooms out. The subject keeps its size, the background shrinks.' },
   { group: 'Camera turns', key: 'pan', label: 'Pan', text: 'PAN – camera pans from the first to the second framing.' },
   { group: 'Camera turns', key: 'tilt', label: 'Tilt', text: 'TILT – camera tilts from the first to the second framing.' },
   { group: 'Between boards', key: 'pan-next', label: 'Pan to next board', text: 'PAN – continues without a cut into the next board.' }
@@ -53,7 +55,7 @@ const OVERHANG_LABELS = [['inside', 'In image'], ['third', '1/3 out'], ['half', 
 const DEFAULT_OVERHANG = 'third'
 const overhangKey = (move, def) => (move && OVERHANG[move.overhang] != null) ? move.overhang : (OVERHANG[def] != null ? def : DEFAULT_OVERHANG)
 const overhangOf = (move, def) => OVERHANG[overhangKey(move, def)]
-const HAS_OVERHANG = ['push-in', 'pull-out']
+const HAS_OVERHANG = ['push-in', 'pull-out', 'dolly-zoom-out', 'dolly-zoom-in']
 
 // End frame offset in image sizes, restricted depending on the move
 const secondOffset = move => {
@@ -178,7 +180,19 @@ const layout = (move, frame, opts = {}) => {
       else blockArrow(prims, b, a, sc(ZOOM), col, strokeW, false, frame)
     })
   }
-  if (mv === 'push-in' || mv === 'pull-out') {
+  // Dolly zoom: the camera arrows (wide, corners) as for push/pull, plus the lens arrows (thin, edge
+  // centres) the other way: pull out + zoom in = wide outward, thin inward to the background end frame.
+  const dz = mv === 'dolly-zoom-out' || mv === 'dolly-zoom-in'
+  if (dz) {
+    const E = [[fx + W / 2, fy], [fx + W, fy + H / 2], [fx + W / 2, fy + H], [fx, fy + H / 2]]
+    const TE = [[tx + tw / 2, ty], [tx + tw, ty + th / 2], [tx + tw / 2, ty + th], [tx, ty + th / 2]]
+    E.forEach((p, i) => {
+      const q = TE[i], a = lerp(p, q, 0.05), b = lerp(p, q, 0.9)
+      if (mv === 'dolly-zoom-out') blockArrow(prims, a, b, sc(ZOOM), col, strokeW, false, frame)
+      else blockArrow(prims, b, a, sc(ZOOM), col, strokeW, false, frame)
+    })
+  }
+  if (mv === 'push-in' || mv === 'pull-out' || dz) {
     targetRect()
     // four wide arrows in the image corners: from the corner to the target frame (push) or back out of the corner (pull).
     // With overhang the arrow sits on the diagonal through the corner, ov of its length outside the image.
@@ -188,7 +202,7 @@ const layout = (move, frame, opts = {}) => {
       const [ux, uy] = norm2(q[0] - p[0], q[1] - p[1])
       const len = Math.min(PUSH_IMG.len * k * sz, L * 0.96 / (1 - ov))
       const out = [p[0] - ux * len * ov, p[1] - uy * len * ov] // outer end on the diagonal
-      if (mv === 'push-in') {
+      if (mv === 'push-in' || mv === 'dolly-zoom-in') {
         const a = ov ? out : lerp(p, q, 0.02)
         blockArrow(prims, a, [a[0] + ux * len, a[1] + uy * len], sc(PUSH_IMG), col, strokeW, false, ov ? null : frame)
       } else {
@@ -210,9 +224,14 @@ const layout = (move, frame, opts = {}) => {
   if (mv === 'tilt') dir = d.dy < 0 ? 'up' : 'down'
   if (dir) {
     const pan = sc(PAN), e = 2 * k // the start sticks out slightly over the edge and interrupts the frame line
-    const y = fy + H * 0.62, x = fx + W * 0.5
-    if (dir === 'right') blockArrow(prims, [fx - e, y], [fx + W * 0.46, y], pan, col, strokeW, true)
-    if (dir === 'left') blockArrow(prims, [fx + W + e, y], [fx + W * 0.54, y], pan, col, strokeW, true)
+    // combo pan + tilt: the tilt arrow moves to the right so it does not cross the pan arrow
+    const panToo = mv === 'tilt' && Array.isArray(move.extra) && move.extra.some(x => x && x.type === 'pan')
+    // combo with push/pull: the pan arrow sits between the corner arrows (middle height) and stays shorter
+    const pushToo = opts.withPush || (Array.isArray(move.extra) && move.extra.some(x => x && (x.type === 'push-in' || x.type === 'pull-out')))
+    const y = fy + H * (pushToo ? 0.5 : 0.62), x = fx + W * (opts.withPan || panToo ? 0.8 : 0.5)
+    const reach = pushToo ? 0.3 : 0.46
+    if (dir === 'right') blockArrow(prims, [fx - e, y], [fx + W * reach, y], pan, col, strokeW, true)
+    if (dir === 'left') blockArrow(prims, [fx + W + e, y], [fx + W * (1 - reach), y], pan, col, strokeW, true)
     if (dir === 'up') blockArrow(prims, [x, fy + H + e], [x, fy + H * 0.5], pan, col, strokeW, true)
     if (dir === 'down') blockArrow(prims, [x, fy - e], [x, fy + H * 0.5], pan, col, strokeW, true)
   }
@@ -223,6 +242,16 @@ const layout = (move, frame, opts = {}) => {
       prims.push({ t: 'rect', x: fx + sx, y: fy + sy, w: W, h: H, fill: 'rgba(255,255,255,0.04)', stroke: '#9a9aa6', sw: 2 * ko, dash: [10 * ko, 7 * ko] })
     }
     if (mv !== 'pan-next') handles.push({ kind: 'second', x: fx + sx, y: fy + sy, w: W, h: H })
+  }
+  // combos (move.extra, from the keyframes): further arrows of the same move, same colour, no frames/handles
+  if (Array.isArray(move.extra) && !opts.isExtra) {
+    const withPan = mv === 'pan' || move.extra.some(e => e && e.type === 'pan')
+    const withPush = mv === 'push-in' || mv === 'pull-out' || move.extra.some(e => e && (e.type === 'push-in' || e.type === 'pull-out'))
+    for (const ex of move.extra) {
+      if (!ex || !ex.type || ex.type === move.type) continue
+      const sub = layout({ ...ex, color: move.color, hideTarget: true, target: ex.target || move.target }, frame, { ...opts, compact: true, isExtra: true, withPan, withPush })
+      prims.push(...sub.prims)
+    }
   }
   return { prims, handles, secondRect }
 }

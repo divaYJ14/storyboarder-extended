@@ -1029,6 +1029,7 @@ const loadBoardUI = async () => {
     onSnapChange: () => stageLayers && stageLayers.setState(stageLayerState()),
     getArrowSize: () => prefsModule.getPrefs().cameraArrowSize === 'medium' ? 'medium' : 'large',
     getArrowOverhang: () => prefsModule.getPrefs().cameraArrowOverhang,
+    getAspectRatio: () => (boardData && boardData.aspectRatio) || 16 / 9,
     onRender: () => renderCaption(),
     // update the caption live while typing (previously only when leaving the field)
     onTextChange: () => { renderCaption(); markBoardFileDirty() },
