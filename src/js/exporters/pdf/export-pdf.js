@@ -15,6 +15,7 @@ const CameraMove = require('../../shared/camera-move')
 const logWarn = (...args) => { try { require('../../shared/storyboarder-electron-log').warn(...args) } catch (e) { console.warn(...args) } }
 const MoveInfo = require('./move-info')
 const FigureMove = require('../../shared/figure-move')
+const Transitions = require('../../shared/transitions')
 const BoardInfo = require('../../window/board-info')
 const stringContainsForeign = require('./string-contains-foreign')
 const { boardDuration, boardFilenameForPosterFrame } = require('../../models/board')
@@ -178,14 +179,26 @@ const shotRows = project => flatBoards(project).map(({ scene, board }) => {
   }
 })
 
+// transition after this board (null = hard cut) / fade in before the first board of its scene
+const trOut = (scene, board) => {
+  const boards = (scene && scene.data && scene.data.boards) || []
+  const i = boards.indexOf(board)
+  return i < 0 ? null : Transitions.outAt(boards, i)
+}
+const trIn = (scene, board) => {
+  const boards = (scene && scene.data && scene.data.boards) || []
+  return boards[0] === board ? Transitions.inAt(boards) : null
+}
+
 const csvField = v => {
   const s = String(v == null ? '' : v)
   return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s
 }
 
 // UTF-8 with BOM, comma, CRLF (Excel-friendly)
+// last column "Transition out" (appended, so existing spreadsheet templates keep their columns)
 const shotListCsv = project =>
-  '﻿' + [SHOT_COLUMNS, ...shotRows(project).map(r => r.cells)].map(row => row.map(csvField).join(',')).join('\r\n') + '\r\n'
+  '﻿' + [[...SHOT_COLUMNS, 'Transition out'], ...shotRows(project).map(r => [...r.cells, Transitions.listLabel(trOut(r.scene, r.board))])].map(row => row.map(csvField).join(',')).join('\r\n') + '\r\n'
 
 /* ---------- pdfkit ---------- */
 
@@ -225,13 +238,13 @@ const drawSegs = (doc, segs, size, x, y, w) => {
   const parts = segs.filter(s => s.t)
   parts.forEach((s, i) => {
     doc.font(s.font).fontSize(size).fillColor(s.color || '#000')
-    if (i === 0) doc.text(s.t, x, y, { width: w, continued: i < parts.length - 1 })
+    if (i === 0) doc.text(s.t, x, y, { width: w, align: s.align || 'left', continued: i < parts.length - 1 })
     else doc.text(s.t, { continued: i < parts.length - 1 })
   })
 }
 
 // Content below a board, in the order of the export page
-const textLines = (board, o, mv) => {
+const textLines = (board, o, mv, scene) => {
   const lines = []
   if (o.cameraMove && mv) {
     lines.push([{ t: mv.head, font: BOLD }, ...(mv.rest ? [{ t: mv.rest, font: REGULAR }] : [])])
@@ -255,6 +268,9 @@ const textLines = (board, o, mv) => {
     const cd = cameraData(board)
     if (cd) lines.push([{ t: cd, font: REGULAR, color: '#555' }])
   }
+  // screenplay notation of the transition after this board, right-aligned, without duration (a hard cut shows nothing)
+  const tr = Transitions.notation(trOut(scene, board))
+  if (tr) lines.push([{ t: tr, font: BOLD, align: 'right' }])
   return lines
 }
 
@@ -493,7 +509,7 @@ const measureRows = (doc, rows, g, o, anyMove) => {
     const imgMaxW = side ? Wc * 0.56 - 2 * padX : Wc - 2 * padX
     const tw = side ? Wc - (imgMaxW + 2 * padX) - 12 : imgMaxW
     row.tiles = row.boards.map(({ board, scene, mv, style, units }) => {
-      const lines = textLines(board, o, mv)
+      const lines = textLines(board, o, mv, scene)
       // text width at image scale s = width of what is drawn above it (never wider than the image):
       // B1 -> whole row, B2/B3 -> start image + stack, otherwise -> the image
       const avail = slotW(units) - 2 * padX
@@ -618,6 +634,13 @@ const drawRows = (doc, rows, g, o, project) => {
       if (o.shotNumber) {
         doc.font(board.newShot ? BOLD : THIN).fontSize(o.textSize).fillColor('#000')
           .text(shotLabel(board), ix, ty, { width: headW, lineBreak: false, continued: false })
+      }
+      const fin = trIn(tile.scene, board)
+      if (fin) {
+        const lx = o.shotNumber ? ix + doc.font(board.newShot ? BOLD : THIN).fontSize(o.textSize).widthOfString(shotLabel(board) + '  ') : ix
+        doc.font(BOLD).fontSize(o.textSize).fillColor('#000').text(Transitions.notation(fin), lx, ty, { lineBreak: false })
+      }
+      if (o.shotNumber) {
         doc.font(THIN).fontSize(o.textSize - 1).fillColor('#444')
           .text(fmtDur(boardDuration(tile.scene.data, board)), ix, ty + 0.5, { width: headW, align: 'right', lineBreak: false })
       }
@@ -690,6 +713,16 @@ const shootingCells = (board, scene, project) => {
   return [cam, sag, move, [[{ t: `${dur} s`, font: REGULAR }]], text]
 }
 
+// small label on a white background, vertically centred on y
+const trBand = (doc, text, x, y) => {
+  doc.save().font(BOLD).fontSize(6)
+  const w = doc.widthOfString(text) + 6
+  doc.rect(x, y - 4.5, w, 9).fillColor('#fff').fill()
+  doc.lineWidth(0.4).strokeColor('#000').rect(x, y - 4.5, w, 9).stroke()
+  doc.fillColor('#000').text(text, x + 3, y - 2.6, { lineBreak: false })
+  doc.restore()
+}
+
 const planShooting = (doc, project, o) => {
   const g = contentRect(o)
   const imgW = Math.min(g.w * 0.3, 220)
@@ -729,6 +762,14 @@ const drawShooting = (doc, plan, page, o, project) => {
     row.cells.forEach((lines, i) => drawLines(doc, lines, size, cols.xs[i + 2], iy, cols.widths[i], row.h - 8))
   }
   flushArrows(doc, pending)
+  // transitions as a band in the divider line between two shots, with duration
+  for (const row of page.rows) {
+    const y = g.y + row.y
+    const fin = trIn(row.scene, row.board)
+    if (fin) trBand(doc, Transitions.notation(fin, { withDuration: true }), cols.xs[1], y + 1)
+    const t = Transitions.notation(trOut(row.scene, row.board), { withDuration: true })
+    if (t) trBand(doc, t, cols.xs[1], y + row.h - 1)
+  }
 }
 
 /* ---------- Shot list (table with thumbnail) ---------- */
