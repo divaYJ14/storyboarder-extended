@@ -9,7 +9,22 @@ const R = require('ramda')
 
 const batchGroupBy = require('./shot-generator/batchGroupBy')
 const serializeSceneObject = require('./shot-generator/serialize-scene-object')
-const { migrateMoveKeys, POSE_KEYS, getEditTime, keyIndexAt } = require('../camera-keyframes')
+const { migrateMoveKeys, getEditTime, keyIndexAt, profileOf } = require('../keyframes')
+
+// Keyframes: a change of keyed values (with undo) while the timeline playhead sits on a key also updates
+// that key (same action = one undo step). payload null = skeleton actions (always relevant).
+// Checked before the change is applied, since updateObject consumes fields of the payload.
+const keyUnderPlayhead = (target, payload, meta) => {
+  const profile = profileOf(target)
+  if (!profile || !target.keyframes || !target.keyframes.length || (meta && meta.noHistory)) return -1
+  if (payload && (payload.hasOwnProperty('keyframes') || !profile.fields.some(k => payload.hasOwnProperty(k)))) return -1
+  return keyIndexAt(target.keyframes, getEditTime())
+}
+const writeKeyUnderPlayhead = (target, index) => {
+  if (index < 0 || !target.keyframes || !target.keyframes[index]) return
+  const key = target.keyframes[index]
+  target.keyframes[index] = { ...key, ...profileOf(target).poseOf(target) }
+}
 
 const ObjectModelFileDescriptions = require('../../../data/shot-generator/objects/objects.json')
 const AttachablesModelFileDescriptions = require('../../../data/shot-generator/attachables/attachables.json')
@@ -1089,22 +1104,42 @@ const sceneObjectsReducer = (state = {}, action) => {
       case 'UPDATE_OBJECT': {
         const target = draft[action.payload.id]
         if (target == null) return
-        // Keyframes: a pose change of the camera (with undo) while the timeline playhead sits on a key
-        // also updates that key. Checked before updateObject, which consumes fields of the payload.
-        const keyIndex = (target.type === 'camera' && !(action.meta && action.meta.noHistory) &&
-          !action.payload.hasOwnProperty('keyframes') && POSE_KEYS.some(k => action.payload.hasOwnProperty(k)))
-          ? keyIndexAt(target.keyframes, getEditTime()) : -1
+        const keyIndex = keyUnderPlayhead(target, action.payload, action.meta)
         updateObject(
           target,
           state[action.payload.id],
           action.payload,
           { models: initialState.models }
         )
-        if (keyIndex >= 0 && target.keyframes && target.keyframes[keyIndex]) {
-          POSE_KEYS.forEach(k => { target.keyframes[keyIndex][k] = Number(target[k]) || 0 })
-        }
+        writeKeyUnderPlayhead(target, keyIndex)
         return
       }
+
+      // Keyframe playback/scrubbing: values of all keyed objects at the playhead, { [id]: values }.
+      // A view, not an edit (meta.noHistory: no undo step, a saved scene stays saved).
+      case 'APPLY_ANIM_POSES':
+        for (const [id, values] of Object.entries(action.payload)) {
+          const target = draft[id]
+          if (!target) continue
+          for (const [field, value] of Object.entries(values)) {
+            if (field === 'skeleton' || field === 'handSkeleton') {
+              if (!target[field] || Array.isArray(target[field])) target[field] = {}
+              for (const [name, bone] of Object.entries(value)) {
+                const old = target[field][name]
+                const r = bone.rotation
+                if (!old || !old.rotation || old.rotation.x !== r.x || old.rotation.y !== r.y || old.rotation.z !== r.z) {
+                  target[field][name] = { rotation: { x: r.x, y: r.y, z: r.z } }
+                }
+              }
+            } else if (field === 'rotation' && value && typeof value === 'object') {
+              const old = target.rotation || {}
+              if (old.x !== value.x || old.y !== value.y || old.z !== value.z) target.rotation = { x: value.x, y: value.y, z: value.z }
+            } else if (target[field] !== value) {
+              target[field] = value
+            }
+          }
+        }
+        return
 
       case 'UPDATE_OBJECTS':
         // fork: `!= null` instead of a truthy check, so 0 (e.g. height on the floor) is applied
@@ -1112,10 +1147,12 @@ const sceneObjectsReducer = (state = {}, action) => {
           if (draft[key] == null) return
 
           if (draft[key].locked) continue
+          const keyIndex = keyUnderPlayhead(draft[key], value, action.meta)
           draft[key].x = value.x != null ? value.x : draft[key].x
           draft[key].y = value.y != null ? value.y : draft[key].y
           draft[key].z = value.z != null ? value.z : draft[key].z
           draft[key].rotation = value.rotation != null ? value.rotation : draft[key].rotation 
+          writeKeyUnderPlayhead(draft[key], keyIndex)
         }
         return
 
@@ -1186,6 +1223,7 @@ const sceneObjectsReducer = (state = {}, action) => {
             rotation: action.payload.rotation
           }
         }
+        writeKeyUnderPlayhead(draft[action.payload.id], keyUnderPlayhead(draft[action.payload.id], null, action.meta))
         return
 
       // update many bones from a skeleton object
@@ -1221,6 +1259,7 @@ const sceneObjectsReducer = (state = {}, action) => {
           draft[action.payload.id].skeleton[bone.name].name = bone.name
         
         }
+        writeKeyUnderPlayhead(draft[action.payload.id], keyUnderPlayhead(draft[action.payload.id], null, action.meta))
         return
 
       case 'UPDATE_CHARACTER_IK_POLETARGETS':
@@ -1788,7 +1827,7 @@ const baseRootReducer = reduceReducers(
 const rootReducer = (state, action) => {
   const next = baseRootReducer(state, action)
   if (
-    action.meta && action.meta.noHistory && action.type === 'UPDATE_OBJECT' &&
+    action.meta && action.meta.noHistory && (action.type === 'UPDATE_OBJECT' || action.type === 'APPLY_ANIM_POSES') &&
     state && state.meta && next !== state &&
     state.meta.lastSavedHash != null && state.meta.lastSavedHash === getHash(state)
   ) {
@@ -1861,6 +1900,8 @@ module.exports = {
 
   loadScene: data => ({ type: 'LOAD_SCENE', payload: data }),
   updateSceneFromXR: data => ({ type: 'UPDATE_SCENE_FROM_XR', payload: data }),
+
+  applyAnimPoses: values => ({ type: 'APPLY_ANIM_POSES', payload: values, meta: { noHistory: true } }),
 
   updateCharacterSkeleton: ({ id, name, rotation }) => ({
     type: 'UPDATE_CHARACTER_SKELETON',

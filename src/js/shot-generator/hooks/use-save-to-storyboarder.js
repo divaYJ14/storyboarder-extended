@@ -14,7 +14,8 @@ import { ShadingType } from '../../vendor/shading-effects/ShadingType'
 import { SHOT_LAYERS } from '../utils/ShotLayers'
 import useShadingEffect from '../hooks/use-shading-effect'
 import { buildShotMeta } from '../utils/shotMeta'
-import { keyframesOf, shotLengthOf, poseAt } from '../../shared/camera-keyframes'
+import { keyframesOf, shotLengthOf, poseAt, poseOf, animatedObjects } from '../../shared/keyframes'
+import { renderAnimAt, clearAnimOverride } from '../utils/animClock'
 import { layoutCameraMoveSheet, presetPixels } from '../../shared/camera-move-sheet'
 import log from '../../shared/storyboarder-electron-log'
 import { renderFxAt, clearFxOverride } from '../utils/fxClock'
@@ -108,7 +109,10 @@ const renderCameraMove = (renderer, scene, originalCamera, state, aspectRatio) =
   const present = state.undoable.present
   const cam = present.sceneObjects[present.activeCamera]
   const keys = keyframesOf(cam)
-  if (keys.length < 2) return null
+  // a move = keyed camera and/or keyed characters/objects (then from the still camera)
+  const animated = animatedObjects(present.sceneObjects).some(o => o.type !== 'camera')
+  if (!cam || (keys.length < 2 && !animated)) return null
+  const still = poseOf(cam)
 
   const duration = shotLengthOf(state.board) // s
   const layout = layoutCameraMoveSheet(duration, aspectRatio, previewPixels())
@@ -133,9 +137,10 @@ const renderCameraMove = (renderer, scene, originalCamera, state, aspectRatio) =
   for (let i = 0; i < frames; i++) {
     const local = i % perPart
     if (local === 0) startPart(i / perPart)
-    const pose = poseAt(keys, i / fps)
-    // effects (bullet impact) at this frame's scene time
+    const pose = keys.length ? poseAt(keys, i / fps) : still
+    // effects (bullet impact) and keyed characters/objects at this frame's scene time
     renderFxAt(i / fps)
+    renderAnimAt(present.sceneObjects, i / fps)
     camera.position.set(pose.x, pose.z, pose.y)
     camera.rotation.set(pose.tilt, pose.rotation, pose.roll, 'YXZ')
     camera.fov = pose.fov
@@ -147,7 +152,7 @@ const renderCameraMove = (renderer, scene, originalCamera, state, aspectRatio) =
     ctx.drawImage(renderer.domElement, (local % cols) * width, Math.floor(local / cols) * height, width, height)
     if (local === perPart - 1 || i === frames - 1) dataUrls.push(sheet.toDataURL('image/jpeg', 0.78))
   }
-  } finally { clearFxOverride() }
+  } finally { clearFxOverride(); clearAnimOverride() }
   sheet.width = sheet.height = 1
 
   return {
@@ -169,7 +174,10 @@ const renderCameraMoveFrames = (renderer, scene, originalCamera, state, { width,
   const present = state.undoable.present
   const cam = present.sceneObjects[present.activeCamera]
   const keys = keyframesOf(cam)
-  if (keys.length < 2) return null
+  // a move = keyed camera and/or keyed characters/objects (then from the still camera)
+  const animated = animatedObjects(present.sceneObjects).some(o => o.type !== 'camera')
+  if (!cam || (keys.length < 2 && !animated)) return null
+  const still = poseOf(cam)
 
   const duration = shotLengthOf(state.board) // s
   const frames = Math.max(1, Math.round(duration * fps))
@@ -179,9 +187,10 @@ const renderCameraMoveFrames = (renderer, scene, originalCamera, state, { width,
   const files = []
   try {
   for (let i = 0; i < frames; i++) {
-    const pose = poseAt(keys, i / fps)
-    // effects (bullet impact) at this frame's scene time
+    const pose = keys.length ? poseAt(keys, i / fps) : still
+    // effects (bullet impact) and keyed characters/objects at this frame's scene time
     renderFxAt(i / fps)
+    renderAnimAt(present.sceneObjects, i / fps)
     camera.position.set(pose.x, pose.z, pose.y)
     camera.rotation.set(pose.tilt, pose.rotation, pose.roll, 'YXZ')
     camera.fov = pose.fov
@@ -195,7 +204,7 @@ const renderCameraMoveFrames = (renderer, scene, originalCamera, state, { width,
     fs.writeFileSync(file, data, 'base64')
     files.push(file)
   }
-  } finally { clearFxOverride() }
+  } finally { clearFxOverride(); clearAnimOverride() }
   return { fps, frames, width, height, files }
 }
 

@@ -30,7 +30,7 @@ import {
   getSelections,
   markSaved
 } from './../../../shared/reducers/shot-generator'
-import { keyframesOf, scaleKeyTimes } from '../../../shared/camera-keyframes'
+import { keyframesOf, scaleKeyTimes, profileOf } from '../../../shared/keyframes'
 
 import notifications from './../../../window/notifications'
 import Icon from '../Icon'
@@ -230,7 +230,7 @@ const Editor = React.memo(({
       if (factor != null && isFinite(factor) && factor > 0 && Math.abs(factor - 1) > 1e-6) {
         const wasDirty = getIsSceneDirty(state)
         Object.values(getSceneObjects(state)).forEach(o => {
-          if (o.type === 'camera' && keyframesOf(o).length) {
+          if (profileOf(o) && keyframesOf(o).length) {
             // merged into the last undo step: Ctrl+Z here must not bring back the old timing
             store.dispatch({ type: 'UPDATE_OBJECT', payload: { id: o.id, keyframes: scaleKeyTimes(o.keyframes, factor) }, meta: { mergeHistory: true } })
           }

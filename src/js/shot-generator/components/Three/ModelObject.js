@@ -9,6 +9,7 @@ import { SHOT_LAYERS } from '../../utils/ShotLayers'
 import RoundedBoxGeometryCreator from './../../../vendor/three-rounded-box'
 import { patchMaterial, setSelected } from "../../helpers/outlineMaterial"
 import { axis } from "../../../shared/IK/utils/TransformControls"
+import { registerAnim } from '../../utils/animClock'
 
 const RoundedBoxGeometry = RoundedBoxGeometryCreator(THREE)
 
@@ -134,6 +135,32 @@ const ModelObject = React.memo(({path, isIcon = false, sceneObject, isSelected, 
   }, [])
 
   const { x, y, z, visible, width, height, depth, rotation, locked, blocked } = sceneObject
+
+  // Keyframes: direct apply for the board export (animClock), restored afterwards
+  useEffect(() => {
+    let saved = null
+    return registerAnim({
+      id: sceneObject.id,
+      apply: v => {
+        const g = ref.current
+        if (!g) return
+        if (!saved) saved = { position: g.position.clone(), rotation: g.rotation.clone(), scale: g.scale.clone() }
+        g.position.set(v.x, v.z, v.y)
+        g.rotation.set(v.rotation.x, v.rotation.y, v.rotation.z)
+        g.scale.set(v.width, v.height, v.depth)
+        g.updateMatrixWorld(true)
+      },
+      restore: () => {
+        const g = ref.current
+        if (!saved || !g) return
+        g.position.copy(saved.position)
+        g.rotation.copy(saved.rotation)
+        g.scale.copy(saved.scale)
+        g.updateMatrixWorld(true)
+        saved = null
+      }
+    })
+  }, [sceneObject.id])
 
   useEffect(() => {
     if(!props.objectRotationControl || !isSelected) return

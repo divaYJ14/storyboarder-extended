@@ -8168,7 +8168,12 @@ const activeCameraKeys = board => {
   }
   return keys
 }
-const hasKeyframedMove = board => activeCameraKeys(board).length >= 2
+// keyed characters/objects (2+ keys) also make a move (rendered from the still shot camera)
+const hasAnimatedObjects = board => {
+  const d = board && board.sg && board.sg.data
+  return !!(d && d.sceneObjects) && cameraKeyframes.animatedObjects(d.sceneObjects).some(o => o.type !== 'camera')
+}
+const hasKeyframedMove = board => activeCameraKeys(board).length >= 2 || hasAnimatedObjects(board)
 // a move without a precomputed sheet (never saved from the Shot Generator since it got its keys)
 const isCameraMoveMissing = board => !!board && hasKeyframedMove(board) && !cameraMoveSheet.hasCameraMove(board)
 // the precomputed sheet no longer matches: rendered for another shot length, or keys retimed since
@@ -8189,13 +8194,13 @@ const renderCameraMoveRow = () => {
   document.querySelector('#camera-move-stale').style.display = show && isCameraMoveStale(board) ? '' : 'none'
 }
 
-// Retime all camera keys of a board in board.sg.data (factor null = keep the keys, only the end changed)
+// Retime all keys (cameras, characters, objects) of a board in board.sg.data (factor null = keep the keys, only the end changed)
 const retimeBoardKeys = (index, factor) => {
   const board = boardData.boards[index]
   const objs = board.sg && board.sg.data && board.sg.data.sceneObjects
   if (factor != null && objs && isFinite(factor) && factor > 0 && Math.abs(factor - 1) > 1e-6) {
     Object.values(objs).forEach(o => {
-      if (o && o.type === 'camera' && Array.isArray(o.keyframes) && o.keyframes.length) {
+      if (o && cameraKeyframes.profileOf(o) && Array.isArray(o.keyframes) && o.keyframes.length) {
         o.keyframes = cameraKeyframes.scaleKeyTimes(o.keyframes, factor)
       }
     })

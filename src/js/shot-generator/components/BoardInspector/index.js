@@ -1,8 +1,13 @@
-// Bottom bar of the Shot Generator = keyframe timeline of the shot camera (stage 1 of the keyframe system).
-// Keys live on the camera (camera.keyframes, see shared/camera-keyframes.js), the shot length is the
-// board duration of the main window (state.board.duration, synced both ways via IPC).
-// Scrubbing and playback set the camera pose with meta.noHistory: shown everywhere, but no undo step.
-// Board image = pose at the playhead.
+// Bottom bar of the Shot Generator = keyframe timeline of the shot (keyframe system, stages 1 + 2).
+// Keys live on the scene objects (obj.keyframes, see shared/keyframes.js): cameras, characters
+// (position, rotation, pose) and objects (position, rotation, scale). The shot length is the board
+// duration of the main window (state.board.duration, synced both ways via IPC).
+// Scrubbing and playback are a view, not an edit: the active camera gets its pose with meta.noHistory
+// (UPDATE_OBJECT, unchanged from stage 1), characters and objects one batched APPLY_ANIM_POSES per frame
+// (also noHistory). No auto-key: K / "Set key" sets a key; an edit while the playhead sits on a key
+// updates that key (reducer). Board image = pose at the playhead.
+// Groups (Cameras / Characters / Objects) move to their own tab once they have `threshold` tracks
+// (same rules as the main window's track timeline: "never", moved back = not again, pop-up once).
 import React, { useState, useCallback, useEffect, useRef, useMemo } from 'react'
 import { connect } from 'react-redux'
 import classNames from 'classnames'
@@ -12,32 +17,56 @@ import {
   setActiveCamera,
   getActiveCamera,
   getSceneObjects,
+  getSelections,
   undoGroupStart,
   undoGroupEnd,
   updateObject,
+  applyAnimPoses,
   setBoardDuration,
   setShotDurationBase
 } from '../../../shared/reducers/shot-generator'
 import {
-  FPS, INTERPS, snap, sameTime, poseOf, keyframesOf, shotLengthOf,
-  upsertKey, removeKeyAt, moveKey, setInterp, poseAt, timecode,
-  CHANNELS, channelKeyIndices
-} from '../../../shared/camera-keyframes'
+  FPS, INTERPS, snap, sameTime, keyframesOf, shotLengthOf,
+  removeKeyAt, moveKey, setInterp, timecode, channelKeyIndices,
+  PROFILES, profileOf, upsertKeyFor, valueDiffers
+} from '../../../shared/keyframes'
+import { restOf } from '../../utils/animClock'
 import { setShowPath, useShowPath, setPlayhead, setSeeker, setSceneTime } from '../../utils/keyframeView'
 
 const INTERP_LABELS = { smooth: 'Smooth', linear: 'Linear', hold: 'Hold' }
 const PAD = 14            // px left/right inside the track area
 const MIN_SHOT = 6 / FPS  // shortest shot length when dragging the end
+const GROUPS = ['camera', 'character', 'object']
+const TAB_TYPES = ['character', 'object']   // groups that may move to their own tab
+const DEFAULT_THRESHOLD = 4
+const THRESHOLDS = [2, 3, 4, 6, 8, 12]
+const MIN_BODY = 60, MAX_BODY = 600         // height handle (px of the track area)
 
 // pose without history: shown live (shot, free view, top view, inspector), not an undo step
 const applyPose = (id, pose) => ({ type: 'UPDATE_OBJECT', payload: { id, ...pose }, meta: { noHistory: true } })
 
-// which camera tracks are expanded (per camera id, kept across sessions)
-const OPEN_KEY = 'sg.kf.open'
-const readOpen = () => { try { return JSON.parse(localStorage.getItem(OPEN_KEY)) || {} } catch (e) { return {} } }
-const writeOpen = v => { try { localStorage.setItem(OPEN_KEY, JSON.stringify(v)) } catch (e) {} }
+// small localStorage helpers (per-user view state, kept across sessions)
+const readLS = (key, fallback) => { try { const v = JSON.parse(localStorage.getItem(key)); return v == null ? fallback : v } catch (e) { return fallback } }
+const writeLS = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)) } catch (e) {} }
+const OPEN_KEY = 'sg.kf.open'     // { [objectId | 'group:type']: true } = sub-tracks shown / group folded
+const TABS_KEY = 'sg.kf.tabs'     // { tabs, movedBack, never, prompted, threshold: { type: n } }
+const HEIGHT_KEY = 'sg.kf.height' // px of .kf-body
+const emptyTabs = () => ({ tabs: [], movedBack: [], never: [], prompted: [], threshold: {} })
+const readTabs = () => ({ ...emptyTabs(), ...readLS(TABS_KEY, {}) })
+const thresholdOf = (st, type) => st.threshold[type] || DEFAULT_THRESHOLD
+const without = (list, v) => list.filter(x => x !== v)
 
 const isTyping = el => !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)
+const nameOf = (o, i) => o.name || o.displayName || (o.type === 'camera' ? `Camera ${i + 1}` : o.type)
+
+// current values differ from the interpolated values at the playhead (only fields/bones the value has)
+const differsFrom = (cur, val) => !!val && Object.keys(val).some(f => {
+  if (f === 'skeleton' || f === 'handSkeleton') {
+    const c = cur[f] || {}
+    return Object.keys(val[f]).some(n => c[n] && valueDiffers(c[n].rotation, val[f][n].rotation, 1e-3))
+  }
+  return valueDiffers(cur[f], val[f], 1e-3)
+})
 
 // Ruler steps: major ticks with labels (1s, 2s ...), minor ticks in between
 const rulerSteps = pxPerSec => {
@@ -45,7 +74,7 @@ const rulerSteps = pxPerSec => {
   const minor = major === 1 ? 0.5 : major / 2
   return { major, minor: minor * pxPerSec >= 28 ? minor : null }
 }
-const rulerLabel = (t, major) => {
+const rulerLabel = t => {
   if (Math.abs(t - Math.round(t)) < 1e-6) return `${Math.round(t)}s`
   return `:${String(Math.round((t % 1) * FPS)).padStart(2, '0')}`
 }
@@ -54,7 +83,8 @@ const KeyframeTimeline = connect(
   state => ({
     board: state.board,
     activeCamera: getActiveCamera(state),
-    sceneObjects: getSceneObjects(state)
+    sceneObjects: getSceneObjects(state),
+    selections: getSelections(state)
   }),
   {
     selectObject,
@@ -64,51 +94,77 @@ const KeyframeTimeline = connect(
     updateObject,
     setBoardDuration,
     setShotDurationBase,
-    applyPose
+    applyPose,
+    applyAnimPoses
   }
 )(
-({ board, activeCamera, sceneObjects, selectObject, setActiveCamera, undoGroupStart, undoGroupEnd, updateObject, setBoardDuration, setShotDurationBase, applyPose }) => {
+({ board, activeCamera, sceneObjects, selections, selectObject, setActiveCamera, undoGroupStart, undoGroupEnd, updateObject, setBoardDuration, setShotDurationBase, applyPose, applyAnimPoses }) => {
 
   const cameras = Object.values(sceneObjects).filter(o => o.type === 'camera')
   const cam = sceneObjects[activeCamera]
-  const keys = keyframesOf(cam)
+  // target of K / Set key: the one selected character or object, otherwise the shot camera
+  const selObj = selections && selections.length === 1 ? sceneObjects[selections[0]] : null
+  const target = selObj && selObj.type !== 'camera' && profileOf(selObj) ? selObj : cam
   const shotLen = shotLengthOf(board)
   const shotLabel = board.shot && board.shot.length ? board.shot : '—'
   const showPath = useShowPath()
 
   const [t, setT] = useState(0)
   const [playing, setPlaying] = useState(false)
-  const [selected, setSelected] = useState(null)   // index of the selected key (active camera)
-  const [drag, setDrag] = useState(null)           // { index, t } while dragging a key
+  const [selected, setSelected] = useState(null)   // { id, index } of the selected key
+  const [drag, setDrag] = useState(null)           // { id, index, t } while dragging a key
   const [endDrag, setEndDrag] = useState(null)     // shot length in s while dragging the end
   const [width, setWidth] = useState(600)
-  const [barWidth, setBarWidth] = useState(1000) // whole bar: below 1020/760 px the head gets compact, then wraps (no overflow under the inspector)
+  const [barWidth, setBarWidth] = useState(1000) // whole bar: below 1020/760 px the head gets compact, then wraps
   const [frozenRange, setFrozenRange] = useState(null) // visible range stays fixed while dragging
-  const [open, setOpenState] = useState(readOpen)       // { [cameraId]: true } = sub-tracks shown
+  const [open, setOpenState] = useState(() => readLS(OPEN_KEY, {}))
+  const [tabState, setTabState] = useState(readTabs)
+  const [tab, setTab] = useState('main')           // 'main' or a group type
+  const [popup, setPopup] = useState(null)         // { type, n } first time a group moved out
+  const [menu, setMenu] = useState(null)           // { type, x, y } context menu of a group / "+"
+  const [flash, setFlash] = useState(null)         // short message in the header
+  const [bodyH, setBodyH] = useState(() => readLS(HEIGHT_KEY, null))
+
   const toggleOpen = (id, e) => {
-    e.stopPropagation()
+    if (e) e.stopPropagation()
     const next = { ...open, [id]: !open[id] }
     if (!next[id]) delete next[id]
     setOpenState(next)
-    writeOpen(next)
+    writeLS(OPEN_KEY, next)
   }
+  const saveTabs = next => { setTabState(next); writeLS(TABS_KEY, next) }
 
   const areaRef = useRef()
   const barRef = useRef()
   const play = useRef({ raf: null, t0: 0, start: 0 })
+  const ownKeyEdit = useRef(false)   // the next keyframes change of the target comes from this bar
+  const flashTimer = useRef(null)
+  const showFlash = msg => {
+    setFlash(msg)
+    clearTimeout(flashTimer.current)
+    flashTimer.current = setTimeout(() => setFlash(null), 1800)
+  }
+
+  // tracks per group: cameras always; characters/objects with keys, plus the selected one (to key it)
+  const tracks = useMemo(() => {
+    const out = { camera: cameras, character: [], object: [] }
+    Object.values(sceneObjects).forEach(o => {
+      if (!o || o.type === 'camera' || !profileOf(o)) return
+      if (keyframesOf(o).length || (target && o.id === target.id)) out[o.type].push(o)
+    })
+    return out
+  }, [sceneObjects, target && target.id])
 
   // latest values for listeners / rAF
   const live = useRef({})
-  live.current = { t, keys, cam, shotLen, selected, playing, board }
+  live.current = { t, cam, target, shotLen, selected, playing, board, sceneObjects }
 
+  const allKeyTimes = GROUPS.reduce((acc, g) => acc.concat(...tracks[g].map(o => keyframesOf(o).map(k => k.t))), [])
   const shownLen = endDrag != null ? endDrag : shotLen
-  const lastKeyT = keys.length ? keys[keys.length - 1].t : 0
-  // while dragging the range stays put (the shot end stops at the right edge; after the drop the range
-  // grows with a margin, so a longer shot takes another drag instead of running away)
-  const range = frozenRange ? frozenRange :(Math.max(shownLen, lastKeyT) + Math.max(0.5, 0.2 * Math.max(shownLen, lastKeyT)))
+  const lastKeyT = allKeyTimes.length ? Math.max(...allKeyTimes) : 0
+  const range = frozenRange ? frozenRange : (Math.max(shownLen, lastKeyT) + Math.max(0.5, 0.2 * Math.max(shownLen, lastKeyT)))
   const pxPerSec = Math.max(1, (width - 2 * PAD) / range)
   const xOf = time => PAD + time * pxPerSec
-  // drag handlers live across renders: read the current scale from the ref, not from the closure
   live.current.range = range
   live.current.pxPerSec = pxPerSec
   // max: upper limit (playhead and keys stay inside the shot; only the end handle may go past it)
@@ -135,12 +191,22 @@ const KeyframeTimeline = connect(
     return () => ro.disconnect()
   }, [])
 
-  // ---- pose at a time ----
+  // ---- values at a time ----
   const goTo = useCallback((time) => {
-    const { keys, cam } = live.current
+    const { cam, sceneObjects } = live.current
     time = clampT(time)
     setT(time)
-    if (cam && keys.length) applyPose(cam.id, poseAt(keys, time))
+    const camKeys = keyframesOf(cam)
+    if (cam && camKeys.length) applyPose(cam.id, PROFILES.camera.valueAt(camKeys, time))
+    // characters and objects: one batched update per frame (cameras keep their own path)
+    const values = {}
+    let any = false
+    Object.values(sceneObjects).forEach(o => {
+      if (!o || o.type === 'camera' || !profileOf(o) || !keyframesOf(o).length) return
+      const v = profileOf(o).valueAt(o.keyframes, time, { rest: restOf(o.id) })
+      if (v) { values[o.id] = v; any = true }
+    })
+    if (any) applyAnimPoses(values)
   }, [])
 
   // ---- playback ----
@@ -166,12 +232,14 @@ const KeyframeTimeline = connect(
   }, [])
   const togglePlay = useCallback(() => (live.current.playing ? pause() : startPlay()), [])
   const stop = useCallback(() => { pause(); goTo(0) }, [])
-  useEffect(() => () => stopLoop(), [])
+  useEffect(() => () => { stopLoop(); clearTimeout(flashTimer.current) }, [])
 
   // new board / other camera: stop, playhead to the start (pose stays as saved)
   useEffect(() => { pause(); setT(0); setSelected(null) }, [board.uid, activeCamera])
   // keys changed (undo etc.): drop an invalid selection
-  useEffect(() => { if (selected != null && selected >= keys.length) setSelected(null) }, [keys.length])
+  useEffect(() => {
+    if (selected && !keyframesOf(sceneObjects[selected.id])[selected.index]) setSelected(null)
+  })
   // playhead for the inspector diamond and for editing the key under it (not while playing)
   useEffect(() => { setPlayhead(playing ? null : t) }, [t, playing])
   useEffect(() => { setSceneTime(t) }, [t])
@@ -183,35 +251,60 @@ const KeyframeTimeline = connect(
   // shorter shot: the playhead stays inside it
   useEffect(() => { if (t > shotLen + 1e-6) setT(shotLen) }, [shotLen])
 
+  // an edit on the key under the playhead updated it (reducer): short confirmation
+  const targetKeys = keyframesOf(target)
+  const prevTarget = useRef({ id: null, keys: null })
+  useEffect(() => {
+    const prev = prevTarget.current
+    prevTarget.current = { id: target && target.id, keys: target && target.keyframes }
+    if (ownKeyEdit.current) { ownKeyEdit.current = false; return }
+    if (!target || prev.id !== target.id || !prev.keys || prev.keys === target.keyframes || playing) return
+    if (prev.keys.length !== targetKeys.length) return   // undo/redo of a set or delete
+    const i = targetKeys.findIndex(k => sameTime(k.t, t))
+    if (i < 0 || !prev.keys[i]) return
+    const ch = profileOf(target).channels.find(c => c.keys.some(f => valueDiffers(prev.keys[i][f], targetKeys[i][f])))
+    if (ch) showFlash(`Key updated · ${ch.label}`)
+  }, [target && target.keyframes])
+
   // ---- keys ----
+  const keysOf = id => keyframesOf(live.current.sceneObjects[id])
   const setKeyHere = useCallback(() => {
-    const { t, keys, cam } = live.current
-    if (!cam) return
-    const next = upsertKey(keys, t, poseOf(cam))
-    updateObject(cam.id, { keyframes: next })
-    setSelected(next.findIndex(k => sameTime(k.t, snap(t))))
+    const { t, target } = live.current
+    if (!target) return
+    const next = upsertKeyFor(profileOf(target), keyframesOf(target), t, target)
+    ownKeyEdit.current = true
+    updateObject(target.id, { keyframes: next })
+    setSelected({ id: target.id, index: next.findIndex(k => sameTime(k.t, snap(t))) })
+    showFlash(`Key set · ${nameOf(target, 0)}`)
   }, [])
   const deleteSelected = useCallback(() => {
-    const { keys, cam, selected } = live.current
-    if (!cam || selected == null || !keys[selected]) return false
-    const next = removeKeyAt(keys, selected)
-    updateObject(cam.id, { keyframes: next.length ? next : undefined })
+    const { selected } = live.current
+    if (!selected) return false
+    const keys = keysOf(selected.id)
+    if (!keys[selected.index]) return false
+    const next = removeKeyAt(keys, selected.index)
+    if (live.current.target && selected.id === live.current.target.id) ownKeyEdit.current = true
+    updateObject(selected.id, { keyframes: next.length ? next : undefined })
     setSelected(null)
     return true
   }, [])
+  // previous/next key of the K target (of all tracks if it has none)
   const jumpKey = useCallback(dir => {
-    const { t, keys } = live.current
-    if (!keys.length) return
+    const { t, target, sceneObjects } = live.current
+    let times = keyframesOf(target).map(k => k.t)
+    if (!times.length) Object.values(sceneObjects).forEach(o => { if (profileOf(o)) times = times.concat(keyframesOf(o).map(k => k.t)) })
+    times = times.filter(k => k <= live.current.shotLen + 1e-6).sort((a, b) => a - b)
+    if (!times.length) return
     pause()
-    const list = dir < 0 ? [...keys].reverse() : keys
-    const k = list.find(k => k.t <= live.current.shotLen + 1e-6 && (dir < 0 ? k.t < t - 1e-6 : k.t > t + 1e-6))
-    if (!k) return
-    goTo(k.t)
-    setSelected(keys.indexOf(k))
+    const k = dir < 0 ? [...times].reverse().find(k => k < t - 1e-6) : times.find(k => k > t + 1e-6)
+    if (k == null) return
+    goTo(k)
+    const i = keyframesOf(target).findIndex(key => sameTime(key.t, k))
+    setSelected(i >= 0 ? { id: target.id, index: i } : null)
   }, [])
   const changeInterp = interp => {
-    if (!cam || selected == null) return
-    updateObject(cam.id, { keyframes: setInterp(keys, selected, interp) })
+    if (!selected) return
+    updateObject(selected.id, { keyframes: setInterp(keyframesOf(sceneObjects[selected.id]), selected.index, interp) })
   }
 
   // ---- keyboard: Space play/pause, K set key, Delete key, Alt+Arrows key to key ----
@@ -222,12 +315,15 @@ const KeyframeTimeline = connect(
       let handled = false
       if (e.code === 'Space' && !e.altKey) { if (!e.repeat) togglePlay(); handled = true }
       else if (e.code === 'KeyK' && !e.altKey && !e.shiftKey) { if (!e.repeat) setKeyHere(); handled = true }
-      else if ((e.key === 'Delete' || e.key === 'Backspace') && live.current.selected != null) { handled = deleteSelected() }
+      else if ((e.key === 'Delete' || e.key === 'Backspace') && live.current.selected) { handled = deleteSelected() }
       else if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { jumpKey(e.key === 'ArrowLeft' ? -1 : 1); handled = true }
+      else if (e.key === 'Escape') { setMenu(null); setPopup(null) }
       if (handled) { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation() }
     }
     // a click outside the timeline deselects the key (then Delete deletes objects again)
-    const onDown = e => { if (barRef.current && !barRef.current.contains(e.target)) setSelected(null) }
+    const onDown = e => {
+      if (barRef.current && !barRef.current.contains(e.target)) { setSelected(null); setMenu(null) }
+    }
     window.addEventListener('keydown', onKey, true)
     window.addEventListener('mousedown', onDown, true)
     return () => {
@@ -240,6 +336,7 @@ const KeyframeTimeline = connect(
   const onAreaDown = e => {
     if (e.button !== 0) return
     e.preventDefault()
+    setMenu(null)
     pause()
     goTo(timeOf(e.clientX, live.current.shotLen))
     const move = ev => goTo(timeOf(ev.clientX, live.current.shotLen))
@@ -248,34 +345,35 @@ const KeyframeTimeline = connect(
     window.addEventListener('mouseup', up)
   }
 
-  // ---- mouse: drag a key ----
-  const onKeyDown = (index, e) => {
+  // ---- mouse: drag a key (any track) ----
+  const onKeyDown = (id, index, e) => {
     if (e.button !== 0) return
     e.preventDefault()
     e.stopPropagation()
     pause()
-    setSelected(index)
+    setSelected({ id, index })
     setFrozenRange(range)
     const x0 = e.clientX
-    let moved = false, time = keys[index].t
+    let moved = false, time = keysOf(id)[index].t
     const move = ev => {
       if (!moved && Math.abs(ev.clientX - x0) < 3) return
       moved = true
       time = timeOf(ev.clientX, live.current.shotLen)
-      setDrag({ index, t: time })
+      setDrag({ id, index, t: time })
     }
     const up = () => {
       window.removeEventListener('mousemove', move)
       window.removeEventListener('mouseup', up)
       setDrag(null)
       setFrozenRange(null)
-      const { keys, cam } = live.current
+      const keys = keysOf(id)
       if (!moved) { goTo(keys[index].t); return }
       if (sameTime(time, keys[index].t)) return
       const res = moveKey(keys, index, time)
-      updateObject(cam.id, { keyframes: res.keys })
-      setSelected(res.index)
-      setT(clampT(time))
+      if (live.current.target && id === live.current.target.id) ownKeyEdit.current = true
+      updateObject(id, { keyframes: res.keys })
+      setSelected({ id, index: res.index })
+      goTo(time)
     }
     window.addEventListener('mousemove', move)
     window.addEventListener('mouseup', up)
@@ -307,6 +405,24 @@ const KeyframeTimeline = connect(
     window.addEventListener('mouseup', up)
   }
 
+  // ---- mouse: height handle on the top edge ----
+  const onResizeDown = e => {
+    if (e.button !== 0) return
+    e.preventDefault()
+    const body = barRef.current.querySelector('.kf-body')
+    const h0 = body ? body.getBoundingClientRect().height : 120
+    const y0 = e.clientY
+    let h = h0
+    const move = ev => { h = Math.round(Math.max(MIN_BODY, Math.min(MAX_BODY, h0 + y0 - ev.clientY))); setBodyH(h) }
+    const up = () => {
+      window.removeEventListener('mousemove', move)
+      window.removeEventListener('mouseup', up)
+      writeLS(HEIGHT_KEY, h)
+    }
+    window.addEventListener('mousemove', move)
+    window.addEventListener('mouseup', up)
+  }
+
   const onCameraClick = useCallback((camId, e) => {
     e.preventDefault()
     undoGroupStart()
@@ -314,6 +430,42 @@ const KeyframeTimeline = connect(
     setActiveCamera(camId)
     undoGroupEnd()
   }, [])
+  const onObjectClick = (id, e) => { e.preventDefault(); selectObject(id) }
+
+  // ---- tabs: a group with `threshold` tracks moves to its own tab (once; "never" / moved back = stays) ----
+  const counts = { camera: tracks.camera.length, character: tracks.character.length, object: tracks.object.length }
+  useEffect(() => {
+    let next = tabState, first = null
+    TAB_TYPES.forEach(type => {
+      const n = counts[type]
+      if (n < thresholdOf(next, type) || next.tabs.includes(type) || next.never.includes(type) || next.movedBack.includes(type)) return
+      next = { ...next, tabs: [...next.tabs, type] }
+      if (!next.prompted.includes(type)) { next = { ...next, prompted: [...next.prompted, type] }; first = { type, n } }
+    })
+    if (next !== tabState) saveTabs(next)
+    if (first) setPopup(first)
+  }, [counts.character, counts.object, tabState.threshold])
+  useEffect(() => { if (tab !== 'main' && !tabState.tabs.includes(tab)) setTab('main') }, [tabState.tabs])
+
+  const moveToTab = type => { saveTabs({ ...tabState, tabs: [...without(tabState.tabs, type), type], movedBack: without(tabState.movedBack, type) }); setMenu(null) }
+  const moveBack = type => { saveTabs({ ...tabState, tabs: without(tabState.tabs, type), movedBack: [...without(tabState.movedBack, type), type] }); setMenu(null); setPopup(null); if (tab === type) setTab('main') }
+  const toggleNever = type => {
+    const never = tabState.never.includes(type)
+    saveTabs({ ...tabState, never: never ? without(tabState.never, type) : [...tabState.never, type], tabs: never ? tabState.tabs : without(tabState.tabs, type) })
+    if (!never && tab === type) setTab('main')
+    setMenu(null)
+  }
+  // new threshold: the group is judged again (clears "never" and "moved back" for it)
+  const setThreshold = (type, n) => {
+    saveTabs({ ...tabState, threshold: { ...tabState.threshold, [type]: n }, never: without(tabState.never, type), movedBack: without(tabState.movedBack, type) })
+    setMenu(null)
+  }
+  const onGroupMenu = (type, e) => {
+    e.preventDefault()
+    e.stopPropagation()
+    const rect = barRef.current.getBoundingClientRect()
+    setMenu({ type, x: e.clientX - rect.left, y: e.clientY - rect.top })
+  }
 
   // dev/test hook (like window.__sgStore)
   useEffect(() => {
@@ -321,11 +473,13 @@ const KeyframeTimeline = connect(
       get t () { return live.current.t },
       get playing () { return live.current.playing },
       get selected () { return live.current.selected },
-      keys: () => live.current.keys,
+      target: () => live.current.target && live.current.target.id,
+      keys: id => (id ? keysOf(id) : keyframesOf(live.current.target)),
+      tabs: () => readTabs(),
       shotLength: () => live.current.shotLen,
       setTime: time => { pause(); goTo(snap(time)) },
       setKey: setKeyHere,
-      select: i => setSelected(i),
+      select: (id, index) => setSelected(id == null ? null : { id, index }),
       deleteSelected,
       play: startPlay,
       pause,
@@ -347,12 +501,117 @@ const KeyframeTimeline = connect(
     return out
   }, [pxPerSec, range])
 
-  // keys of the active camera, with the dragged one at its preview time
-  const shownKeys = keys.map((k, i) => (drag && drag.index === i ? { ...k, t: drag.t } : k))
-  const selKey = selected != null ? keys[selected] : null
+  // change hint: the K target differs from its keys at the playhead (and no key sits there)
+  let hint = false
+  if (target && targetKeys.length && !playing && !drag && !targetKeys.some(k => sameTime(k.t, t))) {
+    const profile = profileOf(target)
+    hint = differsFrom(profile.poseOf(target), profile.valueAt(targetKeys, t, { rest: restOf(target.id) }))
+  }
+
+  // rows (labels and tracks share them, so they line up)
+  const rows = []
+  GROUPS.forEach(type => {
+    const list = tracks[type]
+    if (!list.length) return
+    if (tab === 'main' && tabState.tabs.includes(type)) { rows.push({ kind: 'summary', type, n: list.length }); return }
+    if (tab !== 'main' && tab !== type) return
+    const folded = !!open['group:' + type]
+    rows.push({ kind: 'group', type, n: list.length, folded })
+    if (folded) return
+    list.forEach((o, i) => {
+      rows.push({ kind: 'obj', o, i })
+      if (open[o.id]) PROFILES[type].channels.forEach(ch => rows.push({ kind: 'sub', o, ch }))
+    })
+  })
+
+  const shownKeysOf = o => keyframesOf(o).map((k, i) => (drag && drag.id === o.id && drag.index === i ? { ...k, t: drag.t } : k))
+  const selKey = selected ? keyframesOf(sceneObjects[selected.id])[selected.index] : null
+  const isSel = (o, i) => !!selected && selected.id === o.id && selected.index === i
+
+  const diamond = (o, k, i, extra, title) => (
+    <div key={i}
+      className={classNames('kf-key', 'kf-key--' + (k.interp || 'smooth'), extra, {
+        selected: isSel(o, i),
+        at: !drag && sameTime(k.t, t),               // playhead on this key (lights up, like DaVinci)
+        inshot: k.t <= shownLen + 1e-6               // inside the shot: above the dark area, end line and playhead
+      })}
+      style={{ left: xOf(k.t) }}
+      title={title}
+      onMouseDown={e => onKeyDown(o.id, i, e)}/>
+  )
+
+  const labelOf = (row, ri) => {
+    if (row.kind === 'group' || row.kind === 'summary') {
+      return (
+        <div key={ri} className={classNames('kf-label', 'kf-label--group', 'kf-type-' + row.type)}
+          title="Right-click: tab options" onContextMenu={e => onGroupMenu(row.type, e)}
+          onClick={row.kind === 'group' ? e => toggleOpen('group:' + row.type, e) : undefined}>
+          {row.kind === 'group' && <span className={classNames('kf-label-tri', { open: !row.folded })}>▸</span>}
+          <i className="kf-swatch"/>
+          <span className="kf-label-name">{PROFILES[row.type].label}</span>
+          <span className="kf-label-count">{row.n}</span>
+        </div>
+      )
+    }
+    const { o } = row
+    const isCam = o.type === 'camera'
+    if (row.kind === 'sub') {
+      return <div key={ri} className={classNames('kf-label', 'kf-label--sub', 'kf-type-' + o.type, { active: isCam ? o.id === activeCamera : o.id === (target && target.id) })}>{row.ch.label}</div>
+    }
+    const active = isCam ? o.id === activeCamera : o.id === (target && target.id)
+    return (
+      <div key={ri} className={classNames('kf-label', 'kf-type-' + o.type, { active })}
+        title={isCam ? 'Make this the shot camera' : 'Select (K then keys it)'}
+        onClick={e => (isCam ? onCameraClick(o.id, e) : onObjectClick(o.id, e))}>
+        <span className={classNames('kf-label-tri', { open: open[o.id] })} title="Show the channels separately"
+          onClick={e => toggleOpen(o.id, e)}>▸</span>
+        {isCam && <span className="kf-label-num">{row.i + 1}</span>}
+        <span className="kf-label-name">{nameOf(o, row.i)}</span>
+        <span className="kf-label-count">{keyframesOf(o).length || ''}</span>
+      </div>
+    )
+  }
+
+  const trackOf = (row, ri) => {
+    if (row.kind === 'summary') {
+      return (
+        <div key={ri} className={classNames('kf-track', 'kf-track--group', 'kf-track--summary', 'kf-type-' + row.type)}
+          onMouseDown={e => e.stopPropagation()}>
+          <span>{row.n} tracks in own tab</span>
+          <button onClick={() => setTab(row.type)}>Open tab ↗</button>
+        </div>
+      )
+    }
+    if (row.kind === 'group') return <div key={ri} className={classNames('kf-track', 'kf-track--group', 'kf-type-' + row.type)}/>
+    const { o } = row
+    const list = shownKeysOf(o)
+    const active = o.type === 'camera' ? o.id === activeCamera : o.id === (target && target.id)
+    if (row.kind === 'sub') {
+      return (
+        <div key={ri} className={classNames('kf-track', 'kf-track--sub', 'kf-type-' + o.type, { active })}>
+          {channelKeyIndices(list, row.ch).map(i => diamond(o, list[i], i, 'kf-key--sub', `${row.ch.label} changes · ${timecode(list[i].t)}`))}
+        </div>
+      )
+    }
+    return (
+      <div key={ri} className={classNames('kf-track', 'kf-type-' + o.type, { active })}>
+        {list.length >= 2 && (
+          <div className="kf-span" style={{ left: xOf(list[0].t), width: xOf(list[list.length - 1].t) - xOf(list[0].t) }}/>
+        )}
+        {list.map((k, i) => diamond(o, k, i, null, `${timecode(k.t)} · ${INTERP_LABELS[k.interp || 'smooth']}`))}
+        {hint && target && o.id === target.id && (
+          <div className="kf-key kf-key--pending inshot" style={{ left: xOf(t) }} title="Changed here, no key yet · K sets key"/>
+        )}
+      </div>
+    )
+  }
+
+  const menuType = menu && menu.type
+  const tabbable = TAB_TYPES.filter(type => !tabState.tabs.includes(type))
 
   return (
     <div className={classNames('kf-bar', { 'kf-compact': barWidth < 1020, 'kf-tight': barWidth < 760 })} ref={barRef}>
+      <div className="kf-resize" title="Drag = height of the timeline" onMouseDown={onResizeDown}/>
       <div className="kf-head">
         <div className="kf-title"><em>Keyframes <span>·</span> </em>Shot {shotLabel}</div>
         <div className="kf-transport">
@@ -363,9 +622,12 @@ const KeyframeTimeline = connect(
           <button title="Next key (Alt+Right)" onClick={() => jumpKey(1)}>◆▶</button>
         </div>
         <div className="kf-tc"><b>{timecode(drag ? drag.t : t)}</b><span> / {timecode(shownLen)}</span></div>
-        <button className="kf-setkey" title="Set a key at the playhead from the current camera (overwrites a key there)" onClick={setKeyHere}>
+        <button className="kf-setkey" title={`Set a key at the playhead from ${target ? nameOf(target, 0) : 'the camera'} (overwrites a key there)`} onClick={setKeyHere}>
           <i>◆</i><span> Set key</span> <kbd>K</kbd>
         </button>
+        {flash
+          ? <div className="kf-flash">{flash}</div>
+          : hint && <div className="kf-hint"><b>{nameOf(target, 0)}</b> changed · <kbd>K</kbd> sets key</div>}
         {selKey && (
           <div className="kf-interp" title="How the move runs into the selected key">
             <span className="kf-interp-label">Into key {timecode(selKey.t)}</span>
@@ -381,25 +643,27 @@ const KeyframeTimeline = connect(
         <div className="kf-hints"><b>Space</b> play · <b>Alt+Arrows</b> key to key · <b>Del</b> key · <b>{FPS}</b> fps</div>
       </div>
 
-      <div className="kf-body">
+      {(tabState.tabs.length > 0 || tracks.character.length + tracks.object.length > 0) && (
+        <div className="kf-tabs">
+          <button className={classNames('kf-tab', { on: tab === 'main' })} onClick={() => setTab('main')}>Timeline</button>
+          {tabState.tabs.map(type => (
+            <button key={type} className={classNames('kf-tab', 'kf-type-' + type, { on: tab === type })}
+              onClick={() => setTab(type)} onContextMenu={e => onGroupMenu(type, e)}>
+              <i className="kf-swatch"/>{PROFILES[type].label} <span>{counts[type]}</span>
+            </button>
+          ))}
+          {tabbable.length > 0 && (
+            <button className="kf-tab kf-tab--add" title="Move a group to its own tab"
+              onClick={e => onGroupMenu('+', e)}>+</button>
+          )}
+        </div>
+      )}
+
+      <div className="kf-body" style={bodyH ? { maxHeight: bodyH, height: bodyH } : undefined}>
         <div className="kf-labels">
           <div className="kf-labels-ruler"/>
           <div className="kf-label kf-label--clip">Shot</div>
-          {cameras.map((c, i) => (
-            <React.Fragment key={c.id}>
-              <div className={classNames('kf-label', { active: c.id === activeCamera })}
-                title="Make this the shot camera" onClick={e => onCameraClick(c.id, e)}>
-                <span className={classNames('kf-label-tri', { open: open[c.id] })} title="Show position, rotation and focal length separately"
-                  onClick={e => toggleOpen(c.id, e)}>▸</span>
-                <span className="kf-label-num">{i + 1}</span>
-                <span className="kf-label-name">{c.name || c.displayName || `Camera ${i + 1}`}</span>
-                <span className="kf-label-count">{keyframesOf(c).length || ''}</span>
-              </div>
-              {open[c.id] && CHANNELS.map(ch => (
-                <div key={ch.id} className={classNames('kf-label', 'kf-label--sub', { active: c.id === activeCamera })}>{ch.label}</div>
-              ))}
-            </React.Fragment>
-          ))}
+          {rows.map(labelOf)}
         </div>
 
         <div className="kf-area" ref={areaRef} onMouseDown={onAreaDown}>
@@ -422,52 +686,51 @@ const KeyframeTimeline = connect(
               <div className="kf-clip-handle" onMouseDown={onEndDown}/>
             </div>
           </div>
-          {cameras.map(c => {
-            const active = c.id === activeCamera
-            const list = active ? shownKeys : keyframesOf(c)
-            const subs = open[c.id] ? CHANNELS.map(ch => ({ ch, idx: channelKeyIndices(list, ch) })) : []
-            return (
-              <React.Fragment key={c.id}>
-              <div className={classNames('kf-track', { active })}>
-                {list.length >= 2 && (
-                  <div className="kf-span" style={{ left: xOf(list[0].t), width: xOf(list[list.length - 1].t) - xOf(list[0].t) }}/>
-                )}
-                {list.map((k, i) => (
-                  <div key={i}
-                    className={classNames('kf-key', 'kf-key--' + (k.interp || 'smooth'), {
-                      selected: active && i === selected,
-                      at: active && !drag && sameTime(k.t, t),         // playhead on this key (lights up, like DaVinci)
-                      inshot: k.t <= shownLen + 1e-6                     // inside the shot: above the dark area, end line and playhead
-                    })}
-                    style={{ left: xOf(k.t) }}
-                    title={`${timecode(k.t)} · ${INTERP_LABELS[k.interp || 'smooth']}`}
-                    onMouseDown={active ? e => onKeyDown(i, e) : undefined}/>
-                ))}
-              </div>
-              {subs.map(({ ch, idx }) => (
-                <div key={ch.id} className={classNames('kf-track', 'kf-track--sub', { active })}>
-                  {idx.map(i => (
-                    <div key={i}
-                      className={classNames('kf-key', 'kf-key--sub', 'kf-key--' + (list[i].interp || 'smooth'), {
-                        selected: active && i === selected,
-                        at: active && !drag && sameTime(list[i].t, t),
-                        inshot: list[i].t <= shownLen + 1e-6
-                      })}
-                      style={{ left: xOf(list[i].t) }}
-                      title={`${ch.label} changes · ${timecode(list[i].t)}`}
-                      onMouseDown={active ? e => onKeyDown(i, e) : undefined}/>
-                  ))}
-                </div>
-              ))}
-              </React.Fragment>
-            )
-          })}
+          {rows.map(trackOf)}
           <div className="kf-playhead" style={{ left: xOf(drag ? drag.t : t) }}>
             <span>{timecode(drag ? drag.t : t).slice(3)}</span>
           </div>
           <div className="kf-endline" style={{ left: xOf(shownLen) }}/>
         </div>
       </div>
+
+      {popup && (
+        <div className={classNames('kf-popup', 'kf-type-' + popup.type)}>
+          <div><i className="kf-swatch"/><b>{PROFILES[popup.type].label}</b> has {popup.n} tracks and moved to its own tab.</div>
+          <div className="kf-popup-actions">
+            <button className="primary" onClick={() => { setTab(popup.type); setPopup(null) }}>Open</button>
+            <button onClick={() => moveBack(popup.type)}>Keep here</button>
+            <button onClick={e => { const type = popup.type; setPopup(null); onGroupMenu(type, e) }}>Change threshold</button>
+          </div>
+        </div>
+      )}
+
+      {menu && (
+        <div className="kf-menu" style={{ left: menu.x, bottom: Math.max(4, (barRef.current ? barRef.current.clientHeight : 200) - menu.y) }}
+          onMouseDown={e => e.stopPropagation()}>
+          {menuType === '+' ? tabbable.map(type => (
+            <div key={type} className="kf-menu-item" onClick={() => moveToTab(type)}>Move {PROFILES[type].label} to own tab</div>
+          )) : menuType === 'camera' ? (
+            <div className="kf-menu-item disabled">Cameras stay in the timeline</div>
+          ) : (
+            <React.Fragment>
+              {tabState.tabs.includes(menuType)
+                ? <div className="kf-menu-item" onClick={() => moveBack(menuType)}>Move back to timeline</div>
+                : <div className="kf-menu-item" onClick={() => moveToTab(menuType)}>Move to own tab</div>}
+              <div className={classNames('kf-menu-item', { checked: tabState.never.includes(menuType) })}
+                onClick={() => toggleNever(menuType)}>Never move to tab</div>
+              <div className="kf-menu-sep"/>
+              <div className="kf-menu-title">Own tab from … tracks</div>
+              <div className="kf-menu-row">
+                {THRESHOLDS.map(n => (
+                  <button key={n} className={classNames({ on: thresholdOf(tabState, menuType) === n })}
+                    onClick={() => setThreshold(menuType, n)}>{n}</button>
+                ))}
+              </div>
+            </React.Fragment>
+          )}
+        </div>
+      )}
     </div>
   )
 })

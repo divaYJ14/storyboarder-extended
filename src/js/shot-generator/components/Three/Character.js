@@ -12,6 +12,7 @@ import isUserModel from '../../helpers/isUserModel'
 import { axis } from "../../../shared/IK/utils/TransformControls"
 import FaceMesh from "./Helpers/FaceMesh"
 import isSuitableForIk from '../../../utils/isSuitableForIk'
+import { registerAnim, setRestPose } from '../../utils/animClock'
 
 let boneWorldPosition = new THREE.Vector3()
 let worldPositionHighestBone = new THREE.Vector3()
@@ -173,6 +174,42 @@ const Character = React.memo(({ path, sceneObject, modelSettings, isSelected, se
       }
     }, [skeleton, sceneObject.skeleton, ready])
 
+    // Keyframes: rest pose (bones a key does not store blend from it) and direct apply for the
+    // board export, which renders several frames without React (animClock)
+    useEffect(() => {
+      if (!skeleton || !originalSkeleton) return
+      const rest = {}
+      originalSkeleton.bones.forEach(b => { rest[b.name] = { x: b.rotation.x, y: b.rotation.y, z: b.rotation.z } })
+      setRestPose(sceneObject.id, rest)
+      let saved = null
+      const unregister = registerAnim({
+        id: sceneObject.id,
+        apply: v => {
+          const g = ref.current
+          if (!g) return
+          if (!saved) saved = { position: g.position.clone(), rotation: g.rotation.clone(), bones: skeleton.bones.map(b => b.rotation.clone()) }
+          g.position.set(v.x, v.z, v.y)
+          g.rotation.set(0, v.rotation, 0)
+          const bones = { ...(v.skeleton || {}), ...(v.handSkeleton || {}) }
+          skeleton.bones.forEach(b => {
+            const r = bones[b.name] ? bones[b.name].rotation : rest[b.name]
+            if (r) b.rotation.set(r.x, r.y, r.z)
+          })
+          g.updateMatrixWorld(true)
+        },
+        restore: () => {
+          const g = ref.current
+          if (!saved || !g) return
+          g.position.copy(saved.position)
+          g.rotation.copy(saved.rotation)
+          skeleton.bones.forEach((b, i) => b.rotation.copy(saved.bones[i]))
+          g.updateMatrixWorld(true)
+          saved = null
+        }
+      })
+      return () => { unregister(); setRestPose(sceneObject.id, null) }
+    }, [skeleton, originalSkeleton])
+
     useEffect(() => {
       return () => {
         SGIkHelper.getInstance().cleanUpCharacter()
@@ -221,7 +258,8 @@ const Character = React.memo(({ path, sceneObject, modelSettings, isSelected, se
       {
         withState((dispatch, state) => {
           let type = state.lastAction.type
-          if(!type.includes("UNDO") && !type.includes("REDO"))
+          // keyframe playback/scrubbing (APPLY_ANIM_POSES) is a view, not an edit: no IK sync
+          if(!type.includes("UNDO") && !type.includes("REDO") && type !== 'APPLY_ANIM_POSES')
             fullyUpdateIkSkeleton()
         })
       } else {
