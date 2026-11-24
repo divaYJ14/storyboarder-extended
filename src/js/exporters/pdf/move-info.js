@@ -244,7 +244,8 @@ const moveInfo = (board, aspect) => {
   if ((keys || (mk && sheet)) && t1 > t0) rest.push(`${(t1 - t0).toFixed(1)} s`)
   const arrow = arrowOf(board)
   const custom = arrow && arrow.text && arrow.text.trim()
-  const head = d ? d.head : (arrow ? (arrow.type.toUpperCase().replace(/-/g, ' ')) : 'CAMERA MOVE')
+  // a sheet without camera keys (only figures animated) -> static camera
+  const head = d ? d.head : (arrow ? (arrow.type.toUpperCase().replace(/-/g, ' ')) : (keys || (mk && mk.end) ? 'CAMERA MOVE' : 'STATIC'))
   // frames from the sheet: start, middle, end
   // (frames = rectangles inside their file, frameFiles = file name of each, partSizes = [w, h] of each file)
   let frames = null, frameFiles = null, partSizes = null

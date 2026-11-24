@@ -1,5 +1,6 @@
 // Pure helper functions for the board panel and the caption below the board (no DOM, no dependency on the Shot Generator bundle)
 const CameraMove = require('../shared/camera-move')
+const FigureMove = require('../shared/figure-move')
 
 // Focal length in mm from the vertical fov – the one computation of the Shot Generator (shared/focal-length.js)
 const { focalLengthMm } = require('../shared/focal-length')
@@ -64,9 +65,20 @@ const captionHtml = board => {
     if (!body && mv) body = move.split(' – ').slice(1).join(' – ')
   }
   const dia = dialogueLabel(board.dialogue)
-  if (!body && !dia) return ''
-  if (!body) return `${headHtml} – ${esc(dia)}`
-  return `${headHtml} – ${esc(body)}` + (dia ? (/[.!?]$/.test(body) ? ' ' : '. ') + esc(dia) : '')
+  const moves = movementHtml(board)
+  let html = ''
+  if (body) html = `${headHtml} – ${esc(body)}` + (dia ? (/[.!?]$/.test(body) ? ' ' : '. ') + esc(dia) : '')
+  else if (dia) html = `${headHtml} – ${esc(dia)}`
+  if (!moves) return html
+  // one span: #stage-caption is a flex row, which would drop the spaces between <b> and the text
+  return '<span>' + (html ? html + (/[.!?]$/.test(html) ? ' ' : '. ') + moves : moves) + '</span>'
+}
+
+// movement line of keyframed characters/objects: "<b>BEDRAENGTER</b> backs away from camera, <b>ANGREIFER</b> follows."
+const movementHtml = board => {
+  let parts = []
+  try { parts = FigureMove.movementParts(board) } catch (e) { parts = [] }
+  return parts.length ? parts.map(p => `<b>${esc(p.name)}</b> ${esc(p.text)}`).join(', ') + '.' : ''
 }
 
 // Duration: ms <-> seconds text with one decimal place

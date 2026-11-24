@@ -2,6 +2,7 @@
 // connection of two boards in the thumbnail strip. Geometry: shared/camera-move.js
 const CameraMove = require('../shared/camera-move')
 const MoveInfo = require('../exporters/pdf/move-info')
+const FigureMove = require('../shared/figure-move')
 const log = require('../shared/storyboarder-electron-log')
 
 const NS = 'http://www.w3.org/2000/svg'
@@ -68,6 +69,63 @@ class CameraMoveView {
     this.raf = requestAnimationFrame(tick)
   }
 
+  aspect () { return this.opts.getAspectRatio ? this.opts.getAspectRatio() : 16 / 9 }
+
+  /* ---------- Movement of keyframed characters/objects (section in the board panel) ---------- */
+  buildFigurePanel () {
+    const el = document.createElement('div')
+    el.className = 'figure-move-panel'
+    el.addEventListener('click', e => {
+      const a = e.target.closest('[data-fig-color]')
+      if (!a) return
+      e.preventDefault()
+      const order = FigureMove.COLOR_ORDER
+      this.setFigure(a.dataset.figColor, { color: order[(order.indexOf(a.dataset.color) + 1) % order.length] })
+    })
+    el.addEventListener('change', e => {
+      const t = e.target
+      if (t.dataset.figOn) this.setFigure(t.dataset.figOn, { on: t.checked })
+      if (t.dataset.figHeight) this.setFigure(t.dataset.figHeight, { height: t.value })
+    })
+    this.opts.panelAnchorEl.appendChild(el)
+    this.figPanel = el
+  }
+
+  setFigure (id, patch) {
+    const board = this.board()
+    if (!board || !this.opts.canEdit()) return
+    const e = FigureMove.analyze(board).find(x => x.id === id)
+    if (!e) return
+    this.opts.beforeChange()
+    board.figureMoves = { ...(board.figureMoves || {}), [id]: { ...e.settings, ...patch } }
+    this.opts.afterChange()
+  }
+
+  renderFigures () {
+    const el = this.figPanel
+    if (!el) return
+    let list = []
+    try { list = FigureMove.analyze(this.board()) } catch (e) { list = [] }
+    el.style.display = list.length ? '' : 'none'
+    if (!list.length) { el.innerHTML = ''; return }
+    const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+    const dis = this.opts.canEdit() ? '' : ' disabled'
+    el.innerHTML = `<div class="figure-move-panel__head"><span class="bm-k">Movement</span><span class="sp"></span><span class="figure-move-panel__hint" title="Arrows and text are derived from the keyframes of characters and objects (Shot Generator). The Arrows switch on the stage hides all arrows.">Auto from keyframes</span></div>` +
+      list.map(e => {
+        const s = e.settings
+        const turnOnly = e.kind === 'turn' || e.kind === 'none'
+        const opts = FigureMove.HEIGHTS.filter(h => !turnOnly || h === 'text')
+          .map(h => `<option value="${h}"${(turnOnly ? 'text' : s.height) === h ? ' selected' : ''}>${FigureMove.HEIGHT_LABELS[h]}</option>`).join('')
+        const c = FigureMove.COLORS[s.color]
+        return `<div class="figure-move-panel__row${s.on ? '' : ' off'}">
+          <label title="Show arrow and text for this ${e.type}"><input type="checkbox" data-fig-on="${esc(e.id)}"${s.on ? ' checked' : ''}${dis}><span>${esc(e.name)}</span></label>
+          <span class="figure-move-panel__kind">${esc(FigureMove.kindLabel(e))}</span>
+          <select data-fig-height="${esc(e.id)}" title="${turnOnly ? 'No change of place: text only' : 'Height of the arrow'}"${turnOnly ? ' disabled' : dis}>${opts}</select>
+          <a href="#" class="figure-move-panel__color" data-fig-color="${esc(e.id)}" data-color="${s.color}" style="background:${c.fill}" title="Arrow color (click to change)"></a>
+        </div>`
+      }).join('')
+  }
+
   arrowSize () { return this.opts.getArrowSize ? this.opts.getArrowSize() : 'large' }
   // global default of the arrow overhang (prefs), the board's own value wins
   overhangDefault () { return this.opts.getArrowOverhang ? this.opts.getArrowOverhang() : CameraMove.DEFAULT_OVERHANG }
@@ -99,7 +157,11 @@ class CameraMoveView {
     const svg = this.svg
     const mv = this.move()
     const f = this.frame()
-    if (!this.show || !mv || !f || f.w < 10) { svg.innerHTML = ''; return }
+    if (!this.show || !f || f.w < 10) { svg.innerHTML = ''; return }
+    // movement arrows of keyframed characters/objects, under the camera arrows
+    let figHtml = ''
+    try { figHtml = FigureMove.toSVG(FigureMove.layout(this.board(), this.aspect()), f) } catch (e) { log.warn('Movement arrows: could not lay out', e) }
+    if (!mv) { svg.innerHTML = figHtml; return }
     const { prims, handles, secondRect } = CameraMove.layout(mv, f, { size: this.arrowSize(), overhang: CameraMove.overhangOf(mv, this.overhangDefault()) })
     let html = ''
     // arrows reaching beyond the image (overhang): a margin around the board, like the cell in the PDF
@@ -118,7 +180,7 @@ class CameraMoveView {
       html += `<rect x="${secondRect.x}" y="${secondRect.y}" width="${secondRect.w}" height="${secondRect.h}" fill="none" stroke="#000" stroke-width="2"/>`
       if (next) html += `<text x="${secondRect.x + 6}" y="${secondRect.y + secondRect.h + 18}" class="camera-move-layer__label">→ ${next.shot}</text>`
     }
-    html += this.snapHtml(f) + CameraMove.toSVG(prims)
+    html += figHtml + this.snapHtml(f) + CameraMove.toSVG(prims)
     // handles only when editable; the fill stays empty so you can keep drawing inside the target frame
     if (this.opts.canEdit()) {
       for (const h of handles) {
@@ -315,6 +377,7 @@ class CameraMoveView {
     })
     this.opts.panelAnchorEl.appendChild(el)
     this.panel = el
+    this.buildFigurePanel()
   }
 
   // Toggle the arrow layer (the only switch: "Arrows" segment on the stage); only touches the layer
@@ -458,6 +521,7 @@ class CameraMoveView {
     ta.disabled = !editable
     if (document.activeElement !== ta) ta.value = (mv && mv.text) || ''
     this.autoEl.style.visibility = mv && mv.text ? '' : 'hidden'
+    this.renderFigures()
     this.renderLayer()
     if (this.opts.onRender) this.opts.onRender()
   }

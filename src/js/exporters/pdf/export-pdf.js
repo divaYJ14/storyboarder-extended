@@ -14,6 +14,7 @@ const CameraMove = require('../../shared/camera-move')
 // log file in the app, console in Node test harnesses (no Electron there)
 const logWarn = (...args) => { try { require('../../shared/storyboarder-electron-log').warn(...args) } catch (e) { console.warn(...args) } }
 const MoveInfo = require('./move-info')
+const FigureMove = require('../../shared/figure-move')
 const BoardInfo = require('../../window/board-info')
 const stringContainsForeign = require('./string-contains-foreign')
 const { boardDuration, boardFilenameForPosterFrame } = require('../../models/board')
@@ -238,6 +239,12 @@ const textLines = (board, o, mv) => {
     const m = moveParts(board)
     lines.push([{ t: m.head, font: BOLD }, ...(m.body ? [{ t: ' – ' + m.body, font: REGULAR }] : [])])
   }
+  if (o.cameraMove) {
+    // figure moves from keyframes: "BEDRAENGTER backs away from camera, ANGREIFER follows"
+    let parts = []
+    try { parts = FigureMove.movementParts(board) } catch (e) { parts = [] }
+    if (parts.length) lines.push(parts.flatMap((p, i) => [{ t: (i ? ', ' : '') + p.name + ' ', font: BOLD }, { t: p.text, font: REGULAR }]))
+  }
   if (o.dialogue && String(board.dialogue || '').trim()) {
     const d = splitDialogue(board.dialogue)
     lines.push(d.name ? [{ t: d.name + ' ', font: BOLD }, { t: d.line, font: REGULAR }] : [{ t: d.line, font: REGULAR }])
@@ -349,6 +356,20 @@ const flushArrows = (doc, pending) => {
     CameraMove.toPDF(doc, prims)
   }
   pending.length = 0
+}
+
+// Figure arrows (keyframed figures/objects) for an image rect; camera 'board' = raw board camera, 'pdf' = start of the move.
+// Only queued when there are arrows, so boards without figure keys stay unchanged.
+const queueFigures = (pending, board, scene, rect, o, camera) => {
+  if (!o.arrows) return
+  let arrows = []
+  try { arrows = FigureMove.layout(board, (scene && scene.data && scene.data.aspectRatio) || 16 / 9, { camera }) } catch (e) { logWarn('PDF export: figure arrows failed', e); arrows = [] }
+  if (arrows.length) pending.push({ draw: d => FigureMove.toPDF(d, arrows, rect) })
+}
+// Camera of frame 0: the sheet frame shows the start of the move, the fallback (no sheet file) the board image
+const startCamera = (scene, mv) => {
+  const file = mv && mv.frames ? sheetPath(scene, (mv.frameFiles && mv.frameFiles[0]) || mv.sheet.url) : null
+  return file && fs.existsSync(file) ? 'pdf' : 'board'
 }
 
 const queueArrow = (pending, board, rect, o, mv) => {
@@ -542,6 +563,7 @@ const drawTileImages = (doc, row, tile, ix, iy, o, pending) => {
   const a = row.aspect
   if (!mv) {
     drawImage(doc, imagePath(scene, board), ix, iy, row.iw, row.ih)
+    queueFigures(pending, board, scene, { x: ix, y: iy, w: row.iw, h: row.ih }, o, 'board')
     queueArrow(pending, board, { x: ix, y: iy, w: row.iw, h: row.ih }, o)
     return
   }
@@ -554,6 +576,7 @@ const drawTileImages = (doc, row, tile, ix, iy, o, pending) => {
       drawFrame(doc, o, scene, board, mv, i, fx, iy, fw, fh)
       doc.save().font(REGULAR).fontSize(6.5).fillColor('#333').text(mv.captions[i], fx, iy + fh + 1.5, { width: fw, lineBreak: false }).restore()
     }
+    queueFigures(pending, board, scene, { x: ix, y: iy, w: fw, h: fh }, o, startCamera(scene, mv))
     queueArrow(pending, board, { x: ix, y: iy, w: fw, h: fh }, o, mv)
     return
   }
@@ -565,6 +588,7 @@ const drawTileImages = (doc, row, tile, ix, iy, o, pending) => {
     frameTag(doc, mv.captions[1], ix + iw + 3, iy, sh)
     frameTag(doc, mv.captions[2], ix + iw + 3, iy + sh + 3, sh)
     const rect = { x: ix, y: iy, w: iw, h: ih }
+    queueFigures(pending, board, scene, rect, o, startCamera(scene, mv))
     queueArrow(pending, board, rect, o, mv)
     if (style === 'b3') queueEndFrame(pending, mv.endFrame, rect)
     pending.push({ draw: d => frameTag(d, mv.captions[0], ix, iy, ih) }) // start label on top of the arrows
@@ -572,6 +596,7 @@ const drawTileImages = (doc, row, tile, ix, iy, o, pending) => {
   }
   // start only (also: move without a sheet -> poster frame)
   drawFrame(doc, o, scene, board, mv, 0, ix, iy, row.iw, row.ih)
+  queueFigures(pending, board, scene, { x: ix, y: iy, w: row.iw, h: row.ih }, o, startCamera(scene, mv))
   queueArrow(pending, board, { x: ix, y: iy, w: row.iw, h: row.ih }, o, mv)
 }
 
@@ -655,6 +680,9 @@ const shootingCells = (board, scene, project) => {
   const move = mv
     ? [[{ t: mv.head, font: BOLD }], ...(mvRest ? [[{ t: mvRest, font: REGULAR, color: '#444' }]] : [])]
     : [[{ t: moveLabel(board, scene), font: BOLD }], ...(m.body ? [[{ t: m.body, font: REGULAR, color: '#444' }]] : [])]
+  let figs = []
+  try { figs = FigureMove.movementParts(board) } catch (e) { figs = [] }
+  for (const p of figs) move.push([{ t: p.name + ' ', font: BOLD }, { t: p.text, font: REGULAR, color: '#444' }])
   const text = []
   if (dia.line) text.push(dia.name ? [{ t: dia.name + ' ', font: BOLD }, { t: dia.line, font: REGULAR }] : [{ t: dia.line, font: REGULAR }])
   if (String(board.action || '').trim()) text.push([{ t: String(board.action).trim(), font: REGULAR }])
@@ -696,6 +724,7 @@ const drawShooting = (doc, plan, page, o, project) => {
     const mv = moveOf(row.board, row.scene)
     if (mv) drawFrame(doc, o, row.scene, row.board, mv, 0, cols.xs[1], iy, cols.imgW, row.ih)
     else drawImage(doc, imagePath(row.scene, row.board), cols.xs[1], iy, cols.imgW, row.ih)
+    queueFigures(pending, row.board, row.scene, { x: cols.xs[1], y: iy, w: cols.imgW, h: row.ih }, { arrows: true }, mv ? startCamera(row.scene, mv) : 'board')
     queueArrow(pending, row.board, { x: cols.xs[1], y: iy, w: cols.imgW, h: row.ih }, { arrows: true, arrowMode: 'image' }, mv)
     row.cells.forEach((lines, i) => drawLines(doc, lines, size, cols.xs[i + 2], iy, cols.widths[i], row.h - 8))
   }
