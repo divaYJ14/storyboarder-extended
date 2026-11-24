@@ -1004,7 +1004,7 @@ const loadBoardUI = async () => {
         transitionPlayer.update(
           boardData && boardData.boards,
           playbackMode ? playbackFrom + Number((process.hrtime.bigint() - playbackStart) / NANOSECONDS_TO_MSECS) : null,
-          b => boardModel.boardDurationWithAudio(boardData, b)
+          b => boardModel.boardDuration(boardData, b) // same timing as board.time (updateSceneTiming)
         )
       }
     } catch (err) {
