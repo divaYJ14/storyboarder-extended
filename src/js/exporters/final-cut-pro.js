@@ -6,6 +6,72 @@ const Tone = require('tone')
 const { msecsToFrames } = require('./common')
 const { boardFileImageSize, boardFilenameForExport } = require('../models/board')
 const util = require('../utils')
+const Transitions = require('../shared/transitions')
+
+// transitions (shared/transitions.js) -> <transitionitem>; smash / match cut -> sequence marker
+const TRANSITION_EFFECTS = {
+  dissolve:  { name: 'Cross Dissolve', id: 'Cross Dissolve', category: 'Dissolve' },
+  fadeBlack: { name: 'Dip to Black', id: 'Dip to Color Dissolve', category: 'Dissolve', color: [0, 0, 0] },
+  fadeWhite: { name: 'Dip to White', id: 'Dip to Color Dissolve', category: 'Dissolve', color: [255, 255, 255] },
+  wipe:      { name: 'Edge Wipe', id: 'Edge Wipe', category: 'Wipe' },
+  fadeIn:    { name: 'Cross Dissolve', id: 'Cross Dissolve', category: 'Dissolve' },
+  fadeOut:   { name: 'Cross Dissolve', id: 'Cross Dissolve', category: 'Dissolve' }
+}
+// angle of the edge wipe: B comes in from the side the edge moves away from
+const WIPE_ANGLE = { left: 180, right: 0, up: 270, down: 90 }
+
+const transitionItem = data => {
+  const fx = TRANSITION_EFFECTS[data.type]
+  const params = []
+  if (fx.color) params.push(`
+              <parameter>
+                <parameterid>color</parameterid>
+                <name>Color</name>
+                <value>
+                  <alpha>255</alpha>
+                  <red>${fx.color[0]}</red>
+                  <green>${fx.color[1]}</green>
+                  <blue>${fx.color[2]}</blue>
+                </value>
+              </parameter>`)
+  if (data.type === 'wipe') params.push(`
+              <parameter>
+                <parameterid>angle</parameterid>
+                <name>Angle</name>
+                <value>${WIPE_ANGLE[data.dir] || 180}</value>
+              </parameter>`)
+  return `
+          <transitionitem>
+            <start>${data.start}</start>
+            <end>${data.end}</end>
+            <alignment>${data.alignment}</alignment>
+            <rate>
+              <timebase>${data.timebase}</timebase>
+              <ntsc>${data.ntsc}</ntsc>
+            </rate>
+            <effect>
+              <name>${fx.name}</name>
+              <effectid>${fx.id}</effectid>
+              <effectcategory>${fx.category}</effectcategory>
+              <effecttype>transition</effecttype>
+              <mediatype>video</mediatype>
+              <wipecode>0</wipecode>
+              <wipeaccuracy>100</wipeaccuracy>
+              <startratio>0</startratio>
+              <endratio>1</endratio>
+              <reverse>FALSE</reverse>${params.join('')}
+            </effect>
+          </transitionitem>
+`
+}
+
+const sequenceMarker = data => `
+    <marker>
+      <name>${data.name}</name>
+      <comment>${data.name}</comment>
+      <in>${data.frame}</in>
+      <out>-1</out>
+    </marker>`
 
 // fcp templating
 const clipItem = data =>
@@ -162,7 +228,7 @@ const generateFinalCutProXml = data =>
     <rate>
       <timebase>${data.timebase}</timebase>
       <ntsc>${data.ntsc}</ntsc>
-    </rate>
+    </rate>${(data.markers || []).map(sequenceMarker).join('')}
     <media>
       <video>
         <format>
@@ -180,7 +246,7 @@ const generateFinalCutProXml = data =>
             <colordepth>24</colordepth>
           </samplecharacteristics>
         </format>
-        <track>${data.clipItems.map(clipItem).join('\n')}
+        <track>${(data.transitionsBefore || []).map(transitionItem).join('')}${data.clipItems.map(c => clipItem(c) + (c.transitionAfter ? transitionItem(c.transitionAfter) : '')).join('\n')}
           <!-- END OF CLIPS -->
           <enabled>TRUE</enabled>
           <locked>FALSE</locked>
@@ -392,8 +458,35 @@ const generateFinalCutProData = async (boardData, { projectFileAbsolutePath, out
     index++
   }
 
+  // transitions: centred on the cut, half length rounded to frames; fades sit at the sequence ends
+  const durationOf = b => (util.isUndefined(b.duration) || b.duration == 0) ? boardData.defaultBoardTiming : b.duration
+  const toFrames = ms => Math.max(1, Math.round(msecsToFrames(boardData.fps, ms)))
+  let transitionsBefore = []
+  for (let w of Transitions.windows(boardData.boards, durationOf)) {
+    let item = { type: w.type, dir: w.dir, timebase, ntsc }
+    if (w.type === 'fadeIn') {
+      transitionsBefore.push(Object.assign(item, { start: 0, end: toFrames(w.to - w.from), alignment: 'start-black' }))
+    } else if (w.type === 'fadeOut') {
+      let end = clipItems[w.a].end
+      clipItems[w.a].transitionAfter = Object.assign(item, { start: end - toFrames(w.to - w.from), end, alignment: 'end-black' })
+    } else {
+      let cut = clipItems[w.b].start
+      let half = toFrames((w.to - w.from) / 2)
+      clipItems[w.a].transitionAfter = Object.assign(item, { start: cut - half, end: cut + half, alignment: 'center' })
+    }
+  }
+  let markers = []
+  boardData.boards.forEach((b, i) => {
+    let t = Transitions.outAt(boardData.boards, i)
+    if (t && Transitions.typeInfo(t.type).notationOnly && clipItems[i + 1]) {
+      markers.push({ name: Transitions.typeInfo(t.type).label.toUpperCase(), frame: clipItems[i + 1].start })
+    }
+  })
+
   return {
     sequenceId: 'sequence-1',
+    transitionsBefore,
+    markers,
     uuid: util.uuid4(),
     width: width,
     height: height,

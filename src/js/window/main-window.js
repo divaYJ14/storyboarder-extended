@@ -60,6 +60,7 @@ const cameraMoveSheet = require('../shared/camera-move-sheet')
 const DrawLayers = require('../shared/draw-layers')
 const cameraKeyframes = require('../shared/camera-keyframes')
 const CameraMovePlayer = require('./camera-move-player')
+const TransitionPlayer = require('./transition-player')
 
 const storyTips = new(require('./story-tips'))(sfx, notifications)
 const exporter = require('./exporter')
@@ -327,6 +328,7 @@ const applyGuides = () => {
 let navBar
 let trackTimeline
 let cameraMovePlayer // stage 1b: plays the precomputed camera move in the sketch pane
+let transitionPlayer // plays transitions between boards during playback (layer over the board)
 
 let thumbnailCursor = {
   visible: false,
@@ -998,6 +1000,13 @@ const loadBoardUI = async () => {
       }
       cameraMovePlayer.update(board, offset)
       updateDrawLayers(board)
+      if (transitionPlayer) {
+        transitionPlayer.update(
+          boardData && boardData.boards,
+          playbackMode ? playbackFrom + Number((process.hrtime.bigint() - playbackStart) / NANOSECONDS_TO_MSECS) : null,
+          b => boardModel.boardDurationWithAudio(boardData, b)
+        )
+      }
     } catch (err) {
       console.error('camera move', err)
       // runs every frame: log each distinct error only once
@@ -1007,6 +1016,14 @@ const loadBoardUI = async () => {
     requestAnimationFrame(cameraMoveTick)
   }
   requestAnimationFrame(cameraMoveTick)
+
+  // Transitions during playback: layer over the board (same rectangle as the camera arrows)
+  transitionPlayer = new TransitionPlayer({
+    paneEl: document.getElementById('storyboarder-sketch-pane'),
+    getFrame: () => cameraMoveView && cameraMoveView.frame(),
+    getBoardPath: () => boardPath,
+    posterFile: board => boardModel.boardFilenameForPosterFrame(board)
+  })
 
   // Camera arrows at the image edge: own layer over the board + selection in the board panel
   cameraMoveView = new CameraMoveView({
@@ -1888,6 +1905,7 @@ const loadBoardUI = async () => {
     play: () => startPlaying(),
     stop: () => stopPlaying(),
     isPlaying: () => playbackMode,
+    transitionState: () => transitionPlayer && transitionPlayer.state,
     cameraMoveState: () => {
       let sp = cameraMovePlayer && cameraMovePlayer.sprite
       return { visible: !!(sp && sp.visible && sp.parent), shown: cameraMovePlayer && cameraMovePlayer.shown }
@@ -4373,7 +4391,7 @@ const renderCaption = () => {
 const setTransitionAtEdge = (edge, value) => {
   const boards = boardData.boards
   if (!boards.length || edge < 0 || edge > boards.length) return
-  if (edge > 0 && edge < boards.length && Transitions.isChainCut(boards, edge - 1)) return
+  if (value && edge > 0 && edge < boards.length && Transitions.isChainCut(boards, edge - 1)) return
   const board = edge === 0 ? boards[0] : boards[edge - 1]
   const key = edge === 0 ? 'transitionIn' : 'transitionOut'
   const next = Transitions.normalize(value)

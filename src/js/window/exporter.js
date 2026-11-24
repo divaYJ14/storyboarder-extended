@@ -20,6 +20,8 @@ const {
 const exporterFcpX = require('../exporters/final-cut-pro-x')
 const { flattenCameraMoveFrames, hasCameraMove } = require('../exporters/common')
 const { exportFramesFor } = require('../shared/camera-move-sheet')
+const TransitionFrames = require('../exporters/transition-frames')
+const Transitions = require('../shared/transitions')
 const exporterFcp = require('../exporters/final-cut-pro')
 const exporterCleanup = require('../exporters/cleanup')
 const exporterFfmpeg = require('../exporters/ffmpeg')
@@ -282,13 +284,19 @@ class Exporter {
       encoder.addFrame(context)
     }
 
+    // frames of every board first (undecorated), then transitions, then encode
+    const copyCanvas = c => {
+      const out = document.createElement('canvas')
+      out.width = c.width
+      out.height = c.height
+      out.getContext('2d').drawImage(c, 0, 0)
+      return out
+    }
+    const durationOf = board => board.duration ? board.duration : boardData.defaultBoardTiming
+    const lists = []
     for (var i = 0; i < boards.length; i++) {
-      let duration
-      if (boards[i].duration) {
-        duration = boards[i].duration
-      } else {
-        duration = boardData.defaultBoardTiming
-      }
+      let duration = durationOf(boards[i])
+      lists[i] = []
       // precomputed camera move (stage 1b): the move frames, reduced to the GIF frame rate (default ~12 fps)
       if (hasCameraMove(boards[i])) {
         try {
@@ -305,16 +313,32 @@ class Exporter {
               const n = list.findIndex(f => f.index === frame.index)
               if (n % step !== 0) return
               const delay = list.slice(n, n + step).reduce((sum, f) => sum + f.durationMs, 0)
-              addDecoratedFrame(canvas.getContext('2d'), i, Math.round(delay))
+              lists[i].push({ src: copyCanvas(canvas), durationMs: delay })
             },
             rendered
           )
           continue
         } catch (err) {
           console.error('camera move GIF export failed, using the still image', err)
+          lists[i] = []
         }
       }
-      addDecoratedFrame(canvases[i].getContext('2d'), i, duration)
+      lists[i].push({ src: canvases[i], durationMs: duration })
+    }
+    // transitions: blend frames around the cuts at the GIF frame rate, the total length stays the same
+    const frames = TransitionFrames.withTransitions(boards, lists, durationOf, gifFps)
+    for (const f of frames) {
+      let canvas = f.src
+      if (f.blend) {
+        canvas = document.createElement('canvas')
+        canvas.width = destSize.width
+        canvas.height = destSize.height
+        const { type, p, dir, a, b } = f.blend
+        Transitions.drawMix(canvas.getContext('2d'), a, b, type, p, dir, canvas.width, canvas.height)
+      } else if (frames.some(g => g.blend && (g.blend.a === f.src || g.blend.b === f.src))) {
+        canvas = copyCanvas(f.src) // decorating draws onto the canvas; keep the source of blend frames clean
+      }
+      addDecoratedFrame(canvas.getContext('2d'), f.board, Math.round(f.durationMs))
     }
     encoder.finish()
 

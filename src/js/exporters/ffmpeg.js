@@ -25,6 +25,8 @@ if (isUsingAsar()) {
 
 const boardModel = require('../models/board')
 const exporterCommon = require('../exporters/common')
+const TransitionFrames = require('./transition-frames')
+const Transitions = require('../shared/transitions')
 
 // const durationRegex = /Duration: (\d\d:\d\d:\d\d.\d\d)/gm
 // const frameRegex = /frame=\s+(\d+)/gm
@@ -232,8 +234,32 @@ const convertToVideo = async opts => {
 
     // generate the ffconcat image sequencer file
     // add last board twice because ffmpeg ¯\_(ツ)_/¯
-    let entries = []
-    for (let board of scene.boards) entries = entries.concat(entriesByBoard.get(board))
+    // transitions (dissolve, fades, wipe): blend frames around the cuts, the total length stays the same
+    let entries = TransitionFrames.withTransitions(
+      scene.boards,
+      scene.boards.map(board => (entriesByBoard.get(board) || []).map(e => ({ src: e.file, durationMs: e.durationMs }))),
+      board => boardModel.boardDuration(scene, board),
+      outFps
+    )
+    let blendCount = 0
+    let fileImage = async file => file
+      ? exporterCommon.getImage('file:///' + slash(path.resolve(path.join(tmpDir.name, file))))
+      : null
+    for (let entry of entries) {
+      if (!entry.blend) { entry.file = entry.src; continue }
+      let { type, p, dir, a, b } = entry.blend
+      let canvas = document.createElement('canvas')
+      canvas.width = frameSize[0]
+      canvas.height = frameSize[1]
+      Transitions.drawMix(canvas.getContext('2d'), await fileImage(a), await fileImage(b), type, p, dir, canvas.width, canvas.height)
+      let file = `transition-${String(blendCount++).padStart(5, '0')}${largeFrames ? '.jpg' : '.png'}`
+      fs.writeFileSync(
+        path.join(tmpDir.name, file),
+        (largeFrames ? canvas.toDataURL('image/jpeg', 0.95) : canvas.toDataURL()).replace(/^data:image\/\w+;base64,/, ''),
+        'base64'
+      )
+      entry.file = file
+    }
     let entriesWithLastTwice = entries.concat(entries[entries.length - 1])
     let videoConcats = ['ffconcat version 1.0']
     for (let entry of entriesWithLastTwice) {

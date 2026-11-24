@@ -6,6 +6,23 @@ const Tone = require('tone')
 const { msecsToFrames } = require('./common')
 const { boardFileImageSize, boardFilenameForExport } = require('../models/board')
 const util = require('../utils')
+const Transitions = require('../shared/transitions')
+
+// transitions (shared/transitions.js) -> <transition> in the spine. FCP X ships Cross Dissolve as an FxPlug;
+// dips and wipes are named after the notation, so the editor sees what was meant and can swap the effect.
+const CROSS_DISSOLVE_UID = 'FxPlug:4731E73A-8DAC-4113-9A30-AE85B1761265'
+const TRANSITION_NAMES = {
+  dissolve: 'Cross Dissolve',
+  fadeBlack: 'Fade to black',
+  fadeWhite: 'Fade to white',
+  wipe: 'Wipe',
+  fadeIn: 'Fade in',
+  fadeOut: 'Fade out'
+}
+
+// <transition name="Cross Dissolve" offset="..." duration="..."><filter-video ref="rN" name="Cross Dissolve"/></transition>
+const transition = data =>
+  `<transition name="${data.name}" offset="${data.offset}" duration="${data.duration}"><filter-video ref="${data.ref}" name="Cross Dissolve"/></transition>`
 
 // via https://developer.apple.com/library/content/documentation/FinalCutProX/Reference/FinalCutProXXMLFormat/StoryElements/StoryElements.html
 // Time values are expressed as a rational number of seconds
@@ -37,7 +54,9 @@ const asset = (data, index) =>
 // <video name="board-2" offset="4800/2400s" ref="r4" duration="4800/2400s" start="0s"/>
 const video = (data, index) =>
   `<video name="${data.name}" offset="${data.offset}" ref="r${data.index + data.assetOffset}" duration="${data.duration}" start="${data.start}">${
-      data.assetClips.map(data =>`
+      (data.markers || []).map(m => `
+                          <marker start="${m.start}" duration="${m.duration}" value="${m.value}"/>`).join('') +
+    data.assetClips.map(data =>`
                           <asset-clip name="${data.filename}" lane="${data.lane}" offset="0s" ref="${data.ref}" duration="${data.audioDuration}" audioRole="dialogue" format="r3"/>`
       ).join('\n')
     }</video>`
@@ -48,14 +67,15 @@ const generateFinalCutProXXml = data =>
 <fcpxml version="1.6">
     <resources>
       ${data.initialAssets.join('\n      ')}
-      ${data.assets.map(asset).join('\n      ')}
+      ${data.assets.map(asset).join('\n      ')}${data.hasTransitions ? `
+      <effect id="${data.effectRef}" name="Cross Dissolve" uid="${CROSS_DISSOLVE_UID}"/>` : ''}
     </resources>
     <library>
         <event name="${data.eventName}">
             <project name="${data.projectName}">
                 <sequence format="r1" renderColorSpace="Rec. 709">
                     <spine>
-                        ${data.videos.map(video).join('\n                        ')}
+                        ${data.videos.map(v => (v.transitionBefore ? transition(v.transitionBefore) + '\n                        ' : '') + video(v) + (v.transitionAfter ? '\n                        ' + transition(v.transitionAfter) : '')).join('\n                        ')}
                     </spine>
                 </sequence>
             </project>
@@ -198,8 +218,40 @@ const generateFinalCutProXData = async (boardData, { projectFileAbsolutePath, ou
     index++
   }
 
+  // transitions, centred on the cut (rounded to frames); markers for notation-only cuts
+  const durationOf = b => util.isUndefined(b.duration) ? boardData.defaultBoardTiming : b.duration
+  const toFrames = ms => Math.max(1, Math.round(msecsToFrames(normalizedFps, ms)))
+  const effectRef = `r${assets.length + assetOffset}`
+  const frameAt = i => { let f = 0; for (let k = 0; k < i; k++) f += Math.round(msecsToFrames(normalizedFps, durationOf(boardData.boards[k]))); return f }
+  let hasTransitions = false
+  for (let w of Transitions.windows(boardData.boards, durationOf)) {
+    hasTransitions = true
+    let t = { name: TRANSITION_NAMES[w.type] || 'Cross Dissolve', ref: effectRef }
+    if (w.type === 'fadeIn') {
+      let len = toFrames(w.to - w.from)
+      videos[0].transitionBefore = Object.assign(t, { offset: '0s', duration: scaledFraction(normalizedFps, len) + 's' })
+    } else if (w.type === 'fadeOut') {
+      let len = toFrames(w.to - w.from)
+      let end = frameAt(w.a + 1)
+      videos[w.a].transitionAfter = Object.assign(t, { offset: scaledFraction(normalizedFps, end - len) + 's', duration: scaledFraction(normalizedFps, len) + 's' })
+    } else {
+      let half = toFrames((w.to - w.from) / 2)
+      let cut = frameAt(w.b)
+      videos[w.a].transitionAfter = Object.assign(t, { offset: scaledFraction(normalizedFps, cut - half) + 's', duration: scaledFraction(normalizedFps, 2 * half) + 's' })
+    }
+  }
+  boardData.boards.forEach((b, i) => {
+    let t = Transitions.outAt(boardData.boards, i)
+    if (t && Transitions.typeInfo(t.type).notationOnly && i < boardData.boards.length - 1) {
+      let len = Math.round(msecsToFrames(normalizedFps, durationOf(b)))
+      videos[i].markers = [{ start: scaledFraction(normalizedFps, Math.max(0, len - 1)) + 's', duration: scaledFraction(normalizedFps, 1) + 's', value: Transitions.typeInfo(t.type).label.toUpperCase() }]
+    }
+  })
+
   return {
     initialAssets,
+    hasTransitions,
+    effectRef,
 
     width,
     height,
