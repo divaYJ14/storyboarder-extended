@@ -40,6 +40,8 @@ import InspectedWorld from '../InspectedWorld'
 import InspectedElement from '../InspectedElement'
 import MultiSelectionInspector from '../MultiSelectionInspector'
 import BoardInspector from '../BoardInspector'
+import MoveTemplates from '../MoveTemplates'
+import { useMovePanel } from '../../utils/keyframeView'
 import GuidesInspector from '../GuidesInspector'
 import GuidesView from '../GuidesView'
 import PanelSystem from '../PanelSystem'
@@ -75,6 +77,7 @@ const Editor = React.memo(({
     return null
   }
   const { t } = useTranslation()
+  const movePanel = useMovePanel()
   const notificationsRef = useRef(null)
 
   const mainViewContainerRef = useRef(null)
@@ -378,7 +381,9 @@ const Editor = React.memo(({
                 className="panel-resize-handle"
                 onMouseDown={onRightPanelResizeStart}
               />
-              <div className={ 'panel-right-content' + (selections.length === 1 && sceneObjects[selections[0]] && sceneObjects[selections[0]].type === 'camera' ? '' : ' is-fixed') }>
+              { movePanel.open
+                ? <div className="panel-right-content is-fixed"><MoveTemplates/></div>
+                : <div className={ 'panel-right-content' + (selections.length === 1 && sceneObjects[selections[0]] && sceneObjects[selections[0]].type === 'camera' ? '' : ' is-fixed') }>
                 <div className="panel-right-inspector">
                   {(() => {
                     const selected = selections[0]
@@ -407,7 +412,7 @@ const Editor = React.memo(({
                   <CamerasInspector/>
                   { selections.length > 0 && !(selections.length === 1 && sceneObjects[selections[0]] && sceneObjects[selections[0]].type === 'camera') && <GuidesInspector/> /* without a selection, Guides is in the World inspector */ }
                 </div>
-              </div>
+              </div> }
             </div>
 
           </div>

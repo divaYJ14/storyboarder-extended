@@ -56,4 +56,31 @@ const CameraMoveGhost = ({ sceneObject, fontMesh }) => {
   return <group ref={ref}/>
 }
 
+// "Camera move" panel preview: the keys it would create as a dashed accent path plus a ghost at the far end
+export const MovePreviewPath = ({ keys, fontMesh }) => {
+  const ref = useRef()
+  useEffect(() => {
+    const root = ref.current
+    if (!root || !fontMesh || !keys || keys.length < 2) return
+    const parts = []
+    const add = o => { root.add(o); parts.push(o) }
+    add(makeGhost(keys[0], fontMesh))
+    add(makeGhost(keys[keys.length - 1], fontMesh))
+    const geometry = new THREE.BufferGeometry().setFromPoints(
+      samplePath(keys, 1 / 24).map(p => new THREE.Vector3(p.x, p.z, p.y))
+    )
+    const material = new THREE.LineDashedMaterial({ color: 0x7c6aef, dashSize: 0.15, gapSize: 0.1, depthTest: false })
+    const line = new THREE.Line(geometry, material)
+    line.computeLineDistances()
+    line.renderOrder = 11
+    add(line)
+    root.traverse(o => { o.raycast = () => {} })
+    return () => {
+      parts.forEach(p => root.remove(p))
+      geometry.dispose(); material.dispose()
+    }
+  }, [fontMesh, keys])
+  return <group ref={ref}/>
+}
+
 export default CameraMoveGhost

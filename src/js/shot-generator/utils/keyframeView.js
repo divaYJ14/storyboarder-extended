@@ -53,3 +53,28 @@ export const seek = t => { if (seeker) seeker(t) }
 let sceneTime = null
 export const getSceneTime = () => sceneTime
 export const setSceneTime = value => { sceneTime = value == null ? null : value }
+
+// "Camera move" template panel (timeline button): open/closed and the keys it would create.
+// The right column shows the panel instead of the inspector; top view and free view draw the
+// preview keys as a dashed path. Display state only, no undo step.
+const movePanelListeners = new Set()
+let movePanel = { open: false, preview: null } // preview = { cameraId, keys }
+const emitMovePanel = () => movePanelListeners.forEach(fn => fn(movePanel))
+export const getMovePanel = () => movePanel
+export const setMovePanelOpen = open => {
+  movePanel = { open: !!open, preview: open ? movePanel.preview : null }
+  emitMovePanel()
+}
+export const setMovePreview = preview => {
+  if (!movePanel.open && preview) return
+  movePanel = { ...movePanel, preview: preview || null }
+  emitMovePanel()
+}
+export const useMovePanel = () => {
+  const [value, setValue] = useState(movePanel)
+  useEffect(() => {
+    movePanelListeners.add(setValue)
+    return () => movePanelListeners.delete(setValue)
+  }, [])
+  return value
+}

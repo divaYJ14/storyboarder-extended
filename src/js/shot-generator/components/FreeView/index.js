@@ -30,7 +30,7 @@ import { focalLengthMm } from '../../utils/shotChips'
 import { getGizmoMode, setGizmoMode, subscribeGizmoMode, gizmoModesFor } from '../../utils/gizmoMode'
 import { withGround } from '../../utils/groundMode'
 import { getAxisLock, subscribeAxisLock, hasNudgeTargets } from '../../utils/axisKeys'
-import { useShowPath } from '../../utils/keyframeView'
+import { useShowPath, useMovePanel } from '../../utils/keyframeView'
 import { keyframesOf, samplePath, timecode } from '../../../shared/camera-keyframes'
 
 // Camera path of the keyframes (shot camera): line through the interpolated poses plus a diamond with
@@ -75,6 +75,20 @@ const buildCameraPath = keys => {
   })
   group.traverse(o => { o.raycast = () => {} })
   return group
+}
+
+// "Camera move" panel preview: dashed accent path of the keys it would create
+const buildPreviewPath = keys => {
+  const pts = samplePath(keys, 1 / 48).map(p => new THREE.Vector3(p.x, p.z, p.y))
+  const line = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints(pts),
+    new THREE.LineDashedMaterial({ color: 0x7c6aef, dashSize: 0.12, gapSize: 0.08, depthTest: false, transparent: true })
+  )
+  line.computeLineDistances()
+  line.renderOrder = 22
+  line.name = 'move-preview'
+  line.raycast = () => {}
+  return line
 }
 
 const ACTIVE_COLOR = 0x7c6aef
@@ -203,6 +217,7 @@ const FreeViewScene = connect(
   const helpers = useRef(new THREE.Scene())
   const renderer = useShadingEffect(gl, world.shadingMode, world.backgroundColor)
   const showPath = useShowPath()
+  const movePanel = useMovePanel()
   const pathCache = useRef({ keys: null, group: null })
 
   // Start: behind and above the active shot camera, looking in the direction of the shot
@@ -249,8 +264,10 @@ const FreeViewScene = connect(
     const cache = pathCache.current
     if (cache.group && cache.keys !== keys) { dispose(cache.group); cache.group = null }
     if (keys.length && !cache.group) { cache.group = buildCameraPath(keys); cache.keys = keys }
-    if (showPath && cache.group) scene.add(cache.group)
-  }, [sceneObjects, activeCamera, aspectRatio, showPath])
+    const preview = movePanel.preview
+    if (preview && preview.keys.length >= 2) scene.add(buildPreviewPath(preview.keys))
+    else if (showPath && cache.group) scene.add(cache.group)
+  }, [sceneObjects, activeCamera, aspectRatio, showPath, movePanel])
 
   // External control (mouse, keys, buttons in the panel)
   useEffect(() => {

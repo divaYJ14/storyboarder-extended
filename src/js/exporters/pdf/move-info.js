@@ -163,6 +163,10 @@ const describe = (s, e, aspect, objs, world) => {
     const ccx = seen.length ? Math.max(0.35, Math.min(0.65, seen.reduce((a, p) => a + p.u, 0) / seen.length)) : 0.5
     parts.push({ text: `ARC ${right ? 'RIGHT' : 'LEFT'} ${Math.round(Math.abs(dRot) / DEG)}°`, arrow: { type: right ? 'arc-right' : 'arc-left', orbit: { cx: ccx } } })
     kinds.add('arc')
+  } else if (cls === 'crane-up' || cls === 'crane-down') {
+    // crane/pedestal: vertical camera move in world space (no arrow yet), tilt that follows the subject is named too
+    parts.push({ text: cls === 'crane-up' ? 'CRANE UP' : 'CRANE DOWN', arrow: null })
+    if (Math.abs(dTilt) >= 2 * DEG) parts.push({ text: dTilt < 0 ? 'TILT DOWN' : 'TILT UP', arrow: null })
   } else {
     // end frame offset = turned angle / image angle (one image width = hFov)
     const rnd = v => Math.round(v * 100) / 100

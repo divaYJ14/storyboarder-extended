@@ -11,7 +11,8 @@ import {
 import { useThree, useFrame } from 'react-three-fiber'
 import IconsComponent from './components/IconsComponent'
 import CameraIcon from './components/Three/Icons/CameraIcon'
-import CameraMoveGhost from './components/Three/Icons/CameraMoveGhost'
+import CameraMoveGhost, { MovePreviewPath } from './components/Three/Icons/CameraMoveGhost'
+import { useMovePanel } from './utils/keyframeView'
 import useFontLoader from './hooks/use-font-loader'
 import { topViewColors } from './components/IconsComponent/labelLayout'
 import path from 'path'
@@ -58,6 +59,7 @@ const SceneManagerR3fSmall = connect(
 
     mainViewCamera
 }) => {
+    const movePanel = useMovePanel()
     const { scene, camera, gl, size } = useThree()
     const rootRef = useRef()
     const draggedObject = useRef(null)
@@ -518,10 +520,15 @@ const SceneManagerR3fSmall = connect(
         fontMesh && camerasIds.map(id => {
             let sceneObject = sceneObjects[id]
             let keys = sceneObject.keyframes
+            // while the "Camera move" panel previews this camera, its old path gives way to the preview
+            if (movePanel.preview && movePanel.preview.cameraId === id) return null
             return Array.isArray(keys) && keys.length >= 2
               ? <CameraMoveGhost key={ 'ghost-' + id } sceneObject={ sceneObject } fontMesh={ fontMesh }/>
               : null
         })
+    }
+    {
+        fontMesh && movePanel.preview && <MovePreviewPath keys={ movePanel.preview.keys } fontMesh={ fontMesh }/>
     }
     {
       <Room width={ world.room.width }

@@ -45,6 +45,8 @@ const MOVE_LABELS = {
   'track-right': 'Track right',
   'track-left': 'Track left',
   'dolly-zoom': 'Dolly zoom',
+  'crane-up': 'Crane up',
+  'crane-down': 'Crane down',
   'move': 'Move'
 }
 
@@ -78,9 +80,14 @@ const classifyMove = (start, end) => {
   }
 
   // Dolly: decompose the offset into the start pose's camera directions (forward, right, up)
-  if (dRot > ANG_LOOSE || dTilt > ANG_LOOSE) return 'move'
   const sr = Math.sin(start.rotation), cr = Math.cos(start.rotation), st = Math.sin(start.tilt), ct = Math.cos(start.tilt)
   const fwd = dx * (-sr * ct) + dy * (-cr * ct) + dz * st
+  // Crane/pedestal: mostly vertical, no pan, no zoom; tilt may follow the subject.
+  // Not when the camera looks along the move (top-down camera pushing in).
+  if (!zoomed && dRot <= ANG_LOOSE && Math.abs(dz) >= 2 * Math.hypot(dx, dy) && Math.abs(fwd) < 0.8 * dist) {
+    return dz > 0 ? 'crane-up' : 'crane-down'
+  }
+  if (dRot > ANG_LOOSE || dTilt > ANG_LOOSE) return 'move'
   const side = dx * cr + dy * -sr
   const up = dx * (sr * st) + dy * (cr * st) + dz * ct
   const a = [Math.abs(fwd), Math.abs(side), Math.abs(up)]

@@ -31,7 +31,7 @@ import {
   PROFILES, profileOf, upsertKeyFor, valueDiffers
 } from '../../../shared/keyframes'
 import { restOf } from '../../utils/animClock'
-import { setShowPath, useShowPath, setPlayhead, setSeeker, setSceneTime } from '../../utils/keyframeView'
+import { setShowPath, useShowPath, setPlayhead, setSeeker, setSceneTime, useMovePanel, setMovePanelOpen } from '../../utils/keyframeView'
 
 const INTERP_LABELS = { smooth: 'Smooth', linear: 'Linear', hold: 'Hold' }
 const PAD = 14            // px left/right inside the track area
@@ -108,6 +108,7 @@ const KeyframeTimeline = connect(
   const shotLen = shotLengthOf(board)
   const shotLabel = board.shot && board.shot.length ? board.shot : '—'
   const showPath = useShowPath()
+  const movePanel = useMovePanel()
 
   const [t, setT] = useState(0)
   const [playing, setPlaying] = useState(false)
@@ -624,6 +625,10 @@ const KeyframeTimeline = connect(
         <div className="kf-tc"><b>{timecode(drag ? drag.t : t)}</b><span> / {timecode(shownLen)}</span></div>
         <button className="kf-setkey" title={`Set a key at the playhead from ${target ? nameOf(target, 0) : 'the camera'} (overwrites a key there)`} onClick={setKeyHere}>
           <i>◆</i><span> Set key</span> <kbd>K</kbd>
+        </button>
+        <button className={classNames('kf-cammove', { on: movePanel.open })} title="Create camera keys from a template (Push in, Arc, Dolly zoom ...)"
+          onClick={() => { if (!movePanel.open) pause(); setMovePanelOpen(!movePanel.open) }}>
+          <span>Camera move</span> <i>▾</i>
         </button>
         {flash
           ? <div className="kf-flash">{flash}</div>
