@@ -1800,3 +1800,35 @@ body.layout-edit .tt { height: max(42vh, 272px); }
 .ex__menu a.on { color: var(--text); box-shadow: inset 2px 0 0 var(--accent); }
 .ex__menu a:first-of-type { padding-left: 62px; }
 .ex__menu .ex__mv-pic { transform: scale(.85); }
+
+/* Transitions (shared/transitions.js): timeline diamonds, V1 boxes, menu, inspector "Out", notation below the board */
+.tt__dmd { position: absolute; top: 1px; width: 8px; height: 8px; margin-left: -5px; transform: rotate(45deg); box-sizing: border-box; background: var(--bg-2); border: 1px solid #6a6a6a; z-index: 3; cursor: pointer; }
+.tt__dmd:hover { border-color: var(--text); }
+.tt__dmd.on { background: #c9c3b8; border-color: #111; }
+.tt__dmd.sel { box-shadow: 0 0 0 2px var(--accent); }
+.tt__dmd.chain { opacity: .3; cursor: default; pointer-events: none; }
+.tt__tx { position: absolute; bottom: 3px; height: 14px; box-sizing: border-box; z-index: 4; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #c9c3b8; color: #1d1d1d; border: 1px solid #111; border-radius: 2px; font-size: 9px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.tt__tx.dark { background: #141414; color: #e6e6e6; border-color: #555; }
+.tt__tx.white { background: #f2f2f2; color: #1d1d1d; }
+.tt__tx:hover { filter: brightness(1.15); }
+.tt__tx span { overflow: hidden; text-overflow: ellipsis; padding: 0 3px; }
+.tt__trmenu { min-width: 230px; }
+.tt__trmenu .tt__menu-title b { color: var(--text); font-weight: 700; margin-right: 4px; }
+.tt__menu-grp { padding: 7px 12px 3px; font-size: 10px; letter-spacing: .08em; color: var(--text-3); text-transform: uppercase; }
+.tt__menu svg.tt__tric { width: 18px; height: 12px; }
+.tt__trpar { padding: 4px 12px 8px; display: flex; flex-direction: column; gap: 5px; }
+.tt__trrow { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-2); }
+.tt__trrow .k { width: 56px; flex: none; }
+.tt__trrow input { width: 52px; height: 20px; box-sizing: border-box; padding: 0 4px; border: 0; border-radius: var(--r); background: var(--bg-2); color: var(--text); font: inherit; font-size: 11px; }
+.tt__trrow .fr { color: var(--text-3); }
+.tt__seg { display: inline-flex; border-radius: var(--r); overflow: hidden; background: var(--bg-2); }
+.tt__menu .tt__seg a { height: 20px; padding: 0 7px; gap: 0; font-size: 11px; }
+.tt__menu .tt__seg a.on { background: var(--accent); color: #fff; }
+#board-metadata .bm-tr-sel { -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; height: 20px; padding: 0 16px 0 6px; border: 0; border-radius: var(--r); background: var(--bg-2) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='8' height='5'><path d='M0 0 L8 0 L4 5Z' fill='%23888'/></svg>") no-repeat right 5px center; color: var(--text); font: inherit; font-size: 11px; cursor: pointer; box-shadow: none; }
+#board-metadata .bm-tr-sel.bm-tr-dur { flex: 0 0 62px; }
+#board-metadata .bm-tr-sel:disabled { color: var(--text-3); cursor: default; }
+#board-metadata .bm-tr-sel option { background: var(--bg-2); color: var(--text); }
+#stage-caption { position: relative; }
+#stage-caption .stage-tr { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; color: #fff; font-weight: 700; letter-spacing: .06em; font-size: 11px; }
+#stage-caption .stage-tr--out { right: 12px; }
+#stage-caption .stage-tr--in { left: 12px; }

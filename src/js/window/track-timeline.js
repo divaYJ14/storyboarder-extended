@@ -10,6 +10,7 @@
 const CameraMove = require('../shared/camera-move')
 const CameraMoveView = require('./camera-move-view')
 const DrawLayers = require('../shared/draw-layers')
+const Transitions = require('../shared/transitions')
 
 const ROW = { ruler: 24, v1: 60, cam: 22, dia: 22, a1: 44 }
 const V1_IN_TAB = 30 // boards row inside a track tab (orientation only)
@@ -236,7 +237,7 @@ class TrackTimeline {
   signature (scene) {
     return JSON.stringify([
       scene.aspectRatio, this.pxPerMs, this.scrollEl.clientWidth, this.opts.getSceneLabel(), this.opts.getSceneCount(), this.opts.getNextSceneLabel && this.opts.getNextSceneLabel(),
-      scene.boards.map(b => [b.uid, b.time, b.duration, b.dialogue, b.cameraMove, b.audio && [b.audio.filename, b.audio.duration], b.shot, this.opts.getThumbSrc(b), b.sg && b.sg.data && b.sg.data.activeCamera,
+      scene.boards.map(b => [b.uid, b.time, b.duration, b.dialogue, b.cameraMove, b.transitionOut, b.transitionIn, b.audio && [b.audio.filename, b.audio.duration], b.shot, this.opts.getThumbSrc(b), b.sg && b.sg.data && b.sg.data.activeCamera,
         b.drawLayers, this.isMoving(b), this.opts.getLayerSrc && DrawLayers.drawLayersOf(b).map(dl => this.opts.getLayerSrc(b, dl.layer))]),
       this.tab, this.tabState(), this.size, [...this.hiddenRows], [...this.collapsed], [...this.laneSel], this.startHere, this.freshTab,
       this.opts.getActiveDrawLayer && this.opts.getActiveDrawLayer(), ROW.v1, ROW.a1, this.opts.getCurrentIndex()
@@ -327,6 +328,14 @@ class TrackTimeline {
     if (label) ticks += `<div class="tt__scene" title="${esc(label)}">${esc(label)}</div>`
     // Scene boundary at the end: next scene, a click switches there
     if (nextLabel) ticks += `<div class="tt__scene tt__scene--next" style="left:${Math.round(total * ppm) + 4}px" title="Go to ${esc(nextLabel)}">${esc(nextLabel)} ›</div>`
+    // Transition diamonds at every edge (start, each cut, end): hollow = hard cut, filled = transition
+    for (let k = 0; k <= scene.boards.length; k++) {
+      const x = k < scene.boards.length ? (scene.boards[k].time || 0) * ppm : total * ppm
+      const t = this.transitionAtEdge(scene.boards, k)
+      const chain = k > 0 && k < scene.boards.length && Transitions.isChainCut(scene.boards, k - 1)
+      const title = chain ? 'Camera chain without a cut – no transition here' : (t ? Transitions.listLabel(t) + ' – click to change' : 'Cut – click to set a transition')
+      ticks += `<div class="tt__dmd${t ? ' on' : ''}${chain ? ' chain' : ''}${this.trEdge === k && this.menuEl ? ' sel' : ''}" data-edge="${k}" style="left:${Math.round(x)}px" title="${esc(title)}"></div>`
+    }
     this.rows.ruler.innerHTML = ticks
     const mark = this.rows.ruler.querySelector('.tt__scene')
     if (mark) {
@@ -350,6 +359,15 @@ class TrackTimeline {
     })
     const endLeft = Math.round(total * ppm) + 4
     v1 += `<div class="tt__add" style="left:${endLeft}px" title="New board">+</div>`
+    // Transition boxes, centered on the cut, as wide as the (clamped) duration
+    Transitions.windows(scene.boards, b => this.durationOf(b)).forEach(win => {
+      const edge = win.type === 'fadeIn' ? 0 : win.a + 1
+      const info = Transitions.typeInfo(win.type)
+      const l = Math.round(win.from * ppm), w = Math.max(6, Math.round((win.to - win.from) * ppm))
+      const dark = win.type === 'fadeBlack' || win.type === 'fadeIn' || win.type === 'fadeOut'
+      const label = win.type === 'wipe' ? 'Wipe ' + (win.dir || 'left') : info.label
+      v1 += `<div class="tt__tx${dark ? ' dark' : ''}${win.type === 'fadeWhite' ? ' white' : ''}" data-edge="${edge}" style="left:${l}px;width:${w}px" title="${esc(label)} ${Transitions.fmtSeconds(win.to - win.from)}">${w > 40 ? `<span>${esc(label)}</span>` : ''}</div>`
+    })
     this.rows.v1.innerHTML = v1
 
     // CAM: camera move per board, "pan without cut" as one clip across the whole chain (2 or more boards)
@@ -513,6 +531,14 @@ class TrackTimeline {
     if (e.target.closest('.tt__add')) {
       e.preventDefault()
       this.opts.onAdd()
+      return
+    }
+    // Transition: diamond on the ruler or box on V1
+    const trEl = e.target.closest('.tt__dmd, .tt__tx')
+    if (trEl) {
+      e.preventDefault()
+      e.stopPropagation()
+      this.openTransitionMenu(Number(trEl.dataset.edge), trEl, e)
       return
     }
     // Playhead: ruler, flag or the red line (+-3 px) in the tracks
@@ -746,8 +772,98 @@ class TrackTimeline {
     })
   }
 
+  /* ---------- Transitions ---------- */
+  // edge k: 0 = scene start (fade in of the first board), 1..n-1 = cut before board k, n = scene end
+  transitionAtEdge (boards, k) {
+    if (k === 0) return Transitions.inAt(boards)
+    return Transitions.outAt(boards, k - 1)
+  }
+
+  openTransitionMenu (edge, anchorEl, e) {
+    this.closeMenu()
+    const boards = this.opts.getScene().boards
+    const n = boards.length
+    if (!n || edge < 0 || edge > n) return
+    if (edge > 0 && edge < n && Transitions.isChainCut(boards, edge - 1)) return
+    this.trEdge = edge
+    const fps = this.opts.getScene().fps || 24
+    const el = document.createElement('div')
+    el.className = 'tt__menu tt__trmenu'
+    document.body.appendChild(el)
+    this.menuEl = el
+    const ICONS = {
+      cut: '<path d="M9 0V12" stroke="currentColor" stroke-width="1.6"/>',
+      dissolve: '<path d="M1 1L17 11M1 11L17 1" stroke="currentColor" stroke-width="1.6"/>',
+      fadeBlack: '<path d="M1 1L9 11L17 1" stroke="currentColor" stroke-width="1.6" fill="none"/><rect x="7" y="9" width="4" height="3" fill="#000"/>',
+      fadeWhite: '<path d="M1 1L9 11L17 1" stroke="currentColor" stroke-width="1.6" fill="none"/><rect x="7" y="9" width="4" height="3" fill="#fff"/>',
+      wipe: '<rect x="1" y="1" width="16" height="10" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="1" y="1" width="8" height="10" fill="currentColor"/>',
+      smash: '<path d="M7 0V12M11 0V12" stroke="currentColor" stroke-width="1.6"/>',
+      match: '<circle cx="5" cy="6" r="3.5" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="13" cy="6" r="3.5" fill="none" stroke="currentColor" stroke-width="1.3"/>',
+      fadeIn: '<path d="M1 11L17 1" stroke="currentColor" stroke-width="1.6" fill="none"/>',
+      fadeOut: '<path d="M1 1L17 11" stroke="currentColor" stroke-width="1.6" fill="none"/>'
+    }
+    const name = i => (boards[i] && boards[i].shot) || String(i + 1)
+    const title = edge === 0 ? `Scene start → ${esc(name(0))}` : edge === n ? `${esc(name(n - 1))} → scene end` : `${esc(name(edge - 1))} → ${esc(name(edge))}`
+    const keys = edge === 0 ? [['cut', 'fadeIn']] : edge === n ? [['cut', 'fadeOut']] : [['cut', 'dissolve', 'fadeBlack', 'fadeWhite', 'wipe'], ['smash', 'match']]
+    const draw = () => {
+      const cur = this.transitionAtEdge(this.opts.getScene().boards, edge)
+      const active = cur ? cur.type : 'cut'
+      const item = key => `<a href="#" data-tr="${key}" class="${key === active ? 'on' : ''}"><svg viewBox="0 0 18 12" class="tt__tric">${ICONS[key]}</svg><span>${esc(Transitions.typeInfo(key).label)}</span></a>`
+      let h = `<div class="tt__menu-title"><b>Transition</b> ${title}</div>` + keys[0].map(item).join('')
+      if (keys[1]) h += '<div class="tt__menu-grp">Notation only</div>' + keys[1].map(item).join('')
+      if (cur && cur.duration) {
+        const s = cur.duration / 1000
+        h += '<div class="tt__menu-sep"></div><div class="tt__trpar">' +
+          `<div class="tt__trrow"><span class="k">Duration</span><input type="number" min="0.04" step="0.1" value="${Math.round(s * 100) / 100}" data-dur><span class="fr">s / ${Transitions.fmtFrames(cur.duration, fps)}</span></div>` +
+          '<div class="tt__trrow"><span class="k"></span><span class="tt__seg">' +
+          [[250, '¼'], [500, '½'], [1000, '1'], [2000, '2']].map(([ms, l]) => `<a href="#" data-q="${ms}" class="${cur.duration === ms ? 'on' : ''}">${l}</a>`).join('') + '</span></div>'
+        if (cur.type === 'wipe') {
+          h += '<div class="tt__trrow"><span class="k">Direction</span><span class="tt__seg">' +
+            Transitions.DIRS.map(d => `<a href="#" data-dir="${d}" class="${cur.dir === d ? 'on' : ''}">${d[0].toUpperCase() + d.slice(1)}</a>`).join('') + '</span></div>'
+        }
+        h += '</div>'
+      }
+      el.innerHTML = h
+      const inp = el.querySelector('[data-dur]')
+      if (inp) {
+        const apply = () => {
+          const v = parseFloat(inp.value)
+          if (!(v > 0)) return
+          set(Transitions.make(active, cur, { duration: Math.max(40, Math.round(v * 1000)) }))
+        }
+        inp.addEventListener('change', apply)
+        inp.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Enter') { apply(); inp.blur() } if (ev.key === 'Escape') this.closeMenu() })
+      }
+    }
+    const set = value => {
+      this.opts.onSetTransition && this.opts.onSetTransition(edge, value)
+      draw()
+    }
+    draw()
+    const anchor = anchorEl ? anchorEl.getBoundingClientRect() : { left: e.clientX, top: e.clientY, width: 0 }
+    const w = el.offsetWidth, h = el.offsetHeight
+    el.style.left = Math.max(4, Math.min(anchor.left + (anchor.width || 0) / 2 - 30, window.innerWidth - w - 4)) + 'px'
+    el.style.top = Math.max(4, anchor.top - h - 4) + 'px'
+    const dmd = this.rows.ruler.querySelector(`.tt__dmd[data-edge="${edge}"]`)
+    if (dmd) dmd.classList.add('sel')
+    el.addEventListener('pointerdown', ev => {
+      if (ev.target.closest('input')) return
+      const a = ev.target.closest('a')
+      if (!a) return
+      ev.preventDefault()
+      ev.stopPropagation()
+      const cur = this.transitionAtEdge(this.opts.getScene().boards, edge)
+      if (a.dataset.tr) set(Transitions.make(a.dataset.tr, cur))
+      else if (a.dataset.q && cur) set(Transitions.make(cur.type, cur, { duration: Number(a.dataset.q) }))
+      else if (a.dataset.dir && cur) set(Transitions.make(cur.type, cur, { dir: a.dataset.dir }))
+    })
+  }
+
   closeMenu () {
-    if (this.menuEl) { this.menuEl.remove(); this.menuEl = null }
+    if (this.menuEl) {
+      this.menuEl.remove(); this.menuEl = null
+      if (this.rows && this.rows.ruler) this.rows.ruler.querySelectorAll('.tt__dmd.sel').forEach(d => d.classList.remove('sel'))
+    }
     if (this.editorEl) { this.cancelEdit() }
   }
 
@@ -1251,6 +1367,12 @@ class TrackTimeline {
   }
 
   onContentContext (e) {
+    const trEl = e.target.closest('.tt__dmd, .tt__tx')
+    if (trEl) {
+      e.preventDefault()
+      this.openTransitionMenu(Number(trEl.dataset.edge), null, e)
+      return
+    }
     const row = e.target.closest('.tt__row')
     if (!row || !(row.dataset.row === 'draw-sum' || row.dataset.row.startsWith('draw:'))) return
     e.preventDefault()

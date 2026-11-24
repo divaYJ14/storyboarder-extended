@@ -44,6 +44,7 @@ const OnionSkin = require('./onion-skin')
 const Sonifier = require('./sonifier/index')
 const LayersEditor = require('./layers-editor')
 const CameraMoveView = require('./camera-move-view')
+const Transitions = require('../shared/transitions')
 const DiagnosticsView = require('./diagnostics-view')
 const sfx = require('../wonderunit-sound')
 const keytracker = require('../utils/keytracker')
@@ -1739,6 +1740,8 @@ const loadBoardUI = async () => {
       if (indices.includes(currentBoard)) cameraMoveView.fitIfNeeded()
       notifyUndo(type === 'static' ? 'Camera move removed' : `Camera move: ${(CameraMoveView.moveLabel(type))}`)
     },
+    // Transition at an edge: 0 = scene start, k = cut after board k-1, n = scene end
+    onSetTransition: (edge, value) => setTransitionAtEdge(edge, value),
     onSetDialogue: (index, text) => {
       let board = boardData.boards[index]
       storeUndoStateForScene(true)
@@ -4344,6 +4347,7 @@ let renderMetaData = () => {
     boardAudio: boardData.boards[currentBoard].audio
   })
   renderCameraMoveRow()
+  renderTransitionRow()
 }
 
 const renderCaption = () => {
@@ -4353,10 +4357,36 @@ const renderCaption = () => {
   document.querySelector('#canvas-caption').style.display = 'none'
   if (!board.dialogue) document.querySelector('#suggested-dialogue-duration').innerHTML = ''
   const el = document.querySelector('#stage-caption')
-  el.innerHTML = stageFlags.captions ? boardInfo.captionHtml(board) : ''
-  el.classList.toggle('off', !stageFlags.captions)
+  // transition notation like in a screenplay: FADE IN: on the left (first board), DISSOLVE TO: on the right
+  const trIn = currentBoard === 0 ? Transitions.inAt(boardData.boards) : null
+  const trOut = Transitions.outAt(boardData.boards, currentBoard)
+  const trHtml = (trIn ? `<span class="stage-tr stage-tr--in">${Transitions.notation(trIn)}</span>` : '') +
+    (trOut ? `<span class="stage-tr stage-tr--out">${Transitions.notation(trOut)}</span>` : '')
+  el.innerHTML = (stageFlags.captions ? boardInfo.captionHtml(board) : '') + trHtml
+  el.classList.toggle('off', !stageFlags.captions && !trHtml)
   renderStageHead(board)
   renderCaptionMode()
+}
+
+// Transition at an edge of the scene (timeline diamond / inspector "Out"):
+// edge 0 = scene start (board 0 transitionIn), edge k = transitionOut of board k-1 (last edge = fade out)
+const setTransitionAtEdge = (edge, value) => {
+  const boards = boardData.boards
+  if (!boards.length || edge < 0 || edge > boards.length) return
+  if (edge > 0 && edge < boards.length && Transitions.isChainCut(boards, edge - 1)) return
+  const board = edge === 0 ? boards[0] : boards[edge - 1]
+  const key = edge === 0 ? 'transitionIn' : 'transitionOut'
+  const next = Transitions.normalize(value)
+  if (JSON.stringify(Transitions.normalize(board[key])) === JSON.stringify(next)) return
+  storeUndoStateForScene(true)
+  if (next) board[key] = next
+  else delete board[key]
+  storeUndoStateForScene(false)
+  markBoardFileDirty()
+  renderThumbnailDrawer()
+  renderCaption()
+  renderMetaData()
+  notifyUndo(next ? `Transition: ${Transitions.listLabel(next)}` : 'Transition removed (cut)')
 }
 
 // Stage header (frame like in the Shot Generator): current board on the left, project at the bottom of the list
@@ -8179,6 +8209,41 @@ const isCameraMoveMissing = board => !!board && hasKeyframedMove(board) && !came
 // the precomputed sheet no longer matches: rendered for another shot length, or keys retimed since
 const isCameraMoveStale = board => !!board && hasKeyframedMove(board) && cameraMoveSheet.hasCameraMove(board) &&
   (!!board.cameraMoveSheet.stale || Math.abs((board.cameraMoveSheet.duration || 0) - boardModel.boardDuration(boardData, board)) > 1)
+
+// Timing section: "Out" = transition after the current board (same data as the timeline diamond)
+const renderTransitionRow = () => {
+  const typeSel = document.querySelector('#transition-out-type')
+  const durSel = document.querySelector('#transition-out-dur')
+  if (!typeSel || !boardData || !boardData.boards[currentBoard]) return
+  const boards = boardData.boards
+  const last = currentBoard === boards.length - 1
+  if (!typeSel.dataset.bound) {
+    typeSel.dataset.bound = '1'
+    typeSel.addEventListener('change', () => {
+      const cur = Transitions.outAt(boardData.boards, currentBoard)
+      setTransitionAtEdge(currentBoard + 1, Transitions.make(typeSel.value, cur))
+    })
+    durSel.addEventListener('change', () => {
+      const cur = Transitions.outAt(boardData.boards, currentBoard)
+      if (cur) setTransitionAtEdge(currentBoard + 1, Transitions.make(cur.type, cur, { duration: Number(durSel.value) }))
+    })
+  }
+  const chain = Transitions.isChainCut(boards, currentBoard)
+  const cur = chain ? null : Transitions.outAt(boards, currentBoard)
+  const keys = last ? ['cut', 'fadeOut'] : ['cut', 'dissolve', 'fadeBlack', 'fadeWhite', 'wipe', 'smash', 'match']
+  typeSel.innerHTML = chain
+    ? '<option value="cut">– pan, no cut</option>'
+    : keys.map(k => `<option value="${k}">${Transitions.typeInfo(k).label}${k === 'wipe' && cur && cur.type === 'wipe' ? ' ' + cur.dir : ''}</option>`).join('')
+  typeSel.value = cur ? cur.type : 'cut'
+  typeSel.disabled = chain || selections.size > 1
+  const ms = [250, 500, 1000, 2000]
+  if (cur && cur.duration && !ms.includes(cur.duration)) ms.push(cur.duration)
+  durSel.innerHTML = cur && cur.duration
+    ? ms.sort((a, b) => a - b).map(v => `<option value="${v}">${Transitions.fmtSeconds(v)}</option>`).join('')
+    : '<option value="">–</option>'
+  durSel.value = cur && cur.duration ? String(cur.duration) : ''
+  durSel.disabled = !(cur && cur.duration) || selections.size > 1
+}
 
 // Timing section: "Retime movement" for boards with keys, quiet hint when the sheet is outdated
 const renderCameraMoveRow = () => {
