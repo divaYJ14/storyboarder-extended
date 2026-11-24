@@ -14,10 +14,15 @@ Storyboarder Extended is a free storyboard and previs tool for people who want t
 
 ### Main window
 - **New layout:** toolbar on top, scenes and script on the left, the board in the middle with the pens docked to it, an inspector on the right and the timeline at the bottom. Layout presets *Draw*, *Edit* and *Grid*; the choice is remembered.
-- **Camera move arrows on the board:** mark a push in, pull out, pan, tilt, track or zoom with arrows drawn on the edge of the frame, in their own layer, with an editable caption under the board. Panning across several boards without a cut is shown as one move in the timeline.
+- **Camera move arrows on the board:** mark a push in, pull out, pan, tilt, track, zoom, arc or dolly zoom with arrows drawn on the edge of the frame, in their own layer, with an editable caption under the board. Panning across several boards without a cut is shown as one move in the timeline.
 - **Inspector:** one camera block (Shot Generator preview, camera move, target frame), one text block for caption, dialogue, action and notes (each shows where the text ends up), timing in seconds and frames.
 - **Timeline with tracks:** boards, camera moves, dialogue and audio as separate tracks with an audio waveform; scrub the playhead, drag boards to reorder (with undo), drag clip edges to change duration, zoom, scene markers.
 - **Script view:** scenes with board counts, a filter field, and clicking a line of the script jumps to its board.
+- **Transitions between shots:** a diamond on every cut in the timeline sets a dissolve, fade to black or white, wipe (left, right, up, down), or a notation-only smash cut or match cut, plus fade in and fade out at the ends of a scene. Transitions are notation first, like in a screenplay: *DISSOLVE TO:* appears under the board and in the PDF. The animatic, video and GIF play them with their timing, centred on the cut, without changing the length of the boards.
+- **Camera moves in the animatic:** a camera move keyframed in the Shot Generator plays as a moving picture in the animatic, video and GIF.
+- **Paint layers with a time range:** draw on a moving board; the layer shows up as its own track, with start, end and fade you can drag.
+- **Timeline tabs:** when there are many tracks of one kind, they move into a tab of their own.
+- **Automatic character arrows:** when a character moves with keyframes, the board gets a band arrow and a line of text (for example *walks left*).
 
 ### Shot Generator
 - **Free view:** a second viewport where you can walk around the set freely and move objects, characters (with IK), joints and 3D arrows, while the shot camera stays where it is. Dark or light ground; move / rotate / scale with W / E / R.
@@ -28,13 +33,19 @@ Storyboarder Extended is a free storyboard and previs tool for people who want t
 - **3D band arrows** to show movement inside the set.
 - **Character inspector:** pose card with a pose library (categories and search), emotions as a grid of faces, position and body build at a glance.
 - **More emotions:** 17 drawn facial expressions, plus a face template to draw your own (*Create own emotion – open template*).
-- **Camera keyframes:** mark start and end of a camera move.
+- **Keyframes** for the camera, characters (position, rotation, pose) and objects, with a timeline to scrub and play.
+- **Camera move presets:** push in, pull out, track, pan, tilt, arc, crane, pedestal, zoom and dolly zoom create the keyframes for you.
+- **Axis lock** (hold X, Y or Z while moving), arrow keys to nudge, End to drop an object to the floor; undo for poses and bones in one step.
+- **Bullet hits with smoke** (presets *Puff*, *Debris*, *Spray*) — *early / experimental*: it works, but may still change or be removed.
 - **Recovery** of the scene after closing or a crash; a set library.
 
 ![Shot Generator: free view, shot camera, top view and character inspector](docs/screenshots/shot-generator.png)
 
 ### Export
 - **One export page** with a live preview: storyboard PDF (templates Review, Notes, Shooting and a custom grid, arrows inside or outside the image, camera data, header and footer), shooting board, shot list (PDF and CSV), animatic video, images, Premiere / Final Cut XML and animated GIF.
+- **Camera moves in the PDF:** start, middle and end frame plus a line of text (*PUSH IN ⋅ 24 mm ⋅ 4.0 s*), in four layouts.
+- **Transitions in every export:** screenplay notation in the storyboard PDF, a band with the duration in the shooting board, a *Transition out* column in the shot list CSV, real transitions in the Premiere / Resolve and Final Cut Pro X XML (smash and match cuts as markers).
+- **Export settings:** video and GIF in the resolution and frame rate you choose (video up to 4K); camera moves are rendered again for it.
 
 ![Export page with live PDF preview](docs/screenshots/export-page.png)
 
