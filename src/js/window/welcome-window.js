@@ -26,7 +26,9 @@ i18n.on('loaded', (loaded) => {
 })
 
 const updateHTMLText = () => {
-  document.querySelector('.recent').innerHTML = i18n.t("welcome-window.recentStoryboards")
+  // heading only above an actual list; with no recent documents it would overlap the welcome text
+  const recentDocs = prefsModule.getPrefs('welcome')['recentDocuments']
+  document.querySelector('.recent').innerHTML = (recentDocs && recentDocs.length) ? i18n.t("welcome-window.recentStoryboards") : ''
   document.querySelector('#getting-started').innerHTML = i18n.t("menu.help.getting-started")
   document.querySelector('#new-storyboard').innerHTML = i18n.t("welcome-window.new-storyboard")
   document.querySelector('#open-storyboard').innerHTML = i18n.t("menu.file.open")
