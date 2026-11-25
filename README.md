@@ -83,7 +83,7 @@ npm start
 
 On Windows, `SETUP.bat` (install) and `START.bat` (start) in this folder do the same steps.
 
-Building an installer (`npm run dist:win`, `dist:mac`, `dist:linux`) uses electron-builder as in the original. It has not been tested for this fork yet; a Windows installer will follow.
+Building an installer (`npm run dist:win`, `dist:mac`, `dist:linux`) uses electron-builder as in the original. For this fork the Windows installer (`npm run dist:win`, unsigned, NSIS, per-user, no publishing) has been built and smoke-tested; Windows SmartScreen will warn because it is not code-signed.
 
 ## macOS
 

@@ -16,7 +16,7 @@
     "start:electron": "cross-env NODE_ENV=development NODE_OPTIONS= electron .",
     "start": "npm-run-all --parallel start:*",
     "dist:mac": "npm run build && electron-builder build -m --arm64 --x64",
-    "dist:win": "npm run build && electron-builder build -w",
+    "dist:win": "npm run build && electron-builder build -w --publish never",
     "dist:linux": "npm run build && electron-builder build -l",
     "dist": "npm run build && build -mwl",
     "test": "mocha $(find test -name '*[!renderer].test.js') && electron-mocha --renderer test/*.renderer.test.js test/**/*.renderer.test.js && electron-mocha test/**/*.main.test.js",
@@ -57,10 +57,9 @@
     "name": "Storyboarder Extended contributors (based on Storyboarder by Wonder Unit Inc.)"
   },
   "build": {
-    "beforeBuild": "scripts/electron-builder-before-build.js",
     "asar": true,
     "appId": "com.storyboarder-extended.app",
-    "buildDependenciesFromSource": true,
+    "npmRebuild": false,
     "compression": "maximum",
     "files": [
       "!*.md",
@@ -83,7 +82,9 @@
       "gatekeeperAssess": false
     },
     "win": {
-      "icon": "build/icon.ico"
+      "icon": "build/icon.ico",
+      "target": "nsis",
+      "artifactName": "${productName}-Setup-${version}.${ext}"
     },
     "dmg": {
       "sign": false,
@@ -132,7 +133,9 @@
       }
     ],
     "nsis": {
-      "perMachine": true,
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "license": "build/notice_en.txt"
@@ -165,6 +168,7 @@
     "dotenv": "8.2.0",
     "dotenv-webpack": "^3.0.0",
     "electron": "18.0.2",
+    "electron-builder": "^22.14.13",
     "electron-devtools-installer": "3.1.1",
     "electron-mocha": "^11.0.2",
     "electron-osx-sign": "^0.4.11",
