@@ -43,7 +43,11 @@ const dialogueLabel = text => {
   const m = /^([^:]{1,30}):\s*(.+)$/.exec(t)
   if (!m) return `“${t}”`
   const name = m[1].trim()
-  const nice = name === name.toUpperCase() ? name.charAt(0) + name.slice(1).toLowerCase() : name
+  // only the name is softened, script extensions like (O.S.) or (CONT'D) stay as written
+  const paren = name.indexOf('(')
+  const base = paren > 0 ? name.slice(0, paren).trim() : name
+  const ext = paren > 0 ? ' ' + name.slice(paren).trim() : ''
+  const nice = (base === base.toUpperCase() ? base.charAt(0) + base.slice(1).toLowerCase() : base) + ext
   return `${nice}: “${m[2]}”`
 }
 
