@@ -2,6 +2,7 @@
 require('../shared/catch-renderer-errors').catchRendererErrors('New project window')
 const { ipcRenderer, shell } = require('electron')
 const remote = require('@electron/remote')
+const menu = require('../menu')
 
 //#region Localization
 const i18n = require('../services/i18next.config')
@@ -13,7 +14,6 @@ i18n.on('loaded', (loaded) => {
   i18n.changeLanguage(lng, () => {
     i18n.on("languageChanged", changeLanguage)
     updateHTMLText()
-    updateRecentDocuments()
   })
   i18n.off('loaded')
 })
@@ -50,7 +50,6 @@ const changeLanguage = (lng) => {
     menu.setWelcomeMenu(i18n)
   }
   updateHTMLText()
-  updateRecentDocuments()
   ipcRenderer.send("languageChanged", lng)
 }
 
