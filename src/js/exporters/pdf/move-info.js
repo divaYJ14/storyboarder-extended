@@ -245,7 +245,7 @@ const moveInfo = (board, aspect) => {
   if (keys) { t0 = keys[0].t || 0; t1 = keys[keys.length - 1].t || 0 }
   else if (sheet && sheet.duration > 0) { t0 = 0; t1 = sheet.duration / 1000 }
   // older scenes (start/end keys): the move spans the whole shot = length of its sheet
-  if ((keys || (mk && sheet)) && t1 > t0) rest.push(`${(t1 - t0).toFixed(1)} s`)
+  if ((keys || (mk && sheet)) && t1 > t0) rest.push(`move ${(t1 - t0).toFixed(1)} s`) // length of the move, not of the board (the board length is the time at the panel's top right)
   const arrow = arrowOf(board)
   const custom = arrow && arrow.text && arrow.text.trim()
   // a sheet without camera keys (only figures animated) -> static camera

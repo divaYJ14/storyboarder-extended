@@ -327,7 +327,15 @@ class Exporter {
     }
     // transitions: blend frames around the cuts at the GIF frame rate, the total length stays the same
     const frames = TransitionFrames.withTransitions(boards, lists, durationOf, gifFps)
+    // GIF delays are whole hundredths of a second: carry the rounding remainder from frame to frame
+    // so the total length matches the timeline (a 6 s board at 12 fps used to play 5.76 s)
+    let idealMs = 0
+    let writtenCs = 0
     for (const f of frames) {
+      idealMs += f.durationMs
+      const delayCs = Math.round(idealMs / 10) - writtenCs
+      if (delayCs < 1) continue // shorter than one GIF tick: its time stays in the carry
+      writtenCs += delayCs
       let canvas = f.src
       if (f.blend) {
         canvas = document.createElement('canvas')
@@ -338,7 +346,7 @@ class Exporter {
       } else if (frames.some(g => g.blend && (g.blend.a === f.src || g.blend.b === f.src))) {
         canvas = copyCanvas(f.src) // decorating draws onto the canvas; keep the source of blend frames clean
       }
-      addDecoratedFrame(canvas.getContext('2d'), f.board, Math.round(f.durationMs))
+      addDecoratedFrame(canvas.getContext('2d'), f.board, delayCs * 10) // gifencoder rounds ms / 10
     }
     encoder.finish()
 
