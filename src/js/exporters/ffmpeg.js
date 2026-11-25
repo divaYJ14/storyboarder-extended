@@ -270,6 +270,12 @@ const convertToVideo = async opts => {
       videoConcats.push(`file ${slash(path.resolve(path.join(tmpDir.name, entry.file)))}`)
       videoConcats.push(`duration ${durationInSeconds}`)
     }
+    // the repeated last file is only there so ffmpeg honors the duration of the real last one;
+    // with its own duration line (and with the constant frame rate output) the last board was held
+    // twice as long, so the video is also cut to the exact frame count in the filter below
+    // (-frames:v would also cut the audio)
+    videoConcats.splice(videoConcats.length - 1, 1)
+    let totalFrames = Math.round(entries.reduce((sum, e) => sum + e.durationMs, 0) / 1000 * outFps)
 
     console.log('\n')
     console.log('writing video.ffconcat')
@@ -302,7 +308,7 @@ const convertToVideo = async opts => {
 			[
                           // via https://stackoverflow.com/a/20848224
                           // fixes "width not divisible by 2"
-                          outSize ? `[0]scale=${outSize[0]}:${outSize[1]}:flags=lanczos[frame]` : '[0]scale=-2:900[frame]',
+                          `[0]fps=${outFps},trim=end_frame=${totalFrames},` + (outSize ? `scale=${outSize[0]}:${outSize[1]}:flags=lanczos[frame]` : 'scale=-2:900[frame]'),
 
 													...(shouldWatermark
                           	? [
