@@ -190,6 +190,28 @@ const arcArrow = (out, frame, right, o, col, sw, orbit) => {
   out.push({ t: 'poly', pts: poly, fill: col.fill, stroke: col.stroke, sw })
 }
 
+// Combos: corners (0 top left, 1 top right, 2 bottom right, 3 bottom left) whose push/pull arrow would
+// sit on top of a pan/track/tilt arrow coming in from the same edge. Those corner arrows are left out.
+// A horizontal arrow (middle height) takes both corners of its edge; a tilt arrow shifted to the right
+// (pan + tilt) takes the right corner of its edge. A centred tilt arrow is far enough from the corners.
+const busyCorners = move => {
+  if (!move || !Array.isArray(move.extra)) return []
+  const all = [move, ...move.extra].filter(m => m && m.type)
+  const types = all.map(m => m.type)
+  if (!types.some(t => t === 'push-in' || t === 'pull-out')) return []
+  const busy = new Set()
+  for (const m of all) {
+    let side = null
+    if (m.type === 'track-right') side = 'left'
+    if (m.type === 'track-left') side = 'right'
+    if (m.type === 'pan') side = secondOffset(m).dx > 0 ? 'left' : 'right'
+    if (side === 'left') { busy.add(0); busy.add(3) }
+    if (side === 'right') { busy.add(1); busy.add(2) }
+    if (m.type === 'tilt' && types.includes('pan')) busy.add(secondOffset(m).dy < 0 ? 2 : 1)
+  }
+  return [...busy]
+}
+
 // frame: { x, y, w, h } in target coordinates
 // opts.compact (PDF): no end frame for pan/tilt (would reach into neighboring cells); all arrows are inside the image anyway.
 // opts.size: 'large' (default) | 'medium' (0.75x). move.hideTarget hides the target frame (handles remain).
@@ -251,7 +273,9 @@ const layout = (move, frame, opts = {}) => {
     const avoid = move.hideTarget ? null : { x: tx - am, y: ty - am, w: tw + 2 * am, h: th + 2 * am }
     const ex = { headIn: frame, avoid }
     const minLen = 45 * k * sz
+    const skip = opts.isExtra ? (opts.busyCorners || []) : busyCorners(move)
     F.forEach((p, i) => {
+      if (skip.includes(i)) return
       const q = T[i], L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1
       const [ux, uy] = norm2(q[0] - p[0], q[1] - p[1])
       // try the full length first, then shorter; no arrow at all if even the shortest touches the target frame
@@ -308,7 +332,7 @@ const layout = (move, frame, opts = {}) => {
     const withPush = mv === 'push-in' || mv === 'pull-out' || move.extra.some(e => e && (e.type === 'push-in' || e.type === 'pull-out'))
     for (const ex of move.extra) {
       if (!ex || !ex.type || ex.type === move.type) continue
-      const sub = layout({ ...ex, color: move.color, hideTarget: true, target: ex.target || move.target }, frame, { ...opts, compact: true, isExtra: true, withPan, withPush })
+      const sub = layout({ ...ex, color: move.color, hideTarget: true, target: ex.target || move.target }, frame, { ...opts, compact: true, isExtra: true, withPan, withPush, busyCorners: busyCorners(move) })
       prims.push(...sub.prims)
     }
   }
