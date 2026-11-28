@@ -4,6 +4,7 @@ const EventEmitter = require('events').EventEmitter
 
 const { ipcRenderer } = require('electron')
 const remote = require('@electron/remote')
+const dialogs = require('./dialog')
 
 const fs = require('fs')
 const path = require('path')
@@ -294,10 +295,8 @@ class StoryboarderSketchPane extends EventEmitter {
 
   preventIfLocked () {
     if (this.strategy instanceof LockedStrategy) {
-      remote.dialog.showMessageBox({
-        message: 'The current board is linked to a PSD and cannot be changed. ' +
-                 'To unlink, double-click the board art.'
-      })
+      dialogs.alert('The current board is linked to a PSD and cannot be changed. ' +
+                    'To unlink, double-click the board art.', { title: 'Board is linked to a PSD' })
       return true
     } else {
       return false

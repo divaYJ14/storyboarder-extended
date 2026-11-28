@@ -8,7 +8,11 @@ process.env['ELECTRON_DISABLE_SECURITY_WARNINGS'] = true
 const settingsService = new SettingsService(path.join(app.getPath("userData"), "storyboarder-settings.json"))
 let windowSize = settingsService.getSettingByKey("shotGeneratorSize") 
 windowSize = windowSize ? windowSize : { x:undefined, y:undefined, width: 1505, height: 1080 }
+const appDialog = require('../../main/app-dialog')
 let win
+// time of the last quit request: a close prompt right after it belongs to that quit
+let lastBeforeQuit = 0
+app.on('before-quit', () => { lastBeforeQuit = Date.now() })
 let memento = {
   x: windowSize.x,
   y: windowSize.y,
@@ -92,8 +96,24 @@ const show = async (onComplete) => {
   //     https://github.com/electron/electron/pull/9331
   //
   // if beforeunload is telling us to prevent unload ...
+  // The prompt is async (app look, main/app-dialog.js): not calling preventDefault keeps the
+  // window open for now; "Close" closes it again with allowUnload set (beforeunload runs a
+  // second time, so the recovery copy is still written). A quit that ran into the prompt
+  // goes on after "Close".
+  let allowUnload = false
+  let prompting = false
   win.webContents.on('will-prevent-unload', event => {
-    const choice = dialog.showMessageBoxSync({
+    if (allowUnload) {
+      event.preventDefault() // allow unload
+      return
+    }
+    const quitting = Date.now() - lastBeforeQuit < 5000
+    if (prompting) {
+      win.focus()
+      return
+    }
+    prompting = true
+    appDialog.showMessageBox(win, {
       type: 'question',
       buttons: ['Close', 'Cancel'],
       defaultId: 1,
@@ -101,15 +121,13 @@ const show = async (onComplete) => {
       title: 'Unsaved changes',
       message: 'Your scene is not saved to the board.',
       detail: 'Close anyway? The changes are kept and you can restore them the next time you open this board.'
+    }).then(({ response }) => {
+      prompting = false
+      if (response !== 0 || !win || win.isDestroyed()) return
+      allowUnload = true
+      if (quitting) app.quit()
+      else win.close()
     })
-
-    const leave = (choice === 0)
-
-    if (leave) {
-      // ignore the default behavior of preventing unload
-      // ... which means we'll actually ... _allow_ unload :)
-      event.preventDefault()
-    }
   })
 
   win.on('resize', () => { 

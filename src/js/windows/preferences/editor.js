@@ -4,6 +4,9 @@
 require('electron-redux/preload')
 // unhandled errors: log with stack + error dialog (like the main window)
 require('./js/shared/catch-renderer-errors').catchRendererErrors('Preferences')
+// message boxes from the main process in the app look (main/app-dialog.js)
+require('./js/window/dialog').listenForMainDialogs()
+const dialogs = require('./js/window/dialog')
 const { ipcRenderer, shell } = require('electron')
 const remote = require('@electron/remote')
 const path = require('path')
@@ -215,7 +218,7 @@ const control = (s, prefs) => {
           try {
             fs.copySync(filePaths[0], path.join(remote.app.getPath('userData'), 'watermark.png'))
             setPref(s.key, path.basename(filePaths[0]))
-          } catch (err) { console.error(err); remote.dialog.showMessageBox({ type: 'error', message: String(err) }) }
+          } catch (err) { console.error(err); dialogs.error('Could not copy the watermark image.', err) }
         } else {
           setPref(s.key, undefined)
         }

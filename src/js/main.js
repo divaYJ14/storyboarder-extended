@@ -67,6 +67,8 @@ log.info(`OS: ${os.type()} ${os.release()} ${os.arch()} (${process.platform}) | 
 // Log unhandled errors and crashes and point them out with a small dialog
 // (open log folder / report bug), see main/error-popup.js
 const { showErrorPopup } = require('./main/error-popup')
+// message boxes in the app look (falls back to native when no window can show it)
+const appDialog = require('./main/app-dialog')
 const firstLine = value => String(value && value.stack ? value.stack : value).split('\n')[0]
 process.on('uncaughtException', err => {
   log.error('uncaughtException (main):', err && err.stack ? err.stack : err)
@@ -297,9 +299,11 @@ app.on('ready', async () => {
     } catch (err) {
       // show error, but don't overwrite the keymap file
       log.error(err)
-      dialog.showMessageBox({
+      appDialog.showMessageBox(null, {
         type: 'error',
-        message: `Whoops! An error ocurred while trying to read ${keymapPath}.\nUsing default keymap instead.\n\n${err}`
+        message: 'Could not read the keyboard shortcuts.',
+        detail: `${keymapPath} could not be read. Using the default shortcuts instead.`,
+        details: String(err && err.stack || err)
       })
     }
   } else {
@@ -381,9 +385,10 @@ app.on('ready', async () => {
       //   message: 'Could not start the mobile web app server. The port was already in use. Is Storyboarder already open?'
       // })
     } else {
-      dialog.showMessageBox(null, {
+      appDialog.showMessageBox(null, {
         type: 'error',
-        message: err
+        message: 'Could not start the mobile server.',
+        details: String(err && err.stack || err)
       })
     }
   })
@@ -630,7 +635,7 @@ let openFile = filepath => {
       filepath = copyScriptToUntitled(filepath)
     } catch (err) {
       log.error(err)
-      dialog.showMessageBox({ type: 'error', message: 'Could not import the script.\n' + err.message })
+      appDialog.showMessageBox(null, { type: 'error', message: 'Could not import the script.', detail: err.message })
       return
     }
   }
@@ -648,18 +653,20 @@ let openFile = filepath => {
   } else if (extname === '.fdx') {
     fs.readFile(filepath, 'utf-8', (err, data) => {
       if (err) {
-        dialog.showMessageBox({
+        appDialog.showMessageBox(null, {
           type: 'error',
-          message: 'Could not open Final Draft file.\n' + error.message,
+          message: 'Could not open Final Draft file.',
+          detail: err.message
         })
         return
       }
       let parser = new xml2js.Parser()
       parser.parseString(data, (err, fdxObj) => {
         if (err) {
-          dialog.showMessageBox({
+          appDialog.showMessageBox(null, {
             type: 'error',
-            message: 'Could not parse Final Draft XML.\n' + error.message,
+            message: 'Could not parse Final Draft XML.',
+            detail: err.message
           })
           return
         }
@@ -678,9 +685,10 @@ let openFile = filepath => {
           ])
         } catch (error) {
           log.error(error)
-          dialog.showMessageBox({
+          appDialog.showMessageBox(null, {
             type: 'error',
-            message: 'Could not parse Final Draft data.\n' + error.message
+            message: 'Could not parse Final Draft data.',
+            detail: error.message
           })
         }
       })
@@ -692,9 +700,10 @@ let openFile = filepath => {
 
     fs.readFile(filepath, 'utf-8', (err, data) => {
       if (err) {
-        dialog.showMessageBox({
+        appDialog.showMessageBox(null, {
           type: 'error',
-          message: 'Could not read Fountain script.\n' + err.message,
+          message: 'Could not read Fountain script.',
+          detail: err.message
         })
         return
       }
@@ -705,9 +714,10 @@ let openFile = filepath => {
         )
       } catch (error) {
         log.error(error)
-        dialog.showMessageBox({
+        appDialog.showMessageBox(null, {
           type: 'error',
-          message: 'Could not parse Fountain script.\n' + error.message,
+          message: 'Could not parse Fountain script.',
+          detail: error.message
         })
       }
     })
@@ -965,9 +975,10 @@ const onScriptFileChange = (eventType, filepath, stats) => {
         let [scriptData, locations, characters, metadata] = processFountainData(data, false, false)
         mainWindow.webContents.send('reloadScript', [scriptData, locations, characters])
       } catch (error) {
-        dialog.showMessageBox({
+        appDialog.showMessageBox(null, {
           type: 'error',
-          message: 'Could not reload script.\n' + error.message
+          message: 'Could not reload script.',
+          detail: error.message
         })
       }
 
@@ -975,9 +986,10 @@ const onScriptFileChange = (eventType, filepath, stats) => {
       let parser = new xml2js.Parser()
       parser.parseString(data, (err, fdxObj) => {
         if (err) {
-          dialog.showMessageBox({
+          appDialog.showMessageBox(null, {
             type: 'error',
-            message: 'Could not parse Final Draft XML.\n' + error.message,
+            message: 'Could not parse Final Draft XML.',
+            detail: err.message
           })
           return
         }
@@ -987,9 +999,10 @@ const onScriptFileChange = (eventType, filepath, stats) => {
           let [scriptData, locations, characters, metadata] = processFdxData(fdxObj)
           mainWindow.webContents.send('reloadScript', [scriptData, locations, characters])
         } catch (error) {
-          dialog.showMessageBox({
+          appDialog.showMessageBox(null, {
             type: 'error',
-            message: 'Could not reload script.\n' + error.message
+            message: 'Could not reload script.',
+            detail: error.message
           })
         }
       })
@@ -1020,7 +1033,7 @@ const ensureFdxSceneIds = fdxObj => {
     let xml = builder.buildObject(fdxObj)
     fs.writeFileSync(currentFile, xml)
 
-    dialog.showMessageBox({
+    appDialog.showMessageBox(null, {
       type: 'info',
       message: 'We added scene IDs to the Final Draft script',
       detail: "Scene IDs are what we use to make sure we put the storyboards in the right place. " +
@@ -1036,7 +1049,7 @@ const ensureFountainSceneIds = (filePath, data) => {
   let sceneIdScript = fountainSceneIdUtil.insertSceneIds(data)
 
   if (sceneIdScript[1]) {
-    dialog.showMessageBox({
+    appDialog.showMessageBox(null, {
       type: 'info',
       message: 'We added scene IDs to your fountain script.',
       detail: "Scene IDs are what we use to make sure we put the storyboards in the right place. If you have your script open in an editor, you should reload it. Also, you can change your script around as much as you want, but please don't change the scene IDs.",
@@ -1318,12 +1331,37 @@ let loadStoryboarderWindow = (filename, scriptData, locations, characters, board
   }
 
   mainWindow.webContents.on('will-prevent-unload', event => {
+    // second round after "Discard" / "Close without saving": let it go (and a quit with it)
+    if (state.allowUnload) {
+      event.preventDefault() // allow unload
+      return
+    }
     // a prompt means the quit (if any) stops here; only "Save As…" / leaving resumes it
     const quitting = appQuitting
     appQuitting = false
+    // the prompt is async (app look, see main/app-dialog.js): not calling preventDefault keeps
+    // the window open for now; the answer closes it again (or quits) with allowUnload set
+    if (state.prompting) {
+      // asked again while the prompt is open (X clicked again, quit): same prompt, remember a quit
+      state.promptQuitting = state.promptQuitting || quitting
+      if (!win.isDestroyed()) win.focus()
+      return
+    }
+    state.prompting = true
+    state.promptQuitting = quitting
+    const leaveNow = () => {
+      state.allowUnload = true
+      if (state.promptQuitting) {
+        app.quit()
+      } else if (!win.isDestroyed()) {
+        win.close()
+      }
+    }
+    const done = () => { state.prompting = false }
+
     // untitled project with content: Save As… / Discard / Cancel
     if (state.untitled && !state.retire) {
-      const choice = dialog.showMessageBoxSync(win, {
+      appDialog.showMessageBox(win, {
         type: 'question',
         buttons: ['Save As…', 'Discard', 'Cancel'],
         defaultId: 0,
@@ -1331,39 +1369,39 @@ let loadStoryboarderWindow = (filename, scriptData, locations, characters, board
         title: 'Save this storyboard?',
         message: 'This storyboard has no name yet.',
         detail: 'Save it under a name and place of your choice, or discard it (it goes to the recycle bin).'
+      }).then(({ response }) => {
+        done()
+        if (win.isDestroyed()) return
+        if (response === 1) {
+          state.discard = true
+          leaveNow()
+        } else if (response === 0) {
+          state.quitAfterSave = state.promptQuitting
+          // a waiting project (pendingLoad) opens once the saved window has closed
+          win.webContents.send('saveAs', { thenClose: true })
+        } else {
+          cancelPendingLoad()
+        }
       })
-      if (choice === 1) {
-        state.discard = true
-        appQuitting = quitting // unload goes on, so does the quit
-        event.preventDefault() // allow unload
-      } else if (choice === 0) {
-        state.quitAfterSave = quitting
-        // a waiting project (pendingLoad) opens once the saved window has closed
-        win.webContents.send('saveAs', { thenClose: true })
-      } else {
-        cancelPendingLoad()
-      }
       return
     }
 
-    const choice = dialog.showMessageBoxSync({
+    appDialog.showMessageBox(win, {
       type: 'question',
       buttons: ['Close without saving', 'Cancel'],
       defaultId: 1,
       cancelId: 1,
       title: 'Close without saving?',
       message: 'This project has unsaved changes. Close it anyway?'
+    }).then(({ response }) => {
+      done()
+      if (win.isDestroyed()) return
+      if (response === 0) {
+        leaveNow()
+      } else {
+        cancelPendingLoad()
+      }
     })
-
-    const leave = (choice === 0)
-
-    if (!leave) cancelPendingLoad()
-    if (leave) {
-      appQuitting = quitting
-      // ignore the default behavior of preventing unload
-      // ... which means we'll actually ... _allow_ unload :)
-      event.preventDefault()
-    }
   })
 
   mainWindow.once('closed', event => {

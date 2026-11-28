@@ -3,6 +3,8 @@ import {Math as _Math} from 'three'
 
 import fs from 'fs-extra'
 import path from 'path'
+// dialogs in the app look
+const appDialog = require('../../../../window/dialog')
 
 import {formatters, NumberSlider, transforms, textFormatters, textConstraints} from '../../NumberSlider'
 
@@ -56,7 +58,7 @@ const ImageInspector = React.memo(({updateObject, sceneObject, storyboarderFileP
       .then((ids) => {
         updateObject(sceneObject.id, {imageAttachmentIds: ids})
       })
-      .catch((src) => alert('could not copy ' + src))
+      .catch((src) => appDialog.error('Could not copy the image.', String(src)))
     }
   }, [])
 

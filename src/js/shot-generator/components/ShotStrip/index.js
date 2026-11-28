@@ -10,6 +10,8 @@ import fs from 'fs'
 import { pathToFileURL } from 'url'
 import { ipcRenderer } from 'electron'
 const remote = require('@electron/remote')
+// dialogs in the app look
+const appDialog = require('../../../window/dialog')
 const service = require('../../../windows/shot-generator/service')
 
 import { getSceneObjects, getActiveCamera, getIsSceneDirty } from '../../../shared/reducers/shot-generator'
@@ -101,7 +103,7 @@ const ShotStrip = () => {
   const open = async (tile) => {
     if (tile.uid === board.uid) return
     if (getIsSceneDirty(store.getState())) {
-      const choice = remote.dialog.showMessageBoxSync(remote.getCurrentWindow(), {
+      const { response: choice } = await appDialog.showMessageBox({
         type: 'question',
         buttons: ['Save and open', 'Discard changes', 'Cancel'],
         defaultId: 0,

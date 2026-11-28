@@ -16,6 +16,8 @@ const { ActionCreators } = require('redux-undo')
 const log = require('../../shared/storyboarder-electron-log')
 // Log unhandled errors (message, place, stack) and report them to the main process for the error pop-up
 require('../../shared/catch-renderer-errors').catchRendererErrors('Shot Generator')
+// message boxes from the main process in the app look (main/app-dialog.js)
+require('../../window/dialog').listenForMainDialogs()
 
 const observable = require("../../utils/observable").default
 const {loadAsset, cleanUpCache} = require("../../shot-generator/hooks/use-assets-manager")

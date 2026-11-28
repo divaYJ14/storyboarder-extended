@@ -1,6 +1,8 @@
 import React, {useCallback, useState} from "react";
 import {Math as _Math} from "three";
 const remote = require('@electron/remote')
+// dialogs in the app look
+const appDialog = require('../../../../window/dialog')
 import path from 'path'
 import fs from 'fs-extra'
 const { dialog } = remote
@@ -100,7 +102,7 @@ const VolumeInspector = React.memo(({updateObject, sceneObject, storyboarderFile
         dsts.push(dst)
       } catch (err) {
         //console.error('could not copy', src)
-        alert('could not copy ' + src)
+        appDialog.error('Could not copy the file.', `${src}\n${err.message}`)
       }
     }
 

@@ -5,6 +5,8 @@ import getGroupAction from '../../../utils/getGroupAction'
 import { createSelector } from 'reselect'
 import { ipcRenderer} from 'electron'
 const remote = require('@electron/remote')
+// dialogs in the app look
+const appDialog = require('../../../window/dialog')
 const { dialog } = remote
 import KeyCommandsSingleton from './KeyCommandsSingleton'
 
@@ -85,13 +87,13 @@ const KeyHandler = connect(
 
     const deleteSelectedObject = useCallback(() => {
         if (selections.length && canDelete(_selectedSceneObject, activeCamera)) {
-            dialog.showMessageBox(null, {
-              type: 'question',
-              buttons: ['Yes', 'No'],
-              message: `Deleting ${selections.length} item${selections.length > 1 ? 's' : ''}. Are you sure?`
+            appDialog.confirm({
+              title: selections.length > 1 ? `Delete ${selections.length} objects?` : 'Delete object?',
+              message: selections.length > 1 ? 'The selected objects are removed from the scene.' : 'The selected object is removed from the scene.',
+              confirmLabel: 'Delete'
             })
-            .then(({ response }) => {
-              if (response === 0) {
+            .then(ok => {
+              if (ok) {
                 let objectsToDelete = selections.concat()
                 for(let i = 0; i < selections.length; i++) {
                   let sceneObject = sceneObjects[selections[i]]

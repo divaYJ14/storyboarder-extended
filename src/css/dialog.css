@@ -56,8 +56,8 @@
 .dlg__btn:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
 .dlg__btn--danger { background: var(--rec); color: #fff; font-weight: 700; }
 .dlg__btn--danger:hover { background: #ee4a3c; }
-.dlg__btn--primary { background: var(--accent); color: #fff; font-weight: 700; }
-.dlg__btn--primary:hover { background: #8d7cf3; }
+.dlg__btn--primary { background: #6b58e6; color: #fff; font-weight: 700; }
+.dlg__btn--primary:hover { background: #5f4bdc; }
 
 .dlg__check {
   display: flex;
@@ -73,3 +73,27 @@
 .dlg__body p { margin: 0 0 6px; }
 .dlg__body b { color: var(--text); font-weight: 700; }
 .dlg--wide { width: 500px; }
+
+/* error / warning: thin coloured strip at the top, heading stays white */
+.dlg--error { border-top: 3px solid var(--rec, #e0392b); }
+.dlg--warning { border-top: 3px solid #e0a030; }
+.dlg__details { margin-top: 10px; }
+.dlg__details summary {
+  color: var(--accent-text, #a99ff7);
+  font-size: 11px;
+  cursor: pointer;
+  user-select: none;
+}
+.dlg__details summary:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+.dlg__details pre {
+  margin: 6px 0 0;
+  max-height: 180px;
+  overflow: auto;
+  padding: 8px;
+  background: var(--bg-0, #1b1b1d);
+  border: 1px solid var(--line-2);
+  color: var(--text-3, #a6a6a6);
+  font: 11px/1.4 Consolas, 'Courier New', monospace;
+  white-space: pre-wrap;
+  user-select: text;
+}

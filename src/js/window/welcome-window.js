@@ -2,6 +2,8 @@
 // Layout after planung/mockups/startfenster-vergleich/kombi-v2-a.html, styles in css/welcome.css.
 // unhandled errors: log with stack + error dialog (like the main window)
 require('../shared/catch-renderer-errors').catchRendererErrors('Welcome window')
+// message boxes from the main process in the app look (main/app-dialog.js)
+require('./dialog').listenForMainDialogs()
 const {ipcRenderer, shell} = require('electron')
 const remote = require('@electron/remote')
 const fs = require('fs')

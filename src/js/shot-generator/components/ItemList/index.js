@@ -2,6 +2,8 @@ import React, {useCallback, useRef, useEffect, useState} from 'react'
 import {connect} from 'react-redux'
 
 const remote = require('@electron/remote')
+// dialogs in the app look
+const appDialog = require('../../../window/dialog')
 const {dialog} = remote
 
 import {
@@ -114,14 +116,13 @@ const ItemList = React.memo(({sceneObjects, selections, activeCamera, world, sel
   }, [])
   
   const onDeleteItem = useCallback((event, props) => {
-    dialog.showMessageBox(null, {
-      type: 'question',
-      buttons: ['Yes', 'No'],
-      message: 'Are you sure?',
-      defaultId: 1 // default to No
+    appDialog.confirm({
+      title: 'Delete object?',
+      message: `“${props.name || props.displayName || 'This object'}” is removed from the scene.`,
+      confirmLabel: 'Delete'
     })
-    .then(({ response }) => {
-      if (response === 0) {
+    .then(ok => {
+      if (ok) {
         let idsToRemove = props.children ? [...props.children, props.id] : [props.id]
         if(props.type === "character") {
           withState((dispatch, state) => {

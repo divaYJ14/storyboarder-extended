@@ -3,6 +3,8 @@ import { connect } from 'react-redux'
 import * as THREE from 'three'
 import { useTranslation } from 'react-i18next'
 const remote = require('@electron/remote')
+// dialogs in the app look
+const appDialog = require('../../../../window/dialog')
 
 import {
   updateObject,
@@ -274,15 +276,14 @@ React.memo(({
     updateCharacterIkSkeleton({id:sceneObject.id, skeleton: oppositeSkeleton})
   }
 
-  const onRemoval = (data) => {
-    const choice = remote.dialog.showMessageBoxSync({
-      type: 'question',
-      buttons: [t('shot-generator.inspector.common.yes'), t('shot-generator.inspector.common.no')],
-      message: t('shot-generator.inspector.common.are-you-sure'),
-      defaultId: 1
+  const onRemoval = async (data) => {
+    const ok = await appDialog.confirm({
+      title: 'Delete preset?',
+      message: 'The preset is removed from the list. This cannot be undone.',
+      confirmLabel: 'Delete'
     })
 
-    if (choice !== 0) return
+    if (!ok) return
 
     //let sceneObjects 
     withState((dispatch, state) => {

@@ -39,6 +39,8 @@ const PomodoroTimerView = require('./pomodoro-timer-view')
 const Transport = require('./transport')
 const notifications = require('./notifications')
 const dialogs = require('./dialog')
+// message boxes from the main process in the app look (main/app-dialog.js)
+dialogs.listenForMainDialogs()
 const buildingBlocks = require('../shared/building-blocks')
 const blockDialogs = require('./block-dialogs')
 const NotificationData = require('../../data/messages.json')
@@ -3064,7 +3066,7 @@ let saveBoardFile = (opt = { force: false }) => {
         log.info('saved board file:', boardFilename)
       } catch (err) {
         log.error(err)
-        alert('Could not save project.\n' + err)
+        dialogs.error('Could not save project.', err)
       }
     }
   }
@@ -7821,7 +7823,7 @@ const moveProject = async ({ thenClose = false } = {}) => {
 
   const result = await moveProjectTo(dstFolderPath, { thenClose })
   if (result && result.error) {
-    await remote.dialog.showMessageBox(remote.getCurrentWindow(), { type: 'warning', message: result.error })
+    await dialogs.showMessageBox({ type: 'warning', title: 'Could not save here', message: result.error })
     return moveProject({ thenClose }) // loop
   }
 }
@@ -7850,14 +7852,14 @@ const saveAsFolder = async () => {
 
   // cancel if no value
   if (!dstFolderPath.length || dstFolderPath === '' || dstFolderPath === ' ') {
-    remote.dialog.showMessageBox({ message: 'Please choose a valid folder name' })
+    await dialogs.alert('Please choose a valid folder name.')
     saveAsFolder() // loop
     return
   }
 
   // cancel if filename has an extension
   if (path.extname(dstFolderPath).length) {
-    remote.dialog.showMessageBox({ message: 'Please choose a valid folder name (not a file name)' })
+    await dialogs.alert('Please choose a valid folder name (not a file name).')
     saveAsFolder() // loop
     return
   }
@@ -7880,9 +7882,10 @@ const saveAsFolder = async () => {
     if (missing.length) {
       let listing = missing.join('\n')
       log.warn('Missing Files', listing)
-      remote.dialog.showMessageBox({
+      dialogs.showMessageBox({
         type: 'warning',
-        message: `[WARNING] Some expected files are missing from the project:\n\n${listing}`
+        message: 'Some expected files are missing from the project.',
+        details: listing
       })
     }
 
@@ -7896,10 +7899,7 @@ const saveAsFolder = async () => {
     ipcRenderer.send('openFile', dstFilePath)
   } catch (error) {
     log.error(error)
-    remote.dialog.showMessageBox({
-      type: 'error',
-      message: error.message
-    })
+    dialogs.error('"Save As" failed.', error)
     notifications.notify({ message: `"Save As" failed.`})
   }
 }
@@ -8427,7 +8427,7 @@ const saveToBoardFromShotGenerator = async ({ uid, data, images }) => {
 
   if (index === -1) {
     log.error(`board with uid ${uid} does not exist`)
-    alert('Could not save shot: missing board.')
+    dialogs.error('Could not save shot: missing board.')
     return
   }
 

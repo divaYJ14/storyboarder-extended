@@ -1,4 +1,6 @@
 const remote = require('@electron/remote')
+// dialogs in the app look
+const appDialog = require('../../../../window/dialog')
 const { dialog } = remote
 import React, { useMemo, useState, useEffect, useRef } from 'react'
 import { connect } from 'react-redux'
@@ -85,14 +87,13 @@ const AttachableEditor = connect(
     }
 
     const onDelete = (attachable) => {
-      dialog.showMessageBox(null, {
-        type: "question",
-        buttons: [t("shot-generator.inspector.common.yes"), t("shot-generator.inspector.common.no")],
-        message: t("shot-generator.inspector.common.are-you-sure"),
-        defaultId: 1 // default to No
+      appDialog.confirm({
+        title: 'Delete attachment?',
+        message: 'The attached object is removed from the character.',
+        confirmLabel: 'Delete'
       })
-      .then(({ response }) => {
-        if (response === 0) {
+      .then(ok => {
+        if (ok) {
           deleteObjects([attachable.id])
         }
       })

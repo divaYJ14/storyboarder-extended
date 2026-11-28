@@ -10,6 +10,8 @@ import fs from 'fs-extra'
 import path from 'path'
 import { useTranslation } from 'react-i18next'
 const remote = require('@electron/remote')
+// dialogs in the app look
+const appDialog = require('../../../../window/dialog')
 import * as THREE from 'three'
 import { filter } from 'ramda'
 import { Machine, assign } from 'xstate'
@@ -67,8 +69,7 @@ const openEmotionTemplate = (getAssetPath, getUserPresetPath) => {
     remote.shell.showItemInFolder(path.join(dir, files[0]))
   } catch (err) {
     console.error(err)
-    remote.dialog.showMessageBox({ type: 'error', message: `Could not open the emotion template.
-${err.message}` })
+    appDialog.error('Could not open the emotion template.', err)
   }
 }
 
@@ -320,15 +321,14 @@ const EmotionInspector = connect(mapStateToProps)(
         }
       }
 
-      const onDeletePreset = ({ id }) => {
-        const choice = remote.dialog.showMessageBoxSync({
-          type: 'question',
-          buttons: [t('shot-generator.inspector.common.yes'), t('shot-generator.inspector.common.no')],
-          message: t('shot-generator.inspector.common.are-you-sure'),
-          defaultId: 1
+      const onDeletePreset = async ({ id }) => {
+        const ok = await appDialog.confirm({
+          title: 'Delete preset?',
+          message: 'The preset is removed from the list. This cannot be undone.',
+          confirmLabel: 'Delete'
         })
 
-        if (choice !== 0) return
+        if (!ok) return
 
         send({ type: 'DELETE_PRESET', id })
       }

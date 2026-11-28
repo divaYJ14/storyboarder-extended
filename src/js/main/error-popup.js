@@ -1,9 +1,11 @@
 // Storyboarder Extended: small dialog for unhandled errors and crashes
 // (main process, window renderers, Shot Generator, render-process-gone).
 // Buttons: open log folder, report bug (only with a real repo address), close.
+// Shown in the app look inside a working window (main/app-dialog.js), native otherwise.
 // Throttled: never two dialogs at once, then a pause, so a flood of errors
 // doesn't pile up. Everything is logged regardless.
-const { app, dialog, shell, BrowserWindow } = require('electron')
+const { app, shell } = require('electron')
+const appDialog = require('./app-dialog')
 const log = require('../shared/storyboarder-electron-log')
 const { REPORT_BUG_URL, isReportBugAvailable } = require('../shared/report-bug')
 
@@ -40,15 +42,15 @@ const showErrorPopup = ({ where, summary } = {}) => {
   buttons.push('Close')
   const closeId = buttons.length - 1
 
-  let detail = ''
-  if (where) detail += `Where: ${where}\n`
-  if (summary) detail += `${String(summary).split('\n')[0].slice(0, 200)}\n`
+  const detail = where ? `Where: ${where}` : ''
+  const details = summary ? String(summary).split('\n')[0].slice(0, 400) : ''
 
   const options = {
     type: 'error',
-    title: 'Storyboarder Extended',
-    message: 'Something went wrong. The log file helps to find the problem.',
-    detail: detail.trim(),
+    title: 'Something went wrong',
+    message: 'The log file helps to find the problem.',
+    detail,
+    details,
     buttons,
     defaultId: closeId,
     cancelId: closeId,
@@ -56,12 +58,8 @@ const showErrorPopup = ({ where, summary } = {}) => {
   }
 
   isOpen = true
-  let parent = BrowserWindow.getFocusedWindow()
-  if (parent && parent.isDestroyed()) parent = null
-  const shown = parent
-    ? dialog.showMessageBox(parent, options)
-    : dialog.showMessageBox(options)
-  shown
+  // no parent given: app-dialog picks the focused working window (a crashed one is skipped)
+  appDialog.showMessageBox(null, options)
     .then(({ response }) => {
       const label = buttons[response]
       if (label === 'Open log folder') showLogFolder()
