@@ -204,7 +204,7 @@ const loadBoard = async (board) => {
   // request the file
   .map(loadAsset)
 
-  if (world.environment.file) {
+  if (world && world.environment && world.environment.file) {
     await loadAsset(
       ModelLoader.getFilepathForModel({
         model: world.environment.file,

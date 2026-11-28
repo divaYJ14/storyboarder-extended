@@ -213,6 +213,16 @@ const migrateRotations = sceneObjects =>
       return o
     }, {})
 
+// scenes with an incomplete world (e.g. `world: {}` written by other tools or scripts)
+// get the missing parts from the default scene, otherwise room/environment rendering crashes
+const migrateWorldMissingParts = world => {
+  const result = { ...(world || {}) }
+  for (const key of Object.keys(initialScene.world)) {
+    if (result[key] == null) result[key] = initialScene.world[key]
+  }
+  return result
+}
+
 // migrate older scenes which were missing ambient and directional light settings
 const migrateWorldLights = world => ({
   ...world,
@@ -233,13 +243,17 @@ const migrateWorldShadingMode = world => ({
 })
 
 // migrate older scenes which were missing grayscale
-const migrateWorldEnvironmentGrayscale = world => ({
-  ...world,
-  environment: {
-    ...world.environment,
-    grayscale: world.environment.grayscale == null ? false : world.environment.grayscale
-  }  
-})
+// (scenes without any environment, e.g. written by other tools, get the default environment)
+const migrateWorldEnvironmentGrayscale = world => {
+  const environment = world.environment || initialScene.world.environment
+  return {
+    ...world,
+    environment: {
+      ...environment,
+      grayscale: environment.grayscale == null ? false : environment.grayscale
+    }
+  }
+}
 
 const updateObject = (draft, state, props, { models }) => {
   // TODO is there a simpler way to merge only non-null values?
@@ -1369,6 +1383,7 @@ const worldReducer = (state = initialState.undoable.world, action) => {
       case 'LOAD_SCENE':
       case 'UPDATE_SCENE_FROM_XR':
         return R.pipe(
+          migrateWorldMissingParts,
           migrateWorldLights,
           migrateWorldFog,
           migrateWorldShadingMode,
@@ -1379,6 +1394,7 @@ const worldReducer = (state = initialState.undoable.world, action) => {
       case 'REPLACE_WORLD':
         return {
           ...R.pipe(
+            migrateWorldMissingParts,
             migrateWorldLights,
             migrateWorldFog,
             migrateWorldEnvironmentGrayscale
