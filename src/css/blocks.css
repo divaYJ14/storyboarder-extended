@@ -46,9 +46,9 @@
 .blk-grp-h { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; color: var(--text-2); font-size: 12px; font-weight: 700; }
 .blk-grp-h .icon { width: 14px; height: 14px; fill: currentColor; --color1: currentColor; --color2: currentColor; }
 .blk-grp-h span { color: var(--text-3); font-weight: 400; }
-.blk-items { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.blk-items { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } /* minmax(0,…): long no-wrap captions must not widen the columns */
 .blk-item {
-  display: flex; flex-direction: column; align-items: stretch; text-align: left;
+  display: flex; flex-direction: column; align-items: stretch; text-align: left; min-width: 0;
   padding: 0 0 6px;
   border: 1px solid transparent;
   border-radius: var(--r);
