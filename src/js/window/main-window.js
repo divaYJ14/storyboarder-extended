@@ -1685,8 +1685,8 @@ const loadBoardUI = async () => {
       const n = selections.size > 1 ? selections.size : 1
       return [
         { title: n > 1 ? `${n} boards` : `Board ${(boardData.boards[index] || {}).shot || index + 1}` },
-        { label: 'Save as Building Block…', action: () => saveBuildingBlock() },
-        { label: 'Insert Building Block…', action: () => insertBuildingBlockPicker() }
+        { label: 'Save as Storybit…', action: () => saveBuildingBlock() },
+        { label: 'Insert Storybit…', action: () => insertBuildingBlockPicker() }
       ]
     },
     onTextInput: active => { textInputMode = active; textInputAllowAdvance = false },
@@ -7090,7 +7090,7 @@ const migrateBoards = (oldBoards, insertAt = 0) => {
   return newBoards
 }
 
-// Building blocks (28.11.): save selected boards into the app library, insert a block as new boards
+// Storybits (28.11.): save selected boards into the app library, insert a block as new boards
 const selectedBoardIndices = () => {
   const arr = selections.size > 1 ? [...selections].sort(util.compareNumbers) : [currentBoard]
   return arr.filter(i => boardData.boards[i])
@@ -7125,12 +7125,12 @@ const saveBuildingBlock = async () => {
       source: { title: projectDisplayName(), file: boardFilename }
     })
     sfx.positive()
-    notifications.notify({ message: `Saved building block “${block.name}” (${boards.length} board${boards.length === 1 ? '' : 's'}).`, timing: 5 })
+    notifications.notify({ message: `Saved storybit “${block.name}” (${boards.length} board${boards.length === 1 ? '' : 's'}).`, timing: 5 })
     ipcRenderer.send('buildingBlocksChanged')
     return block
   } catch (err) {
     log.error(err)
-    notifications.notify({ message: 'Could not save the building block. ' + err.message, timing: 8 })
+    notifications.notify({ message: 'Could not save the storybit. ' + err.message, timing: 8 })
     sfx.error()
     return null
   }
@@ -7144,7 +7144,7 @@ const insertBuildingBlock = async (id, { insertAt, replaceEmpty = false } = {}) 
   try {
     block = buildingBlocks.read(userDataPath, id)
   } catch (err) {
-    notifications.notify({ message: 'Could not read the building block.', timing: 8 })
+    notifications.notify({ message: 'Could not read the storybit.', timing: 8 })
     return null
   }
   if (isSavingImageFile) await new Promise(resolve => setTimeout(resolve, 300))
@@ -7222,12 +7222,12 @@ const insertBuildingBlock = async (id, { insertAt, replaceEmpty = false } = {}) 
     storeUndoStateForScene()
     renderThumbnailDrawer()
     sfx.positive()
-    notifications.notify({ message: `Inserted building block “${block.name}” (${dst.length} board${dst.length === 1 ? '' : 's'}).`, timing: 5 })
+    notifications.notify({ message: `Inserted storybit “${block.name}” (${dst.length} board${dst.length === 1 ? '' : 's'}).`, timing: 5 })
     await gotoBoard(insertAt)
     return insertAt
   } catch (err) {
     log.error(err)
-    notifications.notify({ message: 'Could not insert the building block. ' + err.message, timing: 8 })
+    notifications.notify({ message: 'Could not insert the storybit. ' + err.message, timing: 8 })
     sfx.error()
     return null
   }

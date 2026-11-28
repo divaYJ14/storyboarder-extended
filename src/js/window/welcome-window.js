@@ -1,4 +1,4 @@
-// Start window (28.11.): actions on the left, storyboards in the middle, building blocks on the right.
+// Start window (28.11.): actions on the left, storyboards in the middle, storybits on the right.
 // Layout after planung/mockups/startfenster-vergleich/kombi-v2-a.html, styles in css/welcome.css.
 // unhandled errors: log with stack + error dialog (like the main window)
 require('../shared/catch-renderer-errors').catchRendererErrors('Welcome window')
@@ -245,7 +245,7 @@ let updateRecentDocuments = () => {
 }
 //#endregion
 
-//#region Building blocks
+//#region Storybits
 const userDataPath = remote.app.getPath('userData')
 const COLLAPSED = 4
 const expanded = new Set()
@@ -268,7 +268,7 @@ const renderBlocks = () => {
   const q = $('#bb-filter').value.trim().toLowerCase()
   $('#bb-count').textContent = blocks.length || ''
   if (!blocks.length) {
-    host.innerHTML = `<p class="hint empty">Select boards in the timeline and choose <b>Save as Building Block…</b> to keep a moment for later.</p>`
+    host.innerHTML = `<p class="hint empty">Select boards in the timeline and choose <b>Save as Storybit…</b> to keep a moment for later.</p>`
     return
   }
   const groups = buildingBlocks.KINDS
@@ -278,7 +278,7 @@ const renderBlocks = () => {
     `<section data-kind="${k.id}"><div class="grp"><svg class="ico k-${k.id}"><use href="#${k.icon}"/></svg><b>${esc(k.label)}</b><span>${items.length}</span></div>` +
     `<div class="blocks">${items.map(blockHtml).join('')}</div>` +
     `<button type="button" class="more" hidden></button></section>`).join('') +
-    `<p class="hint">Right-click a block to rename or delete it.</p>`
+    `<p class="hint">Right-click a storybit to rename or delete it.</p>`
   applyFilter(q)
   host.querySelectorAll('.b').forEach(el => {
     const id = el.dataset.id
@@ -349,7 +349,7 @@ const blockMenu = (x, y, block) => {
     }
     if (a === 'delete') {
       const ok = await blockDialogs.confirmDialog({
-        title: 'Delete Building Block',
+        title: 'Delete Storybit',
         message: `Delete “${block.name}” (${plural(block.boards.length, 'board')}) from the library? Storyboards that already use it keep their boards. This cannot be undone.`,
         confirmLabel: 'Delete',
         danger: true

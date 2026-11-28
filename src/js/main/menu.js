@@ -433,13 +433,13 @@ const createMenu = ({ store, send }) => {
         type: 'separator'
       },
       {
-        label: 'Save as Building Block…',
+        label: 'Save as Storybit…',
         click (item, focusedWindow, event) {
           send('saveBuildingBlock')
         }
       },
       {
-        label: 'Insert Building Block…',
+        label: 'Insert Storybit…',
         click (item, focusedWindow, event) {
           send('insertBuildingBlock')
         }

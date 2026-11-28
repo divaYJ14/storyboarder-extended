@@ -1,4 +1,4 @@
-// Dialogs for building blocks (28.11.) in the look of dialog.js (dlg-*), styles in css/blocks.css.
+// Dialogs for storybits (28.11.) in the look of dialog.js (dlg-*), styles in css/blocks.css.
 //   saveDialog({ count, defaultName, defaultKind }) -> Promise<{ name, kind } | null>
 //   pickDialog({ blocks, thumbOf }) -> Promise<block id | null>   (thumbOf(block) -> file path or null)
 //   renameDialog({ name }) -> Promise<string | null>
@@ -66,7 +66,7 @@ const saveDialog = ({ count, defaultName = '', defaultKind = 'other' }) => {
     return name ? { name, kind: kind ? kind.kind : 'other' } : undefined
   }
   return modal({
-    title: 'Save as Building Block',
+    title: 'Save as Storybit',
     bodyHtml:
       `<p>Keeps ${count === 1 ? 'this board' : 'these ' + count + ' boards'} as a moment for later, with drawings, Shot Generator scene, timing and text.</p>` +
       `<label class="blk-label">Name</label><input class="blk-name" type="text" spellcheck="false" value="${esc(defaultName)}">` +
@@ -76,7 +76,7 @@ const saveDialog = ({ count, defaultName = '', defaultKind = 'other' }) => {
       `</div>`,
     buttons: [
       { label: 'Cancel', value: null },
-      { label: 'Save Building Block', value: () => read() || null, kind: 'primary' }
+      { label: 'Save Storybit', value: () => read() || null, kind: 'primary' }
     ],
     primaryValue: read,
     onReady: b => {
@@ -95,7 +95,7 @@ const renameDialog = ({ name }) => {
   let box
   const read = () => { const v = box.querySelector('.blk-name').value.trim(); return v || undefined }
   return modal({
-    title: 'Rename Building Block',
+    title: 'Rename Storybit',
     bodyHtml: `<label class="blk-label">Name</label><input class="blk-name" type="text" spellcheck="false" value="${esc(name)}">`,
     buttons: [
       { label: 'Cancel', value: null },
@@ -111,8 +111,8 @@ const pickDialog = ({ blocks, thumbOf }) => {
   const current = () => { const el = box.querySelector('.blk-item.on'); return el ? el.dataset.id : undefined }
   const groups = KINDS.map(k => ({ k, items: blocks.filter(b => kindOf(b.kind).id === k.id) })).filter(g => g.items.length)
   const body = !blocks.length
-    ? `<p class="blk-empty">No building blocks yet. Select boards in the timeline and choose <b>Save as Building Block…</b> to keep a moment for later.</p>`
-    : `<input class="blk-filter" type="text" placeholder="Filter building blocks" spellcheck="false"><div class="blk-list">` +
+    ? `<p class="blk-empty">No storybits yet. Select boards in the timeline and choose <b>Save as Storybit…</b> to keep a moment for later.</p>`
+    : `<input class="blk-filter" type="text" placeholder="Filter storybits" spellcheck="false"><div class="blk-list">` +
       groups.map(({ k, items }) =>
         `<div class="blk-grp" data-kind="${k.id}"><div class="blk-grp-h"><svg class="icon"><use xlink:href="./img/symbol-defs.svg#${k.icon}"></use></svg>${esc(k.label)}<span>${items.length}</span></div><div class="blk-items">` +
         items.map(b => {
@@ -123,7 +123,7 @@ const pickDialog = ({ blocks, thumbOf }) => {
             `<span class="blk-m">${b.boards.length} board${b.boards.length === 1 ? '' : 's'} · ${fmtDuration(b.duration)}${b.source && b.source.title ? ' · from ' + esc(b.source.title) : ''}</span></button>`
         }).join('') + `</div></div>`).join('') + `</div>`
   return modal({
-    title: 'Insert Building Block',
+    title: 'Insert Storybit',
     wide: true,
     bodyHtml: body,
     buttons: blocks.length

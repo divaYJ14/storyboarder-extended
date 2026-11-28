@@ -525,7 +525,7 @@ let openNewWindow = () => {
 }
 
 let openWelcomeWindow = () => {
-  // start window (28.11.): storyboards + building blocks, resizable
+  // start window (28.11.): storyboards + storybits, resizable
   welcomeWindow = new BrowserWindow({
     width: 1280,
     height: 800,
@@ -1613,7 +1613,7 @@ ipcMain.on('createNew', (e, aspectRatio) => {
 
 ipcMain.on('newStoryboard', () => newStoryboardNow())
 
-// start window (28.11.): preferences, building blocks
+// start window (28.11.): preferences, storybits
 ipcMain.on('openPreferences', () => preferencesUI.show())
 ipcMain.on('buildingBlocksChanged', () => {
   if (welcomeWindow && !welcomeWindow.isDestroyed()) welcomeWindow.webContents.send('buildingBlocksChanged')

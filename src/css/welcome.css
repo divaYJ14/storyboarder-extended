@@ -1,5 +1,5 @@
 /* Start window (28.11.): after planung/mockups/startfenster-vergleich/kombi-v2-a.html
-   left: actions and links | middle: storyboards (last opened large, then a 4-column grid) | right: building blocks by kind
+   left: actions and links | middle: storyboards (last opened large, then a 4-column grid) | right: storybits by kind
    tokens: tokens.css; kind colors: blocks.css */
 :root { --accent-fill: #6b58e6; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -16,7 +16,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 /* left rail */
 .rail { background: var(--bg-1); border-right: 1px solid #161616; display: flex; flex-direction: column; padding: 24px 16px 16px; min-height: 0; overflow-y: auto; }
 .logo { display: flex; align-items: center; gap: 12px; margin: -24px -16px 32px; padding: 24px 16px 0; }
-.logo svg { width: 40px; height: 40px; --color1: var(--accent); --color2: #5d5d5d; }
+.logo img { width: 52px; height: 52px; margin: -6px; flex: none; }
 .logo b { display: block; font-size: 21px; font-weight: 700; line-height: 1; }
 .logo span { display: block; font-size: 13px; font-weight: 300; color: var(--text-2); margin-top: 3px; }
 .go { display: flex; flex-direction: column; gap: 8px; }
@@ -89,7 +89,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .is-hover .prog { display: flex; }
 .p.big .of, .p.big .prog { display: none !important; }
 
-/* right: building blocks */
+/* right: storybits */
 .bin { background: var(--bg-1); border-left: 1px solid #161616; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .bin .head { padding: 0 16px; }
 .filter { margin: 0 16px 4px; height: 26px; flex: none; border-radius: var(--r); background: var(--bg-2); display: flex; align-items: center; gap: 8px; padding: 0 8px; color: var(--text-3); font-size: 12px; border: 1px solid transparent; }
