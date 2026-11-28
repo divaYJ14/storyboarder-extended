@@ -165,6 +165,9 @@ const readStoryboard = filename => {
       duration: b.duration != null ? Number(b.duration) : timing,
       // posterframe, else the thumbnail (projects never opened in this version have no posterframes)
       poster: [b.url.replace(/\.png$/, '-posterframe.jpg'), b.url.replace(/\.png$/, '-thumbnail.png')]
+        .map(n => path.join(imagesDir, n)).find(p => fs.existsSync(p)) || '',
+      // small picture for the mini timeline: thumbnail, else the posterframe
+      thumb: [b.url.replace(/\.png$/, '-thumbnail.png'), b.url.replace(/\.png$/, '-posterframe.jpg')]
         .map(n => path.join(imagesDir, n)).find(p => fs.existsSync(p)) || ''
     }))
     const images = boards.map(b => b.poster).filter(Boolean).map(fileUrl)
@@ -185,7 +188,7 @@ const posterHtml = (doc, info, big) => {
   if (big && info.boards.length) {
     const total = info.duration || 1
     track = '<div class="track">' + info.boards.map((b, k) =>
-      `<i class="${b.newShot || k === 0 ? 'sc' : ''}" style="flex:${Math.max(b.duration, 1)} 1 0" data-k="${k}">${esc(b.shot)}</i>`).join('') +
+      `<i class="${b.newShot || k === 0 ? 'sc' : ''}" style="flex:${Math.max(b.duration, 1)} 1 0${b.thumb ? `;background-image:url('${esc(fileUrl(b.thumb).replace(/'/g, '%27'))}')` : ''}" data-k="${k}" title="${esc(b.shot)}"><b>${esc(b.shot)}</b></i>`).join('') +
       '<span class="ph"></span></div>'
   }
   return `<div class="p${big ? ' big' : ''}" tabindex="0" data-filename="${esc(doc.filename)}" title="${esc(doc.filename)}">` +

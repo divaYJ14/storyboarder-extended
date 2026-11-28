@@ -105,11 +105,14 @@ const list = userDataPath => {
 
 const imagesPath = (userDataPath, id) => path.join(blockPath(userDataPath, id), 'images')
 
-// posterframes of all boards (absolute paths, existing files only)
+// one picture per board (absolute paths, existing files only): posterframe, else the thumbnail
+// (boards saved without a posterframe used to show nothing / an empty tile)
 const posterframes = (userDataPath, block) =>
   block.boards
-    .map(b => path.join(imagesPath(userDataPath, block.id), b.url.replace(/\.png$/, '-posterframe.jpg')))
-    .filter(f => fs.existsSync(f))
+    .map(b => ['-posterframe.jpg', '-thumbnail.png']
+      .map(suffix => path.join(imagesPath(userDataPath, block.id), b.url.replace(/\.png$/, suffix)))
+      .find(f => fs.existsSync(f)))
+    .filter(Boolean)
 
 const rename = (userDataPath, id, name) => {
   const block = read(userDataPath, id)
