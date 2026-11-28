@@ -284,6 +284,29 @@
                 <svg class="icon"><use xlink:href="./img/symbol-defs.svg#icon-trash"></use></svg>
               </div>
             </div>
+            <div id="pen-settings" class="tool-dock_pen-settings">
+              <button type="button" class="pen-settings_toggle" aria-expanded="false" title="Show or hide size, opacity, flow and color of the active pen"><span class="pen-settings_caret"></span>Pen settings</button>
+              <div class="pen-settings_body">
+                <div class="pen-settings_tool"></div>
+                <div class="pen-settings_row" title="Brush size of the active pen (also [ and ])">
+                  <span class="pen-settings_label">Size</span><input type="number" class="pen-settings_num" data-k="size" min="1" max="256" step="1">
+                </div>
+                <input type="range" class="pen-settings_range" data-k="size" min="0" max="1000" step="1">
+                <div class="pen-settings_row" title="Overall opacity of new strokes (same as Opacity in the header bar)">
+                  <span class="pen-settings_label">Opacity</span><input type="number" class="pen-settings_num" data-k="strokeOpacity" min="5" max="100" step="1"><span class="pen-settings_unit">%</span>
+                </div>
+                <input type="range" class="pen-settings_range" data-k="strokeOpacity" min="5" max="100" step="1">
+                <div class="pen-settings_row" title="How dark each dab of the pen is. Low flow = soft, light line that builds up">
+                  <span class="pen-settings_label">Flow</span><input type="number" class="pen-settings_num" data-k="nodeOpacity" min="5" max="100" step="1"><span class="pen-settings_unit">%</span>
+                </div>
+                <input type="range" class="pen-settings_range" data-k="nodeOpacity" min="5" max="100" step="1">
+                <div class="pen-settings_row pen-settings_row-color" title="Color of the active pen - click to change">
+                  <span class="pen-settings_label">Color</span><span class="pen-settings_swatch" role="button"></span>
+                </div>
+                <button type="button" class="pen-settings_default">Default</button>
+                <button type="button" class="pen-settings_reset-all" title="Set every pen back to its original values">Reset all pens</button>
+              </div>
+            </div>
           </div>
         </div>
       </div>

@@ -1,40 +1,56 @@
+const startTools = require('./toolbar').initialTools
+
 const initialState = {
   toolbar: {
     tools: {
       'light-pencil': {
         color: undefined,
         palette: undefined,
-        strokeOpacity: undefined
+        strokeOpacity: undefined,
+        size: undefined,
+        nodeOpacity: undefined
       },
       'brush': {
         color: undefined,
         palette: undefined,
-        strokeOpacity: undefined
+        strokeOpacity: undefined,
+        size: undefined,
+        nodeOpacity: undefined
       },
       'tone': {
         color: undefined,
         palette: undefined,
-        strokeOpacity: undefined
+        strokeOpacity: undefined,
+        size: undefined,
+        nodeOpacity: undefined
       },
       'pencil': {
         color: undefined,
         palette: undefined,
-        strokeOpacity: undefined
+        strokeOpacity: undefined,
+        size: undefined,
+        nodeOpacity: undefined
       },
       'pen': {
         color: undefined,
         palette: undefined,
-        strokeOpacity: undefined
+        strokeOpacity: undefined,
+        size: undefined,
+        nodeOpacity: undefined
       },
       'note-pen': {
         color: undefined,
         palette: undefined,
-        strokeOpacity: undefined
+        strokeOpacity: undefined,
+        size: undefined,
+        nodeOpacity: undefined
       },
       'eraser': {
         color: undefined,
         palette: undefined,
-        strokeOpacity: undefined
+        strokeOpacity: undefined,
+        size: undefined,
+        nodeOpacity: undefined
       }
     },
     // guides: {
@@ -56,7 +72,7 @@ const preferences = (state = initialState, action) => {
       for (let name of Object.keys(initialState.toolbar.tools)) {
         // if we were given new values
         if (action.payload.tools[name]) {
-          // copy only the color, palette, and strokeOpacity
+          // copy only the color, palette, strokeOpacity and (since 28.11., pen settings panel) size + nodeOpacity
           tools[name] = {
 
             color: action.payload.tools[name].color != null
@@ -69,7 +85,19 @@ const preferences = (state = initialState, action) => {
 
             strokeOpacity: action.payload.tools[name].strokeOpacity != null
               ? action.payload.tools[name].strokeOpacity
-              : initialState.toolbar.tools[name].strokeOpacity
+              : initialState.toolbar.tools[name].strokeOpacity,
+
+            // size/nodeOpacity are only stored when they differ from the start values, so a later
+            // change of the start values still reaches pens the user never touched
+            size: action.payload.tools[name].size != null &&
+              action.payload.tools[name].size !== startTools[name].size
+              ? action.payload.tools[name].size
+              : initialState.toolbar.tools[name].size,
+
+            nodeOpacity: action.payload.tools[name].nodeOpacity != null &&
+              action.payload.tools[name].nodeOpacity !== startTools[name].nodeOpacity
+              ? action.payload.tools[name].nodeOpacity
+              : initialState.toolbar.tools[name].nodeOpacity
           }
         } else {
           // otherwise, use the old value

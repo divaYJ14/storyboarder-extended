@@ -23,6 +23,7 @@ const ShotGeneratorPanel = require('./components/ShotGeneratorPanel')
 
 const configureStore = require('../shared/store/configureStore')
 const observeStore = require('../shared/helpers/observeStore')
+const PenSettings = require('./pen-settings')
 
 
 const StoryboarderSketchPane = require('./storyboarder-sketch-pane')
@@ -1532,6 +1533,29 @@ const loadBoardUI = async () => {
   })
 
   toolbar = new Toolbar(store, document.getElementById('toolbar'))
+  // Pen settings panel under the pen block (28.11.): size/opacity/flow/color per pen, Default = original values
+  new PenSettings({
+    store,
+    el: document.getElementById('pen-settings'),
+    onColorClick: target => toolbar.emit('current-color-picker', target),
+    onTextInput: active => { textInputMode = active; textInputAllowAdvance = false }
+  })
+  // Save the per-pen values (color, palette, size, opacities) right away, not only when the window
+  // closes - otherwise a crash or a killed app loses them. Debounced, the file write is async.
+  {
+    let penPrefsTimer = null
+    let lastTools = store.getState().toolbar.tools
+    store.subscribe(() => {
+      let tools = store.getState().toolbar.tools
+      if (tools === lastTools) return
+      lastTools = tools
+      clearTimeout(penPrefsTimer)
+      penPrefsTimer = setTimeout(() => {
+        store.dispatch({ type: 'PREFERENCES_MERGE_FROM_TOOLBAR', payload: store.getState().toolbar, meta: { scope: 'local' } })
+        prefsModule.set('toolbar', store.getState().preferences.toolbar)
+      }, 400)
+    })
+  }
   toolbar.on('trash', () => {
     clearLayers()
   })
@@ -1984,9 +2008,10 @@ const loadBoardUI = async () => {
 
     colorPicker.setState({ color: color.toCSS() })
   }
-  toolbar.on('current-color-picker', () => {
+  // optional target: the color swatch in the pen settings panel (28.11.)
+  toolbar.on('current-color-picker', target => {
     sfx.positive()
-    colorPicker.attachTo(document.getElementById('toolbar-current-color'))
+    colorPicker.attachTo(target || document.getElementById('toolbar-current-color'))
     colorPicker.removeAllListeners('color') // HACK
 
     // initialize color picker active swatch

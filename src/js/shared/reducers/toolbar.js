@@ -1,5 +1,18 @@
 const R = require('ramda')
 
+// Original pen values from upstream Storyboarder, i.e. before the 28.11. changes (pencil was
+// size 4 / node opacity 0.45 there). The "Default" / "Reset all pens" buttons in the pen settings
+// panel return to these; the start values for fresh profiles are in initialState below.
+const ORIGINAL_TOOL_VALUES = {
+  'light-pencil': { color: 0x90CBF9, size: 20, nodeOpacity: 0.25, strokeOpacity: 1.0 },
+  'brush': { color: 0x90CBF9, size: 26, nodeOpacity: 0.7, strokeOpacity: 1.0 },
+  'tone': { color: 0x162A3F, size: 50, nodeOpacity: 0.15, strokeOpacity: 1.0 },
+  'pencil': { color: 0x121212, size: 4, nodeOpacity: 0.45, strokeOpacity: 1.0 },
+  'pen': { color: 0x000000, size: 2, nodeOpacity: 0.9, strokeOpacity: 1.0 },
+  'note-pen': { color: 0xF44336, size: 8, nodeOpacity: 0.9, strokeOpacity: 1.0 },
+  'eraser': { color: 0xffffff, size: 26, nodeOpacity: 1.0, strokeOpacity: 1.0 }
+}
+
 const initialState = {
   tools: {
     'light-pencil': {
@@ -233,6 +246,33 @@ const toolbar = (state = initialState, action) => {
         }
       }
 
+    // pen settings panel: per-dab opacity ("Flow"), 5–100 %
+    case 'TOOLBAR_BRUSH_NODE_OPACITY_SET':
+      return state.activeTool == null
+        ? state
+        : {
+          ...state,
+          tools: {
+            ...state.tools,
+            [state.activeTool]: {
+              ...state.tools[state.activeTool],
+              nodeOpacity: Math.min(Math.max(action.payload, 0.05), 1)
+            }
+          }
+        }
+
+    // pen settings panel "Default" / "Reset all pens": back to the original upstream values
+    // payload: { names: ['pencil', ...] }  (palette stays as it is)
+    case 'TOOLBAR_TOOL_RESET_ORIGINAL': {
+      let tools = { ...state.tools }
+      for (let name of action.payload.names) {
+        if (tools[name] && ORIGINAL_TOOL_VALUES[name]) {
+          tools[name] = { ...tools[name], ...ORIGINAL_TOOL_VALUES[name] }
+        }
+      }
+      return { ...state, tools }
+    }
+
     case 'TOOLBAR_GUIDE_TOGGLE':
       return {
         ...state,
@@ -270,3 +310,5 @@ const toolbar = (state = initialState, action) => {
 }
 
 module.exports = toolbar
+module.exports.ORIGINAL_TOOL_VALUES = ORIGINAL_TOOL_VALUES
+module.exports.initialTools = initialState.tools

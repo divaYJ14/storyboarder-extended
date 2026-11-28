@@ -1579,6 +1579,40 @@ body #toolbar .column:last-child > .group.group_editor { margin-left: auto; }
 #tool-dock .tool-dock_grid .button.active { background: var(--accent); }
 #tool-dock .tool-dock_grid .button.active .icon { --color1: #fff; --color2: var(--accent); fill: #fff; }
 
+/* Pen settings (28.11.2026): foldable block at the bottom of #tool-dock, values of the active pen */
+#tool-dock .tool-dock_pen-settings { width: 84px; border-top: 1px solid var(--line); padding-top: 4px; display: flex; flex-direction: column; }
+#tool-dock .pen-settings_toggle { all: unset; box-sizing: border-box; width: 100%; height: 20px; padding: 0 4px; display: flex; align-items: center; gap: 4px; font-size: 10.5px; color: var(--text-2); border-radius: 3px; cursor: pointer; white-space: nowrap; }
+#tool-dock .pen-settings_toggle:hover { background: var(--bg-2); color: var(--text); }
+#tool-dock .pen-settings_toggle:focus-visible { outline: 1px solid var(--accent); }
+#tool-dock .pen-settings_caret { width: 0; height: 0; border-left: 4px solid currentColor; border-top: 3.5px solid transparent; border-bottom: 3.5px solid transparent; transition: transform .12s ease-out; flex: none; }
+#tool-dock .tool-dock_pen-settings.is-open .pen-settings_caret { transform: rotate(90deg); }
+#tool-dock .pen-settings_body { display: none; flex-direction: column; padding: 2px 4px 0; }
+#tool-dock .tool-dock_pen-settings.is-open .pen-settings_body { display: flex; }
+#tool-dock .pen-settings_tool { font-size: 10px; color: var(--text-3); margin: 1px 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#tool-dock .pen-settings_row { display: flex; align-items: center; gap: 2px; height: 18px; font-size: 10.5px; color: var(--text-2); }
+#tool-dock .pen-settings_label { flex: 1; }
+#tool-dock .pen-settings_unit { color: var(--text-3); font-size: 10px; }
+#tool-dock .pen-settings_num { width: 28px; height: 16px; box-sizing: border-box; padding: 0 2px; border: 1px solid transparent; border-radius: 2px; background: var(--bg-2); color: var(--text); font: inherit; font-size: 10.5px; text-align: right; font-variant-numeric: tabular-nums; }
+#tool-dock .pen-settings_num::-webkit-inner-spin-button, #tool-dock .pen-settings_num::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+#tool-dock .pen-settings_num:focus { outline: none; border-color: var(--accent); }
+#tool-dock input[type=range].pen-settings_range { -webkit-appearance: none; display: block; width: 100%; height: 14px; margin: 0 0 4px; background: none; cursor: pointer; }
+#tool-dock input[type=range].pen-settings_range::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: var(--bg-3); box-shadow: none; border: 0; }
+#tool-dock input[type=range].pen-settings_range::-webkit-slider-thumb { -webkit-appearance: none; width: 10px; height: 10px; margin-top: -3.5px; border-radius: 50%; background: var(--text-2); }
+#tool-dock input[type=range].pen-settings_range:hover::-webkit-slider-thumb, #tool-dock input[type=range].pen-settings_range:focus::-webkit-slider-thumb { background: #fff; }
+#tool-dock input[type=range].pen-settings_range:focus { outline: none; }
+#tool-dock .pen-settings_row-color { margin-bottom: 6px; }
+#tool-dock .pen-settings_swatch { width: 28px; height: 14px; border-radius: 2px; border: 1px solid var(--line); box-sizing: border-box; cursor: pointer; }
+#tool-dock .pen-settings_swatch:hover { border-color: var(--text-2); }
+#tool-dock .tool-dock_pen-settings.is-eraser .pen-settings_row-color { display: none; }
+#tool-dock .pen-settings_default, #tool-dock .pen-settings_reset-all { all: unset; box-sizing: border-box; width: 100%; text-align: center; border-radius: 3px; cursor: pointer; white-space: nowrap; }
+#tool-dock .pen-settings_default { height: 20px; line-height: 20px; font-size: 10.5px; color: #fff; background: #6b58e6; }
+#tool-dock .pen-settings_default:hover { background: var(--accent); }
+#tool-dock .pen-settings_default.is-same { background: var(--bg-2); color: var(--text-3); }
+#tool-dock .pen-settings_reset-all { height: 18px; line-height: 18px; margin-top: 3px; font-size: 10px; color: var(--text-3); }
+#tool-dock .pen-settings_reset-all:hover { color: var(--text); background: var(--bg-2); }
+#tool-dock .pen-settings_default.is-done, #tool-dock .pen-settings_reset-all.is-done { background: var(--ok); color: #fff; }
+#tool-dock .pen-settings_default:focus-visible, #tool-dock .pen-settings_reset-all:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+
 /* Header bar: active tool, captions, Guides ▾ / Onion skin / Light box */
 .toolbar-active-tool { flex: none; display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px 0 8px; margin-right: 10px; border-radius: var(--r); background: var(--bg-2); color: var(--text); font-size: 12px; white-space: nowrap; }
 body #toolbar .toolbar-active-tool { width: auto; max-width: 180px; }
