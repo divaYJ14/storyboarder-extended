@@ -61,7 +61,10 @@
     "appId": "com.storyboarder-extended.app",
     "npmRebuild": false,
     "compression": "maximum",
+    "publish": null,
     "files": [
+      "!.claude",
+      "!*.bat",
       "!*.md",
       "!DEVELOPERS.md",
       "!README.md",
