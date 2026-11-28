@@ -162,8 +162,23 @@ body {
   background: #7883f4;
 }
 
+.button.grey {
+  color: #3a3a3a;
+}
+
 .button.grey:hover {
   background: rgb(210,210,210);
+}
+
+/* main action (welcome window + new dialog): accent of the fork, 28.11.2026 */
+.button.accent {
+  background: #7c6aef;
+  color: #fff;
+  font-weight: 600;
+}
+
+.button.accent:hover {
+  background: #8b7bf2;
 }
 
 .button-grid {
@@ -182,6 +197,10 @@ body {
   display: flex;
   justify-content: space-between;
   gap: 15px;
+}
+
+.recent:empty {
+  display: none; /* no recent documents: no empty heading pushing the welcome text around */
 }
 
 .recent {
@@ -261,12 +280,15 @@ h2 {
 #welcome {
   color: black;
   margin: 0 40px;
-  font-size: 21px;
+  font-size: 18px;
   font-weight: 100;
   opacity: 0.8;
-  margin-top: -20px; /* offset for empty .recent */
-  margin-bottom: -20px; /* offset for #recent padding */
-  line-height: 1.2;
+  margin-top: 28px; /* clear gap under the title (was -20px, text slid up under the heading) */
+  line-height: 1.3;
+}
+
+#welcome p {
+  margin: 0 0 12px;
 }
 
 #new-window {
