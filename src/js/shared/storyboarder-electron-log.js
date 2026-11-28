@@ -12,16 +12,19 @@ function configureElectronLog (log) {
   // - https://github.com/megahertz/electron-log/issues/194#issuecomment-628492930
   log.transports.file.fileName = 'log.log'
 
-  // Windows (renderer) write into the same file as the main process: <userData>/logs/log.log.
-  // On their own they resolve the folder from the app name, which differs from userData when the
-  // app runs with --user-data-dir (test instances then wrote into the real user's log).
-  if (process.type === 'renderer') {
-    try {
-      const path = require('path')
-      const userData = require('@electron/remote').app.getPath('userData')
-      if (userData) log.transports.file.resolvePath = () => path.join(userData, 'logs', 'log.log')
-    } catch (err) {}
-  }
+  // All processes write into <userData>/logs/log.log, i.e. the own settings folder
+  // "Storyboarder Extended" (or the folder given with --user-data-dir).
+  // On its own electron-log resolves the folder from the app name it finds in a package.json,
+  // which in the packaged app and with --user-data-dir did not match userData
+  // (installed build wrote no log at all, test instances wrote into the real user's log).
+  try {
+    const path = require('path')
+    const app = process.type === 'renderer'
+      ? require('@electron/remote').app
+      : require('electron').app
+    const userData = app && app.getPath('userData')
+    if (userData) log.transports.file.resolvePath = () => path.join(userData, 'logs', 'log.log')
+  } catch (err) {}
 
   return log
 }
