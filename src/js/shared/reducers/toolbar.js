@@ -35,8 +35,10 @@ const initialState = {
     'pencil': {
       name: 'pencil',
       color: 0x121212,
-      size: 4,
-      nodeOpacity: 0.45,
+      // start pencil: bold and dark (was size 4 / node opacity 0.45 = thin light grey line on the
+      // scaled-down board, UI-Kritik 28.11.); saved sizes in the preferences still win
+      size: 12,
+      nodeOpacity: 1.0,
       strokeOpacity: 1.0,
       palette: [0x373737, 0x223131, 0x121212],
 
