@@ -124,14 +124,14 @@
     },
     "fileAssociations": {
       "ext": "storyboarder",
-      "name": "Storyboarder file",
+      "name": "Storyboarder Extended file",
       "icon": "build/fileassociation/file"
     },
     "protocols": [
       {
-        "name": "Storyboarder",
+        "name": "Storyboarder Extended",
         "schemes": [
-          "storyboarder"
+          "storyboarder-extended"
         ]
       }
     ],
