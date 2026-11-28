@@ -3,52 +3,50 @@
   <head>
     <meta charset="UTF-8">
     <link rel="stylesheet" href="./css/fonts.css">
+    <link rel="stylesheet" href="./css/tokens.css">
+    <link rel="stylesheet" href="./css/dialog.css">
+    <link rel="stylesheet" href="./css/blocks.css">
     <link rel="stylesheet" href="./css/welcome.css">
     <title>Welcome – Storyboarder Extended</title>
   </head>
-  <body style="">
-    <div id="drag-handle"></div>
-    <div id="side">
-      <div id="close-button">&#10005;</div>
-      <div class="side-body">
-        <div class="side-name">Storyboarder Extended</div>
-        <p>Based on <a href="https://wonderunit.com/storyboarder" data-external>Storyboarder</a> by <a href="https://wonderunit.com" data-external>Wonder Unit</a>.</p>
-        <p class="side-muted">Free and open. Storyboarder Extended is an independent fork and is not affiliated with Wonder Unit.</p>
-        <div class="side-link" id="about-link">About Storyboarder Extended</div>
-      </div>
-    </div>
-    <div id="content">
-      <div class="title">
-        <div class="logo">
-          <img src='./img/logoicon.png' draggable="false">
+  <body>
+    <div id="icons"></div>
+    <div class="win">
+      <aside class="rail">
+        <div class="logo drag">
+          <svg><use href="#icon-storyboarderlogo"/></svg>
+          <div><b>Storyboarder</b><span>Extended</span></div>
         </div>
-        <div class="text">
-          <div>VERSION<span data-js='version-number'></span></div>
-          <h1>Storyboarder <span class="title-ext">Extended</span></h1>
-          <div></div>
+        <div class="go">
+          <button type="button" class="btn primary" id="new-storyboard"><svg class="ico"><use href="#icon-add"/></svg><span data-i18n>New storyboard</span><em>Ctrl+N</em></button>
+          <p>Starts untitled. Name it when you save.</p>
+          <button type="button" class="btn" id="open-storyboard"><svg class="ico"><use href="#icon-boardfile"/></svg><span>Open…</span><em>Ctrl+O</em></button>
+          <button type="button" class="btn" id="from-script"><svg class="ico"><use href="#icon-scriptfile"/></svg><span>From script…</span></button>
         </div>
-      </div>
-      <div class="recent-container">
-        <span class="recent"></span>
-        <div id="recent">
-          <div id="welcome">
-            <p id="welcome-line-1">Storyboarder Extended simply allows you to visually board your stories as fast as you possibly can.</p>
+        <div class="links">
+          <a href="#" id="getting-started">Getting started</a>
+          <a href="#" id="new-aspect">New with aspect ratio…</a>
+          <a href="#" id="preferences-link">Preferences</a>
+          <a href="#" id="about-link">About Storyboarder Extended</a>
+        </div>
+        <div class="fine">
+          Based on <a href="https://wonderunit.com/storyboarder" data-external>Storyboarder</a> by <a href="https://wonderunit.com" data-external>Wonder Unit</a>. Independent fork, not affiliated with Wonder Unit. Free and open.
+          <span class="v" data-js="version-number"></span>
+        </div>
+      </aside>
 
-            <p id="welcome-line-2">Either work from a written story, or create a completely new board file. Create a board, draw in it, create a board, draw in it, and start to see your story come to life. You can also print out worksheets, draw on them, and easily import them.</p>
+      <main class="stage">
+        <div class="head drag"><h2>Storyboards</h2><span class="n" id="sb-count"></span><span class="sort">Last opened</span></div>
+        <div class="scroll" id="storyboards"></div>
+      </main>
 
-            <p id="welcome-line-3">Let's get started...</p>
-          </div>
+      <aside class="bin">
+        <div class="head drag"><h2>Building blocks</h2><span class="n" id="bb-count"></span><span class="sort">By kind</span>
+          <button type="button" id="close-button" title="Close">&#10005;</button>
         </div>
-      </div>
-      <div class="button-grid">
-        <div>
-          <div class="button grey" id="getting-started">Getting started…</div>
-        </div>
-        <div>
-          <div class="button grey" id="open-storyboard">Open…</div>
-          <div class="button accent" id="new-storyboard">Create New Storyboard…</div>
-        </div>
-      </div>
+        <label class="filter"><svg class="ico" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5l3.5 3.5" stroke="currentColor" stroke-width="1.5"/></svg><input id="bb-filter" type="text" placeholder="Filter blocks" spellcheck="false"></label>
+        <div class="scroll" id="blocks"></div>
+      </aside>
     </div>
   </body>
   <script>

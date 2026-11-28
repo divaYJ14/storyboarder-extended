@@ -1,7 +1,10 @@
+// Start window (28.11.): actions on the left, storyboards in the middle, building blocks on the right.
+// Layout after planung/mockups/startfenster-vergleich/kombi-v2-a.html, styles in css/welcome.css.
 // unhandled errors: log with stack + error dialog (like the main window)
 require('../shared/catch-renderer-errors').catchRendererErrors('Welcome window')
 const {ipcRenderer, shell} = require('electron')
 const remote = require('@electron/remote')
+const fs = require('fs')
 const path = require('path')
 const moment = require('moment')
 const menu = require('../menu')
@@ -9,8 +12,26 @@ const sfx = require('../wonderunit-sound')
 const prefsModule = require('@electron/remote').require('./prefs')
 const log = require('../shared/storyboarder-electron-log')
 const pkg = require('../../../package.json')
+const buildingBlocks = require('../shared/building-blocks')
+const blockDialogs = require('./block-dialogs')
 
-//#region Localization 
+const $ = sel => document.querySelector(sel)
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+const fileUrl = p => 'file:///' + p.split(path.sep).map(encodeURIComponent).join('/').replace(/^([A-Za-z])%3A/, '$1:')
+const fmtDuration = blockDialogs.fmtDuration
+const fmtDate = t => {
+  if (!t) return ''
+  const m = moment(t)
+  return moment().diff(m, 'days') < 7 ? m.fromNow() : m.format(moment().year() === m.year() ? 'D MMM' : 'D MMM YYYY')
+}
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
+
+// icons: the sprite inline, so <use href="#icon-…"> works and --color1/--color2 apply
+try {
+  $('#icons').innerHTML = fs.readFileSync(path.join(__dirname, '..', '..', 'img', 'symbol-defs.svg'), 'utf8')
+} catch (err) { log.warn('welcome: icons not loaded', err) }
+
+//#region Localization
 const i18n = require('../services/i18next.config')
 remote.getCurrentWindow().on('focus', () => {
   menu.setWelcomeMenu(i18n)
@@ -25,19 +46,10 @@ i18n.on('loaded', (loaded) => {
   i18n.off('loaded')
 })
 
+// only texts that exist in the translations; the new labels stay English like the rest of the fork's UI
 const updateHTMLText = () => {
-  // heading only above an actual list; with no recent documents it would overlap the welcome text
-  const recentDocs = prefsModule.getPrefs('welcome')['recentDocuments']
-  document.querySelector('.recent').innerHTML = (recentDocs && recentDocs.length) ? i18n.t("welcome-window.recentStoryboards") : ''
-  document.querySelector('#getting-started').innerHTML = i18n.t("menu.help.getting-started")
-  document.querySelector('#new-storyboard').innerHTML = i18n.t("welcome-window.new-storyboard")
-  document.querySelector('#open-storyboard').innerHTML = i18n.t("menu.file.open")
-  let welcomeLine1 = document.querySelector('#welcome-line-1')
-  if(welcomeLine1) welcomeLine1.innerHTML = i18n.t("welcome-window.welcome-line-1")
-  let welcomeLine2 = document.querySelector('#welcome-line-2')
-  if(welcomeLine2) welcomeLine2.innerHTML = i18n.t("welcome-window.welcome-line-2")
-  let welcomeLine3 = document.querySelector('#welcome-line-3')
-  if(welcomeLine3) welcomeLine3.innerHTML = i18n.t("welcome-window.welcome-line-3")
+  const t = (key, fallback) => { const v = i18n.t(key); return v && v !== key ? v : fallback }
+  $('#getting-started').textContent = t("menu.help.getting-started", 'Getting started')
 }
 
 const changeLanguage = (lng) => {
@@ -84,84 +96,314 @@ const onFileDrop = e => {
   }
 }
 
-let updateRecentDocuments = () => {
-  let count = 0
-  let html = []
-
-  let recentDocuments = prefsModule.getPrefs('welcome')['recentDocuments']
-  console.log(recentDocuments)
-  if (recentDocuments && recentDocuments.length>0) {
-    for (var recentDocument of recentDocuments) {
-      html.push(`<div class="recent-item" data-filename="${recentDocument.filename}"><img src="./img/fileicon.png" draggable="false"><div class="text">`)
-      let filename = recentDocument.filename.split(path.sep)
-      filename = filename[filename.length-1]
-      html.push(`<h2>${recentDocument.title}</h2>`)
-
-      let lastUpdated = moment(recentDocument.time).fromNow().toUpperCase()
-      html.push(lastUpdated) // `// ${util.msToTime(recentDocument.totalMovieTime)} / ${recentDocument.totalPageCount} PAGES / ${String(recentDocument.totalWordCount).replace(/\B(?=(\d{3})+(?!\d))/g, ",")} WORDS`)
-
-      html.push('</div></div>')
-      count++
+//#region Hover preview: cycles through images like a GIF, counter "2/3", progress bar
+let hoverStop = null
+const startPreview = (el, { images, step = 700, onStep }) => {
+  stopPreview()
+  el.classList.add('is-hover')
+  const img = el.querySelector('.img img, .th img')
+  const of = el.querySelector('.of')
+  const prog = el.querySelector('.prog')
+  const n = images.length
+  const segs = Math.min(n, 12) // more than 12 marks would be unreadable; the counter stays exact
+  if (prog) prog.innerHTML = '<s></s>'.repeat(segs)
+  const first = img ? img.getAttribute('src') : null
+  let i = 0
+  let timer = null
+  const show = () => {
+    if (img && images[i]) img.src = images[i]
+    if (of) of.textContent = `${i + 1}/${n}`
+    if (prog) {
+      const cur = Math.min(segs - 1, Math.floor(i * segs / n))
+      ;[...prog.children].forEach((s, k) => {
+        s.className = k < cur ? 'done' : (k === cur ? 'cur' : '')
+        s.style.setProperty('--dur', step + 'ms')
+      })
+      // restart the fill animation of the current mark
+      const s = prog.children[cur]
+      if (s) { s.classList.remove('cur'); void s.offsetWidth; s.classList.add('cur') }
     }
-    document.querySelector('#recent').innerHTML = html.join('')
-    document.querySelector('.recent').innerHTML = i18n.t("welcome-window.recentStoryboards")
-    let recentDivs = document.querySelector("#recent").children
-    for (var i = 0; i < recentDivs.length; i++) {
-      recentDivs[i].onclick = (e)=>{
-        console.log(e.currentTarget.dataset.filename)
-        ipcRenderer.send('openFile', e.currentTarget.dataset.filename)
-      }
-      recentDivs[i].addEventListener("mouseenter", ()=>{sfx.rollover()})
-      recentDivs[i].addEventListener("pointerdown", ()=>{sfx.down()})
-    }
+    if (onStep) onStep(i)
   }
-  document.querySelector('#recent').scrollTop = 0
+  show()
+  if (n > 1) {
+    timer = setInterval(() => { i = (i + 1) % n; show() }, step)
+  }
+  hoverStop = () => {
+    clearInterval(timer)
+    el.classList.remove('is-hover')
+    if (img && first) img.src = first
+    if (onStep) onStep(-1)
+  }
 }
+const stopPreview = () => { if (hoverStop) { const f = hoverStop; hoverStop = null; f() } }
+//#endregion
+
+//#region Storyboards (recent documents)
+// summary of a .storyboarder file: boards, duration, posterframes, shots; fountain: first storyboard of its folder
+const readStoryboard = filename => {
+  let file = filename
+  if (path.extname(filename) === '.fountain') {
+    const dir = path.join(path.dirname(filename), 'storyboards')
+    let found = null
+    try {
+      for (const sub of fs.readdirSync(dir)) {
+        const sb = fs.readdirSync(path.join(dir, sub)).find(f => f.endsWith('.storyboarder'))
+        if (sb) { found = path.join(dir, sub, sb); break }
+      }
+    } catch (err) {}
+    if (!found) return { script: true, boards: [], duration: 0, images: [] }
+    file = found
+  }
+  try {
+    const data = JSON.parse(fs.readFileSync(file, 'utf8'))
+    const imagesDir = path.join(path.dirname(file), 'images')
+    const timing = Number(data.defaultBoardTiming || 2000)
+    const boards = (data.boards || []).map(b => ({
+      shot: b.shot || '',
+      newShot: !!b.newShot,
+      duration: b.duration != null ? Number(b.duration) : timing,
+      // posterframe, else the thumbnail (projects never opened in this version have no posterframes)
+      poster: [b.url.replace(/\.png$/, '-posterframe.jpg'), b.url.replace(/\.png$/, '-thumbnail.png')]
+        .map(n => path.join(imagesDir, n)).find(p => fs.existsSync(p)) || ''
+    }))
+    const images = boards.map(b => b.poster).filter(Boolean).map(fileUrl)
+    return { script: path.extname(filename) === '.fountain', boards, images, duration: boards.reduce((s, b) => s + b.duration, 0) }
+  } catch (err) {
+    return { missing: !fs.existsSync(file), boards: [], duration: 0, images: [] }
+  }
+}
+
+const posterHtml = (doc, info, big) => {
+  const img = info.images[0]
+  const meta = info.missing
+    ? '<span>File not found</span>'
+    : info.script && !info.boards.length
+      ? '<span>Script, no boards yet</span>'
+      : `<span>${plural(info.boards.length, 'board')}</span><span>${fmtDuration(info.duration)}</span>`
+  let track = ''
+  if (big && info.boards.length) {
+    const total = info.duration || 1
+    track = '<div class="track">' + info.boards.map((b, k) =>
+      `<i class="${b.newShot || k === 0 ? 'sc' : ''}" style="flex:${Math.max(b.duration, 1)} 1 0" data-k="${k}">${esc(b.shot)}</i>`).join('') +
+      '<span class="ph"></span></div>'
+  }
+  return `<div class="p${big ? ' big' : ''}" tabindex="0" data-filename="${esc(doc.filename)}" title="${esc(doc.filename)}">` +
+    `<div class="img${img ? '' : ' empty'}">${img ? `<img src="${esc(img)}" draggable="false">` : `<svg><use href="#${info.script ? 'icon-scriptfile' : 'icon-boardfile'}"/></svg>`}` +
+    `<span class="of"></span><div class="prog"></div>${big ? '<span class="badge-tc"></span>' : ''}</div>` +
+    track +
+    `<div class="n1"><b>${esc(doc.title || path.basename(doc.filename))}</b></div>` +
+    `<div class="f">${meta}<span class="dt">${esc(fmtDate(doc.time))}</span></div></div>`
+}
+
+let updateRecentDocuments = () => {
+  const recentDocuments = (prefsModule.getPrefs('welcome')['recentDocuments'] || []).filter(d => d && d.filename)
+  const host = $('#storyboards')
+  $('#sb-count').textContent = recentDocuments.length || ''
+  if (!recentDocuments.length) {
+    host.innerHTML = `<p class="hint empty" style="margin:0 24px">No storyboards yet. Start with <b>New storyboard</b> or open an existing one.</p>`
+    return
+  }
+  const infos = recentDocuments.map(d => readStoryboard(d.filename))
+  host.innerHTML = '<div class="posters">' + recentDocuments.map((d, k) => posterHtml(d, infos[k], k === 0)).join('') + '</div>'
+  host.querySelectorAll('.p').forEach((el, k) => {
+    const info = infos[k]
+    el.addEventListener('click', () => ipcRenderer.send('openFile', el.dataset.filename))
+    el.addEventListener('keydown', e => { if (e.key === 'Enter') ipcRenderer.send('openFile', el.dataset.filename) })
+    el.addEventListener('pointerdown', () => sfx.down())
+    el.addEventListener('mouseenter', () => {
+      sfx.rollover()
+      if (!info.images.length) return
+      const big = el.classList.contains('big')
+      // hero: every board, playhead and timecode follow; grid: up to 12 boards spread over the storyboard
+      let images = info.images
+      if (!big && images.length > 12) images = Array.from({ length: 12 }, (_, j) => info.images[Math.floor(j * info.images.length / 12)])
+      const ticks = big ? [...el.querySelectorAll('.track i')] : []
+      const ph = big ? el.querySelector('.track .ph') : null
+      const tc = big ? el.querySelector('.badge-tc') : null
+      const withImg = info.boards.map((b, j) => j).filter(j => info.boards[j].poster)
+      startPreview(el, {
+        images,
+        step: big ? 650 : 700,
+        onStep: i => {
+          if (!big) return
+          ticks.forEach(t => t.classList.remove('on'))
+          if (i < 0) return
+          const j = withImg[i]
+          if (ticks[j]) {
+            ticks[j].classList.add('on')
+            ph.style.left = ticks[j].offsetLeft + 'px'
+          }
+          const start = info.boards.slice(0, j).reduce((s, b) => s + b.duration, 0)
+          tc.textContent = `${fmtDuration(start)} / ${fmtDuration(info.duration)}`
+        }
+      })
+    })
+    el.addEventListener('mouseleave', stopPreview)
+  })
+  host.scrollTop = 0
+}
+//#endregion
+
+//#region Building blocks
+const userDataPath = remote.app.getPath('userData')
+const COLLAPSED = 4
+const expanded = new Set()
+let blocks = []
+
+const blockHtml = b => {
+  const k = buildingBlocks.kindOf(b.kind)
+  const posters = buildingBlocks.posterframes(userDataPath, b)
+  const src = b.source && b.source.title
+  return `<div class="b" tabindex="0" data-id="${esc(b.id)}" data-search="${esc((b.name + ' ' + (src || '') + ' ' + k.label).toLowerCase())}">` +
+    `<div class="th">${posters[0] ? `<img src="${esc(fileUrl(posters[0]))}" draggable="false">` : ''}<span class="of"></span><div class="prog"></div>` +
+    `<span class="kind k-${k.id}"></span>` +
+    `<button type="button" class="ins" title="Insert into the open storyboard (or a new one)"><svg class="ico"><use href="#icon-add"/></svg>Insert</button></div>` +
+    `<div class="t"><b title="${esc(b.name)}">${esc(b.name)}</b><em>${fmtDuration(b.duration)}</em></div>` +
+    `<div class="m">${plural(b.boards.length, 'board')}${src ? ' · from ' + esc(src) : ''}</div></div>`
+}
+
+const renderBlocks = () => {
+  const host = $('#blocks')
+  const q = $('#bb-filter').value.trim().toLowerCase()
+  $('#bb-count').textContent = blocks.length || ''
+  if (!blocks.length) {
+    host.innerHTML = `<p class="hint empty">Select boards in the timeline and choose <b>Save as Building Block…</b> to keep a moment for later.</p>`
+    return
+  }
+  const groups = buildingBlocks.KINDS
+    .map(k => ({ k, items: blocks.filter(b => buildingBlocks.kindOf(b.kind).id === k.id) }))
+    .filter(g => g.items.length)
+  host.innerHTML = groups.map(({ k, items }) =>
+    `<section data-kind="${k.id}"><div class="grp"><svg class="ico k-${k.id}"><use href="#${k.icon}"/></svg><b>${esc(k.label)}</b><span>${items.length}</span></div>` +
+    `<div class="blocks">${items.map(blockHtml).join('')}</div>` +
+    `<button type="button" class="more" hidden></button></section>`).join('') +
+    `<p class="hint">Right-click a block to rename or delete it.</p>`
+  applyFilter(q)
+  host.querySelectorAll('.b').forEach(el => {
+    const id = el.dataset.id
+    const block = blocks.find(b => b.id === id)
+    el.querySelector('.ins').addEventListener('click', e => { e.stopPropagation(); insertBlock(id) })
+    el.addEventListener('dblclick', () => insertBlock(id))
+    el.addEventListener('keydown', e => { if (e.key === 'Enter') insertBlock(id) })
+    el.addEventListener('mouseenter', () => {
+      const images = buildingBlocks.posterframes(userDataPath, block).map(fileUrl)
+      if (images.length) startPreview(el, { images, step: 700 })
+      else el.classList.add('is-hover')
+    })
+    el.addEventListener('mouseleave', () => { stopPreview(); el.classList.remove('is-hover') })
+    el.addEventListener('contextmenu', e => { e.preventDefault(); blockMenu(e.clientX, e.clientY, block) })
+  })
+  host.querySelectorAll('section').forEach(sec => {
+    sec.querySelector('.more').addEventListener('click', () => {
+      const kind = sec.dataset.kind
+      if (expanded.has(kind)) expanded.delete(kind); else expanded.add(kind)
+      applyFilter($('#bb-filter').value.trim().toLowerCase())
+    })
+  })
+}
+
+// filter by name / origin / kind; per kind only the first 4 unless "Show all" (a filter shows every hit)
+const applyFilter = q => {
+  $('#blocks').querySelectorAll('section').forEach(sec => {
+    const items = [...sec.querySelectorAll('.b')]
+    const hits = items.filter(el => !q || el.dataset.search.includes(q))
+    const open = q || expanded.has(sec.dataset.kind)
+    items.forEach(el => { el.hidden = !hits.includes(el) || (!open && hits.indexOf(el) >= COLLAPSED) })
+    sec.hidden = !hits.length
+    const more = sec.querySelector('.more')
+    more.hidden = !!q || hits.length <= COLLAPSED
+    more.textContent = expanded.has(sec.dataset.kind) ? 'Show fewer' : `Show all ${hits.length}`
+  })
+}
+
+const loadBlocks = () => {
+  try { blocks = buildingBlocks.list(userDataPath) } catch (err) { log.error(err); blocks = [] }
+  renderBlocks()
+}
+
+const insertBlock = id => {
+  sfx.positive()
+  ipcRenderer.send('blocks:insert', id)
+}
+
+let ctxEl = null
+const closeMenu = () => { if (ctxEl) { ctxEl.remove(); ctxEl = null } }
+const blockMenu = (x, y, block) => {
+  closeMenu()
+  ctxEl = document.createElement('div')
+  ctxEl.className = 'ctx'
+  ctxEl.innerHTML = `<button type="button" data-a="insert">Insert</button><hr><button type="button" data-a="rename">Rename…</button><button type="button" data-a="delete" class="danger">Delete…</button>`
+  document.body.appendChild(ctxEl)
+  const r = ctxEl.getBoundingClientRect()
+  ctxEl.style.left = Math.min(x, window.innerWidth - r.width - 4) + 'px'
+  ctxEl.style.top = Math.min(y, window.innerHeight - r.height - 4) + 'px'
+  ctxEl.addEventListener('click', async e => {
+    const a = e.target.dataset.a
+    if (!a) return
+    closeMenu()
+    if (a === 'insert') insertBlock(block.id)
+    if (a === 'rename') {
+      const name = await blockDialogs.renameDialog({ name: block.name })
+      if (name) { buildingBlocks.rename(userDataPath, block.id, name); loadBlocks() }
+    }
+    if (a === 'delete') {
+      const ok = await blockDialogs.confirmDialog({
+        title: 'Delete Building Block',
+        message: `Delete “${block.name}” (${plural(block.boards.length, 'board')}) from the library? Storyboards that already use it keep their boards. This cannot be undone.`,
+        confirmLabel: 'Delete',
+        danger: true
+      })
+      if (ok) { buildingBlocks.remove(userDataPath, block.id); sfx.negative(); loadBlocks() }
+    }
+  })
+}
+window.addEventListener('pointerdown', e => { if (ctxEl && !ctxEl.contains(e.target)) closeMenu() })
+window.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu() })
+window.addEventListener('blur', closeMenu)
+
+$('#bb-filter').addEventListener('input', e => applyFilter(e.target.value.trim().toLowerCase()))
+ipcRenderer.on('buildingBlocksChanged', loadBlocks)
+//#endregion
 
 updateRecentDocuments()
+loadBlocks()
 
-document.querySelector('#close-button').onclick = () => {
-  console.log('close')
-  let window = remote.getCurrentWindow()
-  window.close()
+$('#close-button').onclick = () => {
+  remote.getCurrentWindow().close()
 }
 
-// Storyboarder Extended: instead of Wonder Unit's promo iframe, our own section
-// with attribution. Links open in the default browser.
-document.querySelectorAll('#side a[data-external]').forEach(element => {
+// attribution links open in the default browser
+document.querySelectorAll('a[data-external]').forEach(element => {
   element.onclick = e => {
     e.preventDefault()
     shell.openExternal(e.currentTarget.href)
   }
   element.addEventListener('mouseover', () => { sfx.rollover() })
 })
-document.querySelector('#about-link').onclick = () => {
-  ipcRenderer.send('about:open')
+
+const once = (el, fn) => () => {
+  el.style.pointerEvents = 'none'
+  setTimeout(() => { el.style.pointerEvents = '' }, 1000)
+  fn()
+}
+const actions = {
+  '#new-storyboard': ['positive', () => ipcRenderer.send('newStoryboard')],
+  '#open-storyboard': ['down', () => ipcRenderer.send('openDialogue')],
+  '#from-script': ['down', () => ipcRenderer.send('importScriptDialogue')],
+  '#new-aspect': ['down', () => ipcRenderer.send('openNewWindow')],
+  '#preferences-link': ['down', () => ipcRenderer.send('openPreferences')],
+  '#about-link': ['down', () => ipcRenderer.send('about:open')],
+  '#getting-started': ['down', () => shell.openExternal("https://wonderunit.com/storyboarder/faq/#How-do-I-get-started")]
+}
+for (const [sel, [sound, fn]] of Object.entries(actions)) {
+  const el = $(sel)
+  el.addEventListener('click', e => { e.preventDefault(); once(el, fn)() })
+  el.addEventListener('mouseover', () => sfx.rollover())
+  el.addEventListener('pointerdown', () => sfx[sound]())
 }
 
-document.querySelector('#getting-started').onclick = event => {
-  event.preventDefault()
-  shell.openExternal("https://wonderunit.com/storyboarder/faq/#How-do-I-get-started")
-}
-
-document.querySelector('#open-storyboard').onclick = ()=> {
-  document.querySelector('#open-storyboard').style.pointerEvents = 'none'
-  setTimeout(()=>{document.querySelector('#open-storyboard').style.pointerEvents = 'auto'}, 1000)
-  ipcRenderer.send('openDialogue')
-}
-
-document.querySelector('#new-storyboard').onclick = ()=> {
-  ipcRenderer.send('openNewWindow')
-}
-
-document.querySelector('#getting-started').addEventListener("mouseover", ()=>{sfx.rollover()})
-document.querySelector('#open-storyboard').addEventListener("mouseover", ()=>{sfx.rollover()})
-document.querySelector('#new-storyboard' ).addEventListener("mouseover", ()=>{sfx.rollover()})
-document.querySelector('#getting-started').addEventListener("pointerdown", ()=>{sfx.error()})
-document.querySelector('#open-storyboard').addEventListener("pointerdown", ()=>{sfx.down()})
-document.querySelector('#new-storyboard' ).addEventListener("pointerdown", ()=>{sfx.positive()})
-
-document.querySelector("span[data-js='version-number']").innerHTML = ` v${pkg.version}`
+document.querySelector("[data-js='version-number']").textContent = `Version ${pkg.version}`
 
 ipcRenderer.on('playsfx', (event, args)=>{
   switch (args) {
@@ -190,3 +432,5 @@ window.ondragover = () => { return false }
 window.ondragleave = () => { return false }
 window.ondragend = () => { return false }
 window.ondrop = onFileDrop
+
+window.__welcome = { loadBlocks, updateRecentDocuments, startPreview, stopPreview }

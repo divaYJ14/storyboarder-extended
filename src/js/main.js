@@ -525,13 +525,17 @@ let openNewWindow = () => {
 }
 
 let openWelcomeWindow = () => {
+  // start window (28.11.): storyboards + building blocks, resizable
   welcomeWindow = new BrowserWindow({
-    width: 900,
-    height: 600,
+    width: 1280,
+    height: 800,
+    minWidth: 1000,
+    minHeight: 640,
     center: true,
     show: false,
-    resizable: false,
+    resizable: true,
     frame: false,
+    backgroundColor: '#1f1f1f',
     webPreferences: {
       webSecurity: false,
       nodeIntegration: true,
@@ -1608,6 +1612,25 @@ ipcMain.on('createNew', (e, aspectRatio) => {
 })
 
 ipcMain.on('newStoryboard', () => newStoryboardNow())
+
+// start window (28.11.): preferences, building blocks
+ipcMain.on('openPreferences', () => preferencesUI.show())
+ipcMain.on('buildingBlocksChanged', () => {
+  if (welcomeWindow && !welcomeWindow.isDestroyed()) welcomeWindow.webContents.send('buildingBlocksChanged')
+})
+// "Insert" in the start window: into the open storyboard, otherwise into a new untitled one
+let pendingBlockId = null
+ipcMain.on('blocks:insert', (event, id) => {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('insertBuildingBlock', id)
+    if (mainWindow.isMinimized()) mainWindow.restore()
+    mainWindow.show()
+    mainWindow.focus()
+  } else {
+    pendingBlockId = id
+    newStoryboardNow()
+  }
+})
 menuBus.on('newStoryboard', () => newStoryboardNow())
 
 ipcMain.on('openNewWindow', (e, arg)=> {
@@ -1759,6 +1782,12 @@ ipcMain.on('workspaceReady', event => {
     setTimeout(()=> {mainWindow.show()}, 1000)
   } else {
     mainWindow.show()
+  }
+
+  if (pendingBlockId) {
+    const id = pendingBlockId
+    pendingBlockId = null
+    setTimeout(() => { mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents.send('insertBuildingBlock', id, { replaceEmpty: true }) }, 600)
   }
 
   // only after the workspace is ready will it start getting future focus events

@@ -153,4 +153,16 @@ const pickDialog = ({ blocks, thumbOf }) => {
   })
 }
 
-module.exports = { saveDialog, pickDialog, renameDialog, fmtDuration }
+// confirmDialog({ title, message, confirmLabel, danger }) -> Promise<boolean>
+const confirmDialog = ({ title, message, confirmLabel = 'OK', danger = false }) =>
+  modal({
+    title,
+    bodyHtml: `<p>${esc(message)}</p>`,
+    buttons: [
+      { label: 'Cancel', value: false },
+      { label: confirmLabel, value: true, kind: danger ? 'danger' : 'primary' }
+    ],
+    primaryValue: () => true
+  }).then(v => v === true)
+
+module.exports = { saveDialog, pickDialog, renameDialog, confirmDialog, fmtDuration }
