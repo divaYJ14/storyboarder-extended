@@ -96,6 +96,31 @@ const Editor = React.memo(({
   const viewportAreaRef = useRef(null)
   const topdownOverlayRef = useRef(null)
 
+  // Left panel (scene list) resize, width kept per viewer in localStorage
+  const [leftPanelWidth, setLeftPanelWidth] = useState(() => {
+    try { const w = parseInt(localStorage.getItem('sg-left-panel-width'), 10); if (w >= 180 && w <= 480) return w } catch (e) {}
+    return 240
+  })
+  const onLeftPanelResizeStart = useCallback((e) => {
+    e.preventDefault()
+    const startX = e.clientX
+    const startWidth = leftPanelWidth
+    let last = startWidth
+    document.body.classList.add('is-col-resizing')
+    const onMouseMove = (e) => {
+      last = Math.min(480, Math.max(180, startWidth + e.clientX - startX))
+      setLeftPanelWidth(last)
+    }
+    const onMouseUp = () => {
+      document.body.classList.remove('is-col-resizing')
+      try { localStorage.setItem('sg-left-panel-width', String(last)) } catch (e) {}
+      document.removeEventListener('mousemove', onMouseMove)
+      document.removeEventListener('mouseup', onMouseUp)
+    }
+    document.addEventListener('mousemove', onMouseMove)
+    document.addEventListener('mouseup', onMouseUp)
+  }, [leftPanelWidth])
+
   const onRightPanelResizeStart = useCallback((e) => {
     e.preventDefault()
     rightPanelResizing.current = true
@@ -294,7 +319,12 @@ const Editor = React.memo(({
           <div id="sg-main">
 
             {/* ─── LEFT PANEL: Scene Tree ─── */}
-            <div id="panel-left">
+            <div id="panel-left" style={{ width: leftPanelWidth }}>
+              <div
+                className="panel-resize-handle panel-resize-handle--right"
+                title="Drag to resize"
+                onMouseDown={onLeftPanelResizeStart}
+              />
               <div id="elements">
                 <ElementsPanel/>
               </div>

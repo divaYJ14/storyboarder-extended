@@ -3,55 +3,39 @@
   <head>
     <meta charset="UTF-8">
     <link rel="stylesheet" href="./css/fonts.css">
-    <link rel="stylesheet" href="./css/welcome.css">
+    <link rel="stylesheet" href="./css/tokens.css">
     <title>New</title>
-    
+
+    <!-- own dark styles (Kleinkram 28.11.): the dialog used the old welcome.css, which the new start
+         window replaced, so it fell back to browser defaults (serif, ragged breaks) -->
     <style>
-      #new-window {
-        line-height: 1.4;
-      }
+      html, body { margin: 0; height: 100%; }
+      body { background: var(--bg-1); color: var(--text); font-family: var(--font); font-size: 13px; -webkit-app-region: drag; user-select: none; }
+      #new-window { box-sizing: border-box; height: 100%; padding: 28px 32px 24px; line-height: 1.5; }
+      #close-button { position: absolute; top: 10px; right: 12px; width: 24px; height: 24px; line-height: 24px; text-align: center; border-radius: var(--r); color: var(--text-2); cursor: pointer; -webkit-app-region: no-drag; }
+      #close-button:hover { background: var(--bg-3); color: var(--text); }
+      .tab { display: none; }
+      h1 { margin: 8px 0 20px; font-size: 20px; font-weight: 700; line-height: 1.3; text-wrap: balance; max-width: 30em; }
+      h3 { margin: 0 0 6px; font-size: 14px; font-weight: 700; }
+      .flex-column { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+      .flex-column > .spacer { display: none; }
+      #script-based-description, #blank-description { display: block; font-size: 13px; color: var(--text-2); }
+      .buttons { margin-top: 24px; }
+      .button { -webkit-app-region: no-drag; display: block; box-sizing: border-box; height: 32px; line-height: 32px; padding: 0 14px; border-radius: var(--r); text-align: center; font-size: 13px; font-weight: 600; cursor: pointer; }
+      .button.grey { background: var(--bg-2); color: var(--text); }
+      .button.grey:hover { background: var(--bg-3); }
+      .button.accent { background: var(--accent-fill); color: #fff; }
+      .button.accent:hover { background: var(--accent-fill-hover); }
 
-      .tab {
-        display: none;
-      }
-
-      .examples {
-        display: grid;
-        grid-template-columns: repeat(7, 1fr);
-        grid-gap: 0;
-      }
-      .examples > div {
-        display: flex;
-        flex-direction: column;
-        justify-content: flex-end;
-        border-radius: 6px;
-        padding: 12px 6px;
-      }
-      .examples > div:hover {
-        background-color: #efefef;
-      }
-      .examples > div > div:not(:last-child) {
-        text-align: center;
-        font-size: 13px;
-        /*flex: 1;*/
-      }
-      .examples > div > div:last-child {
-        padding-top: 10px;
-        flex: 1;
-      }
-      .example-display {
-        background: #3a3a3a;
-        width: 100%;
-      }
-
-      #aspect-description {
-        font-size: 15px;
-      }
-
-      #script-based-description,
-      #blank-description {
-        font-size: 15px;
-      }
+      .examples { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; -webkit-app-region: no-drag; }
+      .examples > div { display: flex; flex-direction: column; justify-content: flex-end; border-radius: var(--r); padding: 10px 6px; cursor: pointer; }
+      .examples > div:hover { background-color: var(--bg-3); }
+      .examples > div > div:not(:last-child) { text-align: center; font-size: 12px; color: var(--text-2); white-space: nowrap; }
+      .examples > div > div:first-child { color: var(--text); font-weight: 600; }
+      .examples > div > div:last-child { padding-top: 10px; flex: 1; }
+      .example-display { background: var(--bg-0); border: 1px solid var(--line); width: 100%; box-sizing: border-box; }
+      .examples > div:hover .example-display { border-color: var(--accent); }
+      #aspect-description { margin: 20px 0 0; font-size: 13px; color: var(--text-2); }
     </style>
   </head>
   <body>
@@ -59,7 +43,7 @@
       <div id="close-button">&#10005;</div>
 
       <div class="tab">
-        <h1 style="margin-top: 50px; line-height: 1" id="creation-title">There are 2 ways to create a new storyboard. Which would you like?</h1>
+        <h1 id="creation-title">There are 2 ways to create a new storyboard. Which would you like?</h1>
 
         <div class="flex-column">
           <div class="column">
@@ -72,7 +56,7 @@
               or Final Draft (.fdx) format.
             </span>
           </div>
-          <div style="padding: 20px; width: 20px; align-self: center;"></div>
+          <div class="spacer"></div>
           <div class="column">
             <h3 id="blank-title">Blank Storyboard</h3>
             <span id="blank-description">
@@ -84,11 +68,11 @@
           </div>
         </div>
 
-        <div class="flex-column" style="margin-top: 40px;">
+        <div class="flex-column buttons">
           <div class="column">
             <div class="button grey" id="new-script">Select Script...</div>
           </div>
-          <div style="padding: 20px; width: 20px; align-self: center;"></div>
+          <div class="spacer"></div>
           <div class="column">
             <div class="button accent" id="new-blank">Create a blank...</div>
           </div>
@@ -96,7 +80,7 @@
       </div>
 
       <div class="tab">
-        <h1 style="margin-top: 50px;" id="aspect-title">What Aspect Ratio?</h1>
+        <h1 id="aspect-title">What Aspect Ratio?</h1>
 
         <div class="examples">
           <div class="example" data-aspect-ratio="2.39">
@@ -151,7 +135,7 @@
         </div>
 
 
-        <div style="margin-top: 1em;">
+        <div>
           <p id="aspect-description">
             The aspect ratio defines the size of your boards.<br/><br/>
             2.39:1 is the widest, like what you would watch in a movie.<br/>

@@ -22,6 +22,8 @@
   /* Signals, one meaning each */
   --accent: #7c6aef;                /* active, primary action, focus – use sparingly */
   --accent-soft: rgba(124,106,239,.22);
+  --accent-fill: #6b58e6;           /* accent behind white text: 5.0:1 (white on --accent is only 4.1:1) */
+  --accent-fill-hover: #5f4bdc;     /* hover of such buttons goes darker, not lighter (5.9:1) */
   --accent-text: #a99ff7;            /* accent as text/link on dark panels (--accent alone is only ~3.5:1) */
   --sel: #8d89cf;                   /* selected board / selection frame (original) */
   --rec: #e1392b;                   /* playhead, recording, delete, errors (original red) */

@@ -571,23 +571,19 @@ let openWelcomeWindow = () => {
   remoteMain.enable(newWindow.webContents)
   newWindow.loadURL(`file://${__dirname}/../new.html`)
 
-  let recentDocumentsCopy
+  // drop projects that no longer exist (upstream spliced the list it was iterating, which skipped
+  // the entry after each removed one, so some missing projects stayed; Kleinkram 28.11.)
   if (prefs.recentDocuments) {
-    let count = 0
-    recentDocumentsCopy = prefs.recentDocuments
-    for (var recentDocument of prefs.recentDocuments) {
+    const existing = prefs.recentDocuments.filter(recentDocument => {
       try {
         fs.accessSync(recentDocument.filename, fs.R_OK)
+        return true
       } catch (e) {
-        // It isn't accessible
-        // log.warn('Recent file no longer exists: ', recentDocument.filename)
-        recentDocumentsCopy.splice(count, 1)
+        return false
       }
-      count++
-    }
-    prefs.recentDocuments = recentDocumentsCopy
-
-    prefModule.set('recentDocuments', recentDocumentsCopy)
+    })
+    prefs.recentDocuments = existing
+    prefModule.set('recentDocuments', existing)
   }
 
   welcomeWindow.once('ready-to-show', () => {
@@ -629,7 +625,21 @@ const copyScriptToUntitled = filepath => {
 // recent list / welcome window: a script project is called like its script file
 const scriptMetadata = metadata => ({ ...(metadata || {}), title: path.basename(currentFile, path.extname(currentFile)) })
 
+// a project is open: ask it to close first and only go on once it really closed. Its close prompt
+// may say Cancel; then nothing may have changed yet – current file, script watcher, recent list,
+// imported script copy (Kleinkram 28.11.; loadStoryboarderWindow does the same for itself)
+const deferUntilProjectClosed = next => {
+  if (!mainWindow || mainWindow.isDestroyed()) return false
+  const state = projectWindowStates.get(mainWindow.webContents.id)
+  if (!state) return false
+  isLoadingProject = true
+  state.pendingLoad = next
+  mainWindow.close()
+  return true
+}
+
 let openFile = filepath => {
+  if (deferUntilProjectClosed(() => openFile(filepath))) return
   if (isNewScript(filepath)) {
     try {
       filepath = copyScriptToUntitled(filepath)
@@ -1088,6 +1098,8 @@ const ensureFountainSceneIds = (filePath, data) => {
 // saves there right away and moves to a place of the user's choice when it gets named
 // (click on the name at the bottom left, or File › Save As…).
 const createUntitledScene = aspectRatio => {
+  // Cancel in the open project's close prompt: no new folder, no recent entry, script state stays
+  if (deferUntilProjectClosed(() => createUntitledScene(aspectRatio))) return
   aspectRatio = Number(aspectRatio) || 16 / 9
   prefModule.set('lastAspectRatio', aspectRatio, true) // sync: two async writes of pref.json in a row can corrupt it
 
@@ -1701,6 +1713,13 @@ menuBus.on('toggleTimeline', () =>
 
 ipcMain.on('openFile', (e, arg)=> {
   openFile(arg)
+})
+
+// start window: "Remove" next to a storyboard that was not found
+ipcMain.on('recent:remove', (e, filename) => {
+  if (!filename) return
+  removeFromRecentDocs(filename)
+  if (welcomeWindow && !welcomeWindow.isDestroyed()) welcomeWindow.webContents.send('updateRecentDocuments')
 })
 
 

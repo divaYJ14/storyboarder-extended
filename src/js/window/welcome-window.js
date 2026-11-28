@@ -144,6 +144,7 @@ const stopPreview = () => { if (hoverStop) { const f = hoverStop; hoverStop = nu
 //#region Storyboards (recent documents)
 // summary of a .storyboarder file: boards, duration, posterframes, shots; fountain: first storyboard of its folder
 const readStoryboard = filename => {
+  if (!fs.existsSync(filename)) return { missing: true, boards: [], duration: 0, images: [] }
   let file = filename
   if (path.extname(filename) === '.fountain') {
     const dir = path.join(path.dirname(filename), 'storyboards')
@@ -175,15 +176,13 @@ const readStoryboard = filename => {
     const images = boards.map(b => b.poster).filter(Boolean).map(fileUrl)
     return { script: path.extname(filename) === '.fountain', boards, images, duration: boards.reduce((s, b) => s + b.duration, 0) }
   } catch (err) {
-    return { missing: !fs.existsSync(file), boards: [], duration: 0, images: [] }
+    return { script: path.extname(filename) === '.fountain', boards: [], duration: 0, images: [] }
   }
 }
 
 const posterHtml = (doc, info, big) => {
   const img = info.images[0]
-  const meta = info.missing
-    ? '<span>File not found</span>'
-    : info.script && !info.boards.length
+  const meta = info.script && !info.boards.length
       ? '<span>Script, no boards yet</span>'
       : `<span>${plural(info.boards.length, 'board')}</span><span>${fmtDuration(info.duration)}</span>`
   let track = ''
@@ -201,16 +200,32 @@ const posterHtml = (doc, info, big) => {
     `<div class="f">${meta}<span class="dt">${esc(fmtDate(doc.time))}</span></div></div>`
 }
 
+// storyboards whose file is gone: one quiet line each with "Remove", below the grid (Kleinkram 28.11.)
+const missingHtml = docs => !docs.length ? '' :
+  '<div class="missing"><div class="missing__head">Not found</div>' + docs.map(d =>
+    `<div class="missing__row" title="${esc(d.filename)}"><b>${esc(d.title || path.basename(d.filename))}</b>` +
+    `<span>${esc(d.filename)}</span><button type="button" data-remove="${esc(d.filename)}">Remove</button></div>`).join('') + '</div>'
+
 let updateRecentDocuments = () => {
-  const recentDocuments = (prefsModule.getPrefs('welcome')['recentDocuments'] || []).filter(d => d && d.filename)
+  const all = (prefsModule.getPrefs('welcome')['recentDocuments'] || []).filter(d => d && d.filename)
   const host = $('#storyboards')
+  const allInfos = all.map(d => readStoryboard(d.filename))
+  // the large picture is the newest storyboard that still exists
+  const recentDocuments = all.filter((d, k) => !allInfos[k].missing)
+  const infos = allInfos.filter(i => !i.missing)
+  const missing = all.filter((d, k) => allInfos[k].missing)
   $('#sb-count').textContent = recentDocuments.length || ''
-  if (!recentDocuments.length) {
-    host.innerHTML = `<p class="hint empty" style="margin:0 24px">No storyboards yet. Start with <b>New storyboard</b> or open an existing one.</p>`
-    return
-  }
-  const infos = recentDocuments.map(d => readStoryboard(d.filename))
-  host.innerHTML = '<div class="posters">' + recentDocuments.map((d, k) => posterHtml(d, infos[k], k === 0)).join('') + '</div>'
+  host.innerHTML = (recentDocuments.length
+    ? '<div class="posters">' + recentDocuments.map((d, k) => posterHtml(d, infos[k], k === 0)).join('') + '</div>'
+    : `<p class="hint empty" style="margin:0 24px">No storyboards yet. Start with <b>New storyboard</b> or open an existing one.</p>`) +
+    missingHtml(missing)
+  host.querySelectorAll('[data-remove]').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation()
+      sfx.down()
+      ipcRenderer.send('recent:remove', btn.dataset.remove)
+    })
+  })
   host.querySelectorAll('.p').forEach((el, k) => {
     const info = infos[k]
     el.addEventListener('click', () => ipcRenderer.send('openFile', el.dataset.filename))

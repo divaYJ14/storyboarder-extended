@@ -769,9 +769,9 @@
   "new-window": {
     "creation-title": "There are 2 ways to create a new storyboard. Which would you like?",
     "script-based-title": "Based on a script",
-    "script-based-description": "If you are working on a story\nwith a script, you can specify the\nscript, and Storyboarder Extended will help you board for each scene and\nshow you the script while you are boarding. Feel free to change the\nscript while boarding. Scripts can be in Fountain (.fountain)\nor Final Draft (.fdx) format.",
+    "script-based-description": "If you are working on a story with a script, you can specify the script, and Storyboarder Extended will help you board for each scene and show you the script while you are boarding. Feel free to change the script while boarding. Scripts can be in Fountain (.fountain) or Final Draft (.fdx) format.",
     "blank-title": "Blank Storyboard",
-    "blank-description": "You can simply create a totally blank storyboard. Just make boards and draw. If you'd like to import your storyboard into a script\nbased one later, it's easy.\n\nIf you are just starting, why not create a new blank storyboard for fun?",
+    "blank-description": "You can simply create a totally blank storyboard. Just make boards and draw. If you'd like to import your storyboard into a script-based one later, it's easy.\n\nIf you are just starting, why not create a new blank storyboard for fun?",
     "new-script": "Select Script...",
     "new-blank": "Create a blank...",
     "aspect-title": "What Aspect Ratio?",

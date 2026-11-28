@@ -18,20 +18,22 @@ i18n.on('loaded', (loaded) => {
   i18n.off('loaded')
 })
 
-const translateHtml = (elementName, traslationKey) => {
+// flow: running text, single line breaks from the translations become spaces, only blank lines
+// start a new paragraph (the hard breaks left ragged lines in the dialog, Kleinkram 28.11.)
+const translateHtml = (elementName, traslationKey, flow = false) => {
   let elem = document.querySelector(elementName)
   if(!elem) return
-  let array =  i18n.t(traslationKey).split("\n")
-  console.log("array", array)
-  elem.innerHTML = array.map(text => { console.log(text); return `${text}<br/>`} ).join("")
+  let text = i18n.t(traslationKey)
+  if (flow) text = text.split(/\n\s*\n/).map(p => p.replace(/\s*\n\s*/g, ' ')).join('\n\n')
+  elem.innerHTML = text.split('\n').map(line => `${line}<br/>`).join('').replace(/(<br\/>)+$/, '')
 }
 
 const updateHTMLText = () => {
-  translateHtml("#creation-title", "new-window.creation-title")
+  translateHtml("#creation-title", "new-window.creation-title", true)
   translateHtml("#script-based-title", "new-window.script-based-title")
-  translateHtml("#script-based-description", "new-window.script-based-description")
+  translateHtml("#script-based-description", "new-window.script-based-description", true)
   translateHtml("#blank-title", "new-window.blank-title")
-  translateHtml("#blank-description", "new-window.blank-description")
+  translateHtml("#blank-description", "new-window.blank-description", true)
   translateHtml("#new-script", "new-window.new-script")
   translateHtml("#new-blank", "new-window.new-blank")
   translateHtml("#aspect-title", "new-window.aspect-title")

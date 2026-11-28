@@ -26,7 +26,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .btn .ico { --color1: var(--text); --color2: #8a8a8a; }
 .btn em { margin-left: auto; font: 11px var(--mono); font-style: normal; color: var(--text-3); }
 .btn.primary { background: var(--accent-fill); color: #fff; font-weight: 700; height: 40px; }
-.btn.primary:hover { background: #7b69f0; }
+.btn.primary:hover { background: #5f4bdc; }
 .btn.primary .ico { --color1: #fff; --color2: rgba(255, 255, 255, .55); }
 .btn.primary em { color: #fff; opacity: .85; }
 .go p { font-size: 11px; color: var(--text-3); margin: -2px 0 8px; }
@@ -36,7 +36,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .fine { margin-top: auto; padding-top: 16px; font-size: 11px; color: var(--text-3); line-height: 1.45; }
 .fine a { color: var(--accent-text); text-decoration: none; }
 .fine a:hover { text-decoration: underline; }
-.fine .v { display: block; margin-top: 8px; font-family: var(--mono); font-size: 10px; }
+.fine .v { display: block; margin-top: 8px; font-family: var(--mono); font-size: 11px; }
 
 /* headers */
 .head { height: 44px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 24px; }
@@ -71,7 +71,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 /* hero: mini timeline (always visible, playhead while hovering) */
 .track { position: relative; display: flex; height: 34px; gap: 2px; margin-top: -3px; }
 /* one section per board, width = duration, mini thumbnail inside, shot label on top */
-.track i { position: relative; display: flex; align-items: flex-end; padding: 0 0 2px 4px; height: 34px; min-width: 2px; background: var(--bg-2) center / cover no-repeat; font: 700 9px/11px var(--font); font-style: normal; color: #fff; text-shadow: 0 0 3px #000, 0 0 2px #000; overflow: hidden; white-space: nowrap; }
+.track i { position: relative; display: flex; align-items: flex-end; padding: 0 0 2px 4px; height: 34px; min-width: 2px; background: var(--bg-2) center / cover no-repeat; font: 700 11px/13px var(--font); font-style: normal; color: #fff; text-shadow: 0 0 3px #000, 0 0 2px #000; overflow: hidden; white-space: nowrap; }
 .track i::after { content: ''; position: absolute; inset: 0; background: rgba(31, 31, 31, .35); pointer-events: none; }
 .track i.sc { box-shadow: inset 2px 0 0 var(--text-2); }
 .track i.on::after { background: none; box-shadow: inset 0 0 0 2px var(--sel); }
@@ -123,7 +123,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .b:hover .th, .b.is-hover .th { outline: 2px solid var(--sel); outline-offset: -2px; }
 .b.is-hover .kind { display: none; }
 .b .ins { display: none; align-items: center; gap: 6px; position: absolute; right: 6px; bottom: 9px; height: 24px; padding: 0 10px; border-radius: var(--r); background: var(--accent-fill); color: #fff; font-size: 11px; font-weight: 700; }
-.b .ins:hover { background: #7b69f0; }
+.b .ins:hover { background: #5f4bdc; }
 .b .ins .ico { width: 12px; height: 12px; --color1: #fff; --color2: rgba(255, 255, 255, .6); }
 .b.is-hover .ins, .b:focus-within .ins { display: flex; }
 .hint { margin: 16px 16px 0; font-size: 11px; color: var(--text-3); line-height: 1.45; }
@@ -141,3 +141,12 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 /* grid: the date gets its own line, four columns are too narrow for boards + duration + date */
 .p:not(.big) .f { flex-wrap: wrap; row-gap: 0; }
 .p:not(.big) .f .dt { flex-basis: 100%; margin-left: 0; }
+
+/* storyboards whose file is gone: quiet rows below the grid, with Remove (Kleinkram 28.11.) */
+.missing { margin: 24px 24px 0; border-top: 1px solid var(--line-2); }
+.missing__head { padding: 10px 0 4px; font-size: 11px; font-weight: 700; color: var(--text-3); }
+.missing__row { display: flex; align-items: center; gap: 12px; height: 28px; min-width: 0; font-size: 11px; color: var(--text-3); }
+.missing__row b { flex: none; max-width: 40%; font-weight: 400; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.missing__row span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; direction: rtl; text-align: left; }
+.missing__row button { flex: none; height: 22px; padding: 0 8px; border-radius: var(--r); color: var(--text-2); font-size: 11px; }
+.missing__row button:hover { background: var(--bg-3); color: var(--text); }
