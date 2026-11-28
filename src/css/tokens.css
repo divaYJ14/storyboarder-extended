@@ -15,12 +15,14 @@
 
   /* Text */
   --text: #ececec;
-  --text-2: #999999; /* Labels (Original) */
-  --text-3: #6b6b6b; /* hints, disabled */
+  /* text-2/text-3 lifted 28.11.2026 for WCAG AA (4.5:1) on --bg-1/--bg-2 (was #999999 / #6b6b6b) */
+  --text-2: #c4c4c4; /* Labels */
+  --text-3: #a6a6a6; /* hints, disabled */
 
   /* Signals, one meaning each */
   --accent: #7c6aef;                /* active, primary action, focus – use sparingly */
   --accent-soft: rgba(124,106,239,.22);
+  --accent-text: #a99ff7;            /* accent as text/link on dark panels (--accent alone is only ~3.5:1) */
   --sel: #8d89cf;                   /* selected board / selection frame (original) */
   --rec: #e1392b;                   /* playhead, recording, delete, errors (original red) */
   --mode: #e1392b;                  /* "Drive camera" mode (red instead of orange).
