@@ -1574,7 +1574,10 @@ const loadBoardUI = async () => {
   })
 
   // initialize
-  store.dispatch({ type: 'TOOLBAR_TOOL_CHANGE', payload: 'light-pencil' })
+  // Start with the dark pencil: the light blue Light Pencil is almost invisible on a white board,
+  // first strokes looked like nothing happened (UI-Kritik 28.11.). Only the start tool changes,
+  // saved tool colors/sizes from the preferences stay as they are.
+  store.dispatch({ type: 'TOOLBAR_TOOL_CHANGE', payload: 'pencil' })
 
 
 
