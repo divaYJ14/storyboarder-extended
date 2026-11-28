@@ -170,15 +170,16 @@ body {
   background: rgb(210,210,210);
 }
 
-/* main action (welcome window + new dialog): accent of the fork, 28.11.2026 */
+/* main action (welcome window + new dialog): accent of the fork, 28.11.2026.
+   A bit darker than --accent #7c6aef so white text reaches WCAG AA (5.0:1 instead of 4.1:1) */
 .button.accent {
-  background: #7c6aef;
+  background: #6b58e6;
   color: #fff;
   font-weight: 600;
 }
 
 .button.accent:hover {
-  background: #8b7bf2;
+  background: #5f4bdc; /* hover darker, not lighter, to keep the contrast (5.7:1) */
 }
 
 .button-grid {
