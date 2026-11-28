@@ -2,7 +2,7 @@
 // Size, opacity (stroke opacity, same value as "Opacity" in the header bar), flow (node opacity =
 // how dark each dab is) and color of the ACTIVE pen. Values live in the toolbar state per pen,
 // main-window saves them to the preferences. "Default" / "Reset all pens" go back to the original
-// upstream values (ORIGINAL_TOOL_VALUES in reducers/toolbar.js).
+// upstream size/opacity/flow (ORIGINAL_TOOL_VALUES in reducers/toolbar.js); the color is separate.
 const Color = require('color-js')
 const util = require('../utils/index')
 const observeStore = require('../shared/helpers/observeStore')
@@ -133,11 +133,11 @@ class PenSettings {
     let orig = ORIGINAL_TOOL_VALUES[name]
     let isOrig = orig &&
       orig.size === tool.size && orig.nodeOpacity === tool.nodeOpacity &&
-      orig.strokeOpacity === tool.strokeOpacity && orig.color === tool.color
+      orig.strokeOpacity === tool.strokeOpacity
     let def = this.q('.pen-settings_default')
     def.classList.toggle('is-same', !!isOrig)
     def.title = orig
-      ? `Back to the original values of this pen: size ${fmtSize(orig.size)}, opacity ${Math.round(orig.strokeOpacity * 100)} %, flow ${Math.round(orig.nodeOpacity * 100)} %` + (name === 'eraser' ? '' : ', original color')
+      ? `Back to the original values of this pen: size ${fmtSize(orig.size)}, opacity ${Math.round(orig.strokeOpacity * 100)} %, flow ${Math.round(orig.nodeOpacity * 100)} %`
       : ''
 
     let toolBtn = document.getElementById('toolbar-' + name)

@@ -2,7 +2,8 @@ const R = require('ramda')
 
 // Original pen values from upstream Storyboarder, i.e. before the 28.11. changes (pencil was
 // size 4 / node opacity 0.45 there). The "Default" / "Reset all pens" buttons in the pen settings
-// panel return to these; the start values for fresh profiles are in initialState below.
+// panel return to these (size, opacity, flow; NOT the color). Fresh profiles start with the same
+// values (initialState below).
 const ORIGINAL_TOOL_VALUES = {
   'light-pencil': { color: 0x90CBF9, size: 20, nodeOpacity: 0.25, strokeOpacity: 1.0 },
   'brush': { color: 0x90CBF9, size: 26, nodeOpacity: 0.7, strokeOpacity: 1.0 },
@@ -48,10 +49,10 @@ const initialState = {
     'pencil': {
       name: 'pencil',
       color: 0x121212,
-      // start pencil: bold and dark (was size 4 / node opacity 0.45 = thin light grey line on the
-      // scaled-down board, UI-Kritik 28.11.); saved sizes in the preferences still win
-      size: 12,
-      nodeOpacity: 1.0,
+      // start values as in upstream Storyboarder (Yannic 28.11.: back to the originals);
+      // saved sizes in the preferences still win
+      size: 4,
+      nodeOpacity: 0.45,
       strokeOpacity: 1.0,
       palette: [0x373737, 0x223131, 0x121212],
 
@@ -262,12 +263,13 @@ const toolbar = (state = initialState, action) => {
         }
 
     // pen settings panel "Default" / "Reset all pens": back to the original upstream values
-    // payload: { names: ['pencil', ...] }  (palette stays as it is)
+    // payload: { names: ['pencil', ...] }  (color and palette stay as they are, Yannic 28.11.)
     case 'TOOLBAR_TOOL_RESET_ORIGINAL': {
       let tools = { ...state.tools }
       for (let name of action.payload.names) {
         if (tools[name] && ORIGINAL_TOOL_VALUES[name]) {
-          tools[name] = { ...tools[name], ...ORIGINAL_TOOL_VALUES[name] }
+          let { size, nodeOpacity, strokeOpacity } = ORIGINAL_TOOL_VALUES[name]
+          tools[name] = { ...tools[name], size, nodeOpacity, strokeOpacity }
         }
       }
       return { ...state, tools }
