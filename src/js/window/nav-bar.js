@@ -3,7 +3,7 @@
 const ICON = id => `<svg class="nav-bar__icon"><use xlink:href="./img/symbol-defs.svg#${id}"></use></svg>`
 
 class NavBar {
-  // opts: { el, onShot, onPage(page) }
+  // opts: { el, onShot, onPage(page), onRename() }
   constructor (opts) {
     this.opts = opts
     this.el = opts.el
@@ -19,6 +19,11 @@ class NavBar {
         <a href="#" class="nav-bar__station" data-station="export">${ICON('icon-print')}<span>Export</span></a>
       </div>
       <div class="nav-bar__meta"></div>`
+    this.el.querySelector('.nav-bar__name').addEventListener('click', e => {
+      if (!this.el.querySelector('.nav-bar__name').classList.contains('renamable')) return
+      e.preventDefault()
+      this.opts.onRename && this.opts.onRename()
+    })
     this.el.addEventListener('pointerdown', e => {
       const a = e.target.closest && e.target.closest('[data-station]')
       if (!a) return
@@ -36,7 +41,14 @@ class NavBar {
     this.el.querySelectorAll('[data-station]').forEach(a =>
       a.classList.toggle('active', a.dataset.station === page))
   }
-  setFile (name) { this.el.querySelector('.nav-bar__name').textContent = name || '' }
+  // opts: { untitled: project has no name yet, renamable: click names/moves the project, title: tooltip }
+  setFile (name, opts = {}) {
+    const n = this.el.querySelector('.nav-bar__name')
+    n.textContent = name || ''
+    n.classList.toggle('untitled', !!opts.untitled)
+    n.classList.toggle('renamable', !!opts.renamable)
+    n.title = opts.title || ''
+  }
   setSaved (saved) {
     const s = this.el.querySelector('.nav-bar__saved')
     s.textContent = '· ' + (saved ? 'saved' : 'unsaved')

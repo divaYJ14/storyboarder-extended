@@ -21,6 +21,7 @@ const defaultKeyMap = {
   "drawing:marquee:erase": "Backspace",
   "drawing:marquee:fill": "f",
 
+  "menu:file:new": "CommandOrControl+n",
   "menu:file:open": "CommandOrControl+o",
   "menu:file:save": "CommandOrControl+s",
   "menu:file:save-as": "CommandOrControl+Shift+s",

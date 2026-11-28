@@ -1061,6 +1061,9 @@ input[type=range]:focus::-webkit-slider-runnable-track {
 .nav-bar__file, .nav-bar__meta { flex: 1; white-space: nowrap; }
 .nav-bar__meta { text-align: right; }
 .nav-bar__saved { color: var(--ok); }
+.nav-bar__name.renamable { cursor: pointer; padding: 2px 4px; margin-left: -4px; border-radius: var(--r); color: var(--text-2); }
+.nav-bar__name.renamable:hover { background: var(--bg-3); color: var(--text); }
+.nav-bar__name.untitled { font-style: italic; }
 .nav-bar__saved.unsaved { color: var(--keyframe); }
 .nav-bar__stations { display: flex; align-items: center; gap: 4px; }
 .nav-bar__station { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; box-sizing: border-box; color: var(--text-2); text-decoration: none; font-size: 12px; border-bottom: 2px solid transparent; }

@@ -20,6 +20,44 @@ const firstRun = require('./main/first-run')
 const isFirstRun = firstRun.isFirstRun()
 prefModule.init(path.join(app.getPath('userData'), 'pref.json'))
 
+const untitledProject = require('./shared/untitled-project')
+
+// A file passed on the command line (double click in Explorer, "Open with", dev start with a path).
+// Skips the executable, the app folder ('.') and Chromium/Electron switches.
+const PROJECT_EXTENSIONS = ['.storyboarder', '.fountain', '.fdx']
+const fileArgFrom = (argv = [], cwd = process.cwd()) => {
+  for (let arg of argv.slice(1)) {
+    if (!arg || arg.startsWith('-')) continue
+    if (!PROJECT_EXTENSIONS.includes(path.extname(arg).toLowerCase())) continue
+    return path.resolve(cwd, arg)
+  }
+  return null
+}
+
+// Only one instance per user data folder: a second start (e.g. double click on a
+// .storyboarder file while the app is running) hands its file to the first instance.
+if (!app.requestSingleInstanceLock()) {
+  app.exit(0)
+}
+app.on('second-instance', (event, argv, workingDirectory) => {
+  const filePath = fileArgFrom(argv, workingDirectory)
+  log.info('second-instance', filePath || '(no file)')
+  if (filePath && fs.existsSync(filePath)) {
+    if (app.isReady()) {
+      openFile(filePath)
+    } else {
+      toBeOpenedPath = filePath
+    }
+    return
+  }
+  const win = (mainWindow && !mainWindow.isDestroyed()) ? mainWindow : welcomeWindow
+  if (win && !win.isDestroyed()) {
+    if (win.isMinimized()) win.restore()
+    win.show()
+    win.focus()
+  }
+})
+
 const pkgInfo = require('../../package.json')
 // Log header: program, version, system
 log.info('==========')
@@ -374,15 +412,13 @@ app.on('ready', async () => {
   // open the welcome window when the app loads up first
   openWelcomeWindow()
 
-  // TODO why is loading via arg limited to dev mode only?
-  // was an argument passed?
-  if (isDev) {
-    // via https://github.com/electron/electron/issues/4690#issuecomment-217435222
-    // don't read switches like --remote-debugging-port as a file path
-    const argv = (process.defaultApp ? process.argv.slice(2) : process.argv).filter(a => !a.startsWith('--'))
+  // was a file passed on the command line?
+  // Upstream only did this in dev mode, so a double click on a .storyboarder file
+  // in the installed app only showed the welcome window (Windows passes the path as argument).
+  {
+    const filePath = fileArgFrom(process.argv)
 
-    if (argv[0]) {
-      let filePath = path.resolve(argv[0])
+    if (filePath) {
       if (fs.existsSync(filePath)) {
 
         // wait 300 msecs for windows to load
@@ -992,6 +1028,46 @@ const ensureFountainSceneIds = (filePath, data) => {
 // new functions
 ////////////////////////////////////////////////////////////
 
+// New storyboard without asking for a name: it starts in <userData>/untitled/<stamp>/,
+// saves there right away and moves to a place of the user's choice when it gets named
+// (click on the name at the bottom left, or File › Save As…).
+const createUntitledScene = aspectRatio => {
+  aspectRatio = Number(aspectRatio) || 16 / 9
+  prefModule.set('lastAspectRatio', aspectRatio, true) // sync: two async writes of pref.json in a row can corrupt it
+
+  // reset script state, so the new window is a plain storyboard
+  currentFile = undefined
+  currentFileLastModified = undefined
+  currentPath = undefined
+  currentScriptDataObject = undefined
+
+  const storyboarderFilePath = untitledProject.newUntitledPath(app.getPath('userData'))
+  const folder = path.dirname(storyboarderFilePath)
+  fs.mkdirpSync(path.join(folder, 'images'))
+
+  let newBoardObject = {
+    version: pkg.version,
+    aspectRatio: aspectRatio,
+    fps: prefModule.getPrefs().lastUsedFps || 24,
+    defaultBoardTiming: prefs.defaultBoardTiming,
+    boards: []
+  }
+  fs.writeFileSync(storyboarderFilePath, JSON.stringify(newBoardObject))
+  log.info('created untitled project', storyboarderFilePath)
+
+  addToRecentDocs(storyboarderFilePath, { title: untitledProject.untitledLabel(storyboarderFilePath) })
+  loadStoryboarderWindow(storyboarderFilePath)
+
+  analytics.event('Application', 'new', newBoardObject.aspectRatio)
+}
+
+// File › New Storyboard (Ctrl+N): no dialog at all, last used aspect ratio
+const newStoryboardNow = () => {
+  if (newWindow && !newWindow.isDestroyed()) newWindow.hide()
+  createUntitledScene(prefModule.getPrefs().lastAspectRatio || 16 / 9)
+}
+
+// upstream flow with a save dialog (kept, no longer called)
 const createAndLoadScene = async aspectRatio => {
   // if directory exists, showSaveDialog will prompt to confirm overwrite
   let { canceled, filePath } = await dialog.showSaveDialog({
@@ -1082,7 +1158,7 @@ let loadStoryboarderWindow = (filename, scriptData, locations, characters, board
     width: Math.min(width, 2480),
     height: Math.min(height, 1350),
 
-    title: `${path.basename(filename)} – Storyboarder Extended`,
+    title: `${untitledProject.isUntitled(filename, app.getPath('userData')) ? 'Untitled' : path.basename(filename)} – Storyboarder Extended`,
 
     minWidth: 1024,
     minHeight: 640,
@@ -1152,7 +1228,48 @@ let loadStoryboarderWindow = (filename, scriptData, locations, characters, board
   //     https://github.com/electron/electron/pull/9331
   //
   // if beforeunload is telling us to prevent unload ...
+  const win = mainWindow
+  const winId = win.webContents.id
+  // per-window project state (untitled project, close prompt, move)
+  const state = {
+    file: filename,
+    untitled: !scriptData && untitledProject.isUntitled(filename, app.getPath('userData')),
+    hasContent: true,
+    discard: false,
+    retire: null // { dir, from, untitled } after the project was moved away
+  }
+  projectWindowStates.set(winId, state)
+
+  win.once('closed', () => {
+    projectWindowStates.delete(winId)
+    if (state.retire) {
+      retireProjectFolder(state.retire)
+    } else if (state.untitled && (state.discard || !state.hasContent)) {
+      discardUntitledProject(state.file, { toTrash: state.hasContent })
+    }
+  })
+
   mainWindow.webContents.on('will-prevent-unload', event => {
+    // untitled project with content: Save As… / Discard / Cancel
+    if (state.untitled && !state.retire) {
+      const choice = dialog.showMessageBoxSync(win, {
+        type: 'question',
+        buttons: ['Save As…', 'Discard', 'Cancel'],
+        defaultId: 0,
+        cancelId: 2,
+        title: 'Save this storyboard?',
+        message: 'This storyboard has no name yet.',
+        detail: 'Save it under a name and place of your choice, or discard it (it goes to the recycle bin).'
+      })
+      if (choice === 1) {
+        state.discard = true
+        event.preventDefault() // allow unload
+      } else if (choice === 0) {
+        win.webContents.send('saveAs', { thenClose: true })
+      }
+      return
+    }
+
     const choice = dialog.showMessageBoxSync({
       type: 'question',
       buttons: ['Close without saving', 'Cancel'],
@@ -1217,6 +1334,10 @@ let addToRecentDocs = (filename, metadata) => {
 
   let recentDocument = metadata
 
+  if (!recentDocument.title && untitledProject.isUntitled(filename, app.getPath('userData'))) {
+    recentDocument.title = untitledProject.untitledLabel(filename)
+  }
+
   if (!recentDocument.title) {
     let title = filename.split(path.sep)
     title = title[title.length-1]
@@ -1232,6 +1353,106 @@ let addToRecentDocs = (filename, metadata) => {
   // save
   prefModule.set('recentDocuments', recentDocuments)
 }
+
+const removeFromRecentDocs = filename => {
+  let recentDocuments = (prefModule.getPrefs('remove from recent').recentDocuments || [])
+    .filter(d => path.resolve(d.filename) !== path.resolve(filename))
+  prefModule.set('recentDocuments', recentDocuments, true)
+}
+
+////////////////////////////////////////////////////////////
+// projects without a name (untitled) and moving projects
+////////////////////////////////////////////////////////////
+
+// webContents.id → { file, untitled, hasContent, discard, retire }
+const projectWindowStates = new Map()
+
+// delete an untitled project folder (only ever inside <userData>/untitled/)
+const discardUntitledProject = async (file, { toTrash = true } = {}) => {
+  const userData = app.getPath('userData')
+  const dir = path.dirname(file)
+  if (!untitledProject.isUntitled(file, userData) || !untitledProject.isInside(dir, untitledProject.untitledRoot(userData)) || path.resolve(dir) === path.resolve(untitledProject.untitledRoot(userData))) {
+    log.warn('refusing to discard', dir)
+    return
+  }
+  removeFromRecentDocs(file)
+  if (welcomeWindow && !welcomeWindow.isDestroyed()) welcomeWindow.webContents.send('updateRecentDocuments')
+  try {
+    if (toTrash) {
+      await trash(dir)
+    } else {
+      fs.removeSync(dir)
+    }
+    log.info('discarded untitled project', dir, toTrash ? '(trash)' : '(empty, removed)')
+  } catch (err) {
+    log.error('could not discard untitled project', dir, err)
+  }
+}
+
+// old folder of a project that was moved (renamed): untitled → delete, named → recycle bin
+const retireProjectFolder = async ({ dir, untitled }) => {
+  try {
+    if (!fs.existsSync(dir)) return
+    if (untitled) {
+      const root = untitledProject.untitledRoot(app.getPath('userData'))
+      if (untitledProject.isInside(dir, root) && path.resolve(dir) !== path.resolve(root)) fs.removeSync(dir)
+    } else {
+      await trash(dir)
+    }
+    log.info('retired old project folder', dir)
+  } catch (err) {
+    log.error('could not retire old project folder', dir, err)
+  }
+}
+
+// the main window tells us whether the untitled project has anything worth keeping
+ipcMain.on('project:state', (event, { hasContent } = {}) => {
+  const state = projectWindowStates.get(event.sender.id)
+  if (state) state.hasContent = !!hasContent
+  event.returnValue = true
+})
+
+// move a project (with all its files) to a new folder, which also names it:
+//   <to>/<basename(to)>.storyboarder
+// the window then opens the new file; when the old window closes, the old folder goes away
+ipcMain.on('project:move', (event, { from, to } = {}) => {
+  const reply = r => { event.returnValue = r }
+  try {
+    const userData = app.getPath('userData')
+    const srcDir = path.dirname(path.resolve(from))
+    const dstDir = path.resolve(to)
+    const name = path.basename(dstDir)
+
+    if (!fs.existsSync(from)) return reply({ error: 'The project file was not found.' })
+    if (!untitledProject.isValidProjectFolder(dstDir)) return reply({ error: 'Please enter a name without a file extension.' })
+    if (untitledProject.isInside(dstDir, srcDir) || untitledProject.isInside(srcDir, dstDir)) return reply({ error: 'The new place must not be inside the current project folder (or the other way round).' })
+    if (untitledProject.isInside(dstDir, untitledProject.untitledRoot(userData))) return reply({ error: 'Please choose a place outside the app’s own folder.' })
+    if (fs.existsSync(dstDir) && (!fs.lstatSync(dstDir).isDirectory() || fs.readdirSync(dstDir).length)) {
+      return reply({ error: `“${name}” already exists there and is not an empty folder. Please choose another name.` })
+    }
+
+    const untitled = untitledProject.isUntitled(from, userData)
+    fs.copySync(srcDir, dstDir)
+    const copiedFile = path.join(dstDir, path.basename(from))
+    const newFile = path.join(dstDir, name + '.storyboarder')
+    if (path.resolve(copiedFile) !== path.resolve(newFile)) fs.moveSync(copiedFile, newFile, { overwrite: false })
+
+    // the old window must not save into the old place any more
+    const state = projectWindowStates.get(event.sender.id)
+    if (state) {
+      state.retire = { dir: srcDir, untitled }
+      state.untitled = false
+    }
+
+    removeFromRecentDocs(from)
+    addToRecentDocs(newFile, {})
+    log.info('moved project', srcDir, '→', dstDir)
+    reply({ ok: true, file: newFile })
+  } catch (err) {
+    log.error('project:move failed', err)
+    reply({ error: err.message })
+  }
+})
 
 ////////////////////////////////////////////////////////////
 // ipc passthrough
@@ -1376,9 +1597,12 @@ ipcMain.on('createNew', (e, aspectRatio) => {
   if (isProject) {
     createAndLoadProject(aspectRatio)
   } else {
-    createAndLoadScene(aspectRatio)
+    createUntitledScene(aspectRatio)
   }
 })
+
+ipcMain.on('newStoryboard', () => newStoryboardNow())
+menuBus.on('newStoryboard', () => newStoryboardNow())
 
 ipcMain.on('openNewWindow', (e, arg)=> {
   openNewWindow()

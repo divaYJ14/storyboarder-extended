@@ -95,6 +95,13 @@ const createMenu = ({ store, send }) => {
     label: i18n.t('menu.file.title'),
     submenu: [
       {
+        label: 'New Storyboard',
+        accelerator: keystrokeFor('menu:file:new'),
+        click (item, focusedWindow, event) {
+          send('newStoryboard')
+        }
+      },
+      {
         label: i18n.t('menu.file.open'),
         accelerator: keystrokeFor('menu:file:open'),
         click (item, focusedWindow, event) {
@@ -869,6 +876,13 @@ const createMenu = ({ store, send }) => {
     {
       label: i18n.t('menu.file.title'),
       submenu: [
+        {
+          label: 'New Storyboard',
+          accelerator: keystrokeFor('menu:file:new'),
+          click (item, focusedWindow, event) {
+            send('newStoryboard')
+          }
+        },
         {
           label: i18n.t('menu.file.open'),
           accelerator: keystrokeFor('menu:file:open'),

@@ -51,6 +51,7 @@ const keytracker = require('../utils/keytracker')
 const createIsCommandPressed = keytracker.createIsCommandPressed
 const SceneTimelineView = require('./scene-timeline-view')
 const NavBar = require('./nav-bar')
+const untitledProject = require('../shared/untitled-project')
 const boardInfo = require('./board-info')
 const StageLayers = require('./stage-layers')
 const FormatPreview = require('./format-preview')
@@ -493,7 +494,8 @@ const load = async (event, args) => {
       let pressedKeys = [...new Set([...keytracker.pressed(), input.key])]
       //
       // intercept: New Board (IPC: newBoard)
-      if (isCommandPressed('menu:boards:new-board', pressedKeys)) {
+      // (never with Ctrl/Cmd held: Ctrl+N is "New Storyboard" from the menu)
+      if (!(input.control || input.meta) && isCommandPressed('menu:boards:new-board', pressedKeys)) {
         // keyDown triggers newBoard
         if (input.type == 'keyDown') {
           // sanity check
@@ -1603,7 +1605,8 @@ const loadBoardUI = async () => {
   navBar = new NavBar({
     el: document.getElementById('nav-bar'),
     onShot: () => ipcRenderer.send('shot-generator:open'),
-    onPage: page => showPage(page)
+    onPage: page => showPage(page),
+    onRename: () => moveProject()
   })
 
   exportPage.init({
@@ -1889,6 +1892,12 @@ const loadBoardUI = async () => {
 
   window.__mw = {
     saveNow: () => { boardFileDirty = true; saveBoardFile({ force: true }) },
+    // projects without a name (28.11.)
+    isUntitled: () => isUntitledProject(),
+    hasContent: () => untitledHasContent(),
+    projectName: () => projectDisplayName(),
+    moveProjectTo: (dst, opts) => moveProjectTo(dst, opts),
+    markDirty: () => markBoardFileDirty(),
     undo: () => undoStack.undo(),
     redo: () => undoStack.redo(),
     getSelections: () => [...selections],
@@ -2311,10 +2320,25 @@ const loadBoardUI = async () => {
   }
 
   window.addEventListener('beforeunload', event => {
-    log.info('Close requested! Saving ...')
+    if (projectMovedAway) {
+      // the project was moved (named) and saved before; its old folder goes away now
+      log.info('Close requested after move, not saving into the old place')
+      boardFileDirty = false
+    } else {
+      log.info('Close requested! Saving ...')
 
-    saveImageFile() // NOTE image is saved first, which ensures layers are present in data
-    saveBoardFile() // ... then project data can be saved
+      saveImageFile() // NOTE image is saved first, which ensures layers are present in data
+      saveBoardFile() // ... then project data can be saved
+    }
+
+    // untitled project: tell main whether there is something to keep.
+    // empty → main discards it silently; with content → main asks Save As… / Discard / Cancel
+    let askUntitled = false
+    if (!projectMovedAway && isUntitledProject()) {
+      const hasContent = untitledHasContent()
+      ipcRenderer.sendSync('project:state', { hasContent })
+      askUntitled = hasContent
+    }
 
     // try to close the Shot Generator based on its URL
     //
@@ -2326,8 +2350,8 @@ const loadBoardUI = async () => {
       shotGeneratorWindow.close()
     }
 
-    // still dirty?
-    if (boardFileDirty) {
+    // still dirty? (or an untitled project with content)
+    if (boardFileDirty || askUntitled) {
       // pass the electron-specific flag
       // to trigger `will-prevent-unload` handler in main.js
       event.returnValue = false
@@ -2981,7 +3005,8 @@ let saveBoardFile = (opt = { force: false }) => {
   if (boardFileDirty) {
     clearTimeout(boardFileDirtyTimer)
     boardData.version = pkg.version
-    if (opt.force || prefsModule.getPrefs()['enableAutoSave']) {
+    // an untitled project always saves (it lives in the app's own folder, there is nothing to protect)
+    if (opt.force || prefsModule.getPrefs()['enableAutoSave'] || isUntitledProject()) {
 
       try {
         // save to backup file
@@ -4464,7 +4489,7 @@ const renderStats = () => {
   rightStatsPrimaryEl.title = path.basename(boardFilename)
 
   if (navBar) {
-    navBar.setFile(path.basename(boardFilename))
+    updateProjectName()
     navBar.setMeta(`${NavBar.formatAspect(boardData.aspectRatio)} · ${boardData.fps} fps`)
   }
 
@@ -7502,6 +7527,99 @@ const fillContext = (context, fillStyle = 'white') => {
   context.fillRect(0, 0, context.canvas.width, context.canvas.height)
 }
 
+///////////////////////////////////////////////////////////////
+// Projects without a name, naming and moving (28.11.)
+///////////////////////////////////////////////////////////////
+
+// set once the project was moved to a new place: this window must not save any more
+let projectMovedAway = false
+
+const isUntitledProject = () =>
+  !scriptFilePath && !!boardFilename && untitledProject.isUntitled(boardFilename, app.getPath('userData'))
+
+// <name>/<name>.storyboarder – the layout Storyboarder itself creates; only those can be renamed by moving
+const isStandardProjectLayout = () =>
+  !scriptFilePath && !!boardFilename &&
+  path.basename(path.dirname(boardFilename)) === path.basename(boardFilename, path.extname(boardFilename))
+
+const projectDisplayName = () => {
+  if (scriptFilePath) return path.basename(scriptFilePath, path.extname(scriptFilePath))
+  if (isUntitledProject()) return 'Untitled'
+  return path.basename(boardFilename, path.extname(boardFilename))
+}
+
+// anything worth keeping in an untitled project?
+const untitledHasContent = () => {
+  const boards = (boardData && boardData.boards) || []
+  if (boards.length > 1) return true
+  return boards.some(b =>
+    (b.layers && Object.keys(b.layers).length) ||
+    b.sg || b.dialogue || b.action || b.notes || (b.audio && b.audio.filename))
+}
+
+const updateProjectName = () => {
+  if (!navBar || !boardFilename) return
+  const untitled = isUntitledProject()
+  const renamable = untitled || isStandardProjectLayout()
+  navBar.setFile(projectDisplayName(), {
+    untitled,
+    renamable,
+    title: untitled
+      ? 'Not named yet – click to name and save it'
+      : renamable ? `${boardFilename}
+Click to rename or move` : (scriptFilePath || boardFilename)
+  })
+  try {
+    remote.getCurrentWindow().setTitle(`${projectDisplayName()} – Storyboarder Extended`)
+  } catch (err) {}
+}
+
+// move the project (all files) to dstFolderPath, which also names it; then open it from there
+// opts.thenClose: close this window afterwards instead (the user wanted to close it)
+const moveProjectTo = async (dstFolderPath, { thenClose = false } = {}) => {
+  await saveImageFile()
+  boardFileDirty = true
+  saveBoardFile({ force: true })
+
+  const result = ipcRenderer.sendSync('project:move', { from: boardFilename, to: dstFolderPath })
+  if (!result || result.error) return result || { error: 'unknown error' }
+
+  projectMovedAway = true
+  notifications.notify({ message: `Saved as “${path.basename(dstFolderPath)}”.`, timing: 5 })
+  if (thenClose) {
+    remote.getCurrentWindow().close()
+  } else {
+    ipcRenderer.send('openFile', result.file)
+  }
+  return result
+}
+
+// ask for name and place (save dialog), then move
+const moveProject = async ({ thenClose = false } = {}) => {
+  if (projectMovedAway) return
+  if (!isUntitledProject() && !isStandardProjectLayout()) return saveAsFolder()
+
+  const untitled = isUntitledProject()
+  const defaultPath = untitled
+    ? path.join(app.getPath('documents'), 'My Storyboard')
+    : path.join(path.dirname(path.dirname(boardFilename)), projectDisplayName())
+
+  let { canceled, filePath: dstFolderPath } = await remote.dialog.showSaveDialog(remote.getCurrentWindow(), {
+    title: untitled ? 'Name and save storyboard' : 'Rename or move storyboard',
+    buttonLabel: 'Save',
+    defaultPath
+  })
+  if (canceled || !dstFolderPath) return
+
+  if (!untitled && path.resolve(dstFolderPath) === path.resolve(path.dirname(boardFilename))) return // nothing changed
+
+  const result = await moveProjectTo(dstFolderPath, { thenClose })
+  if (result && result.error) {
+    await remote.dialog.showMessageBox(remote.getCurrentWindow(), { type: 'warning', message: result.error })
+    return moveProject({ thenClose }) // loop
+  }
+}
+
 const saveAsFolder = async () => {
   let srcFilePath = scriptFilePath
     ? scriptFilePath // use the .fountain/.fdx file, if it is defined …
@@ -7940,7 +8058,11 @@ ipcRenderer.on('save', (event, args) => {
   ipcRenderer.send('analyticsEvent', 'Board', 'save')
 })
 
-ipcRenderer.on('saveAs', (event, args) => saveAsFolder())
+// untitled project: Save As… names it (moves it out of the app folder); named projects: copy as before
+ipcRenderer.on('saveAs', (event, args = {}) => {
+  if (isUntitledProject()) return moveProject({ thenClose: !!args.thenClose })
+  return saveAsFolder()
+})
 
 
 ipcRenderer.on('exportZIP', (event, args) => exportZIP())
