@@ -28,6 +28,9 @@ class ContextMenu extends EventEmitter {
         <div class="item" data-action="delete">Delete <div class="key-command">${acceleratorAsHtml('CmdOrCtrl+Backspace', { animated: false })}</div></div>
         <div class="item" data-action="show-in-folder">Show in Folder</div>
         <div class="hr"></div>
+        <div class="item" data-action="save-block">Save as Building Block…</div>
+        <div class="item" data-action="insert-block">Insert Building Block…</div>
+        <div class="hr"></div>
         <div class="item" data-action="reorder-left">Reorder Left <div class="key-command">${acceleratorAsHtml('Alt+Left', { animated: false })}</div></div>
         <div class="item" data-action="reorder-right">Reorder Right <div class="key-command">${acceleratorAsHtml('Alt+Right', { animated: false })}</div></div>
       </div>

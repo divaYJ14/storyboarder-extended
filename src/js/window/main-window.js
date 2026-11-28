@@ -38,6 +38,8 @@ const PomodoroTimerView = require('./pomodoro-timer-view')
 const Transport = require('./transport')
 const notifications = require('./notifications')
 const dialogs = require('./dialog')
+const buildingBlocks = require('../shared/building-blocks')
+const blockDialogs = require('./block-dialogs')
 const NotificationData = require('../../data/messages.json')
 const Guides = require('./guides')
 const OnionSkin = require('./onion-skin')
@@ -1650,6 +1652,19 @@ const loadBoardUI = async () => {
       return fs.existsSync(file) ? file + '?' + getEtag(file) : null
     },
     getSelections: () => selections,
+    onBoardContext: index => {
+      if (!selections.has(index)) {
+        selections = new Set([index])
+        renderThumbnailDrawerSelections()
+        if (index !== currentBoard) gotoBoard(index)
+      }
+      const n = selections.size > 1 ? selections.size : 1
+      return [
+        { title: n > 1 ? `${n} boards` : `Board ${(boardData.boards[index] || {}).shot || index + 1}` },
+        { label: 'Save as Building Block…', action: () => saveBuildingBlock() },
+        { label: 'Insert Building Block…', action: () => insertBuildingBlockPicker() }
+      ]
+    },
     onTextInput: active => { textInputMode = active; textInputAllowAdvance = false },
     getSceneCount: () => scriptData ? scriptData.filter(data => data.type === 'scene').length : 1,
     // Scene marker: for script projects "SC n · Slugline", otherwise the file name (each scene is its own .storyboarder file)
@@ -1891,6 +1906,10 @@ const loadBoardUI = async () => {
   })
 
   window.__mw = {
+    saveBuildingBlock: () => saveBuildingBlock(),
+    insertBuildingBlock: (id, opts) => insertBuildingBlock(id, opts),
+    insertBuildingBlockPicker: () => insertBuildingBlockPicker(),
+    setSelections: arr => { selections = new Set(arr); renderThumbnailDrawerSelections(); trackTimeline && trackTimeline.render && trackTimeline.render() },
     saveNow: () => { boardFileDirty = true; saveBoardFile({ force: true }) },
     // projects without a name (28.11.)
     isUntitled: () => isUntitledProject(),
@@ -7046,6 +7065,160 @@ const migrateBoards = (oldBoards, insertAt = 0) => {
   return newBoards
 }
 
+// Building blocks (28.11.): save selected boards into the app library, insert a block as new boards
+const selectedBoardIndices = () => {
+  const arr = selections.size > 1 ? [...selections].sort(util.compareNumbers) : [currentBoard]
+  return arr.filter(i => boardData.boards[i])
+}
+
+const guessBlockKind = boards => {
+  if (boards.some(b => (b.cameraMove && b.cameraMove.type) || cameraMoveSheet.hasCameraMove(b))) return 'camera'
+  if (boards.some(b => b.dialogue && b.dialogue.trim())) return 'dialogue'
+  if (boards.some(b => b.action && b.action.trim())) return 'action'
+  return 'other'
+}
+
+const saveBuildingBlock = async () => {
+  if (blockDialogs.isOpen && blockDialogs.isOpen()) return
+  const indices = selectedBoardIndices()
+  if (!indices.length) return
+  const boards = indices.map(i => boardData.boards[i])
+  const first = boards[0].shot || String(indices[0] + 1)
+  const last = boards[boards.length - 1].shot || String(indices[indices.length - 1] + 1)
+  const defaultName = projectDisplayName() + ' – ' + (boards.length > 1 ? `Boards ${first}–${last}` : `Board ${first}`)
+  const result = await blockDialogs.saveDialog({ count: boards.length, defaultName, defaultKind: guessBlockKind(boards) })
+  if (!result) return null
+  try {
+    await saveImageFile()
+    const block = buildingBlocks.save({
+      userDataPath: app.getPath('userData'),
+      name: result.name,
+      kind: result.kind,
+      boards,
+      imagesPath: path.join(boardPath, 'images'),
+      scene: boardData,
+      source: { title: projectDisplayName(), file: boardFilename }
+    })
+    sfx.positive()
+    notifications.notify({ message: `Saved building block “${block.name}” (${boards.length} board${boards.length === 1 ? '' : 's'}).`, timing: 5 })
+    ipcRenderer.send('buildingBlocksChanged')
+    return block
+  } catch (err) {
+    log.error(err)
+    notifications.notify({ message: 'Could not save the building block. ' + err.message, timing: 8 })
+    sfx.error()
+    return null
+  }
+}
+
+// copies the block's boards behind insertAt (default: after the current board); new uids, files copied
+// replaceEmpty: the block replaces a single empty board (new untitled project)
+const insertBuildingBlock = async (id, { insertAt, replaceEmpty = false } = {}) => {
+  const userDataPath = app.getPath('userData')
+  let block
+  try {
+    block = buildingBlocks.read(userDataPath, id)
+  } catch (err) {
+    notifications.notify({ message: 'Could not read the building block.', timing: 8 })
+    return null
+  }
+  if (isSavingImageFile) await new Promise(resolve => setTimeout(resolve, 300))
+  const srcDir = buildingBlocks.imagesPath(userDataPath, id)
+  const dstDir = path.join(boardPath, 'images')
+  const emptyStart = replaceEmpty && boardData.boards.length === 1 && !untitledHasContent()
+  if (insertAt == null) insertAt = emptyStart ? 1 : currentBoard + 1
+
+  try {
+    storeUndoStateForScene(true)
+    await saveImageFile()
+
+    const src = block.boards
+    const dst = migrateBoards(util.stringifyClone(src), insertAt)
+    const sameAspect = Math.abs(Number(block.aspectRatio) - Number(boardData.aspectRatio)) < 0.001
+    const layerDataByBoardIndex = []
+
+    dst.forEach((d, n) => {
+      const s = src[n]
+      const oldBase = s.url.replace(/\.png$/, '')
+      const newBase = d.url.replace(/\.png$/, '')
+      const ren = f => f.split(oldBase).join(newBase)
+      const pairs = [[s.url, d.url]]
+      // the block keeps a board's duration; scenes with another default timing still play it the same
+      if (d.duration == null && block.defaultBoardTiming != null) d.duration = Number(block.defaultBoardTiming)
+      for (const name of Object.keys(s.layers || {})) {
+        pairs.push([s.layers[name].url, d.layers[name].url])
+        if (s.layers[name].thumbnail) {
+          d.layers[name].thumbnail = ren(s.layers[name].thumbnail)
+          pairs.push([s.layers[name].thumbnail, d.layers[name].thumbnail])
+        }
+      }
+      for (const suffix of ['-thumbnail.png', '-posterframe.jpg', '-camera-plot.png']) pairs.push([oldBase + suffix, newBase + suffix])
+      if (s.link) pairs.push([s.link, boardModel.boardFilenameForLink(d)])
+      if (s.cameraMoveSheet && s.cameraMoveSheet.url) {
+        d.cameraMoveSheet = { ...s.cameraMoveSheet, url: cameraMoveSheet.cameraMoveFilename(d) }
+        const to = cameraMoveSheet.sheetUrls(d.cameraMoveSheet)
+        cameraMoveSheet.sheetUrls(s.cameraMoveSheet).forEach((from, k) => pairs.push([from, to[k]]))
+      }
+      if (s.audio && s.audio.filename) {
+        const a = s.audio.filename
+        d.audio = { ...s.audio, filename: a.includes(s.uid) ? a.split(s.uid).join(d.uid) : d.uid + '-' + a }
+        if (fs.existsSync(path.join(dstDir, d.audio.filename))) d.audio.filename = d.uid + '-' + Date.now() + path.extname(a)
+        pairs.push([a, d.audio.filename])
+      }
+      for (const [from, to] of pairs) {
+        const absFrom = path.join(srcDir, from)
+        if (fs.existsSync(absFrom)) fs.copySync(absFrom, path.join(dstDir, to))
+      }
+      // other aspect ratio: let insertBoards fit the layer images to the board size
+      const data = {}
+      if (!sameAspect) {
+        for (const name of Object.keys(s.layers || {})) {
+          const file = path.join(srcDir, s.layers[name].url)
+          if (fs.existsSync(file)) data[name] = 'data:image/png;base64,' + fs.readFileSync(file).toString('base64')
+        }
+      }
+      layerDataByBoardIndex.push(sameAspect ? null : data)
+    })
+
+    await insertBoards(boardData.boards, insertAt, dst, { layerDataByBoardIndex })
+
+    if (emptyStart) {
+      boardData.boards.splice(0, 1)
+      insertAt = 0
+    }
+
+    if (dst.some(b => b.audio)) {
+      const { failed } = await audioPlayback.updateBuffers()
+      failed.forEach(filename => notifications.notify({ message: `Could not load audio file ${filename}` }))
+      updateAudioDurations()
+    }
+
+    markBoardFileDirty()
+    storeUndoStateForScene()
+    renderThumbnailDrawer()
+    sfx.positive()
+    notifications.notify({ message: `Inserted building block “${block.name}” (${dst.length} board${dst.length === 1 ? '' : 's'}).`, timing: 5 })
+    await gotoBoard(insertAt)
+    return insertAt
+  } catch (err) {
+    log.error(err)
+    notifications.notify({ message: 'Could not insert the building block. ' + err.message, timing: 8 })
+    sfx.error()
+    return null
+  }
+}
+
+const insertBuildingBlockPicker = async () => {
+  const userDataPath = app.getPath('userData')
+  const blocks = buildingBlocks.list(userDataPath)
+  const id = await blockDialogs.pickDialog({
+    blocks,
+    thumbOf: b => buildingBlocks.posterframes(userDataPath, b)[0] || null
+  })
+  if (id) return insertBuildingBlock(id)
+  return null
+}
+
 let moveSelectedBoards = position => {
   let didChange = false
 
@@ -7860,6 +8033,11 @@ ipcRenderer.on('deleteBoards', (event, args)=>{
   }
 })
 
+ipcRenderer.on('saveBuildingBlock', () => { if (!textInputMode) saveBuildingBlock() })
+ipcRenderer.on('insertBuildingBlock', (event, id, opts) => {
+  if (id) insertBuildingBlock(id, opts || {})
+  else if (!textInputMode) insertBuildingBlockPicker()
+})
 ipcRenderer.on('duplicateBoard', (event, args)=>{
   if (!textInputMode) {
     duplicateBoard()

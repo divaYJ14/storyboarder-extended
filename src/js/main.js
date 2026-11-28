@@ -1470,6 +1470,12 @@ menuBus.on('deleteBoards', (e, arg)=> {
   mainWindow.webContents.send('deleteBoards', arg)
 })
 
+menuBus.on('saveBuildingBlock', () => {
+  if (mainWindow) mainWindow.webContents.send('saveBuildingBlock')
+})
+menuBus.on('insertBuildingBlock', () => {
+  if (mainWindow) mainWindow.webContents.send('insertBuildingBlock')
+})
 menuBus.on('duplicateBoard', (e, arg)=> {
   mainWindow.webContents.send('duplicateBoard')
 })

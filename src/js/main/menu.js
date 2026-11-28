@@ -433,6 +433,21 @@ const createMenu = ({ store, send }) => {
         type: 'separator'
       },
       {
+        label: 'Save as Building Block…',
+        click (item, focusedWindow, event) {
+          send('saveBuildingBlock')
+        }
+      },
+      {
+        label: 'Insert Building Block…',
+        click (item, focusedWindow, event) {
+          send('insertBuildingBlock')
+        }
+      },
+      {
+        type: 'separator'
+      },
+      {
         accelerator: keystrokeFor('menu:boards:reorder-left'),
         label: i18n.t('menu.boards.reorder-left'),
         click (item, focusedWindow, event) {

@@ -1373,6 +1373,13 @@ class TrackTimeline {
       this.openTransitionMenu(Number(trEl.dataset.edge), null, e)
       return
     }
+    const boardClip = e.target.closest('.tt__clip--board')
+    if (boardClip && this.opts.onBoardContext) {
+      e.preventDefault()
+      const items = this.opts.onBoardContext(Number(boardClip.dataset.index))
+      if (items && items.length) this.openMenu(items, { x: e.clientX, y: e.clientY, above: true })
+      return
+    }
     const row = e.target.closest('.tt__row')
     if (!row || !(row.dataset.row === 'draw-sum' || row.dataset.row.startsWith('draw:'))) return
     e.preventDefault()

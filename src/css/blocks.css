@@ -1,0 +1,69 @@
+/* Building block dialogs (28.11.) – builds on dialog.css, tokens from tokens.css */
+:root { --k-cam: #5b52a0; --k-act: #8a6a45; --k-dia: #4f7488; --k-oth: #5a5a5a; }
+
+.blk-dlg { width: 440px; }
+.blk-dlg--wide { width: 640px; }
+.blk-dlg .dlg__body p { margin: 0 0 10px; }
+.blk-label { display: block; margin: 10px 0 4px; color: var(--text-3); font-size: 11px; }
+.blk-name, .blk-filter {
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: var(--r);
+  background: var(--bg-2);
+  color: var(--text);
+  font: 13px var(--font);
+  outline: none;
+}
+.blk-name:focus, .blk-filter:focus { border-color: var(--accent); }
+
+.blk-kinds { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.blk-kind {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 8px 4px 7px;
+  border: 1px solid transparent;
+  border-radius: var(--r);
+  background: var(--bg-2);
+  color: var(--text-2);
+  font: 12px var(--font);
+  cursor: pointer;
+  position: relative;
+}
+.blk-kind::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 0 0 var(--r) var(--r); }
+.blk-kind.k-camera::after { background: var(--k-cam); }
+.blk-kind.k-action::after { background: var(--k-act); }
+.blk-kind.k-dialogue::after { background: var(--k-dia); }
+.blk-kind.k-other::after { background: var(--k-oth); }
+.blk-kind:hover { background: var(--bg-3); color: var(--text); }
+.blk-kind.on { border-color: var(--accent); color: var(--text); background: var(--bg-3); }
+.blk-kind:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+.blk-kind .icon { width: 20px; height: 20px; fill: currentColor; --color1: currentColor; --color2: currentColor; }
+
+.blk-empty { color: var(--text-2); }
+.blk-list { max-height: 52vh; overflow-y: auto; margin-top: 10px; padding-right: 2px; }
+.blk-grp { margin-bottom: 12px; }
+.blk-grp-h { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; color: var(--text-2); font-size: 12px; font-weight: 700; }
+.blk-grp-h .icon { width: 14px; height: 14px; fill: currentColor; --color1: currentColor; --color2: currentColor; }
+.blk-grp-h span { color: var(--text-3); font-weight: 400; }
+.blk-items { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.blk-item {
+  display: flex; flex-direction: column; align-items: stretch; text-align: left;
+  padding: 0 0 6px;
+  border: 1px solid transparent;
+  border-radius: var(--r);
+  background: transparent;
+  color: var(--text);
+  font: 12px var(--font);
+  cursor: pointer;
+}
+.blk-item:hover { background: var(--bg-2); }
+.blk-item.on { border-color: var(--accent); background: var(--bg-2); }
+.blk-item[hidden], .blk-grp[hidden] { display: none; }
+.blk-th { position: relative; display: block; aspect-ratio: 16 / 9; background: #111; overflow: hidden; border-radius: var(--r) var(--r) 0 0; }
+.blk-th img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.blk-th i { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; }
+.blk-th i.k-camera { background: var(--k-cam); } .blk-th i.k-action { background: var(--k-act); }
+.blk-th i.k-dialogue { background: var(--k-dia); } .blk-th i.k-other { background: var(--k-oth); }
+.blk-t { padding: 5px 6px 0; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.blk-m { padding: 2px 6px 0; color: var(--text-3); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
