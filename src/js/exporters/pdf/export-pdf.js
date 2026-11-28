@@ -76,7 +76,7 @@ const cameraData = board => {
 
 const moveParts = board => {
   const mv = board.cameraMove && board.cameraMove.type ? board.cameraMove : null
-  if (!mv) return { head: 'STATIC', body: '' }
+  if (!mv) return { head: '', body: '' } // no move: nothing under the board (was 'STATIC' on every board, UI-Kritik 28.11.)
   const auto = CameraMove.autoText(mv)
   const custom = mv.text && mv.text.trim()
   const [h, ...rest] = (custom || auto).split(' – ')
@@ -246,11 +246,15 @@ const drawSegs = (doc, segs, size, x, y, w) => {
 // Content below a board, in the order of the export page
 const textLines = (board, o, mv, scene) => {
   const lines = []
-  if (o.cameraMove && mv) {
+  if (o.cameraMove && mv && mv.head !== 'STATIC') {
     lines.push([{ t: mv.head, font: BOLD }, ...(mv.rest ? [{ t: mv.rest, font: REGULAR }] : [])])
+  } else if (o.cameraMove && mv) {
+    // static camera (sheet only animates figures): no 'STATIC' label, only the lens/time details if any
+    const rest = String(mv.rest || '').replace(/^ ⋅ /, '')
+    if (rest) lines.push([{ t: rest, font: REGULAR }])
   } else if (o.cameraMove) {
     const m = moveParts(board)
-    lines.push([{ t: m.head, font: BOLD }, ...(m.body ? [{ t: ' – ' + m.body, font: REGULAR }] : [])])
+    if (m.head) lines.push([{ t: m.head, font: BOLD }, ...(m.body ? [{ t: ' – ' + m.body, font: REGULAR }] : [])])
   }
   if (o.cameraMove) {
     // figure moves from keyframes: "BEDRAENGTER backs away from camera, ANGREIFER follows"
