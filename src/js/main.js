@@ -483,6 +483,11 @@ let openKeyCommandWindow = () => {
   })
 }
 
+// set while the app is quitting (menu Quit / Ctrl+Q); an untitled project's close prompt cancels the quit,
+// "Save As…" there picks it up again once the project is saved (see will-prevent-unload)
+let appQuitting = false
+app.on('before-quit', () => { appQuitting = true })
+
 app.on('activate', ()=> {
   if (!mainWindow && !welcomeWindow) openWelcomeWindow()
 })
@@ -599,7 +604,36 @@ let openWelcomeWindow = () => {
   })
 }
 
+// a script that has no storyboards yet is imported without questions (Yannic 28.11.):
+// a copy goes to <userData>/untitled/<stamp>/<Script>.<ext>, the project lives next to that copy,
+// the original script stays untouched
+const isNewScript = filepath =>
+  ['.fountain', '.fdx'].includes(path.extname(filepath).toLowerCase()) &&
+  !untitledProject.isUntitled(filepath, app.getPath('userData')) &&
+  !fs.existsSync(path.join(path.dirname(filepath), 'storyboards', 'storyboard.settings'))
+
+const copyScriptToUntitled = filepath => {
+  const dir = path.dirname(untitledProject.newUntitledPath(app.getPath('userData')))
+  fs.mkdirpSync(dir)
+  const copy = path.join(dir, path.basename(filepath))
+  fs.copyFileSync(filepath, copy)
+  log.info('imported script as untitled project', filepath, '->', copy)
+  return copy
+}
+
+// recent list / welcome window: a script project is called like its script file
+const scriptMetadata = metadata => ({ ...(metadata || {}), title: path.basename(currentFile, path.extname(currentFile)) })
+
 let openFile = filepath => {
+  if (isNewScript(filepath)) {
+    try {
+      filepath = copyScriptToUntitled(filepath)
+    } catch (err) {
+      log.error(err)
+      dialog.showMessageBox({ type: 'error', message: 'Could not import the script.\n' + err.message })
+      return
+    }
+  }
   let filename = path.basename(filepath)
   let extname = path.extname(filepath)
 
@@ -693,13 +727,13 @@ const findOrCreateProjectFolder = (scriptDataObject) => {
       case '.fdx':
         // log.info('got existing .fdx project data')
         setWatchedScript()
-        addToRecentDocs(currentFile, scriptDataObject[3])
+        addToRecentDocs(currentFile, scriptMetadata(scriptDataObject[3]))
         loadStoryboarderWindow(currentFile, scriptDataObject[0], scriptDataObject[1], scriptDataObject[2], boardSettings, currentPath)
         break
       case '.fountain':
         // log.info('got existing .fountain project data')
         setWatchedScript()
-        addToRecentDocs(currentFile, scriptDataObject[3])
+        addToRecentDocs(currentFile, scriptMetadata(scriptDataObject[3]))
         loadStoryboarderWindow(currentFile, scriptDataObject[0], scriptDataObject[1], scriptDataObject[2], boardSettings, currentPath)
         break
     }
@@ -707,6 +741,11 @@ const findOrCreateProjectFolder = (scriptDataObject) => {
   } else {
     // create
     currentScriptDataObject = scriptDataObject
+    // imported script (see openFile): no aspect ratio question, last used one
+    if (untitledProject.isUntitled(currentFile, app.getPath('userData'))) {
+      createAndLoadProject(prefModule.getPrefs().lastAspectRatio || 16 / 9)
+      return
+    }
     newWindow.webContents.send('setTab', 1)
     newWindow.show()
     // wait for 'createNew' via ipc, which triggers createAndLoadProject
@@ -1136,22 +1175,30 @@ const createAndLoadProject = aspectRatio => {
   fs.writeFileSync(path.join(currentPath, 'storyboard.settings'), JSON.stringify(boardSettings))
 
   setWatchedScript()
-  addToRecentDocs(currentFile, currentScriptDataObject[3])
+  addToRecentDocs(currentFile, scriptMetadata(currentScriptDataObject[3]))
   loadStoryboarderWindow(currentFile, currentScriptDataObject[0], currentScriptDataObject[1], currentScriptDataObject[2], boardSettings, currentPath)
 }
 
 let loadStoryboarderWindow = (filename, scriptData, locations, characters, boardSettings, currentPath) => {
   isLoadingProject = true
 
+  // a project is open: close it first and only go on once it is really closed –
+  // its close prompt (untitled / unsaved) may say Cancel, then it stays the only window (Yannic 28.11.)
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    const oldState = projectWindowStates.get(mainWindow.webContents.id)
+    if (oldState) {
+      oldState.pendingLoad = () => loadStoryboarderWindow(filename, scriptData, locations, characters, boardSettings, currentPath)
+      mainWindow.close()
+      return
+    }
+    mainWindow.close()
+  }
+
   if (welcomeWindow) {
     welcomeWindow.hide()
   }
   if (newWindow) {
     newWindow.hide()
-  }
-
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.close()
   }
 
   const { width, height } = electron.screen.getPrimaryDisplay().workAreaSize
@@ -1162,7 +1209,7 @@ let loadStoryboarderWindow = (filename, scriptData, locations, characters, board
     width: Math.min(width, 2480),
     height: Math.min(height, 1350),
 
-    title: `${untitledProject.isUntitled(filename, app.getPath('userData')) ? 'Untitled' : path.basename(filename)} – Storyboarder Extended`,
+    title: `${!scriptData && untitledProject.isUntitled(filename, app.getPath('userData')) ? 'Untitled' : path.basename(filename)} – Storyboarder Extended`,
 
     minWidth: 1024,
     minHeight: 640,
@@ -1240,12 +1287,22 @@ let loadStoryboarderWindow = (filename, scriptData, locations, characters, board
     untitled: !scriptData && untitledProject.isUntitled(filename, app.getPath('userData')),
     hasContent: true,
     discard: false,
-    retire: null // { dir, from, untitled } after the project was moved away
+    retire: null, // { dir, from, untitled } after the project was moved away
+    quitAfterSave: false, // the close prompt came from quitting the app: quit once "Save As…" closed the window
+    pendingLoad: null // another project waits until this window has closed (see top of loadStoryboarderWindow)
   }
   projectWindowStates.set(winId, state)
 
   win.once('closed', () => {
     projectWindowStates.delete(winId)
+    log.info('project window closed', JSON.stringify({ quitAfterSave: state.quitAfterSave, retire: !!state.retire, isLoadingProject }))
+    // saved via the close prompt while quitting: carry on quitting (not when the move reopens the project)
+    if (state.quitAfterSave && state.retire && !isLoadingProject) setImmediate(() => app.quit())
+    if (state.pendingLoad) {
+      const load = state.pendingLoad
+      state.pendingLoad = null
+      setImmediate(load)
+    }
     if (state.retire) {
       retireProjectFolder(state.retire)
     } else if (state.untitled && (state.discard || !state.hasContent)) {
@@ -1253,7 +1310,17 @@ let loadStoryboarderWindow = (filename, scriptData, locations, characters, board
     }
   })
 
+  // Cancel in a close prompt: the project that wanted to open does not
+  const cancelPendingLoad = () => {
+    if (!state.pendingLoad) return
+    state.pendingLoad = null
+    isLoadingProject = false
+  }
+
   mainWindow.webContents.on('will-prevent-unload', event => {
+    // a prompt means the quit (if any) stops here; only "Save As…" / leaving resumes it
+    const quitting = appQuitting
+    appQuitting = false
     // untitled project with content: Save As… / Discard / Cancel
     if (state.untitled && !state.retire) {
       const choice = dialog.showMessageBoxSync(win, {
@@ -1267,9 +1334,14 @@ let loadStoryboarderWindow = (filename, scriptData, locations, characters, board
       })
       if (choice === 1) {
         state.discard = true
+        appQuitting = quitting // unload goes on, so does the quit
         event.preventDefault() // allow unload
       } else if (choice === 0) {
+        state.quitAfterSave = quitting
+        // a waiting project (pendingLoad) opens once the saved window has closed
         win.webContents.send('saveAs', { thenClose: true })
+      } else {
+        cancelPendingLoad()
       }
       return
     }
@@ -1285,7 +1357,9 @@ let loadStoryboarderWindow = (filename, scriptData, locations, characters, board
 
     const leave = (choice === 0)
 
+    if (!leave) cancelPendingLoad()
     if (leave) {
+      appQuitting = quitting
       // ignore the default behavior of preventing unload
       // ... which means we'll actually ... _allow_ unload :)
       event.preventDefault()
@@ -1419,6 +1493,17 @@ ipcMain.on('project:state', (event, { hasContent } = {}) => {
 // move a project (with all its files) to a new folder, which also names it:
 //   <to>/<basename(to)>.storyboarder
 // the window then opens the new file; when the old window closes, the old folder goes away
+// "Save As…" from the close prompt, then Cancel in the save dialog: no quit, no waiting project
+ipcMain.on('project:saveAsCanceled', event => {
+  const state = projectWindowStates.get(event.sender.id)
+  if (!state) return
+  state.quitAfterSave = false
+  if (state.pendingLoad) {
+    state.pendingLoad = null
+    isLoadingProject = false
+  }
+})
+
 ipcMain.on('project:move', (event, { from, to } = {}) => {
   const reply = r => { event.returnValue = r }
   try {

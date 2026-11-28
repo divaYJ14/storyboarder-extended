@@ -4502,6 +4502,10 @@ const renderStats = () => {
   let primaryStats = []
   let secondaryStats = []
 
+  // a new (untitled) project has no board yet while the layout is applied during load;
+  // ensureBoardExists adds it right after and renders the stats again (was an error dialog on every new storyboard)
+  if (!boardData || !boardData.boards[currentBoard]) return
+
   if (!util.isUndefined(scriptData)) {
     primaryStats.push( `SCENE ${currentScene + 1} SHOT ${boardData.boards[currentBoard].shot}` )
   } else {
@@ -7807,7 +7811,11 @@ const moveProject = async ({ thenClose = false } = {}) => {
     buttonLabel: 'Save',
     defaultPath
   })
-  if (canceled || !dstFolderPath) return
+  if (canceled || !dstFolderPath) {
+    // came from the close prompt: the window stays, so nothing waits for it to close any more
+    if (thenClose) ipcRenderer.send('project:saveAsCanceled')
+    return
+  }
 
   if (!untitled && path.resolve(dstFolderPath) === path.resolve(path.dirname(boardFilename))) return // nothing changed
 
