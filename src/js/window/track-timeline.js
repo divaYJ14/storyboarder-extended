@@ -11,11 +11,14 @@ const CameraMove = require('../shared/camera-move')
 const CameraMoveView = require('./camera-move-view')
 const DrawLayers = require('../shared/draw-layers')
 const Transitions = require('../shared/transitions')
+const AudioPlan = require('../shared/audio-plan')
 
 const ROW = { ruler: 24, v1: 60, cam: 22, dia: 22, a1: 44 }
 const V1_IN_TAB = 30 // boards row inside a track tab (orientation only)
-// track heights S/M/L for CAM, DIA and the drawing lanes
-const SIZES = { S: { cam: 18, lane: 20 }, M: { cam: 22, lane: 30 }, L: { cam: 30, lane: 44 } }
+// Track height (Paket 3): one factor for CAM, DIA, the drawing lanes and A1, slider in the transport bar.
+// Replaces the S/M/L buttons; an old S/M/L choice becomes the start value.
+const BASE_H = { cam: 22, lane: 30 }
+const TRACK_H = { min: 0.6, max: 2, legacy: { S: 0.7, M: 1, L: 1.45 } }
 const SUMMARY_H = 22
 // Kinds of tracks that can move to their own tab. Later: cameras, characters, FX.
 const KINDS = { draw: { label: 'Drawing', short: 'DRW' } }
@@ -63,18 +66,19 @@ class TrackTimeline {
     this.startHere = null // { index, ms }: next drawing layer starts here (set by a scrub with the magnet off)
     this.ddrag = null // drag on a drawing clip (edge, fade, move)
     this.laneSel = new Set() // selected lane heads ('draw:0' …) for "New tab from selection"
-    this.size = 'M'
+    this.trackH = 1
     this.hiddenRows = new Set()
     this.collapsed = new Set()
     try {
-      this.size = SIZES[localStorage.getItem('sb.tt.size')] ? localStorage.getItem('sb.tt.size') : 'M'
+      const th = Number(localStorage.getItem('sb.tt.trackH'))
+      this.trackH = th >= TRACK_H.min && th <= TRACK_H.max ? th : (TRACK_H.legacy[localStorage.getItem('sb.tt.size')] || 1)
       this.hiddenRows = new Set(JSON.parse(localStorage.getItem('sb.tt.hidden') || '[]'))
       this.collapsed = new Set(JSON.parse(localStorage.getItem('sb.tt.collapsed') || '[]'))
     } catch (e) {}
     this.build()
     window.addEventListener('pointermove', e => this.onPointerMove(e))
     window.addEventListener('pointerup', e => this.onPointerUp(e))
-    window.addEventListener('resize', () => { if (this.visible) this.render() })
+    window.addEventListener('resize', () => { if (this.visible) { this.render(); this.fitSummary() } })
     // close menu/editor on a click outside (capture: before a new one opens)
     document.addEventListener('pointerdown', e => {
       if (this.menuEl && !this.menuEl.contains(e.target)) this.closeMenu()
@@ -99,7 +103,6 @@ class TrackTimeline {
         <div class="tt__tabs"></div>
         <div class="tt__tools">
           <a href="#" data-tracklist title="Show or hide tracks">Tracks</a>
-          <span class="tt__sizes" title="Track height">${Object.keys(SIZES).map(s => `<a href="#" data-size="${s}">${s}</a>`).join('')}</span>
         </div>
       </div>
       <div class="tt__body">
@@ -132,7 +135,13 @@ class TrackTimeline {
     this.headsEl.addEventListener('pointerdown', e => this.onHeadDown(e))
     this.headsEl.addEventListener('contextmenu', e => this.onHeadContext(e))
     this.contentEl.addEventListener('contextmenu', e => this.onContentContext(e))
-    this.scrollEl.addEventListener('scroll', () => this.placeOpenButtons())
+    // vertical scrolling (Paket 3): the track area scrolls itself, the track heads follow. Before, .tt__body scrolled
+    // and the track area (overflow-y hidden, only as tall as the window) cut off the lower tracks.
+    this.scrollEl.addEventListener('scroll', () => {
+      this.headsEl.style.transform = this.scrollEl.scrollTop ? `translateY(${-this.scrollEl.scrollTop}px)` : ''
+      this.placeOpenButtons()
+    })
+    this.headsEl.addEventListener('wheel', e => { this.scrollEl.scrollTop += e.deltaY }, { passive: true })
 
     // Timecode, summary + zoom in the transport bar
     const tr = this.opts.transportEl
@@ -153,10 +162,19 @@ class TrackTimeline {
     // Magnet on = playhead snaps to the board start, durations in 0.1 s; off = stays in place, durations in frames
     this.magnet = true
     try { this.magnet = localStorage.getItem('sb.tt.magnet') !== 'off' } catch (e) {}
-    this.zoomEl.innerHTML = '<a href="#" data-m class="tt-magnet' + (this.magnet ? ' on' : '') + '" title="Snap (magnet). On: the playhead jumps to the start of the board, durations snap to 0.1 s (Shift: 1 s). Off: the playhead stays where you let go, durations snap to single frames.">' +
+    this.zoomEl.innerHTML = '<span class="tt-th" title="Track height: camera, dialogue, drawing and audio tracks (double-click: default)">' +
+      '<svg viewBox="0 0 14 12" width="14" height="12"><path d="M2 2.5H12M2 5H12M2 7.5H12M2 10H12" stroke="currentColor" stroke-width="1"/></svg>' +
+      `<input type="range" class="tt-th__r" data-th min="${TRACK_H.min * 100}" max="${TRACK_H.max * 100}" step="5" value="${Math.round(this.trackH * 100)}">` +
+      '<svg viewBox="0 0 14 12" width="14" height="12"><rect x="2" y="1.5" width="10" height="3.5" rx="1" fill="currentColor"/><rect x="2" y="7" width="10" height="3.5" rx="1" fill="currentColor"/></svg></span>' +
+      '<a href="#" data-m class="tt-magnet' + (this.magnet ? ' on' : '') + '" title="Snap (magnet). On: the playhead jumps to the start of the board, durations snap to 0.1 s (Shift: 1 s). Off: the playhead stays where you let go, durations snap to single frames.">' +
       '<svg viewBox="0 0 16 16" width="12" height="12"><path d="M3 2v6a5 5 0 0 0 10 0V2h-3v6a2 2 0 0 1-4 0V2z" fill="currentColor"/></svg></a>' +
       '<a href="#" data-z="out">−</a><a href="#" data-z="fit" class="on">Fit</a><a href="#" data-z="in">+</a>'
     tr.appendChild(this.zoomEl)
+    this.thEl = this.zoomEl.querySelector('[data-th]')
+    this.thFill()
+    this.thEl.addEventListener('input', () => this.setTrackH(Number(this.thEl.value) / 100))
+    this.thEl.addEventListener('dblclick', () => this.setTrackH(1)) // double-click = default height
+    this.thEl.addEventListener('keydown', e => e.stopPropagation()) // arrow keys move the slider, not the board
     this.zoomEl.addEventListener('pointerdown', e => {
       if (e.target.closest('[data-m]')) {
         e.preventDefault()
@@ -167,6 +185,7 @@ class TrackTimeline {
         this.movePlayhead()
         return
       }
+      if (e.target.closest('[data-th]')) return // the slider handles itself
       const a = e.target.closest('[data-z]')
       if (!a) return
       e.preventDefault()
@@ -194,6 +213,37 @@ class TrackTimeline {
     ROW.a1 = tall ? 72 : 44
     this.sig = null
     if (this.visible) this.render()
+  }
+
+  // the board/scene/camera summary hides when the transport buttons (centred, absolute) would cover it, e.g. in narrow windows
+  fitSummary () {
+    const el = this.summaryEl, ic = el && el.parentNode && el.parentNode.querySelector('#icons')
+    if (!ic || el.style.display === 'none') return
+    el.style.visibility = ''
+    if (el.getBoundingClientRect().left < ic.getBoundingClientRect().right + 8) el.style.visibility = 'hidden'
+  }
+
+  // heights of the scalable tracks for the current track height factor
+  sizes () {
+    const f = this.trackH
+    return { cam: Math.round(BASE_H.cam * f), lane: Math.round(BASE_H.lane * f), a1: Math.round(ROW.a1 * f) }
+  }
+
+  setTrackH (f) {
+    f = Math.max(TRACK_H.min, Math.min(TRACK_H.max, Math.round(f * 100) / 100))
+    if (f === this.trackH) return
+    this.trackH = f
+    if (this.thEl && Number(this.thEl.value) !== Math.round(f * 100)) this.thEl.value = Math.round(f * 100)
+    this.thFill()
+    try { localStorage.setItem('sb.tt.trackH', String(f)) } catch (e) {}
+    this.sig = null
+    if (this.visible) this.render()
+  }
+
+  thFill () {
+    if (!this.thEl) return
+    const v = (Number(this.thEl.value) - TRACK_H.min * 100) / ((TRACK_H.max - TRACK_H.min) * 100)
+    this.thEl.style.setProperty('--fill', Math.round(v * 100) + '%')
   }
 
   // Zoom around the middle of the visible time
@@ -237,9 +287,9 @@ class TrackTimeline {
   signature (scene) {
     return JSON.stringify([
       scene.aspectRatio, this.pxPerMs, this.scrollEl.clientWidth, this.opts.getSceneLabel(), this.opts.getSceneCount(), this.opts.getNextSceneLabel && this.opts.getNextSceneLabel(),
-      scene.boards.map(b => [b.uid, b.time, b.duration, b.dialogue, b.cameraMove, b.transitionOut, b.transitionIn, b.audio && [b.audio.filename, b.audio.duration], b.shot, this.opts.getThumbSrc(b), b.sg && b.sg.data && b.sg.data.activeCamera,
+      scene.boards.map(b => [b.uid, b.time, b.duration, b.dialogue, b.cameraMove, b.transitionOut, b.transitionIn, b.audio && [b.audio.filename, b.audio.duration, b.audio.fadeIn, b.audio.fadeOut, b.audio.lead], b.audioOut, b.shot, this.opts.getThumbSrc(b), b.sg && b.sg.data && b.sg.data.activeCamera,
         b.drawLayers, this.isMoving(b), this.opts.getLayerSrc && DrawLayers.drawLayersOf(b).map(dl => this.opts.getLayerSrc(b, dl.layer))]),
-      this.tab, this.tabState(), this.size, [...this.hiddenRows], [...this.collapsed], [...this.laneSel], this.startHere, this.freshTab,
+      this.tab, this.tabState(), this.trackH, [...this.hiddenRows], [...this.collapsed], [...this.laneSel], this.startHere, this.freshTab,
       this.opts.getActiveDrawLayer && this.opts.getActiveDrawLayer(), ROW.v1, ROW.a1, this.opts.getCurrentIndex()
     ])
   }
@@ -398,15 +448,18 @@ class TrackTimeline {
     })
     if (this.rows.dia) this.rows.dia.innerHTML = dia
 
-    // A1
-    let a1 = ''
-    boards.forEach((b, i) => {
-      if (!b.audio || !b.audio.filename) return
-      const left = Math.round((b.time || 0) * ppm)
-      const w = Math.max(4, Math.round((b.audio.duration || this.durationOf(b)) * ppm))
-      a1 += `<div class="tt__clip tt__clip--aud" data-index="${i}" style="left:${left}px;width:${w}px"><canvas width="${w}" height="${ROW.a1 - 4}" data-audio="${esc(b.audio.filename)}"></canvas></div>`
-    })
+    // A1: sounds from the audio plan (fades, crossfades, J-cuts; Paket 3)
     if (this.rows.a1) {
+      const plan = AudioPlan.plan(boards, b => this.durationOf(b))
+      let a1 = plan.map(e => this.audioClip(e)).join('')
+      // crossfade / J-cut boxes at the cuts (click = menu)
+      for (let k = 1; k < boards.length; k++) {
+        const cut = boards[k].time || 0
+        const xf = AudioPlan.crossfadeAt(boards[k - 1])
+        if (xf) a1 += this.audioCutBox(k, 'crossfade', cut - xf / 2, cut + xf / 2, xf)
+        const lead = boards[k].audio && Number(boards[k].audio.lead) > 0 ? Math.min(Number(boards[k].audio.lead), cut) : 0
+        if (lead && !xf) a1 += this.audioCutBox(k, 'jcut', cut - lead, cut, lead)
+      }
       this.rows.a1.innerHTML = a1
       this.rows.a1.querySelectorAll('canvas[data-audio]').forEach(c => this.drawWave(c))
     }
@@ -415,6 +468,7 @@ class TrackTimeline {
     if (this.promptTab) { const id = this.promptTab; this.promptTab = null; setTimeout(() => this.openMovePrompt(id), 0) }
 
     this.summaryEl.textContent = `${boards.length} ${boards.length === 1 ? 'board' : 'boards'} · ${this.opts.getSceneCount()} ${this.opts.getSceneCount() === 1 ? 'scene' : 'scenes'} · ${this.cameraCount()} ${this.cameraCount() === 1 ? 'camera' : 'cameras'}`
+    this.fitSummary()
     this.updateReadout()
     this.movePlayhead()
   }
@@ -422,6 +476,99 @@ class TrackTimeline {
   clip (kind, from, to, text, index, extra) {
     const ppm = this.pxPerMs
     return `<div class="tt__clip tt__clip--${kind}${extra ? ' ' + extra : ''}" data-index="${index}" style="left:${Math.round(from * ppm)}px;width:${Math.max(4, Math.round((to - from) * ppm) - 2)}px" title="${esc(text)}"><span>${esc(text)}</span></div>`
+  }
+
+  // A1 clip of one audio plan entry: waveform over the whole file (cut off by the clip), fade curves, fade handles on hover
+  audioClip (e) {
+    const ppm = this.pxPerMs
+    const left = Math.round(e.start * ppm)
+    const w = Math.max(4, Math.round((e.end - e.start) * ppm))
+    const waveW = Math.max(4, Math.round(e.length * ppm))
+    const fiW = Math.round(e.fadeIn * ppm), foW = Math.round(e.fadeOut * ppm)
+    const s = ms => (Math.round(ms / 100) / 10).toFixed(1) + ' s'
+    const tip = `Sound ${s(e.end - e.start)}` + (e.fadeIn ? ` · fade in ${s(e.fadeIn)}` : '') + (e.fadeOut ? ` · fade out ${s(e.fadeOut)}` : '') +
+      '. Drag the small corners at the top for a fade in / fade out.'
+    return `<div class="tt__clip tt__clip--aud" data-index="${e.index}" style="left:${left}px;width:${w}px" title="${esc(tip)}">` +
+      `<canvas width="${waveW}" height="${this.sizes().a1 - 4}" data-audio="${esc(e.filename)}"></canvas>` +
+      (fiW > 0 ? `<svg class="tt__fadeov" style="left:0;width:${fiW}px" viewBox="0 0 10 10" preserveAspectRatio="none"><path d="M0 0H10L0 10z"/><path class="ln" d="M0 10L10 0"/></svg>` : '') +
+      (foW > 0 ? `<svg class="tt__fadeov" style="right:0;width:${foW}px" viewBox="0 0 10 10" preserveAspectRatio="none"><path d="M0 0H10V10z"/><path class="ln" d="M0 0L10 10"/></svg>` : '') +
+      `<div class="tt__fg tt__fg--aud" data-afade="in" style="left:${fiW}px" title="Drag for a fade in"></div>` +
+      `<div class="tt__fg tt__fg--aud tt__fg--out" data-afade="out" style="right:${foW}px" title="Drag for a fade out"></div></div>`
+  }
+
+  audioCutBox (k, type, from, to, ms) {
+    const ppm = this.pxPerMs
+    const l = Math.round(from * ppm), w = Math.max(6, Math.round((to - from) * ppm))
+    const label = AudioPlan.label(type, ms)
+    return `<div class="tt__axf${type === 'jcut' ? ' tt__axf--j' : ''}" data-acut="${k}" data-atype="${type}" style="left:${l}px;width:${w}px" title="${esc(label)} – click to change">` +
+      (w > 56 ? `<span>${esc(type === 'jcut' ? 'J-cut' : 'Crossfade')}</span>` : '') + '</div>'
+  }
+
+  onAudioDown (e) {
+    const box = e.target.closest('[data-acut]')
+    if (box) {
+      e.preventDefault()
+      e.stopPropagation()
+      this.openAudioCutMenu(Number(box.dataset.acut), box.dataset.atype, box)
+      return true
+    }
+    const fg = e.target.closest('[data-afade]')
+    if (!fg) return false
+    const clip = fg.parentNode
+    const index = Number(clip.dataset.index)
+    const boards = this.opts.getScene().boards
+    const entry = AudioPlan.plan(boards, b => this.durationOf(b)).find(x => x.index === index)
+    if (!entry) return false
+    e.preventDefault()
+    e.stopPropagation()
+    this.adrag = { index, mode: fg.dataset.afade, x0: e.clientX, entry, clip, fi0: entry.fadeIn, fo0: entry.fadeOut, fi: entry.fadeIn, fo: entry.fadeOut, moved: false }
+    document.body.classList.add('tt-resizing')
+    return true
+  }
+
+  moveAudioDrag (e) {
+    const g = this.adrag
+    if (Math.abs(e.clientX - g.x0) > 2) g.moved = true
+    if (!g.moved) return
+    const fps = this.opts.getScene().fps || 24
+    const snap = this.magnet ? (e.shiftKey ? 1000 : 100) : 1000 / fps
+    const q = v => Math.round(Math.round(v / snap) * snap)
+    const len = g.entry.end - g.entry.start
+    const delta = (e.clientX - g.x0) / this.pxPerMs
+    if (g.mode === 'in') g.fi = Math.max(0, Math.min(len - g.fo, q(g.fi0 + delta)))
+    else g.fo = Math.max(0, Math.min(len - g.fi, q(g.fo0 - delta)))
+    const tmp = document.createElement('div')
+    tmp.innerHTML = this.audioClip({ ...g.entry, fadeIn: g.fi, fadeOut: g.fo })
+    const n = tmp.firstChild
+    n.querySelector(`[data-afade="${g.mode}"]`).classList.add('active')
+    g.clip.replaceWith(n)
+    g.clip = n
+    this.drawWave(n.querySelector('canvas'))
+    const l = this.dragTipEl || (this.dragTipEl = document.createElement('div'))
+    l.className = 'tt__atip'
+    l.textContent = (g.mode === 'in' ? 'Fade in ' : 'Fade out ') + ((g.mode === 'in' ? g.fi : g.fo) / 1000).toFixed(this.magnet ? 1 : 2) + ' s'
+    n.appendChild(l)
+  }
+
+  finishAudioDrag () {
+    const g = this.adrag
+    this.adrag = null
+    document.body.classList.remove('tt-resizing')
+    if (!g.moved || (g.fi === g.fi0 && g.fo === g.fo0)) { this.sig = null; this.render(); return }
+    const change = g.mode === 'in' ? { fadeIn: g.fi > 0 ? g.fi : null } : { fadeOut: g.fo > 0 ? g.fo : null }
+    this.opts.onSetAudio && this.opts.onSetAudio(g.index, change, g.mode === 'in' ? 'Audio: fade in' : 'Audio: fade out')
+  }
+
+  openAudioCutMenu (k, type, anchorEl) {
+    const boards = this.opts.getScene().boards
+    const cur = type === 'jcut' ? Number(boards[k].audio && boards[k].audio.lead) || 0 : AudioPlan.crossfadeAt(boards[k - 1])
+    const name = i => (boards[i] && boards[i].shot) || String(i + 1)
+    const set = ms => this.opts.onSetAudioCut && this.opts.onSetAudioCut(k, type, ms)
+    const items = [{ title: `${type === 'jcut' ? 'J-cut' : 'Crossfade'} ${name(k - 1)} → ${name(k)}` }]
+    ;[[250, '¼ s'], [500, '½ s'], [1000, '1 s'], [2000, '2 s']].forEach(([ms, l]) => items.push({ label: (type === 'jcut' ? 'Sound starts ' + l + ' early' : 'Duration ' + l), on: cur === ms, action: () => set(ms) }))
+    items.push('-', { label: 'Remove', action: () => set(null) })
+    const r = anchorEl.getBoundingClientRect()
+    this.openMenu(items, { x: r.left, y: r.top, above: true })
   }
 
   // Waveform: min/max of the corresponding samples per pixel column (column width = duration * zoom, so time-accurate)
@@ -522,6 +669,7 @@ class TrackTimeline {
       e.stopPropagation()
       return
     }
+    if (this.onAudioDown(e)) return
     if (this.onDrawDown(e)) return
     if (e.target.closest('.tt__scene--next')) {
       e.preventDefault()
@@ -580,6 +728,7 @@ class TrackTimeline {
       return
     }
     if (this.ddrag) { this.moveDrawDrag(e); return }
+    if (this.adrag) { this.moveAudioDrag(e); return }
     if (this.scrub) {
       this.scrubMs = this.clampMs(this.msAt(e))
       this.pointerX = e.clientX
@@ -624,6 +773,7 @@ class TrackTimeline {
       return
     }
     if (this.ddrag) { this.finishDrawDrag(); return }
+    if (this.adrag) { this.finishAudioDrag(); return }
     if (this.scrub) {
       this.scrub = false
       const ms = this.scrubMs
@@ -868,6 +1018,15 @@ class TrackTimeline {
     const boards = scene && scene.boards
     const n = boards ? boards.length : 0
     if (!n || edge < 0 || edge > n || !fx) return undefined
+    // audio transitions (Paket 3): only on a cut between two boards, with sound on the right side(s)
+    if (fx.audio) {
+      if (!AudioPlan.fitsCut(boards, edge, fx.audio)) return undefined
+      if (fx.audio === 'jcut') {
+        const cur = Number(boards[edge].audio.lead) || 0
+        return { audio: 'jcut', duration: cur || Math.min(AudioPlan.LEAD_DEFAULT, boards[edge].time || 0) }
+      }
+      return { audio: 'crossfade', duration: AudioPlan.crossfadeAt(boards[edge - 1]) || AudioPlan.XF_DEFAULT }
+    }
     const end = edge === 0 || edge === n
     if (!end && Transitions.isChainCut(boards, edge - 1)) return undefined
     let type = fx.type
@@ -1069,7 +1228,6 @@ class TrackTimeline {
 
   saveView () {
     try {
-      localStorage.setItem('sb.tt.size', this.size)
       localStorage.setItem('sb.tt.hidden', JSON.stringify([...this.hiddenRows]))
       localStorage.setItem('sb.tt.collapsed', JSON.stringify([...this.collapsed]))
     } catch (e) {}
@@ -1085,13 +1243,12 @@ class TrackTimeline {
     }
     h += '<a href="#" data-tab-add title="New tab">+</a>'
     this.tabsEl.innerHTML = h
-    this.el.querySelectorAll('[data-size]').forEach(a => a.classList.toggle('on', a.dataset.size === this.size))
   }
 
   // Rows of the open tab: heads + empty rows, this.rows[key] for the renderers
   buildRows (scene) {
     const st = this.tabState()
-    const sz = SIZES[this.size]
+    const sz = this.sizes()
     const lanes = this.laneCount(scene)
     const specs = []
     const add = (key, cls, h, head, headCls = '') => specs.push({ key, cls, h, head, headCls })
@@ -1114,7 +1271,7 @@ class TrackTimeline {
       }
       if (!this.hiddenRows.has('cam')) add('cam', 'tt__cam', sz.cam, '<b>CAM</b><span>Camera</span>')
       if (!this.hiddenRows.has('dia')) add('dia', 'tt__dia', sz.cam, '<b>DIA</b><span>Dialogue</span>')
-      if (!this.hiddenRows.has('a1')) add('a1', 'tt__a1', ROW.a1, '<b>A1</b><span>Audio</span>')
+      if (!this.hiddenRows.has('a1')) add('a1', 'tt__a1', sz.a1, '<b>A1</b><span>Audio</span>')
     } else {
       this.v1H = V1_IN_TAB
       add('v1', 'tt__v1', V1_IN_TAB, '<b>V1</b><span>Boards</span>')
@@ -1179,7 +1336,7 @@ class TrackTimeline {
     const w = Math.max(6, Math.round((end - start) * ppm) - 2)
     const fiW = Math.round(Math.min(Number(dl.fadeIn) || 0, end - start) * ppm)
     const foW = Math.round(Math.min(Number(dl.fadeOut) || 0, end - start) * ppm)
-    const h = SIZES[this.size].lane - 4
+    const h = this.sizes().lane - 4
     const thumbW = Math.round(h * (scene.aspectRatio || 1.78))
     const src = h >= 16 && w > thumbW + 24 && this.opts.getLayerSrc ? this.opts.getLayerSrc(b, dl.layer) : null
     const sel = active && active.uid === b.uid && active.layer === dl.layer
@@ -1302,8 +1459,6 @@ class TrackTimeline {
     if (tab) { e.preventDefault(); if (e.button === 0) this.openTab(tab.dataset.tab); return }
     const add = e.target.closest('[data-tab-add]')
     if (add) { e.preventDefault(); this.openAddMenu(add); return }
-    const size = e.target.closest('[data-size]')
-    if (size) { e.preventDefault(); this.size = size.dataset.size; this.saveView(); this.sig = null; this.render(); return }
     const list = e.target.closest('[data-tracklist]')
     if (list) { e.preventDefault(); this.openTrackList(list) }
   }

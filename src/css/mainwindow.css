@@ -1167,11 +1167,6 @@ body.tt-hresizing, body.tt-hresizing * { cursor: ns-resize !important; }
 .tt__tools { margin-left: auto; display: flex; align-items: center; gap: 8px; padding: 0 8px; }
 .tt__tools > a { color: var(--text-2); text-decoration: none; padding: 2px 6px; border-radius: var(--r); background: var(--bg-2); }
 .tt__tools > a:hover { color: var(--text); background: var(--bg-3); }
-.tt__sizes { display: flex; gap: 1px; }
-.tt__sizes a { color: var(--text-3); text-decoration: none; font-size: 11px; width: 18px; text-align: center; padding: 2px 0; background: var(--bg-2); }
-.tt__sizes a:first-child { border-radius: var(--r) 0 0 var(--r); }
-.tt__sizes a:last-child { border-radius: 0 var(--r) var(--r) 0; }
-.tt__sizes a.on { color: var(--text); background: var(--bg-3); }
 .tt__body { flex: 1; min-height: 0; display: flex; overflow-y: auto; overflow-x: hidden; }
 .tt__body::-webkit-scrollbar { width: 8px; }
 .tt__body::-webkit-scrollbar-thumb { background: var(--bg-3); border-radius: var(--r); }
@@ -1976,7 +1971,7 @@ html body #toolbar #toolbar-active-tool, html body #toolbar .group.group_colors,
 #tool-dock .pen-settings_reset-all { margin-top: 2px; font-size: 11px; height: 20px; line-height: 20px; }
 
 /* ---- Paket 2 (29.11.2026): tabs in the left column, effects tiles, start/end image of the camera move ---- */
-#script-col { width: 240px; }
+body > #script-col, #script-col { width: 240px; } /* body > #script-col (210 px, above) has higher specificity and overrode the 240 px */
 #lp-tabs { flex: none; display: flex; height: 32px; border-bottom: 1px solid var(--line); }
 #lp-tabs button { all: unset; flex: 1 1 auto; display: flex; align-items: center; justify-content: center; padding: 0 2px; font-size: 11px; font-weight: 600; color: var(--text-3); border-bottom: 2px solid transparent; cursor: pointer; white-space: nowrap; }
 #lp-tabs button:hover { color: var(--text); }
@@ -2043,3 +2038,25 @@ body.lp-dragging, body.lp-dragging * { cursor: grabbing !important; }
 .move-ends__cap { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-3); }
 .move-ends__cap b { color: var(--text-2); font-weight: 700; }
 .move-ends__cell canvas { display: block; border-radius: 2px; box-shadow: 0 0 0 1px var(--line); }
+
+/* ---------- Paket 3 (29.11.2026): track height slider, audio fades, audio cuts ---------- */
+#tt-zoom .tt-th { display: flex; align-items: center; gap: 3px; margin-right: 6px; color: var(--text-3); }
+#tt-zoom .tt-th svg { flex: none; }
+#tt-zoom input[type=range].tt-th__r { -webkit-appearance: none; width: 56px; height: 14px; margin: 0; background: none; cursor: pointer; }
+#tt-zoom input[type=range].tt-th__r::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: linear-gradient(to right, var(--accent-fill) 0, var(--accent-fill) var(--fill, 0%), var(--bg-3) var(--fill, 0%)); border: 0; }
+#tt-zoom input[type=range].tt-th__r::-webkit-slider-thumb { -webkit-appearance: none; width: 10px; height: 10px; margin-top: -3.5px; border-radius: 50%; background: var(--accent); }
+#tt-zoom input[type=range].tt-th__r:hover::-webkit-slider-thumb, #tt-zoom input[type=range].tt-th__r:focus::-webkit-slider-thumb { background: #fff; }
+#tt-zoom input[type=range].tt-th__r:focus { outline: none; }
+#tt-zoom .tt-th:hover { color: var(--text-2); }
+.tt__clip--aud { overflow: hidden; }
+.tt__clip--aud .tt__fg { width: 9px; height: 9px; }
+.tt__clip--aud:hover .tt__fg, .tt__fg.active { opacity: 1; }
+.tt__fg.active { background: var(--accent); }
+.tt__atip { position: absolute; left: 4px; bottom: 2px; padding: 0 5px; border-radius: 2px; background: var(--accent-fill); color: #fff; font-size: 11px; line-height: 15px; white-space: nowrap; pointer-events: none; z-index: 5; }
+.tt__axf { position: absolute; bottom: 2px; height: 14px; box-sizing: border-box; border: 1px solid var(--accent); border-radius: 2px; background: rgba(124,106,239,.28); color: var(--accent-text); font-size: 11px; line-height: 12px; text-align: center; overflow: hidden; white-space: nowrap; cursor: pointer; z-index: 5; }
+.tt__axf--j { border-style: dashed; }
+.tt__axf:hover { background: rgba(124,106,239,.45); color: #fff; }
+/* vertical scrolling of the tracks: .tt__scroll scrolls, the heads are moved along in track-timeline.js */
+.tt__body { overflow-y: hidden; }
+.tt__scroll { overflow-y: auto; }
+.tt__scroll::-webkit-scrollbar { width: 8px; }
