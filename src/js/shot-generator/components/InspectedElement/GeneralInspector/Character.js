@@ -20,7 +20,7 @@ import AttachableInspector from '../AttachableInspector/index'
 import HairInspector from '../HairInspector/index'
 import { currentPoseId } from '../../../utils/currentPose'
 import { categoryOf } from '../../../utils/poseLibrary'
-import { Section, Fold, Btn, Row } from '../../InspectorKit'
+import { FoldRow, Popup, Btn, Row, posValue } from '../../InspectorKit'
 import Icon from '../../Icon'
 import ModelLoader from '../../../../services/model-loader'
 import { useTranslation } from 'react-i18next'
@@ -33,7 +33,7 @@ const MORPH_TARGET_LABELS = {
 }
 const MORPH_SHORT = { mesomorphic: 'Muscular', ectomorphic: 'Skinny', endomorphic: 'Obese' }
 
-// Build as chips: sets the three morph targets (fine values under "Proportions")
+// Build as chips: sets the three morph targets (fine values below them)
 const BUILDS = [
   { key: 'slim', label: 'Slim', morphs: { mesomorphic: 0, ectomorphic: 0.6, endomorphic: 0 } },
   { key: 'average', label: 'Average', morphs: { mesomorphic: 0, ectomorphic: 0, endomorphic: 0 } },
@@ -55,70 +55,52 @@ const metersAsFeetAndInches = meters => {
   return [heightFeet, heightInches]
 }
 
-// Libraries (pose, emotion, model ...) have a fixed height, their lists scroll inside
-const Lib = ({ children, tall }) => <div className={'insp-lib' + (tall ? ' insp-lib--tall' : '')}>{children}</div>
+// Libraries (model, hair, attachables ...) have a fixed height, their lists scroll inside. fill = whole pop-up body
+const Lib = ({ children, tall, fill }) => <div className={'insp-lib' + (tall ? ' insp-lib--tall' : '') + (fill ? ' insp-lib--fill' : '')}>{children}</div>
 
 const modelName = model => model ? path.basename(model, path.extname(model)) : ''
+const toFileUrl = p => 'file:///' + p.replace(/\\/g, '/')
 
-// Pose: preview image (the library's thumbnail cache) + name + category; "Library" expands the library below
+// Pose: preview image (the library's thumbnail cache) + name + category. Click = open the Pose library pop-up
 const poseThumb = id => id ? path.join(remote.app.getPath('userData'), 'presets', 'poses', `${id}.jpg`) : null
-const readLibOpen = () => { try { return localStorage.getItem('sg.fold.char.poseLib') === '1' } catch (e) { return false } }
-const writeLibOpen = o => { try { localStorage.setItem('sg.fold.char.poseLib', o ? '1' : '0') } catch (e) {} }
 
-const PoseSection = ({ pose }) => {
-  const [libOpen, setLibOpenState] = useState(readLibOpen)
-  const toggle = () => { setLibOpenState(!libOpen); writeLibOpen(!libOpen) }
+const PoseCard = ({ pose, onOpen }) => {
   const src = poseThumb(pose && pose.id)
   const hasThumb = !!src && fs.existsSync(src)
   const category = pose ? categoryOf(pose, !defaultPosePresets[pose.id]).label : ''
   return (
-    <div className="cam-section insp-pose">
-      <div className="cam-section-title">Pose</div>
-      {/* Exactly one entry point: the whole card opens/closes the library */}
-      <div className={'insp-pose__card' + (libOpen ? ' insp-pose__card--open' : '')} onClick={toggle}
-        title={libOpen ? 'Close the pose library' : 'Open the pose library'}>
-        <div className={'insp-pose__thumb' + (hasThumb ? '' : ' insp-pose__thumb--none')}>
-          {hasThumb ? <img src={'file:///' + src.replace(/\\/g, '/')}/> : <Icon src="icon-toolbar-character"/>}
-        </div>
-        <div className="insp-pose__text">
-          <div className="insp-pose__name">{pose ? pose.name : 'Custom'}</div>
-          <div className="insp-pose__cat">{pose ? category : 'Joints edited by hand'}</div>
-          <div className="insp-pose__open">{libOpen ? 'Close library ▾' : 'Pose library ▸'}</div>
-        </div>
+    <div className="insp-pose__card" onClick={onOpen} title="Open the pose library">
+      <div className={'insp-pose__thumb' + (hasThumb ? '' : ' insp-pose__thumb--none')}>
+        {hasThumb ? <img src={toFileUrl(src)}/> : <Icon src="icon-toolbar-character"/>}
       </div>
-      {libOpen && <Lib tall><PosePresetsInspector/></Lib>}
+      <div className="insp-pose__text">
+        <div className="insp-pose__name">{pose ? pose.name : 'Custom'}</div>
+        <div className="insp-pose__cat">{pose ? category : 'Joints edited by hand'}</div>
+      </div>
     </div>
   )
 }
 
-// Emotion as a face grid: preview image per emotion, selected one with accent frame, click again = none
-const toFileUrl = p => 'file:///' + p.replace(/\\/g, '/')
-const EmotionTiles = ({ emotions, activeId, onSelect }) => {
+// Current face + name; click = open the Emotions pop-up
+const EmotionCard = ({ emotion, onOpen }) => {
   const { getAssetPath, getUserPresetPath } = useContext(FilepathsContext)
-  const thumb = id => systemEmotions[id]
-    ? getAssetPath('emotion', `${id}-thumbnail.jpg`)
-    : getUserPresetPath('emotions', `${id}-thumbnail.jpg`)
-  const tile = (id, name) => {
-    const active = (activeId || null) === id
-    const src = id && thumb(id)
-    return (
-      <div key={id || 'none'} className={'insp-emo__tile' + (active ? ' insp-emo__tile--active' : '')}
-        title={active && id ? 'Click again for no emotion' : name}
-        onClick={() => onSelect(active ? undefined : (id || undefined))}>
-        <div className="insp-emo__img">
-          {src && fs.existsSync(src) ? <img src={toFileUrl(src)}/> : <span>–</span>}
-        </div>
-        <div className="insp-emo__name">{name}</div>
-      </div>
-    )
-  }
+  const src = emotion && (systemEmotions[emotion.id]
+    ? getAssetPath('emotion', `${emotion.id}-thumbnail.jpg`)
+    : getUserPresetPath('emotions', `${emotion.id}-thumbnail.jpg`))
   return (
-    <div className="insp-emo__grid">
-      {tile(null, 'None')}
-      {emotions.map(e => tile(e.id, e.name))}
+    <div className="insp-pose__card insp-emo__card" onClick={onOpen} title="Open the emotions">
+      <div className="insp-pose__thumb insp-emo__thumb">
+        {src && fs.existsSync(src) ? <img src={toFileUrl(src)}/> : <span>–</span>}
+      </div>
+      <div className="insp-pose__text">
+        <div className="insp-pose__name">{emotion ? emotion.name : 'None'}</div>
+        <div className="insp-pose__cat">{emotion ? (systemEmotions[emotion.id] ? 'Drawn face' : 'My emotion') : 'No face drawn on'}</div>
+      </div>
     </div>
   )
 }
+
+const POPUP_TABS = [['pose', 'Body poses'], ['hands', 'Hand poses']]
 
 const CharacterInspector = React.memo(({updateObject, sceneObject, selectedBone, updateCharacterSkeleton}) => {
   const {id, ...props} = sceneObject
@@ -126,14 +108,10 @@ const CharacterInspector = React.memo(({updateObject, sceneObject, selectedBone,
   const dispatch = useDispatch()
   const pose = useSelector(state => state.presets.poses[currentPoseId(sceneObject, state.presets.poses)])
   const emotionsMap = useSelector(state => state.presets.emotions)
-  const emotionName = emotionsMap && emotionsMap[props.emotionPresetId] && emotionsMap[props.emotionPresetId].name
+  const emotion = emotionsMap && emotionsMap[props.emotionPresetId]
   const handName = useSelector(state => { const p = state.presets.handPoses && state.presets.handPoses[props.handPosePresetId]; return p && p.name })
   const attachableCount = useSelector(state => Object.values(state.undoable.present.sceneObjects).filter(o => o.type === 'attachable' && o.attachToId === id && o.attachableType !== 'hair').length)
   const hairCount = useSelector(state => Object.values(state.undoable.present.sceneObjects).filter(o => o.type === 'attachable' && o.attachToId === id && o.attachableType === 'hair').length)
-
-  // Neutral first, then by priority
-  const emotions = useMemo(() => Object.values(emotionsMap || {})
-    .sort((a, b) => ((b.name === 'Neutral') - (a.name === 'Neutral')) || ((b.priority || 0) - (a.priority || 0))), [emotionsMap])
 
   const setX = useCallback((x) => updateObject(id, {x}), [])
   const setY = useCallback((y) => updateObject(id, {y}), [])
@@ -144,6 +122,11 @@ const CharacterInspector = React.memo(({updateObject, sceneObject, selectedBone,
   const setHeadScale = useCallback((value) => updateObject(id, {headScale: (value / 100)}), [])
 
   const setTintColor = useCallback((tintColor) => updateObject(id, {tintColor}), [])
+
+  // Pose library / hand poses / emotions as pop-ups in the window (null = closed)
+  const [popup, setPopup] = useState(null)
+  const closePopup = useCallback(() => setPopup(null), [])
+  const charName = props.displayName || props.name || 'the character'
 
   // One click = one undo step
   const asOneStep = fn => { dispatch(undoGroupStartAction()); fn(); dispatch(undoGroupEndAction()) }
@@ -189,18 +172,31 @@ const CharacterInspector = React.memo(({updateObject, sceneObject, selectedBone,
   const proportionsText = [headText, morphSummary].filter(Boolean).join(' · ') || 'Default'
   const tintDefault = !props.tintColor || props.tintColor.toLowerCase() === '#000000'
   const outfitText = [tintDefault ? 'Default' : props.tintColor, attachableCount ? `+${attachableCount}` : ''].filter(Boolean).join(' ')
+  const buildText = activeBuild ? activeBuild.label : (morphSummary ? 'Custom build' : '')
+  const turnText = Math.round(_Math.radToDeg(props.rotation)) + '°'
 
   return (
     <React.Fragment>
-      {/* Intent first: pose (preview image, library on click) and emotion as a face grid */}
-      <PoseSection pose={pose}/>
+      {/* Intent first: pose and emotion as cards, the libraries open as pop-ups */}
+      <FoldRow title="Pose" storageKey="char.pose" defaultOpen value={pose ? pose.name : 'Custom'}>
+        <PoseCard pose={pose} onOpen={() => setPopup('pose')}/>
+        <div className="insp-btns">
+          <Btn title="Categories, search, big previews, your own poses" onClick={() => setPopup('pose')}>Pose library…</Btn>
+          <Btn title="Hand poses for the left, right or both hands" onClick={() => setPopup('hands')}>Hand poses…</Btn>
+          <span className="insp-note">Hands: {handName || 'None'}</span>
+        </div>
+      </FoldRow>
 
-      <Section title="Emotion" className="insp-emotion">
-        <EmotionTiles emotions={emotions} activeId={props.emotionPresetId} onSelect={setEmotion}/>
-      </Section>
+      <FoldRow title="Emotion" storageKey="char.emotion" defaultOpen value={emotion ? emotion.name : 'None'}>
+        <EmotionCard emotion={emotion} onOpen={() => setPopup('emotion')}/>
+        <div className="insp-btns">
+          <Btn title="All faces, your own emotions, template to draw one" onClick={() => setPopup('emotion')}>Emotions…</Btn>
+          {props.emotionPresetId && <Btn title="Remove the face" onClick={() => setEmotion(undefined)}>No emotion</Btn>}
+        </div>
+      </FoldRow>
 
-      {/* Numbers expanded: X/Y = ground, Z = height above ground, rotation */}
-      <Section title="Position" className="insp-position">
+      {/* X/Y = ground, Z = height above ground, rotation */}
+      <FoldRow title="Position & rotation" storageKey="char.position" defaultOpen value={`${posValue(props)} · ${turnText}`}>
         <NumberSlider label="X" value={props.x} min={-30} max={30} onSetValue={setX} textFormatter={ textFormatters.imperialToMetric }/>
         <NumberSlider label="Y" value={props.y} min={-30} max={30} onSetValue={setY} textFormatter={ textFormatters.imperialToMetric }/>
         <NumberSlider label="Z" value={props.z} min={-30} max={30} onSetValue={setZ} textFormatter={ textFormatters.imperialToMetric }/>
@@ -218,9 +214,10 @@ const CharacterInspector = React.memo(({updateObject, sceneObject, selectedBone,
           <Btn title="Z is the height above the ground. Drop puts the figure on the floor or on the object below it."
             onClick={() => ipcRenderer.send('shot-generator:object:drops')}>Drop to floor</Btn>
         </div>
-      </Section>
+      </FoldRow>
 
-      <Section title="Body" className="insp-body">
+      {/* Body: height, build, head and the fine morph values */}
+      <FoldRow title="Body" storageKey="char.body" value={[heightText, buildText].filter(Boolean).join(' · ')}>
         {isCustom
           ? <NumberSlider
               label={t("shot-generator.inspector.common.scale")}
@@ -243,17 +240,31 @@ const CharacterInspector = React.memo(({updateObject, sceneObject, selectedBone,
               textFormatter={ textFormatters.imperialToMetric }
             />
         }
-        {buildsAvailable && <Row label="Build">
+        {buildsAvailable && <Row label="Build" className="insp-row--build">
           <div className="cam-chips">
             {BUILDS.map(b => (
               <div key={b.key} className={'sg-chip' + (activeBuild === b ? ' sg-chip--active' : '')} onClick={() => setBuild(b)}>{b.label}</div>
             ))}
           </div>
         </Row>}
-      </Section>
+        {(validTargetsExist || !isCustom) && <React.Fragment>
+          <div className="insp-sub insp-sub--split"><span>Proportions</span><span className="insp-sub__value">{proportionsText}</span></div>
+          {isCustom || <NumberSlider
+            label={t("shot-generator.inspector.character.head")}
+            value={props.headScale * 100}
+            min={80} max={120} step={1}
+            formatter={formatters.percent}
+            onSetValue={setHeadScale}
+          />}
+          {morphFields}
+        </React.Fragment>}
+      </FoldRow>
 
-      {/* Collapsed: rarely used items, current value in the row */}
-      <Fold title="Color & outfit" value={outfitText}>
+      {/* Collapsed by default: model, outfit, joints, presets */}
+      <FoldRow title="Model" storageKey="char.model" value={modelName(props.model)}>
+        <Lib tall><ModelInspector/></Lib>
+      </FoldRow>
+      <FoldRow title="Outfit & hair" storageKey="char.outfit" value={[outfitText, hairCount ? `Hair ${hairCount}` : ''].filter(Boolean).join(' · ')}>
         {isCustom || <ColorSelect
           label={t("shot-generator.inspector.common.tint-color")}
           value={props.tintColor}
@@ -261,37 +272,31 @@ const CharacterInspector = React.memo(({updateObject, sceneObject, selectedBone,
         />}
         <div className="insp-sub">Attachables</div>
         <Lib tall><AttachableInspector/></Lib>
-      </Fold>
-      <Fold key={selectedBone ? 'bone' : 'nobone'} defaultOpen={!!selectedBone} title="Joints" value={selectedBone ? (boneName || 'Selected') : 'None selected'}>
+        <div className="insp-sub">Hair</div>
+        <Lib tall><HairInspector/></Lib>
+      </FoldRow>
+      <FoldRow key={selectedBone ? 'bone' : 'nobone'} defaultOpen={!!selectedBone} title="Joints" value={selectedBone ? (boneName || 'Selected') : 'None selected'}>
         {selectedBone
           ? <BoneInspector selectedBone={ selectedBone } sceneObject={ sceneObject } updateCharacterSkeleton={ updateCharacterSkeleton }/>
           : <div className="cam-hint">Click a joint on the figure in the viewport to edit its rotation.</div>}
-      </Fold>
-      {(validTargetsExist || !isCustom) && <Fold title="Proportions" value={proportionsText}>
-        {isCustom || <NumberSlider
-          label={t("shot-generator.inspector.character.head")}
-          value={props.headScale * 100}
-          min={80} max={120} step={1}
-          formatter={formatters.percent}
-          onSetValue={setHeadScale}
-        />}
-        {morphFields}
-      </Fold>}
-      <Fold title="Hand poses" value={handName || 'None'}>
-        <Lib tall><HandInspector/></Lib>
-      </Fold>
-      <Fold title="Hair" value={hairCount ? String(hairCount) : 'None'}>
-        <Lib tall><HairInspector/></Lib>
-      </Fold>
-      <Fold title="Model" value={modelName(props.model)}>
-        <Lib tall><ModelInspector/></Lib>
-      </Fold>
-      <Fold title="Emotion library" value={emotionName || 'None'}>
-        <Lib><EmotionInspector/></Lib>
-      </Fold>
-      <Fold title="Character presets" value="Save · load">
+      </FoldRow>
+      <FoldRow title="Character presets" storageKey="char.presets" value="Save · load">
         <CharacterPresetEditor t={t}/>
-      </Fold>
+      </FoldRow>
+
+      {(popup === 'pose' || popup === 'hands') && <Popup className="sg-popup--poses" onClose={closePopup}
+        title={popup === 'pose' ? 'Pose library' : 'Hand poses'}
+        sub={`Click applies to ${charName}`}
+        tools={<span className="sg-popup__tabs">{POPUP_TABS.map(([k, label]) => (
+          <a href="#" key={k} className={'sg-popup__tab' + (popup === k ? ' sg-popup__tab--active' : '')}
+            onClick={e => { e.preventDefault(); setPopup(k) }}>{label}</a>
+        ))}</span>}>
+        {popup === 'pose' ? <PosePresetsInspector popup/> : <Lib fill><HandInspector/></Lib>}
+      </Popup>}
+      {popup === 'emotion' && <Popup className="sg-popup--emotions" onClose={closePopup}
+        title="Emotions" sub={`Click applies to ${charName}`}>
+        <EmotionInspector big/>
+      </Popup>}
     </React.Fragment>
   )
 })

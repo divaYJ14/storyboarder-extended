@@ -14,10 +14,13 @@ import GeneralInspector from './GeneralInspector/index'
 import { InspHead } from '../InspectorKit'
 import Modal from '../Modal'
 
+const ICONS = { character: 'character', object: 'object', light: 'light', image: 'image', volume: 'volume', arrow: 'arrow', fx: 'fx', attachable: 'object', camera: 'camera' }
+// "adult-male" -> "adult male"; own models: file name
+const modelLabel = model => model ? String(model).split(/[\\/]/).pop().replace(/\.(glb|gltf)$/i, '').replace(/[-_]+/g, ' ') : ''
 const TYPE_LABELS = { character: 'Character', object: 'Object', light: 'Light', image: 'Image', volume: 'Volume', arrow: 'Arrow', fx: 'Bullet impact', attachable: 'Attachable', camera: 'Camera' }
 
 // Header (name + type) and the type's inspector. Characters/objects bring their own libraries (pose, emotion, model ...).
-const Inspector = React.memo(({id, selectedName, selectedType, updateObject}) => {
+const Inspector = React.memo(({id, selectedName, selectedType, selectedModel, updateObject}) => {
   const { t } = useTranslation()
   const [isModalShown, showModal] = useState(false)
   const [changedName, changeNameTo] = useState(false)
@@ -46,7 +49,9 @@ const Inspector = React.memo(({id, selectedName, selectedType, updateObject}) =>
           </button>
       </div>
       </Modal> }
-      <InspHead name={selectedName} type={TYPE_LABELS[selectedType] || selectedType} onRename={() => showModal(true)}/>
+      <InspHead name={selectedName} type={TYPE_LABELS[selectedType] || selectedType} icon={ICONS[selectedType]}
+        sub={selectedType === 'character' && selectedModel ? `Character · ${modelLabel(selectedModel)}` : null}
+        onRename={() => showModal(true)}/>
       <GeneralInspector key={id}/>
     </div>
   )
@@ -63,7 +68,8 @@ const getObjectInfo = (state) => {
   return {
     id: selected,
     selectedName: object.name || object.displayName,
-    selectedType: object.type
+    selectedType: object.type,
+    selectedModel: object.type === 'character' ? object.model : null
   }
 }
 

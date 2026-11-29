@@ -273,7 +273,8 @@ const EmotionInspector = connect(mapStateToProps)(
     ({
       sceneObject,
       userEmotions,
-      selectedPreset
+      selectedPreset,
+      big // in the Emotions pop-up: large face tiles instead of the small list grid
     }) => {
       const { t } = useTranslation()
       const { getAssetPath, getUserPresetPath } = useContext(FilepathsContext)
@@ -440,7 +441,20 @@ const EmotionInspector = connect(mapStateToProps)(
               onClick={e => { e.preventDefault(); openEmotionTemplate(getAssetPath, getUserPresetPath) }}
             >Create own emotion – open template</a>
           </div>
-          <div className="thumbnail-search__list">
+          {big ? <div className="emo-pop__grid">
+            {elements.map(el => (
+              <div key={el.id || 'none'} className={'emo-pop__tile' + (el.isSelected ? ' emo-pop__tile--active' : '')}
+                title={el.title}
+                onClick={() => send({ type: 'SELECT_ITEM', sceneObjectId: sceneObject.id, emotionPresetId: el.id })}>
+                <div className="emo-pop__img">
+                  {el.id && el.src && fs.existsSync(el.src) ? <img src={'file:///' + el.src.replace(/\\/g, '/')}/> : <span>–</span>}
+                  {el.onDelete && <a href="#" className="emo-pop__del" title="Delete this own emotion"
+                    onClick={e => { e.preventDefault(); e.stopPropagation(); el.onDelete(el) }}>✕</a>}
+                </div>
+                <div className="emo-pop__name">{el.title}</div>
+              </div>
+            ))}
+          </div> : <div className="thumbnail-search__list">
             <Scrollable>
               <Grid
                 itemData={{
@@ -456,7 +470,7 @@ const EmotionInspector = connect(mapStateToProps)(
                 itemHeight={ITEM_HEIGHT}
               />
             </Scrollable>
-          </div>
+          </div>}
         </div>
 
       </React.Fragment>

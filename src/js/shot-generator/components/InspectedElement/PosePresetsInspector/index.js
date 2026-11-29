@@ -32,6 +32,9 @@ import Scrollable from '../../Scrollable';
 import { currentPoseId } from '../../../utils/currentPose'
 import { useAsset } from '../../../hooks/use-assets-manager'
 
+// width of the category column in the pop-up (see .pose-library--popup in shot-generator.css)
+const POPUP_SIDEBAR = 184
+
 const shortId = id => id.toString().substr(0, 7).toLowerCase()
 
 const getAttachmentM = deepEqualSelector([(state) => state.attachments], (attachments) => { 
@@ -60,6 +63,7 @@ React.memo(({
   id,
   currentPose,
   forceLarge, // as a panel in the panel system: always large, without close/toggle
+  popup, // inside the Pose library pop-up: categories as a column on the left, big tiles, no own title
 
   posePresets,
   characterPath,
@@ -83,7 +87,7 @@ React.memo(({
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState(() => readPref('sg.poses.category', null))
   const [isLargeState, setLarge] = useState(false)
-  const isLarge = !!forceLarge || isLargeState
+  const isLarge = !!forceLarge || !!popup || isLargeState
   const chooseCategory = key => {
     const next = category === key ? null : key
     setCategory(next)
@@ -94,13 +98,14 @@ React.memo(({
   const newGeneratedId = useRef()
 
   // fork: preview size (columns), separately for the list and the large view, remembered
-  const colsKey = isLarge ? 'sg.poses.colsLarge' : 'sg.poses.cols'
+  const colsKey = popup ? 'sg.poses.colsPopup' : isLarge ? 'sg.poses.colsLarge' : 'sg.poses.cols'
   const [colsList, setColsList] = useState(() => readPref('sg.poses.cols', NUM_COLS))
   const [colsBig, setColsBig] = useState(() => readPref('sg.poses.colsLarge', 8))
-  const cols = isLarge ? colsBig : colsList
-  const colRange = isLarge ? [3, 12] : [2, 8]
+  const [colsPopup, setColsPopup] = useState(() => readPref('sg.poses.colsPopup', 6))
+  const cols = popup ? colsPopup : isLarge ? colsBig : colsList
+  const colRange = popup ? [3, 10] : isLarge ? [3, 12] : [2, 8]
   const setCols = n => {
-    (isLarge ? setColsBig : setColsList)(n)
+    (popup ? setColsPopup : isLarge ? setColsBig : setColsList)(n)
     try { localStorage.setItem(colsKey, JSON.stringify(n)) } catch (e) {}
   }
   // measure the width so the image height follows the column width
@@ -112,7 +117,7 @@ React.memo(({
     ro.observe(libRef.current)
     return () => ro.disconnect()
   }, [])
-  const colWidth = libWidth ? (libWidth - 10) / cols : 68
+  const colWidth = libWidth ? (libWidth - 10 - (popup ? POPUP_SIDEBAR : 0)) / cols : 68
   const imageHeight = Math.round(Math.max(50, colWidth - 6) * 100 / 68)
   // narrow columns get one more line for the name, so long names are not cut
   // large view: tighter rows (names rarely need more than two lines in the wide columns there)
@@ -349,7 +354,7 @@ React.memo(({
         </button>
       </div>
    </Modal>
-   <div ref={ libRef } style={{ '--pose-name-lines': nameLines, '--pose-name-pad': namePad + 'px' }} className={ 'thumbnail-search column pose-library' + (isLarge ? ' pose-library--large' : '') + (forceLarge ? ' pose-library--panel' : '') }>
+   <div ref={ libRef } style={{ '--pose-name-lines': nameLines, '--pose-name-pad': namePad + 'px' }} className={ 'thumbnail-search column pose-library' + (isLarge ? ' pose-library--large' : '') + (forceLarge ? ' pose-library--panel' : '') + (popup ? ' pose-library--popup' : '') }>
       { isLarge && <div className="pose-library__title">
         <span>{t("shot-generator.inspector.pose-preset.library", "Pose library")}</span>
         <a href="#" onClick={ e => { e.preventDefault(); setLarge(false) } }>✕</a>
@@ -407,7 +412,7 @@ React.memo(({
             onChange={ e => setCols(colRange[1] - Number(e.currentTarget.value)) }/>
           <span className="pose-library__zoom-l">■</span>
         </label>
-        { !forceLarge && <a href="#" className="pose-library__size" onClick={ e => { e.preventDefault(); setLarge(!isLarge) } }>
+        { !forceLarge && !popup && <a href="#" className="pose-library__size" onClick={ e => { e.preventDefault(); setLarge(!isLarge) } }>
           { isLarge ? t("shot-generator.inspector.pose-preset.smaller", "Smaller") : t("shot-generator.inspector.pose-preset.larger", "Large view") }
         </a> }
       </div>
