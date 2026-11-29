@@ -859,6 +859,57 @@ class TrackTimeline {
     })
   }
 
+  /* ---------- Effects tab: drag a tile onto a cut (Paket 2, 29.11.2026) ---------- */
+  // fx = { type: 'dissolve'|'fade'|'wipe'|'smash'|'match'|'cut', color?: 'black'|'white', dir? }
+  // Returns the value that would be stored at this edge, undefined if the effect does not fit there.
+  // Same data as the transition menu: fade becomes fadeIn/fadeOut at the scene ends (black only), else fadeBlack/fadeWhite.
+  effectValue (edge, fx) {
+    const scene = this.opts.getScene()
+    const boards = scene && scene.boards
+    const n = boards ? boards.length : 0
+    if (!n || edge < 0 || edge > n || !fx) return undefined
+    const end = edge === 0 || edge === n
+    if (!end && Transitions.isChainCut(boards, edge - 1)) return undefined
+    let type = fx.type
+    if (type === 'fade') type = edge === 0 ? 'fadeIn' : edge === n ? 'fadeOut' : (fx.color === 'white' ? 'fadeWhite' : 'fadeBlack')
+    else if (end && type !== 'cut') return undefined
+    const cur = this.transitionAtEdge(boards, edge)
+    return Transitions.make(type, cur, fx.dir ? { dir: fx.dir } : {})
+  }
+
+  // nearest cut (ruler diamond) to the pointer while it is over the timeline; -1 if none fits
+  dropEdgeAt (clientX, clientY, fx) {
+    if (!this.rows || !this.rows.ruler || !this.scrollEl) return -1
+    const r = this.scrollEl.getBoundingClientRect()
+    if (clientX < r.left || clientX > r.right || clientY < r.top - 24 || clientY > r.bottom) return -1
+    let best = -1, bestD = 48
+    this.rows.ruler.querySelectorAll('.tt__dmd[data-edge]').forEach(d => {
+      const edge = Number(d.dataset.edge)
+      if (this.effectValue(edge, fx) === undefined) return
+      const b = d.getBoundingClientRect()
+      const dist = Math.abs(b.left + b.width / 2 - clientX)
+      if (dist < bestD) { bestD = dist; best = edge }
+    })
+    return best
+  }
+
+  // highlight the target cut while dragging (diamond ring + accent bar over the tracks), edge -1 hides it
+  showDropTarget (edge, label) {
+    if (!this.fxDropEl) {
+      this.fxDropEl = document.createElement('div')
+      this.fxDropEl.className = 'tt__fxdrop'
+      this.fxDropEl.innerHTML = '<span></span>'
+    }
+    if (this.fxDropEl.parentNode !== this.contentEl) this.contentEl.appendChild(this.fxDropEl)
+    this.rows.ruler && this.rows.ruler.querySelectorAll('.tt__dmd.fx-target').forEach(d => d.classList.remove('fx-target'))
+    const dmd = edge >= 0 && this.rows.ruler ? this.rows.ruler.querySelector(`.tt__dmd[data-edge="${edge}"]`) : null
+    if (!dmd) { this.fxDropEl.style.display = 'none'; return }
+    dmd.classList.add('fx-target')
+    this.fxDropEl.style.display = 'block'
+    this.fxDropEl.style.left = dmd.style.left
+    this.fxDropEl.querySelector('span').textContent = label || ''
+  }
+
   closeMenu () {
     if (this.menuEl) {
       this.menuEl.remove(); this.menuEl = null

@@ -62,6 +62,8 @@ const StageLayers = require('./stage-layers')
 const FormatPreview = require('./format-preview')
 const exportPage = require('./export-page')
 const TrackTimeline = require('./track-timeline')
+const LeftPanel = require('./left-panel')
+const MoveEnds = require('./move-ends')
 const cameraMoveSheet = require('../shared/camera-move-sheet')
 const DrawLayers = require('../shared/draw-layers')
 const cameraKeyframes = require('../shared/camera-keyframes')
@@ -333,6 +335,8 @@ const applyGuides = () => {
 }
 let navBar
 let trackTimeline
+let leftPanel // tabs in the left column (Paket 2)
+let moveEnds // start/end image of the camera move next to the board (Paket 2)
 let cameraMovePlayer // stage 1b: plays the precomputed camera move in the sketch pane
 let transitionPlayer // plays transitions between boards during playback (layer over the board)
 
@@ -1068,6 +1072,17 @@ const loadBoardUI = async () => {
     onMoveSet: message => notifyUndo(message)
   })
   window.__cameraMove = cameraMoveView
+
+  // Start and end image of the camera move left/right of the board (same frames as the PDF)
+  moveEnds = new MoveEnds({
+    paneEl: document.getElementById('storyboarder-sketch-pane'),
+    dockEl: document.getElementById('tool-dock'),
+    frame: () => cameraMoveView.frame(),
+    getBoard: () => boardData && boardData.boards[currentBoard],
+    getAspect: () => (boardData && boardData.aspectRatio) || 16 / 9,
+    getImagesPath: () => path.join(boardPath, 'images')
+  })
+  window.__moveEnds = moveEnds
 
   // Layer switches at the top right of the stage: Arrows / Guides / Captions
   stageLayers = new StageLayers({
@@ -1924,6 +1939,26 @@ const loadBoardUI = async () => {
     }
   })
   window.__trackTimeline = trackTimeline
+
+  // Left column with tabs: Board pool | Script | Storybits | Effects (Paket 2, 29.11.2026)
+  leftPanel = new LeftPanel({
+    colEl: document.getElementById('script-col'),
+    getBoards: () => boardData && boardData.boards,
+    getCurrent: () => currentBoard,
+    gotoBoard: i => gotoBoard(i),
+    thumbSrc: board => {
+      if (srcByUid[board.uid]) return srcByUid[board.uid]
+      const file = path.join(boardPath, 'images', boardModel.boardFilenameForThumbnail(board))
+      return file + '?' + getEtag(file)
+    },
+    boardDuration: board => boardModel.boardDuration(boardData, board),
+    listBlocks: () => buildingBlocks.list(app.getPath('userData')),
+    blockThumb: block => buildingBlocks.posterframes(app.getPath('userData'), block)[0] || null,
+    insertBlock: id => insertBuildingBlock(id).then(() => leftPanel.blocksChanged()),
+    getTimeline: () => trackTimeline,
+    setTransition: (edge, value) => setTransitionAtEdge(edge, value)
+  })
+  window.__leftPanel = leftPanel
   initLayoutPresets()
   // Test hook for automated checks
   // Filter field of the list on the left: keys go into the field, not to pens/menu; Esc clears it
@@ -4878,6 +4913,7 @@ const updateSceneTiming = () => {
 
 const renderSceneTimeline = () => {
   trackTimeline && trackTimeline.refresh()
+  leftPanel && leftPanel.refresh()
   sceneTimelineView && sceneTimelineView.update({
     scene: boardData,
     currentBoardIndex: currentBoard
@@ -6117,12 +6153,14 @@ const renderViewMode = () => {
   )
   // List on the left (scenes/script): with a script it follows the views; without a script it is
   // always there like in the Shot Generator (hint + project line) as long as the inspector is visible
-  const listVisible = scriptData
+  // Since Paket 2 the column has tabs (Board pool, Script, Storybits, Effects): it is also there whenever the inspector is
+  const listVisible = (scriptData
     ? (document.querySelector('#script').style.display == 'block' || document.querySelector('#scenes').style.display == 'block')
-    : document.querySelector('#board-metadata').style.display != 'none'
+    : false) || document.querySelector('#board-metadata').style.display != 'none'
   document.querySelector('#script-col').style.display = listVisible ? 'flex' : 'none'
   document.body.classList.toggle('with-list-visible', listVisible)
   document.body.classList.toggle('without-script', !scriptData)
+  leftPanel && leftPanel.refresh()
 }
 
 // Pages in the main window: 'board' or 'export' (Shot is a separate window)
@@ -7155,6 +7193,7 @@ const saveBuildingBlock = async () => {
     sfx.positive()
     notifications.notify({ message: `Saved storybit “${block.name}” (${boards.length} board${boards.length === 1 ? '' : 's'}).`, timing: 5 })
     ipcRenderer.send('buildingBlocksChanged')
+    leftPanel && leftPanel.blocksChanged()
     return block
   } catch (err) {
     log.error(err)

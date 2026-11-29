@@ -1974,3 +1974,72 @@ html body #toolbar #toolbar-active-tool, html body #toolbar .group.group_colors,
 #tool-dock .pen-settings_default:hover { background: var(--bg-2); color: var(--text); }
 #tool-dock .pen-settings_default.is-same { background: transparent; color: var(--text-3); }
 #tool-dock .pen-settings_reset-all { margin-top: 2px; font-size: 11px; height: 20px; line-height: 20px; }
+
+/* ---- Paket 2 (29.11.2026): tabs in the left column, effects tiles, start/end image of the camera move ---- */
+#script-col { width: 240px; }
+#lp-tabs { flex: none; display: flex; height: 32px; border-bottom: 1px solid var(--line); }
+#lp-tabs button { all: unset; flex: 1 1 auto; display: flex; align-items: center; justify-content: center; padding: 0 2px; font-size: 11px; font-weight: 600; color: var(--text-3); border-bottom: 2px solid transparent; cursor: pointer; white-space: nowrap; }
+#lp-tabs button:hover { color: var(--text); }
+#lp-tabs button.on { color: var(--text); border-bottom-color: var(--accent); }
+#script-col .lp-pane { flex: 1; min-height: 0; flex-direction: column; overflow: hidden; }
+#script-col .lp-pane[data-pane="pool"], #script-col .lp-pane[data-pane="bits"], #script-col .lp-pane[data-pane="fx"] { overflow-y: auto; padding-bottom: 8px; }
+/* the Script tab shows the script even if the view mode hides it (the column itself follows the inspector) */
+body:not(.without-script) #script-col .lp-pane[data-pane="script"] #script { display: block !important; }
+.lp-count { font-weight: 400; letter-spacing: 0; }
+.lp-hint { font-weight: 400; letter-spacing: 0; text-transform: none; font-size: 11px; color: var(--text-3); }
+.lp-empty { padding: 8px 12px; font-size: 11px; line-height: 1.5; color: var(--text-3); }
+.lp-empty b { color: var(--text-2); font-weight: 600; }
+
+/* Board pool */
+.lp-pool { display: flex; flex-direction: column; }
+.lp-board { display: grid; grid-template-columns: 64px minmax(0, 1fr); grid-template-rows: auto auto; align-items: center; gap: 0 8px; padding: 4px 10px 4px 12px; cursor: pointer; }
+.lp-board:hover { background: var(--bg-2); }
+.lp-board.active { background: var(--accent-fill); }
+.lp-board img { grid-row: 1 / span 2; width: 64px; height: 36px; object-fit: cover; background: var(--bg-0); border-radius: 2px; }
+.lp-board__no { font-size: 12px; font-weight: 700; color: var(--text); align-self: end; }
+.lp-board__m { font-size: 11px; color: var(--text-3); align-self: start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lp-board.active .lp-board__no, .lp-board.active .lp-board__m { color: #fff; }
+
+/* Storybits */
+.lp-bits { display: flex; flex-direction: column; }
+.lp-bit { display: grid; grid-template-columns: 64px minmax(0, 1fr); grid-template-rows: auto auto; align-items: center; gap: 0 8px; padding: 4px 10px 4px 12px; cursor: default; }
+.lp-bit:hover { background: var(--bg-2); }
+.lp-bit img, .lp-bit__ph { grid-row: 1 / span 2; width: 64px; height: 36px; object-fit: cover; background: var(--bg-0); border-radius: 2px; }
+.lp-bit__t { font-size: 12px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; align-self: end; }
+.lp-bit__m { display: flex; gap: 8px; font-size: 11px; color: var(--text-3); align-self: start; }
+.lp-bit__m a { margin-left: auto; color: var(--accent-text); text-decoration: none; visibility: hidden; }
+.lp-bit:hover .lp-bit__m a { visibility: visible; }
+.lp-bit__m a:hover { text-decoration: underline; }
+
+/* Effects tiles */
+.lp-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px 10px 8px 12px; }
+.lp-tile { display: flex; flex-direction: column; gap: 4px; padding: 6px; background: var(--bg-2); border: 1px solid transparent; border-radius: var(--r); cursor: grab; user-select: none; }
+.lp-tile:hover { border-color: var(--text-3); }
+.lp-tile.dragging { opacity: .45; }
+.lp-tile svg { display: block; width: 100%; height: auto; background: var(--bg-0); border-radius: 2px; }
+.lp-tile__l { font-size: 11px; color: var(--text-2); }
+.lp-tile.off { cursor: default; opacity: .5; }
+.lp-tile.off:hover { border-color: transparent; }
+.lp-chips { display: flex; gap: 2px; }
+.lp-chips a { display: flex; align-items: center; justify-content: center; flex: 1; height: 18px; border-radius: 2px; font-size: 11px; color: var(--text-3); text-decoration: none; background: var(--bg-1); }
+.lp-chips a:hover { color: var(--text); }
+.lp-chips a.on { color: #fff; background: var(--accent-fill); }
+.lp-chips .sw { width: 10px; height: 10px; border-radius: 2px; box-shadow: 0 0 0 1px var(--text-3); }
+.lp-chips .sw.black { background: #000; }
+.lp-chips .sw.white { background: #f2f2f2; }
+.lp-ghost { position: fixed; z-index: 9999; pointer-events: none; opacity: .9; box-shadow: 0 6px 18px rgba(0,0,0,.45); border-color: var(--text-3); }
+.lp-ghost.ok { border-color: var(--accent); }
+body.lp-dragging, body.lp-dragging * { cursor: grabbing !important; }
+
+/* Drop target at a cut in the timeline while an effect tile is dragged */
+.tt__dmd.fx-target { background: var(--accent); border-color: #fff; box-shadow: 0 0 0 3px var(--accent-soft); }
+.tt__fxdrop { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--accent); z-index: 6; pointer-events: none; }
+.tt__fxdrop span { position: absolute; top: 14px; left: 6px; padding: 1px 6px; border-radius: 2px; background: var(--accent-fill); color: #fff; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.tt__fxdrop span:empty { display: none; }
+
+/* Start/end image of the camera move next to the board */
+.move-ends { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.move-ends__cell { position: absolute; display: flex; flex-direction: column; gap: 4px; }
+.move-ends__cap { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-3); }
+.move-ends__cap b { color: var(--text-2); font-weight: 700; }
+.move-ends__cell canvas { display: block; border-radius: 2px; box-shadow: 0 0 0 1px var(--line); }
