@@ -45,6 +45,9 @@ const defaultPrefs = {
   // Shot Generator: tooltips on the shot chips - 'text' | 'picture' | 'preview'
   shotGeneratorShotHints: 'picture',
 
+  // Shot Generator: axis compass in the free view (bottom right)
+  shotGeneratorCompass: false,
+
   // notifications
   allowNotificationsForLineMileage: true,
   enableNotifications: true,

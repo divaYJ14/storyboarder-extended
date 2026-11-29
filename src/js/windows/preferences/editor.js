@@ -109,6 +109,7 @@ const SETTINGS = [
 
   // Shot Generator
   { cat: 'Shot Generator', type: 'seg', key: 'shotGeneratorShotHints', name: 'Shot hints', hint: 'How hints on shot chips appear: text only, text with a picture, or a live preview in the panel.', options: SHOT_HINT_OPTIONS, fallback: 'picture', words: 'tooltips chips' },
+  { cat: 'Shot Generator', type: 'toggle', key: 'shotGeneratorCompass', name: 'Show compass', hint: 'Small axis compass at the bottom right of the free view: X side, Y depth, Z height.', words: 'axes orientation gizmo' },
   { cat: 'Shot Generator', type: 'seg', key: 'cameraMovePreviewQuality', name: 'Camera move preview quality', hint: 'Size of the precomputed camera move that plays in the animatic, used from the next Save to Board. The values are for 16:9; other aspect ratios keep about the same pixel count (portrait 450 × 800, scope about 928 × 388). Frame rate stays 24 fps, 12 fps from 10 s. Long moves at the larger sizes are reduced to fit the memory limit. Exports render the move again at their own size.', options: PREVIEW_QUALITY_OPTIONS, fallback: '800x450', words: 'keyframes animatic resolution precompute render' },
 
   // Export

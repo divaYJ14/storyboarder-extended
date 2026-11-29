@@ -30,6 +30,8 @@ import { focalLengthMm } from '../../utils/shotChips'
 import { getGizmoMode, setGizmoMode, subscribeGizmoMode, gizmoModesFor } from '../../utils/gizmoMode'
 import { withGround } from '../../utils/groundMode'
 import { getAxisLock, subscribeAxisLock, hasNudgeTargets } from '../../utils/axisKeys'
+import { useCompassPref } from '../../utils/compassPref'
+import LineIcon from '../LineIcon'
 import { useShowPath, useMovePanel } from '../../utils/keyframeView'
 import { keyframesOf, samplePath, timecode } from '../../../shared/camera-keyframes'
 
@@ -420,12 +422,18 @@ const GIZMO_TOOLS = [
 // dragging an IK point in the separate window would break off.
 const FreeViewTools = connect(state => {
   const selections = getSelections(state), sceneObjects = getSceneObjects(state)
-  return { selectedType: selections.length === 1 && sceneObjects[selections[0]] ? sceneObjects[selections[0]].type : null }
-})(({ selectedType, below }) => {
+  return {
+    selectedType: selections.length === 1 && sceneObjects[selections[0]] ? sceneObjects[selections[0]].type : null,
+    movable: hasNudgeTargets(state)
+  }
+})(({ selectedType, movable, below }) => {
   const { t } = useTranslation()
   const [gizmoMode, setGizmoModeState] = React.useState(getGizmoMode)
   useEffect(() => subscribeGizmoMode(setGizmoModeState), [])
+  const [lock, setLock] = React.useState(getAxisLock)
+  useEffect(() => subscribeAxisLock(setLock), [])
   const toolModes = selectedType ? gizmoModesFor(selectedType) : []
+  // Tool window (layout B): icon + word + key per tool, below it axis lock (hold X/Y/Z) and drop to floor (End)
   return <div className={ 'free-view__tools' + (below ? ' free-view__tools--below' : '') }>
     { GIZMO_TOOLS.map(tool => {
       const usable = !selectedType || toolModes.includes(tool.mode)
@@ -433,10 +441,77 @@ const FreeViewTools = connect(state => {
         className={ 'free-view__tool' + (gizmoMode === tool.mode ? ' on' : '') + (usable ? '' : ' unusable') }
         data-mode={ tool.mode }
         title={ `${t(`shot-generator.free-view.tool-${tool.mode}`, tool.label)} (${tool.key.toUpperCase()})` + (usable ? '' : ` – ${t("shot-generator.free-view.tool-unusable", "not available for this object")}`) }
-        onClick={ e => { e.preventDefault(); setGizmoMode(tool.mode) } }>{ tool.icon }</a>
+        onClick={ e => { e.preventDefault(); setGizmoMode(tool.mode) } }>
+        <LineIcon name={ tool.mode }/>
+        <span className="free-view__tool-name">{ t(`shot-generator.free-view.tool-${tool.mode}`, tool.label) }</span>
+        <kbd>{ tool.key.toUpperCase() }</kbd>
+      </a>
     }) }
+    <i className="free-view__tools-sep"/>
+    <div className={ 'free-view__tool free-view__tool--axis' + (movable ? '' : ' unusable') }
+      title={ t("shot-generator.free-view.axis-title", "Hold X, Y or Z while dragging: move only along that axis (Z = height)") }>
+      <span className="free-view__tool-name">{ t("shot-generator.free-view.lock-axis", "Lock axis") }</span>
+      <b>{ ['x', 'y', 'z'].map(a => <span key={ a } className={ 'free-view__axis-key free-view__axis--' + a + (lock === a ? ' on' : '') }>{ a.toUpperCase() }</span>) }</b>
+    </div>
+    <a href="#" className={ 'free-view__tool' + (movable ? '' : ' unusable') }
+      title={ t("shot-generator.free-view.drop-title", "Put the selected objects on the floor (End)") }
+      onClick={ e => { e.preventDefault(); if (movable) require('electron').ipcRenderer.send('shot-generator:object:drops') } }>
+      <LineIcon name="floor"/>
+      <span className="free-view__tool-name">{ t("shot-generator.free-view.drop", "Drop to floor") }</span>
+      <kbd>End</kbd>
+    </a>
   </div>
 })
+
+// Compass (option in the preferences, off by default): the scene axes as seen from the free view camera.
+// Names like the Inspector: X = side (red), Y = depth (green), Z = height (blue). Updates every frame without React.
+const COMPASS_AXES = [
+  { name: 'X', color: '#e1584b', v: new THREE.Vector3(1, 0, 0) },
+  { name: 'Y', color: '#6ab04c', v: new THREE.Vector3(0, 0, 1) },
+  { name: 'Z', color: '#4f93dc', v: new THREE.Vector3(0, 1, 0) }
+]
+const Compass = ({ apiRef }) => {
+  const refs = useRef({})
+  useEffect(() => {
+    let raf
+    const q = new THREE.Quaternion(), p = new THREE.Vector3()
+    const tick = () => {
+      raf = requestAnimationFrame(tick)
+      const cam = apiRef.current && apiRef.current.camera && apiRef.current.camera()
+      if (!cam) return
+      q.copy(cam.quaternion).inverse() // three 0.115: inverse(), not invert()
+      COMPASS_AXES.forEach(a => {
+        p.copy(a.v).applyQuaternion(q)
+        const x = p.x * 27, y = -p.y * 27
+        const r = refs.current[a.name]
+        if (!r) return
+        r.line.setAttribute('x2', x.toFixed(1)); r.line.setAttribute('y2', y.toFixed(1))
+        r.head.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`)
+        r.tail.setAttribute('cx', (-x).toFixed(1)); r.tail.setAttribute('cy', (-y).toFixed(1))
+        // axes pointing away from the viewer are drawn behind
+        r.head.style.opacity = p.z > 0.3 ? 0.55 : 1
+      })
+    }
+    tick()
+    return () => cancelAnimationFrame(raf)
+  }, [])
+  return (
+    <svg className="free-view__compass" viewBox="-42 -42 84 84" aria-hidden="true">
+      <circle r="40" fill="rgba(28,28,28,.88)"/>
+      { COMPASS_AXES.map(a => {
+        const set = k => el => { refs.current[a.name] = refs.current[a.name] || {}; refs.current[a.name][k] = el }
+        return <g key={ a.name }>
+          <circle ref={ set('tail') } r="5" fill="none" stroke={ a.color } strokeWidth="1.5"/>
+          <line ref={ set('line') } x1="0" y1="0" x2="0" y2="0" stroke={ a.color } strokeWidth="2.4"/>
+          <g ref={ set('head') }>
+            <circle r="7" fill={ a.color }/>
+            <text y="4" textAnchor="middle" fill="#fff" fontSize="11" fontWeight="700">{ a.name }</text>
+          </g>
+        </g>
+      }) }
+    </svg>
+  )
+}
 
 // Hint line while something movable is selected: only the keys that work right now (axisKeys)
 const AxisHint = connect(state => ({ active: hasNudgeTargets(state) }))(({ active, children }) => {
@@ -470,6 +545,7 @@ const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera,
   const { t } = useTranslation()
   const containerRef = useRef()
   const apiRef = useRef({})
+  const showCompass = useCompassPref()
   if (process.env.NODE_ENV === 'development') { window.__freeView = apiRef; window.__ik = SGIkHelper.getInstance(); Object.defineProperty(window, '__bones', { configurable: true, get: () => BonesHelper.getInstance() }); Object.defineProperty(window, '__sgScene', { configurable: true, get: () => sourceData.current && sourceData.current.scene }); Object.defineProperty(window, '__orc', { configurable: true, get: () => sourceData.current && sourceData.current.scene && sourceData.current.scene.userData.objectRotationControl }) } // test access
   const hover = useRef(false)
   const activeCam = sceneObjects && sceneObjects[activeCamera]
@@ -743,6 +819,7 @@ const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera,
         <span className="free-view__hint">{t("shot-generator.free-view.cameras-hint", "Click a camera to make it the active shot camera")}</span>
       </div> }
       { mode === 'free' && <FreeViewTools below={ !controlled || onAttach } /> }
+      { mode === 'free' && showCompass && <Compass apiRef={ apiRef }/> }
       { mode === 'free' && <div className="free-view__bar">
         <AxisHint><span className="free-view__hint">
           <b>{t("shot-generator.free-view.hint-drag", "Drag")}</b> {t("shot-generator.free-view.hint-orbit", "orbit")} · <b>{t("shot-generator.free-view.hint-right-drag", "Right drag")}</b> {t("shot-generator.free-view.hint-pan", "pan")} · <b>{t("shot-generator.free-view.hint-wheel", "Wheel")}</b> {t("shot-generator.free-view.hint-zoom", "zoom")} · <b>F</b> {t("shot-generator.free-view.hint-focus", "focus")} · <b>W E R</b> {t("shot-generator.free-view.hint-tools", "move / rotate / scale")}

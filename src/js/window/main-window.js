@@ -2517,7 +2517,7 @@ const loadBoardUI = async () => {
 
       if (changedPrefs.enableNotifications != null) notifications.setEnabled(changedPrefs.enableNotifications)
       if ((changedPrefs.cameraArrowSize != null || changedPrefs.cameraArrowOverhang != null) && cameraMoveView) cameraMoveView.render()
-      const live = ['cameraArrowSize', 'cameraArrowOverhang', 'defaultBoardTiming', 'enableAutoSave', 'enableNotifications', 'allowNotificationsForLineMileage', 'enableAspirationalMessages', 'shotGeneratorShotHints', 'lastUsedFps']
+      const live = ['cameraArrowSize', 'cameraArrowOverhang', 'defaultBoardTiming', 'enableAutoSave', 'enableNotifications', 'allowNotificationsForLineMileage', 'enableAspirationalMessages', 'shotGeneratorShotHints', 'shotGeneratorCompass', 'lastUsedFps']
       if (Object.keys(changedPrefs).some(k => !live.includes(k))) {
         notifications.notify({ message: 'Reopen this project to apply the changed setting.' })
       }
