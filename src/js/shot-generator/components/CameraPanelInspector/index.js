@@ -27,6 +27,7 @@ import HintChip from '../ShotHint'
 import GuidesInspector from '../GuidesInspector'
 import { MODES, setShotHintsMode, useShotHintsMode } from '../../utils/shotHints'
 import LineIcon from '../LineIcon'
+import { FoldRow } from '../InspectorKit'
 
 const LENS_CHIPS = [18, 24, 35, 50, 85, 135]
 const MODE_LABELS = { text: 'Text only', picture: 'Text + picture', preview: 'Preview in panel' }
@@ -36,27 +37,7 @@ const characterListSelector = deepEqualSelector(
   list => list
 )
 
-// Fold group like the main window inspector (layout B): caret, title, key diamond, current value on the right.
-// Open state is kept per group (localStorage sg.fold.<storageKey>). Clicks on the diamond don't toggle the group.
-const readFold = (key, fallback) => {
-  if (!key) return fallback
-  try { const v = localStorage.getItem('sg.fold.' + key); return v === null ? fallback : v === '1' } catch (e) { return fallback }
-}
-const FoldRow = ({ title, value, extra, children, defaultOpen = false, storageKey }) => {
-  const [open, setOpenState] = useState(() => readFold(storageKey, defaultOpen))
-  const setOpen = v => { setOpenState(v); if (storageKey) try { localStorage.setItem('sg.fold.' + storageKey, v ? '1' : '0') } catch (e) {} }
-  return (
-    <div className={'cam-fold' + (open ? ' cam-fold--open' : '')} data-fold={storageKey}>
-      <div className="cam-fold__head" onClick={() => setOpen(!open)}>
-        <i className="cam-fold__caret"/>
-        <span className="cam-fold__title">{title}</span>
-        {extra && <span className="cam-fold__extra" onClick={e => e.stopPropagation()} onContextMenu={e => e.stopPropagation()}>{extra}</span>}
-        <span className="cam-fold__value">{value}</span>
-      </div>
-      {open && <div className="cam-fold__body">{children}</div>}
-    </div>
-  )
-}
+// FoldRow (caret, title, key diamond, value right) is shared with the object inspectors: InspectorKit
 const chipLabel = (list, value) => { const c = list.find(([, v]) => v === value); return c ? c[0] : null }
 
 const indexOfGreaterThan = (array, item) => {
@@ -371,6 +352,12 @@ const CameraPanelInspector = connect(
     // Two shot only knows sizes up to MCU (two faces in CU don't make a picture): a tighter size becomes MCU on switching
     const sizeForFraming = (f, size) => (f === 'two' && size && !TWO_SHOT_SIZES.includes(size)) ? ShotSizes.MEDIUM_CLOSE_UP : (size || ShotSizes.MEDIUM)
     const isPov = framing === 'pov'
+    // Header summary: size and angle first; framing only when it was really chosen (the 'single' default alone says nothing)
+    const shotParts = [chipLabel(SIZE_CHIPS, shot.size), chipLabel(ANGLE_CHIPS, shot.angle)].filter(Boolean)
+    const framingLabel = shot.framing ? chipLabel(FRAMING_CHIPS, shot.framing) : null
+    const shotSummary = isPov ? 'POV'
+      : shotParts.length ? shotParts.concat(framingLabel ? [framingLabel] : []).join(' · ')
+      : framingLabel ? framingLabel + ' · no size' : '—'
     const POV_REASON = "POV has no size or angle: the camera is the person's eyes."
 
     return (
@@ -388,7 +375,7 @@ const CameraPanelInspector = connect(
 
         {/* Shot: size, angle, framing with picture hints */}
         <FoldRow title="Shot" storageKey="cam.shot" defaultOpen
-          value={[chipLabel(SIZE_CHIPS, shot.size), chipLabel(ANGLE_CHIPS, shot.angle), chipLabel(FRAMING_CHIPS, framing)].filter(Boolean).join(' · ') || '—'}>
+          value={shotSummary}>
           <div className="cam-chip-row">
             <span className="cam-chip-label">Size</span>
             <span className="cam-chips">

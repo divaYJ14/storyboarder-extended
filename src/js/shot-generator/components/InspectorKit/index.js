@@ -1,5 +1,7 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
+import ReactDOM from 'react-dom'
 import { NumberSlider, textFormatters } from '../NumberSlider'
+import LineIcon from '../LineIcon'
 
 // Shared building blocks of the inspectors (character, object, light, image, volume, arrow, world) – same look as the camera inspector.
 // Classes: .insp-* (see shot-generator.css, section "Inspectors"), number fields/toggles come from NumberSlider/Checkbox/ColorSelect, restyled under .insp.
@@ -13,13 +15,70 @@ const writeOpen = (key, open) => {
   try { localStorage.setItem('sg.fold.' + key, open ? '1' : '0') } catch (e) {}
 }
 
-// Header: name bold, type dimmed. Click on the name = rename (onRename)
-export const InspHead = ({ name, type, onRename }) => (
+// Header like the camera inspector: type icon, name bold (click = rename), second line dimmed (sub, else the type)
+export const InspHead = ({ name, type, sub, icon, onRename }) => (
   <div className="cam-head insp-head">
-    <span className={'cam-head__name' + (onRename ? ' insp-head__name--link' : '')} title={onRename ? 'Rename' : undefined} onClick={onRename}>{name}</span>
-    <span className="cam-head__shot insp-head__type">{type}</span>
+    {icon && <span className="cam-head__avatar"><LineIcon name={icon}/></span>}
+    <span className="cam-head__text">
+      <span className={'cam-head__name' + (onRename ? ' insp-head__name--link' : '')} title={onRename ? 'Rename' : undefined} onClick={onRename}>{name}</span>
+      <span className="cam-head__sub">{sub || type}</span>
+    </span>
   </div>
 )
+
+// Fold group in the camera inspector style: caret, bold title, optional extra (e.g. key diamond), current value on the right.
+// Open state is kept per group (localStorage sg.fold.<storageKey>). Clicks on "extra" don't toggle the group.
+export const FoldRow = ({ title, value, extra, children, defaultOpen = false, storageKey }) => {
+  const [open, setOpenState] = useState(() => readOpen(storageKey, defaultOpen))
+  const setOpen = v => { setOpenState(v); writeOpen(storageKey, v) }
+  return (
+    <div className={'cam-fold cam-fold--row' + (open ? ' cam-fold--open' : '')} data-fold={storageKey}>
+      <div className="cam-fold__head" onClick={() => setOpen(!open)}>
+        <i className="cam-fold__caret"/>
+        <span className="cam-fold__title">{title}</span>
+        {extra && <span className="cam-fold__extra" onClick={e => e.stopPropagation()} onContextMenu={e => e.stopPropagation()}>{extra}</span>}
+        <span className="cam-fold__value">{value}</span>
+      </div>
+      {open && <div className="cam-fold__body">{children}</div>}
+    </div>
+  )
+}
+
+// Modal pop-up inside the Shot Generator window (no OS window): dark backdrop, Esc or a click beside it closes.
+// Esc is left to a text field that still has text (it clears itself first), to a naming modal inside and to app dialogs.
+export const Popup = ({ title, sub, tools, onClose, children, className }) => {
+  const ref = useRef()
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
+  useEffect(() => {
+    const onKey = e => {
+      if (e.key !== 'Escape') return
+      if (document.querySelector('.dlg-overlay')) return
+      if (ref.current && ref.current.querySelector('.modal__overlay')) return
+      const t = e.target
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') && t.value) return
+      e.preventDefault(); e.stopPropagation()
+      closeRef.current()
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [])
+  return ReactDOM.createPortal(
+    <div className="sg-popup__overlay" onPointerDown={e => { if (e.target === e.currentTarget) closeRef.current() }}>
+      <div ref={ref} className={'sg-popup insp' + (className ? ' ' + className : '')} role="dialog">
+        <div className="sg-popup__head">
+          <span className="sg-popup__title">{title}</span>
+          {sub && <span className="sg-popup__sub">{sub}</span>}
+          <span className="sg-popup__spacer"/>
+          {tools}
+          <a href="#" className="sg-popup__close" title="Close (Esc)" onClick={e => { e.preventDefault(); closeRef.current() }}>{'✕'}</a>
+        </div>
+        <div className="sg-popup__body">{children}</div>
+      </div>
+    </div>,
+    document.body
+  )
+}
 
 // Open section with title (12 bold) and optionally the current value on the right
 export const Section = ({ title, value, children, className }) => (
@@ -49,8 +108,8 @@ export const Fold = ({ title, value, children, defaultOpen = false, storageKey, 
 }
 
 // Row with label on the left (11, dimmed) and any content on the right
-export const Row = ({ label, children }) => (
-  <div className="insp-row">
+export const Row = ({ label, children, className }) => (
+  <div className={'insp-row' + (className ? ' ' + className : '')}>
     <div className="insp-row__label">{label}</div>
     <div className="insp-row__field">{children}</div>
   </div>

@@ -24,7 +24,8 @@ const Hint = ({ hintId, rect, mode, live, reason }) => {
   }, [rect, mode])
 
   if (!hint) return null
-  const picture = mode === 'picture' && !reason && (live || hint.img)
+  // disabled chips still show the static example image (plus the reason), so the hint teaches what the shot looks like
+  const picture = mode === 'picture' && (live || hint.img)
 
   return ReactDOM.createPortal(
     <div className="sg-hint" ref={ref} style={{ left: pos.left, top: pos.top, width: WIDTH }}>
@@ -42,7 +43,7 @@ const Hint = ({ hintId, rect, mode, live, reason }) => {
 
 // Chip with a hint (hintId = key in HINTS)
 // getPreview() -> { shot, selections, fov, aspect, label, text } for the hover preview (only if the choice is possible)
-// disabledReason: reason shown in the hint instead of the example image
+// disabledReason: reason shown in the hint below the example image
 const HintChip = ({ hintId, label, active, disabled, disabledReason, className, onClick, getPreview, children }) => {
   const mode = useShotHintsMode()
   const [rect, setRect] = useState(null)
