@@ -16,8 +16,7 @@ import {
 import SceneObjectCreators from '../../../shared/actions/scene-object-creators'
 import { ARROW_PRESETS } from '../../utils/arrowPresets'
 
-import Icon from '../Icon'
-import SetLibrary from '../SetLibrary'
+import LineIcon from '../LineIcon'
 import useTooltip from '../../../hooks/use-tooltip'
 
 import {useServerConnect, SERVER_STATUS} from '../../../services/server'
@@ -313,40 +312,41 @@ const Toolbar = connect(
     return (
       <div id="toolbar" key="toolbar">
         <div className="toolbar__addition row">
+          <span className="toolbar__add-label">Add</span>
           <a href="#"
              onClick={preventDefault(onCreateCameraClick)}
              {...cameraTooltipEvents}>
-            <Icon src="icon-toolbar-camera"/>
+            <LineIcon name="camera"/>
             <span>{t("shot-generator.toolbar.camera.title")}</span>
-          </a>
-          <a href="#"
-             onClick={preventDefault(onCreateObjectClick)}
-             {...objectTooltipEvents}>
-            <Icon src="icon-toolbar-object"/>
-            <span>{t("shot-generator.toolbar.object.title")}</span>
           </a>
           <a href="#"
              onClick={preventDefault(onCreateCharacterClick)}
              {...characterTooltipEvents}>
-            <Icon src="icon-toolbar-character"/>
+            <LineIcon name="character"/>
             <span>{t("shot-generator.toolbar.character.title")}</span>
+          </a>
+          <a href="#"
+             onClick={preventDefault(onCreateObjectClick)}
+             {...objectTooltipEvents}>
+            <LineIcon name="object"/>
+            <span>{t("shot-generator.toolbar.object.title")}</span>
           </a>
           <a href="#"
              onClick={preventDefault(onCreateLightClick)}
              {...lightTooltipEvents}>
-            <Icon src="icon-toolbar-light"/>
+            <LineIcon name="light"/>
             <span>{t("shot-generator.toolbar.light.title")}</span>
           </a>
           <a href="#"
              onClick={preventDefault(onCreateVolumeClick)}
              {...volumeTooltipEvents}>
-            <Icon src="icon-toolbar-volume"/>
+            <LineIcon name="volume"/>
             <span>{t("shot-generator.toolbar.volume.title")}</span>
           </a>
           <a href="#"
              onClick={preventDefault(onCreateImageClick)}
              {...imageTooltipEvents}>
-            <Icon src="icon-toolbar-image"/>
+            <LineIcon name="image"/>
             <span>{t("shot-generator.toolbar.image.title")}</span>
           </a>
           <span className="toolbar-arrow-wrap">
@@ -355,7 +355,7 @@ const Toolbar = connect(
                className={arrowMenuOpen ? 'active' : null}
                onClick={preventDefault(() => setArrowMenuOpen(!arrowMenuOpen))}
                {...arrowTooltipEvents}>
-              <Icon src="icon-toolbar-object"/>
+              <LineIcon name="arrow"/>
               <span>{t("shot-generator.toolbar.arrow.title", "Arrow")} ▾</span>
             </a>
             {arrowMenuOpen && (
@@ -383,10 +383,10 @@ const Toolbar = connect(
              className={fxPlacing ? 'active' : null}
              onClick={preventDefault(onCreateImpactClick)}
              {...impactTooltipEvents}>
-            <Icon src="icon-toolbar-impact"/>
+            <LineIcon name="fx"/>
             <span>{fxPlacing ? t("shot-generator.toolbar.impact.placing", "Click a surface…") : t("shot-generator.toolbar.impact.title", "Bullet impact")}</span>
           </a>
-          <SetLibrary/>
+          {/* Set library: now a tab of the left column (ElementsPanel) */}
         </div>
         <div className="toolbar__layout row">
           <span className="toolbar__layout-label">Layout</span>
@@ -402,13 +402,13 @@ const Toolbar = connect(
             className="toolbar-shot-explorer"
             title={t("shot-generator.toolbar.shot-explorer.tooltip", "Shot suggestions for the active camera (Ctrl+J)")}
             onClick={ e => { e.preventDefault(); window.dispatchEvent(new Event('sg:toggle-shot-explorer')) } }>
-            <span>◎ {t("shot-generator.toolbar.shot-explorer.title", "Shot Explorer")}</span>
+            <LineIcon name="explorer"/><span>{t("shot-generator.toolbar.shot-explorer.title", "Shot Explorer")}</span><kbd className="toolbar__kbd">Ctrl+J</kbd>
           </a>
           <a href="#"
             className={VRStatusClassname}
             onClick={ onVRClick }
             {...vrTooltipEvents}>
-            <Icon src="icon-toolbar-vr"/>
+            <LineIcon name="vr"/>
             <span>{t("shot-generator.toolbar.open-in-vr.title")}</span>
           </a>
         </div>
@@ -417,14 +417,14 @@ const Toolbar = connect(
             className="toolbar__insert"
             onClick={preventDefault(onInsertNewBoardClick)}
             {...insertTooltipEvents}>
-            <Icon src="icon-toolbar-insert-as-new-board"/>
+            <LineIcon name="insert"/>
             <span>{t("shot-generator.toolbar.insert-as-new-board.title")}</span>
           </a>
           <a href="#"
             className="toolbar__save-primary"
             onClick={preventDefault(onSaveToBoardClick)}
             {...saveTooltipEvents}>
-            <Icon src="icon-toolbar-save-to-board"/>
+            <LineIcon name="save"/>
             <span>{t("shot-generator.toolbar.save-to-board.title")}{boardLabel ? ' ' + boardLabel : ''}</span>
           </a>
         </div>

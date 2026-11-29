@@ -1,6 +1,7 @@
 import React from 'react'
 import classNames from "classnames"
 import Icon from "../Icon";
+import LineIcon from "../LineIcon";
 
 const stopPropagation = (fn, ...args) => e => {
   e.stopPropagation()
@@ -69,28 +70,20 @@ const Item = React.memo((props) => {
     'scene-item--child': !!props.group
   })
 
-  const typeLabels = {
-    'camera': <Icon src='icon-item-camera'/>,
-    'character': <Icon src='icon-item-character'/>,
-    'object': <Icon src='icon-item-object'/>,
-    'light': <Icon src='icon-item-light'/>,
-    'volume': <Icon src='icon-item-volume'/>,
-    'image': <Icon src='icon-item-image'/>,
-    'arrow': <Icon src='icon-item-object'/>,
-    'fx': <Icon src='icon-item-volume'/>
-  }
-
+  // Type icon (line icons, same set as the add bar); cameras show their focal length on the right
   return (
       <div
           className={className}
+          data-type={props.type}
           onClick={(e) => props.onSelectItem(e, props)}
       >
         <a
             className='title'
         >
-          <span className='type'>{typeLabels[props.type]}</span>
+          <span className='type'><LineIcon name={props.type}/></span>
           <span className='id'>{ props.name || props.displayName}</span>
           {getActiveIcon(props)}
+          {props.type === 'camera' && props.lensMm ? <span className='scene-item__lens'>{props.lensMm} mm</span> : null}
         </a>
         <div className='row'>
           {getLockIcon(props)}

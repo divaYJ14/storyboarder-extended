@@ -16,7 +16,8 @@ const Caret = () => (
   </svg>
 )
 
-const SetLibrary = () => {
+// panel = rendered as the "Set library" tab of the left column (always open, no toolbar button)
+const SetLibrary = ({ panel = false }) => {
   const store = useStore()
   const presets = useSelector(state => state.presets.scenes)
   const sets = listSets(presets)
@@ -82,14 +83,7 @@ const SetLibrary = () => {
   const shown = sets.filter(s => !query.trim() || s.name.toLowerCase().includes(query.trim().toLowerCase()))
   const stop = e => e.stopPropagation()
 
-  return (
-    <span className="toolbar-sets-wrap" ref={ ref }>
-      <a href="#" id="toolbar-sets" className={ open ? 'active' : null } onClick={ toggle }
-         title="Save the environment and objects of this scene as a set, or load a saved set">
-        <img className="icon" width={ 32 } height={ 32 } src="./img/shot-generator/icon-toolbar-sets.svg"/>
-        <span>Sets</span><Caret/>
-      </a>
-      { open && <div className="sets-menu" onKeyDown={ stop }>
+  const body = (open || panel) && <div className={ 'sets-menu' + (panel ? ' sets-menu--panel' : '') } onKeyDown={ stop }>
         { !saving
           ? <a href="#" className="sets-menu__save" onClick={ e => { e.preventDefault(); setSaving(true) } }>Save current set…</a>
           : <div className="sets-menu__form">
@@ -123,7 +117,17 @@ const SetLibrary = () => {
             </div>
           )) }
         </div>
-      </div> }
+      </div>
+
+  if (panel) return <div className="sets-panel">{ body }</div>
+  return (
+    <span className="toolbar-sets-wrap" ref={ ref }>
+      <a href="#" id="toolbar-sets" className={ open ? 'active' : null } onClick={ toggle }
+         title="Save the environment and objects of this scene as a set, or load a saved set">
+        <img className="icon" width={ 32 } height={ 32 } src="./img/shot-generator/icon-toolbar-sets.svg"/>
+        <span>Sets</span><Caret/>
+      </a>
+      { body }
     </span>
   )
 }

@@ -15,6 +15,7 @@ import {
 
 import deepEqualSelector from './../../../utils/deepEqualSelector'
 import Item from './Item'
+const { focalLengthMm } = require('../../../shared/focal-length')
 import clampElementToView from '../../../utils/clampElementToView'
 
 const sortPriority = ['camera', 'character', 'object', 'image', 'arrow', 'fx', 'light', 'volume', 'group']
@@ -197,7 +198,7 @@ const ItemList = React.memo(({sceneObjects, selections, activeCamera, world, sel
           {sections.map(({ cat, items }) => (
               <div className="scene-group" key={cat.id}>
                 <div className="scene-group__head">
-                  <span>{cat.title}</span>
+                  <span>{cat.title.charAt(0) + cat.title.slice(1).toLowerCase()}</span>
                   <span className="scene-group__count">{items.filter(o => !o.group).length}</span>
                 </div>
                 {items.map(renderItem)}
@@ -228,7 +229,8 @@ const sceneObjectSelector = (state) => {
       visible:      Boolean(object.visible),
       locked:       Boolean(object.locked),
       type:         object.type,
-      name:         object.name
+      name:         object.name,
+      lensMm:       object.type === 'camera' && object.fov ? focalLengthMm(object.fov) : null
     }
   })
 }
