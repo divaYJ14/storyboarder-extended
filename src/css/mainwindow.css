@@ -1908,3 +1908,31 @@ body.layout-edit .tt { height: max(42vh, 272px); }
 .cm-dir > .bm-k { width: 64px; flex: none; color: var(--text-2); font-size: 11px; font-weight: 300; }
 /* transitions are set in the timeline only (row stays in the DOM, code unchanged) */
 #board-metadata #transition-out-row[hidden] { display: none !important; }
+
+/* Top bar: pen name/size/opacity/colors moved to the pen dock, Guides/Onion skin to the bar above the board */
+html body #toolbar #toolbar-active-tool, html body #toolbar .group.group_colors, html body #toolbar .group.group_view { display: none !important; }
+.layouts__seg button { display: inline-flex; align-items: center; gap: 6px; }
+.layouts__seg button svg { width: 12px; height: 12px; flex: none; color: var(--text-3); }
+.layouts__seg button.on svg, .layouts__seg button:hover svg { color: var(--text); }
+
+/* Header above the board: "2A  Scene 1, slugline   Board 3 of 7" ... formats right */
+#stage-board { display: flex; align-items: baseline; gap: 10px; min-width: 0; flex: 1; overflow: hidden; font-weight: 300; }
+#stage-board .stage-board__shot { font-size: 14px; font-weight: 700; color: var(--text); }
+#stage-board .stage-board__scene { font-size: 12px; color: var(--text); overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#stage-board .stage-board__num { font-size: 11px; color: var(--text-3); flex: none; }
+#stage-head-mid { flex: none; justify-content: flex-end; }
+#stage-head .format-preview__lbl { display: none; }
+
+/* Bar directly above the board: Arrows / Guides / Captions, Onion skin, zoom */
+#stage-bar { flex: none; height: 34px; display: flex; align-items: flex-end; justify-content: center; padding: 0 8px; box-sizing: border-box; }
+#toolbar[style*="display: none"] ~ #storyboarder-main #stage-bar { display: none; }
+#stage-bar .stage-bar_in { display: flex; align-items: center; gap: 4px; height: 28px; padding: 0 3px; border-radius: var(--r); background: var(--bg-1); border: 1px solid var(--line-2); }
+#stage-bar .stage-bar_in > .sp { width: 14px; }
+#stage-bar .stage-layers { position: static; z-index: auto; background: transparent; padding: 0; }
+#stage-bar .stage-layers a { height: 22px; line-height: 22px; font-size: 12px; }
+#stage-bar #toolbar-onion-skin { display: flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 2px; color: var(--text-2); font-size: 12px; white-space: nowrap; cursor: pointer; border-left: 1px solid var(--line-2); }
+#stage-bar #toolbar-onion-skin:hover { color: var(--text); }
+#stage-bar #toolbar-onion-skin.active { background: var(--bg-3); color: var(--text); }
+#stage-bar #toolbar-onion-skin .icon { width: 14px; height: 14px; --color1: currentColor; --color2: var(--line); fill: currentColor; }
+#stage-bar #toolbar-onion-skin span { pointer-events: none; }
+#stage-bar #stage-zoom { background: transparent; padding: 0; }

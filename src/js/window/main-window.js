@@ -4491,7 +4491,16 @@ const setTransitionAtEdge = (edge, value) => {
 // Stage header (frame like in the Shot Generator): current board on the left, project at the bottom of the list
 const renderStageHead = board => {
   const head = document.querySelector('#stage-board')
-  if (head) head.textContent = `Board ${board.shot} · Scene ${currentScene + 1}`
+  // "2A · Scene 1, INT. GARAGE – NIGHT   Board 3 of 7" (slugline only with a script)
+  if (head) {
+    const scene = getSceneObjectByIndex(currentScene)
+    const slug = scene && scene.slugline ? ', ' + stripTags(scene.slugline) : ''
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+    const n = boardData ? boardData.boards.indexOf(board) + 1 : 0
+    head.innerHTML = `<b class="stage-board__shot">${esc(board.shot)}</b><span class="stage-board__scene">Scene ${currentScene + 1}${esc(slug)}</span>` +
+      (n ? `<span class="stage-board__num">Board ${n} of ${boardData.boards.length}</span>` : '')
+    head.title = `Shot ${board.shot} · Scene ${currentScene + 1}${slug}`
+  }
   if (scriptData) markScriptLines()
 }
 
@@ -6136,8 +6145,14 @@ const toggleTimeline = () => {
 const LAYOUTS = [
   ['draw', 'Draw', 'Draw – for drawing: large stage, compact timeline below'],
   ['edit', 'Edit', 'Edit – for timing: large timeline with taller tracks, smaller stage'],
-  ['grid', 'Grid', 'Grid – the classic Storyboarder view: all boards as thumbnails instead of the timeline. Drag thumbnails to reorder, select several to copy, duplicate or delete them.']
+  // internal key stays 'grid' (saved in sb.layout, menu toggle), visible name "Overview" since Paket 1 (29.11.2026)
+  ['grid', 'Overview', 'Overview – the classic Storyboarder view: all boards as thumbnails instead of the timeline. Drag thumbnails to reorder, select several to copy, duplicate or delete them.']
 ]
+const LAYOUT_ICONS = {
+  draw: '<path d="M2 10 L2 8 L8 2 L10 4 L4 10 Z" fill="none" stroke="currentColor" stroke-width="1.2"/>',
+  edit: '<path d="M1 3 H11 M1 6 H8 M1 9 H10" stroke="currentColor" stroke-width="1.4"/>',
+  grid: '<rect x="1.5" y="1.5" width="4" height="4" fill="currentColor"/><rect x="6.5" y="1.5" width="4" height="4" fill="currentColor"/><rect x="1.5" y="6.5" width="4" height="4" fill="currentColor"/><rect x="6.5" y="6.5" width="4" height="4" fill="currentColor"/>'
+}
 let currentLayout = 'draw'
 const applyLayout = (name, { save = true } = {}) => {
   if (!LAYOUTS.find(l => l[0] === name)) name = 'draw'
@@ -6153,8 +6168,8 @@ const applyLayout = (name, { save = true } = {}) => {
 }
 const initLayoutPresets = () => {
   const box = document.getElementById('topbar-layouts')
-  box.innerHTML = '<span class="layouts__label">Layout</span><div class="layouts__seg">' +
-    LAYOUTS.map(([k, t, tip]) => `<button data-layout="${k}" title="${tip}">${t}</button>`).join('') + '</div>'
+  box.innerHTML = '<div class="layouts__seg">' +
+    LAYOUTS.map(([k, t, tip]) => `<button data-layout="${k}" title="${tip}"><svg viewBox="0 0 12 12" aria-hidden="true">${LAYOUT_ICONS[k]}</svg>${t}</button>`).join('') + '</div>'
   box.addEventListener('click', e => {
     const b = e.target.closest('[data-layout]')
     if (b) { applyLayout(b.dataset.layout); b.blur() }

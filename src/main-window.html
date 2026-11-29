@@ -101,13 +101,6 @@
             data-tooltip-position="bottom center">
             <svg class="icon"><use xlink:href="./img/symbol-defs.svg#icon-grid"></use></svg><span>Guides</span><span class="caret">▾</span>
           </div>
-          <div id="toolbar-onion-skin" class="button button-text" data-tooltip
-            data-tooltip-title="Onion skin"
-            data-tooltip-description="Show the previous and next board faintly behind the drawing."
-            data-tooltip-keys="o"
-            data-tooltip-position="bottom center">
-            <svg class="icon"><use xlink:href="./img/symbol-defs.svg#icon-onion"></use></svg><span>Onion skin</span>
-          </div>
           <div id="toolbar-lightbox" class="button button-text disabled" style="display: none;" data-tooltip
             data-tooltip-title="Light box"
             data-tooltip-description="Coming later."
@@ -167,20 +160,33 @@
             <div id="stage-board" title="Board"></div>
             <div id="stage-head-mid"></div>
             <div id="stage-head-right">
-              <div id="stage-head-layers"></div>
               <button id="stage-maximize" class="stage-head-btn" title="Maximize the stage (hide list, inspector and timeline)">⤢</button>
+            </div>
+          </div>
+          <!-- Paket 1 (29.11.2026): overlays and zoom directly above the board -->
+          <div id="stage-bar">
+            <div class="stage-bar_in">
+              <div id="stage-head-layers"></div>
+              <div id="toolbar-onion-skin" class="button button-text" data-tooltip
+                data-tooltip-title="Onion skin"
+                data-tooltip-description="Show the previous and next board faintly behind the drawing."
+                data-tooltip-keys="o"
+                data-tooltip-position="bottom center">
+                <svg class="icon"><use xlink:href="./img/symbol-defs.svg#icon-onion"></use></svg><span>Onion skin</span>
+              </div>
+              <span class="sp"></span>
+              <div id="stage-zoom">
+                <span id="stage-zoom-pct" class="stage-zoom-pct" title="Board zoom">100%</span>
+                <button id="stage-zoom-out" class="stage-zoom-btn" title="Zoom board out (Ctrl+−)">−</button>
+                <button id="stage-zoom-fit" class="stage-zoom-btn stage-zoom-fit" title="Fit the board into the stage (Ctrl+0)">Fit</button>
+                <button id="stage-zoom-in" class="stage-zoom-btn" title="Zoom board in (Ctrl++)">+</button>
+              </div>
             </div>
           </div>
           <div id="storyboarder-sketch-pane"></div>
           <div id="stage-caption"></div>
           <div id="stage-foot">
             <div id="stage-help"></div>
-            <div id="stage-zoom">
-              <span id="stage-zoom-pct" class="stage-zoom-pct" title="Board zoom">100%</span>
-              <button id="stage-zoom-out" class="stage-zoom-btn" title="Zoom board out (Ctrl+−)">−</button>
-              <button id="stage-zoom-fit" class="stage-zoom-btn stage-zoom-fit" title="Fit the board into the stage (Ctrl+0)">Fit</button>
-              <button id="stage-zoom-in" class="stage-zoom-btn" title="Zoom board in (Ctrl++)">+</button>
-            </div>
           </div>
           <div id="tool-dock">
             <div class="tool-dock_pens">

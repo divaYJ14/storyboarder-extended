@@ -14,8 +14,9 @@ class Toolbar extends EventEmitter {
 
     this.store = store
     this.el = el
-    // Second root: pen block on the stage (#tool-dock) – pens, move/scale/lasso/fill/eraser/clear
-    this.roots = [el, document.getElementById('tool-dock')].filter(Boolean)
+    // Second root: pen block on the stage (#tool-dock) – pens, move/scale/lasso/fill/eraser/clear, colors;
+    // third root: bar above the board (#stage-bar) – onion skin
+    this.roots = [el, document.getElementById('tool-dock'), document.getElementById('stage-bar')].filter(Boolean)
 
     this.swatchTimer = null
     this.swatchDelay = 2000
