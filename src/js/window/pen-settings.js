@@ -1,6 +1,7 @@
-// Pen settings panel below the pen block on the stage (#tool-dock), 28.11.2026.
-// Size, opacity (stroke opacity, same value as "Opacity" in the header bar), flow (node opacity =
-// how dark each dab is) and color of the ACTIVE pen. Values live in the toolbar state per pen,
+// Pen settings of the ACTIVE pen, 28.11.2026; since Paket 1 (29.11.2026) a flyout right next to the
+// pen dock (#tool-dock): opens with a click on a pen (or the eraser), a second click on the same pen,
+// Esc or a click outside closes it. Size, flow (node opacity = how dark each dab is) and opacity
+// (stroke opacity). The color sits below the pens in the dock (#toolbar-current-color). Values live in the toolbar state per pen,
 // main-window saves them to the preferences. "Default" / "Reset all pens" go back to the original
 // upstream size/opacity/flow (ORIGINAL_TOOL_VALUES in reducers/toolbar.js); the color is separate.
 const Color = require('color-js')
@@ -8,7 +9,6 @@ const util = require('../utils/index')
 const observeStore = require('../shared/helpers/observeStore')
 const { ORIGINAL_TOOL_VALUES } = require('../shared/reducers/toolbar')
 
-const OPEN_KEY = 'sb.penSettings.open'
 const PEN_NAMES = ['light-pencil', 'brush', 'tone', 'pencil', 'pen', 'note-pen', 'eraser']
 
 // size slider is logarithmic: small sizes (1–10) get most of the travel
@@ -26,15 +26,27 @@ class PenSettings {
     if (!el) return
 
     this.q = sel => el.querySelector(sel)
-    this.toggleEl = this.q('.pen-settings_toggle')
+    this.dock = el.closest('#tool-dock') || el.parentNode
+    this.setOpen(false)
 
-    let open = false
-    try { open = window.localStorage.getItem(OPEN_KEY) === '1' } catch (e) {}
-    this.setOpen(open)
-
-    this.toggleEl.addEventListener('click', () => {
-      this.setOpen(!this.el.classList.contains('is-open'))
-      try { window.localStorage.setItem(OPEN_KEY, this.el.classList.contains('is-open') ? '1' : '0') } catch (e) {}
+    // click on a pen: open; click on the already active pen while open: close
+    const PEN_SEL = '[data-group="brushes"]'
+    let wasActive = false
+    this.dock.addEventListener('pointerdown', e => {
+      const btn = e.target.closest(PEN_SEL)
+      wasActive = !!btn && btn.classList.contains('active')
+    }, true)
+    this.dock.addEventListener('click', e => {
+      const btn = e.target.closest(PEN_SEL)
+      if (!btn) return
+      this.setOpen(!(wasActive && this.isOpen()))
+    })
+    document.addEventListener('pointerdown', e => {
+      if (!this.isOpen() || this.el.contains(e.target) || e.target.closest(PEN_SEL)) return
+      this.setOpen(false)
+    }, true)
+    window.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && this.isOpen() && !e.target.closest('input, textarea')) this.setOpen(false)
     })
 
     const dispatchValue = (k, value) => {
@@ -77,10 +89,6 @@ class PenSettings {
       })
     }
 
-    this.q('.pen-settings_swatch').addEventListener('click', event => {
-      if (this.onColorClick) this.onColorClick(event.currentTarget)
-    })
-
     this.q('.pen-settings_default').addEventListener('click', () => {
       let tool = this.store.getState().toolbar.activeTool
       if (!tool) return
@@ -96,9 +104,23 @@ class PenSettings {
     observeStore(this.store, state => state.toolbar, () => this.render(), true)
   }
 
+  isOpen () { return this.el.classList.contains('is-open') }
+
   setOpen (open) {
-    this.el.classList.toggle('is-open', open)
-    this.toggleEl.setAttribute('aria-expanded', open ? 'true' : 'false')
+    this.el.classList.toggle('is-open', !!open)
+    if (open) this.place()
+  }
+
+  // vertically next to the active pen (eraser: next to the tool grid)
+  place () {
+    const name = this.store.getState().toolbar.activeTool
+    const btn = document.getElementById('toolbar-' + name)
+    if (!btn || !this.dock) return
+    const d = this.dock.getBoundingClientRect()
+    const r = btn.getBoundingClientRect()
+    const h = this.el.offsetHeight || 190
+    const top = Math.max(0, Math.min(r.top + r.height / 2 - d.top - 22, window.innerHeight - d.top - h - 8))
+    this.el.style.top = Math.round(top) + 'px'
   }
 
   flash (btn) {
@@ -128,7 +150,12 @@ class PenSettings {
     setRange('nodeOpacity', Math.round(tool.nodeOpacity * 100))
 
     this.el.classList.toggle('is-eraser', name === 'eraser')
-    this.q('.pen-settings_swatch').style.backgroundColor = Color(util.numberToColor(tool.color)).toCSS()
+    // ink dot on every pen image = current color of that pen (makes the pens easier to tell apart)
+    for (const n of PEN_NAMES) {
+      const dot = document.querySelector(`#toolbar-${n} .pen-ink`)
+      if (dot && state.tools[n]) dot.style.backgroundColor = Color(util.numberToColor(state.tools[n].color)).toCSS()
+    }
+    if (this.isOpen()) this.place()
 
     let orig = ORIGINAL_TOOL_VALUES[name]
     let isOrig = orig &&
@@ -137,7 +164,7 @@ class PenSettings {
     let def = this.q('.pen-settings_default')
     def.classList.toggle('is-same', !!isOrig)
     def.title = orig
-      ? `Back to the original values of this pen: size ${fmtSize(orig.size)}, opacity ${Math.round(orig.strokeOpacity * 100)} %, flow ${Math.round(orig.nodeOpacity * 100)} %`
+      ? `Back to the default values of this pen: size ${fmtSize(orig.size)}, opacity ${Math.round(orig.strokeOpacity * 100)} %, flow ${Math.round(orig.nodeOpacity * 100)} %`
       : ''
 
     let toolBtn = document.getElementById('toolbar-' + name)
