@@ -6,6 +6,7 @@ const tmp = require('tmp')
 const os = require('os')
 
 const reportedFfmpegPath = require('ffmpeg-static')
+const AudioPlan = require('../shared/audio-plan')
 
 // via https://github.com/sindresorhus/electron-util/blob/main/source/is-using-asar.js
 const isUsingAsar = () => {
@@ -197,27 +198,34 @@ const convertToVideo = async opts => {
     let audioFileArgs = []
     let audioFilters = []
     let audioStreamIndex = 0
-    for (let board of scene.boards) {
-      if (board.audio) {
-        audioFileArgs = audioFileArgs.concat([
-          '-i', path.join(path.dirname(sceneFilePath), 'images', board.audio.filename)
-        ])
-
+    // audio plan (Paket 3): fades, crossfades and J-cuts, same data as the playback (shared/audio-plan.js)
+    const sec = ms => (Math.max(0, ms) / 1000).toFixed(3)
+    for (let e of AudioPlan.plan(scene.boards, board => boardModel.boardDuration(scene, board))) {
+      let board = scene.boards[e.index]
+      audioFileArgs = audioFileArgs.concat([
+        '-i', path.join(path.dirname(sceneFilePath), 'images', board.audio.filename)
+      ])
+      let len = e.end - e.start
+      let parts = []
+      // cut at the end of a crossfade window
+      if (e.cutAtEnd) parts.push(`atrim=0:${sec(len)}`, 'asetpts=PTS-STARTPTS')
+      if (e.fadeIn) parts.push(`afade=t=in:st=0:d=${sec(e.fadeIn)}`)
+      if (e.fadeOut) {
+        parts.push(`afade=t=out:st=${sec(len - e.fadeOut)}:d=${sec(e.fadeOut)}`)
+      } else if (!e.cutAtEnd) {
         // lol via https://video.stackexchange.com/a/22115
-        // let fadeout = `areverse, afade=d=0.5, areverse`
-        // related: audio-playback.js FADE_OUT_IN_SECONDS
-        let fadeout = `areverse, afade=d=${FADE_OUT_IN_SECONDS}:curve=exp, areverse`
-
-        let filter = board.time > 0
-          ? `${fadeout},adelay=${board.time}|${board.time}`
-          : `${fadeout}`
-
-        // stream index
-        let n = audioStreamIndex + streamOffset
-        audioFilters.push(`[${n}]${filter}[s${n}]`)
-
-        audioStreamIndex++
+        // short fade at the end of the file, as before (related: audio-playback.js / audio-plan.js AUTO_TAIL)
+        parts.push(`areverse, afade=d=${FADE_OUT_IN_SECONDS}:curve=exp, areverse`)
       }
+      let delay = Math.round(e.start)
+      if (delay > 0) parts.push(`adelay=${delay}|${delay}`)
+      let filter = parts.length ? parts.join(',') : 'anull'
+
+      // stream index
+      let n = audioStreamIndex + streamOffset
+      audioFilters.push(`[${n}]${filter}[s${n}]`)
+
+      audioStreamIndex++
     }
 
     if (audioFileArgs.length) {
@@ -225,7 +233,9 @@ const convertToVideo = async opts => {
       for (let i = 0; i < audioFilters.length; i++) {
         mixout += `[s${i + streamOffset}]`
       }
-      mixout += `amix=${audioFilters.length}[mix]`
+      // normalize=0: every sound at its own level like in the playback (amix scaled by the number of inputs and raised the rest
+      // when one ended, which turned fades and crossfades into a level ramp)
+      mixout += `amix=inputs=${audioFilters.length}:normalize=0[mix]`
 
       audioFilterComplex = audioFilters.join(';') + mixout
     }

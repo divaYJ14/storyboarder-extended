@@ -9,6 +9,8 @@ const AppMenu = require('../menu')
 // not `linear` (the default shape)
 require('../vendor/ext/tone-player-with-curve.js')
 
+const AudioPlan = require('../shared/audio-plan')
+
 class AudioPlayback {
   constructor ({ store, sceneData, getAudioFilePath }) {
     this.store = store
@@ -23,6 +25,7 @@ class AudioPlayback {
     this.enableAudition = false
 
     this._storedState = {}
+    this.scheduled = [] // playback (Paket 3): { entry, src, gain } per sound of the audio plan
 
     this.resetBuffers()
   }
@@ -152,6 +155,21 @@ class AudioPlayback {
     // is the user auditioning audio by moving from board to board?
     let isAuditioning = !this.isPlaying
 
+    // Playback (Paket 3): start() has already scheduled the whole audio plan (fades, crossfades, J-cuts)
+    if (!isAuditioning && this.planned) return
+
+    // Auditioning a single board: play its sound with its own fades
+    if (isAuditioning && this.enableAudition) {
+      let board = this.sceneData.boards[index]
+      if (!board || !board.audio) return
+      let entry = AudioPlan.plan(this.sceneData.boards).find(e => e.index === index)
+      if (entry) {
+        this.stopScheduled()
+        this.scheduleEntries([entry], entry.start)
+        return
+      }
+    }
+
     // should we prevent auditioning?
     if (isAuditioning && !this.enableAudition) return
 
@@ -237,20 +255,78 @@ class AudioPlayback {
     }
   }
 
-  start () {
+  // fromMs: playback position on the scene time axis; all sounds of the scene are scheduled from there
+  start (fromMs) {
     this.isPlaying = true
+    this.planned = false
+    if (fromMs == null || this.isBypassed) return
+    this.stopScheduled()
+    this.planned = true
+    this.scheduleEntries(AudioPlan.plan(this.sceneData.boards), fromMs)
+  }
+
+  // native nodes: one BufferSource + Gain per sound, the gain follows the fade envelope (linear ramps)
+  scheduleEntries (entries, fromMs) {
+    const ctx = Tone.context._context || Tone.context
+    const t0 = ctx.currentTime + 0.02
+    this.scheduleT0 = t0
+    this.scheduleFrom = fromMs
+    for (let e of entries) {
+      if (e.end <= fromMs) continue
+      let player = this.players.has(e.filename) && this.players.get(e.filename)
+      let audioBuffer = player && player.buffer && player.buffer.loaded && player.buffer.get()
+      if (!audioBuffer) { console.error('audio not yet loaded', e.filename); continue }
+      const begin = Math.max(e.start, fromMs)
+      const at = ms => t0 + (ms - fromMs) / 1000
+      const src = ctx.createBufferSource()
+      src.buffer = audioBuffer
+      const gain = ctx.createGain()
+      const g = gain.gain
+      g.setValueAtTime(AudioPlan.gainAt(e, begin), at(begin))
+      for (let [ms, v] of AudioPlan.envelope(e)) {
+        if (ms > begin) g.linearRampToValueAtTime(v, at(ms))
+      }
+      src.connect(gain)
+      gain.connect(Tone.Master)
+      src.start(at(begin), (begin - e.start) / 1000, (e.end - begin) / 1000)
+      const item = { entry: e, src, gain }
+      src.onended = () => {
+        try { gain.disconnect() } catch (err) {}
+        this.scheduled = this.scheduled.filter(s => s !== item)
+      }
+      this.scheduled.push(item)
+    }
+  }
+
+  stopScheduled () {
+    for (let s of this.scheduled) {
+      try { s.src.onended = null; s.src.stop() } catch (err) {}
+      try { s.gain.disconnect() } catch (err) {}
+    }
+    this.scheduled = []
+  }
+
+  // test hook / inspection: the sounds that are playing now with their current gain (0..1)
+  activeGains () {
+    const ctx = Tone.context._context || Tone.context
+    const ms = this.scheduleFrom + (ctx.currentTime - this.scheduleT0) * 1000
+    return this.scheduled.map(s => ({ filename: s.entry.filename, ms: Math.round(ms), planned: AudioPlan.gainAt(s.entry, ms), value: s.gain.gain.value }))
   }
 
   stop () {
     this.isPlaying = false
+    this.planned = false
+    this.stopScheduled()
     this.players.stopAll()
   }
 
   stopAllSounds () {
+    this.stopScheduled()
     this.players.stopAll()
   }
 
   dispose () {
+    this.stopScheduled()
     this.players.stopAll()
     this.players.dispose()
   }

@@ -50,6 +50,7 @@ const Sonifier = require('./sonifier/index')
 const LayersEditor = require('./layers-editor')
 const CameraMoveView = require('./camera-move-view')
 const Transitions = require('../shared/transitions')
+const AudioPlan = require('../shared/audio-plan')
 const DiagnosticsView = require('./diagnostics-view')
 const sfx = require('../wonderunit-sound')
 const keytracker = require('../utils/keytracker')
@@ -1826,6 +1827,21 @@ const loadBoardUI = async () => {
     },
     // Transition at an edge: 0 = scene start, k = cut after board k-1, n = scene end
     onSetTransition: (edge, value) => setTransitionAtEdge(edge, value),
+    // audio fades on an A1 clip (Paket 3): change = { fadeIn | fadeOut: ms or null }
+    onSetAudio: (index, change, label) => {
+      let board = boardData.boards[index]
+      if (!board || !board.audio) return
+      storeUndoStateForScene(true)
+      for (let key of Object.keys(change)) {
+        if (change[key] == null) delete board.audio[key]
+        else board.audio[key] = change[key]
+      }
+      storeUndoStateForScene(false)
+      markBoardFileDirty()
+      renderSceneTimeline()
+      if (label) notifyUndo(label)
+    },
+    onSetAudioCut: (edge, type, ms) => setAudioCutAtEdge(edge, type, ms),
     onSetDialogue: (index, text) => {
       let board = boardData.boards[index]
       storeUndoStateForScene(true)
@@ -1956,7 +1972,8 @@ const loadBoardUI = async () => {
     blockThumb: block => buildingBlocks.posterframes(app.getPath('userData'), block)[0] || null,
     insertBlock: id => insertBuildingBlock(id).then(() => leftPanel.blocksChanged()),
     getTimeline: () => trackTimeline,
-    setTransition: (edge, value) => setTransitionAtEdge(edge, value)
+    setTransition: (edge, value) => setTransitionAtEdge(edge, value),
+    setAudioTransition: (edge, v) => setAudioCutAtEdge(edge, v.audio, v.duration)
   })
   window.__leftPanel = leftPanel
   initLayoutPresets()
@@ -1994,6 +2011,7 @@ const loadBoardUI = async () => {
     exportVideo: opts => exportVideo(opts),
     exportAnimatedGif: opts => exportAnimatedGif(opts),
     lastExportPath: () => window.__lastExportPath,
+    audioPlayback: () => audioPlayback, // Paket 3: activeGains() during playback
     guidesState: () => Object.assign({}, guides.state),
     toolbarState: () => Object.assign({}, store.getState().toolbar),
     onionEnabled: () => onionSkin.state.enabled,
@@ -4523,6 +4541,28 @@ const setTransitionAtEdge = (edge, value) => {
   notifyUndo(next ? `Transition: ${Transitions.listLabel(next)}` : 'Transition removed (cut)')
 }
 
+// Audio transition on the cut before board `edge` (Paket 3, see shared/audio-plan.js):
+// crossfade -> boards[edge-1].audioOut, J-cut -> boards[edge].audio.lead; ms null = remove
+const setAudioCutAtEdge = (edge, type, ms) => {
+  const boards = boardData.boards
+  if (edge < 1 || edge >= boards.length) return
+  ms = ms > 0 ? Math.round(ms) : null
+  if (ms && !AudioPlan.fitsCut(boards, edge, type)) return
+  if (type === 'jcut' && !boards[edge].audio) return
+  storeUndoStateForScene(true)
+  if (type === 'jcut') {
+    if (ms) boards[edge].audio.lead = ms
+    else delete boards[edge].audio.lead
+  } else {
+    if (ms) boards[edge - 1].audioOut = { type: 'crossfade', duration: ms }
+    else delete boards[edge - 1].audioOut
+  }
+  storeUndoStateForScene(false)
+  markBoardFileDirty()
+  renderSceneTimeline()
+  notifyUndo(ms ? AudioPlan.label(type, ms) : (type === 'jcut' ? 'J-cut removed' : 'Crossfade removed'))
+}
+
 // Stage header (frame like in the Shot Generator): current board on the left, project at the bottom of the list
 const renderStageHead = board => {
   const head = document.querySelector('#stage-board')
@@ -5918,7 +5958,7 @@ const startPlaying = () => {
   playbackStart = process.hrtime.bigint()
   playbackFrom = boardData.boards[currentBoard].time
 
-  audioPlayback.start()
+  audioPlayback.start(playbackFrom)
   audioPlayback.playBoard(currentBoard)
 
   playbackAdvance()
