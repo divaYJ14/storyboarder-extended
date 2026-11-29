@@ -17,6 +17,13 @@ const sizeToSlider = size => Math.round(Math.log(Math.max(1, size)) / Math.log(S
 const sliderToSize = v => Math.max(1, Math.round(Math.pow(SIZE_MAX, v / 1000)))
 const fmtSize = size => (size > 1 && size < 2) ? String(size) : String(Math.round(size))
 
+// Filled part of the slider track in the accent colour (CSS reads --fill, Paket 2 29.11.2026)
+const paintFill = r => {
+  let min = Number(r.min) || 0, max = Number(r.max) || 100
+  let f = max > min ? (Number(r.value) - min) / (max - min) * 100 : 0
+  r.style.setProperty('--fill', Math.max(0, Math.min(100, f)).toFixed(1) + '%')
+}
+
 class PenSettings {
   constructor ({ store, el, onColorClick, onTextInput }) {
     this.store = store
@@ -67,6 +74,7 @@ class PenSettings {
       range.addEventListener('input', () => {
         let k = range.dataset.k
         let v = Number(range.value)
+        paintFill(range)
         dispatchValue(k, k === 'size' ? sliderToSize(v) : v / 100)
       })
     }
@@ -140,7 +148,7 @@ class PenSettings {
     }
     const setRange = (k, v) => {
       let r = this.q(`input[type=range][data-k="${k}"]`)
-      if (r) r.value = v
+      if (r) { r.value = v; paintFill(r) }
     }
     setNum('size', fmtSize(tool.size))
     setRange('size', sizeToSlider(tool.size))

@@ -1599,8 +1599,8 @@ body #toolbar .column:last-child > .group.group_editor { margin-left: auto; }
 #tool-dock .pen-settings_num::-webkit-inner-spin-button, #tool-dock .pen-settings_num::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 #tool-dock .pen-settings_num:focus { outline: none; border-color: var(--accent); }
 #tool-dock input[type=range].pen-settings_range { -webkit-appearance: none; display: block; width: 100%; height: 14px; margin: 0 0 4px; background: none; cursor: pointer; }
-#tool-dock input[type=range].pen-settings_range::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: var(--bg-3); box-shadow: none; border: 0; }
-#tool-dock input[type=range].pen-settings_range::-webkit-slider-thumb { -webkit-appearance: none; width: 10px; height: 10px; margin-top: -3.5px; border-radius: 50%; background: var(--text-2); }
+#tool-dock input[type=range].pen-settings_range::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: linear-gradient(to right, var(--accent-fill) 0, var(--accent-fill) var(--fill, 0%), var(--bg-3) var(--fill, 0%)); box-shadow: none; border: 0; }
+#tool-dock input[type=range].pen-settings_range::-webkit-slider-thumb { -webkit-appearance: none; width: 10px; height: 10px; margin-top: -3.5px; border-radius: 50%; background: var(--accent); }
 #tool-dock input[type=range].pen-settings_range:hover::-webkit-slider-thumb, #tool-dock input[type=range].pen-settings_range:focus::-webkit-slider-thumb { background: #fff; }
 #tool-dock input[type=range].pen-settings_range:focus { outline: none; }
 #tool-dock .pen-settings_row-color { margin-bottom: 6px; }
@@ -1969,7 +1969,7 @@ html body #toolbar #toolbar-active-tool, html body #toolbar .group.group_colors,
 #tool-dock .pen-settings_num { width: 40px; height: 20px; font-size: 12px; font-weight: 600; background: transparent; }
 #tool-dock .pen-settings_num:hover { background: var(--bg-2); }
 #tool-dock input[type=range].pen-settings_range { height: 16px; margin: 0 0 6px; }
-#tool-dock input[type=range].pen-settings_range::-webkit-slider-thumb { width: 12px; height: 12px; margin-top: -4.5px; background: var(--text); }
+#tool-dock input[type=range].pen-settings_range::-webkit-slider-thumb { width: 12px; height: 12px; margin-top: -4.5px; background: var(--accent); }
 #tool-dock .pen-settings_default { width: auto; height: 20px; line-height: 20px; padding: 0 6px; font-size: 11px; color: var(--accent-text); background: transparent; }
 #tool-dock .pen-settings_default:hover { background: var(--bg-2); color: var(--text); }
 #tool-dock .pen-settings_default.is-same { background: transparent; color: var(--text-3); }
