@@ -26,6 +26,7 @@ import deepEqualSelector from '../../../utils/deepEqualSelector'
 import HintChip from '../ShotHint'
 import GuidesInspector from '../GuidesInspector'
 import { MODES, setShotHintsMode, useShotHintsMode } from '../../utils/shotHints'
+import LineIcon from '../LineIcon'
 
 const LENS_CHIPS = [18, 24, 35, 50, 85, 135]
 const MODE_LABELS = { text: 'Text only', picture: 'Text + picture', preview: 'Preview in panel' }
@@ -35,20 +36,28 @@ const characterListSelector = deepEqualSelector(
   list => list
 )
 
-// Collapsed row with the current value on the right
-const FoldRow = ({ title, value, children, defaultOpen = false }) => {
-  const [open, setOpen] = useState(defaultOpen)
+// Fold group like the main window inspector (layout B): caret, title, key diamond, current value on the right.
+// Open state is kept per group (localStorage sg.fold.<storageKey>). Clicks on the diamond don't toggle the group.
+const readFold = (key, fallback) => {
+  if (!key) return fallback
+  try { const v = localStorage.getItem('sg.fold.' + key); return v === null ? fallback : v === '1' } catch (e) { return fallback }
+}
+const FoldRow = ({ title, value, extra, children, defaultOpen = false, storageKey }) => {
+  const [open, setOpenState] = useState(() => readFold(storageKey, defaultOpen))
+  const setOpen = v => { setOpenState(v); if (storageKey) try { localStorage.setItem('sg.fold.' + storageKey, v ? '1' : '0') } catch (e) {} }
   return (
-    <div className={'cam-fold' + (open ? ' cam-fold--open' : '')}>
+    <div className={'cam-fold' + (open ? ' cam-fold--open' : '')} data-fold={storageKey}>
       <div className="cam-fold__head" onClick={() => setOpen(!open)}>
+        <i className="cam-fold__caret"/>
         <span className="cam-fold__title">{title}</span>
+        {extra && <span className="cam-fold__extra" onClick={e => e.stopPropagation()} onContextMenu={e => e.stopPropagation()}>{extra}</span>}
         <span className="cam-fold__value">{value}</span>
-        <span className="cam-fold__arrow">{open ? '\u25be' : '\u25b8'}</span>
       </div>
       {open && <div className="cam-fold__body">{children}</div>}
     </div>
   )
 }
+const chipLabel = (list, value) => { const c = list.find(([, v]) => v === value); return c ? c[0] : null }
 
 const indexOfGreaterThan = (array, item) => {
   for (var i = 0, imax = array.length; i < imax; ++i) {
@@ -366,24 +375,20 @@ const CameraPanelInspector = connect(
 
     return (
       <div className="camera-inspector-v2">
-        {/* Header */}
+        {/* Header (layout B): type icon, name, shot and lens */}
         <div className="cam-head">
-          <span className="cam-head__name">{activeCamera.name || activeCamera.displayName || 'Camera'}</span>
-          <span className="cam-head__live">LIVE</span>
+          <span className="cam-head__avatar"><LineIcon name="camera"/></span>
+          <span className="cam-head__text">
+            <span className="cam-head__name">{camName}</span>
+            <span className="cam-head__sub">{shotNumber != null ? `Shot ${shotNumber} · ` : ''}{focalLength} mm</span>
+          </span>
           <span className="cam-head__spacer"/>
-          {shotNumber != null && <span className="cam-head__shot">Shot {shotNumber}</span>}
+          <span className="cam-head__live">LIVE</span>
         </div>
 
-        {/* Shot */}
-        <div className="cam-section">
-          <div className="cam-section-title">
-            Shot
-            <span
-              className="cam-hints-switch"
-              title="Shot hints: how the tooltips on the chips look (Text only / Text + picture / Preview in panel)"
-              onClick={() => setShotHintsMode(MODES[(MODES.indexOf(hintsMode) + 1) % MODES.length])}
-            >Hints: {MODE_LABELS[hintsMode]}</span>
-          </div>
+        {/* Shot: size, angle, framing with picture hints */}
+        <FoldRow title="Shot" storageKey="cam.shot" defaultOpen
+          value={[chipLabel(SIZE_CHIPS, shot.size), chipLabel(ANGLE_CHIPS, shot.angle), chipLabel(FRAMING_CHIPS, framing)].filter(Boolean).join(' · ') || '—'}>
           <div className="cam-chip-row">
             <span className="cam-chip-label">Size</span>
             <span className="cam-chips">
@@ -433,17 +438,17 @@ const CameraPanelInspector = connect(
           </div>
           <div className="cam-hint">
             {noCharacters ? 'Add a character to use shot sizes.' : 'Camera moves, characters stay where they are.'}
+            <span
+              className="cam-hints-switch"
+              title="Shot hints: how the tooltips on the chips look (Text only / Text + picture / Preview in panel)"
+              onClick={() => setShotHintsMode(MODES[(MODES.indexOf(hintsMode) + 1) % MODES.length])}
+            >Hints: {MODE_LABELS[hintsMode]}</span>
           </div>
-        </div>
+        </FoldRow>
 
         {/* Lens */}
-        <div className="cam-section">
-          <div className="cam-section-title">
-            Lens
-            <span className="cam-section-value">{focalLength} mm</span>
-            {playhead != null && keyDiamond}
-          </div>
-          <div className="cam-chips">
+        <FoldRow title="Lens" storageKey="cam.lens" defaultOpen value={`${focalLength} mm`} extra={playhead != null && keyDiamond}>
+          <div className="cam-lens-row">
             {LENS_CHIPS.map(mm => (
               <LensChip
                 key={mm}
@@ -453,11 +458,11 @@ const CameraPanelInspector = connect(
               />
             ))}
           </div>
-        </div>
+        </FoldRow>
 
         {/* Position */}
-        <div className="cam-section">
-          <div className="cam-section-title">Position{keyDiamond}</div>
+        <FoldRow title="Position" storageKey="cam.position" defaultOpen extra={keyDiamond}
+          value={`${(activeCamera.x || 0).toFixed(1)} · ${(activeCamera.y || 0).toFixed(1)} · ${(activeCamera.z || 0).toFixed(1)} m`}>
           <NumericRow
             label="X" color="var(--x)" unit=" m"
             value={activeCamera.x} step={0.1} precision={2}
@@ -473,11 +478,11 @@ const CameraPanelInspector = connect(
             value={activeCamera.z} step={0.1} precision={2}
             onChange={(v) => updateObject(activeCamera.id, { z: v })}
           />
-        </div>
+        </FoldRow>
 
         {/* Rotation */}
-        <div className="cam-section">
-          <div className="cam-section-title">Rotation{keyDiamond}</div>
+        <FoldRow title="Rotation" storageKey="cam.rotation" defaultOpen extra={keyDiamond}
+          value={`${Math.round(panDeg)}° · ${Math.round(tiltDeg)}° · ${Math.round(rollDeg)}°`}>
           <NumericRow
             label="Pan" unit="°"
             value={panDeg} step={1} precision={0}
@@ -496,10 +501,10 @@ const CameraPanelInspector = connect(
               updateObject(activeCamera.id, { roll: THREE.Math.degToRad(clamped) })
             }}
           />
-        </div>
+        </FoldRow>
 
         {/* Collapsed */}
-        <FoldRow title="Camera move" value={suggestedMove ? MOVE_LABELS[suggestedMove] : '—'} defaultOpen>
+        <FoldRow title="Camera move" storageKey="cam.move" value={suggestedMove ? MOVE_LABELS[suggestedMove] : '—'} defaultOpen>
           <div className="cam-chip-row">
             <span className="cam-chip-label">Key</span>
             <span className="cam-chips cam-keyside">
@@ -517,7 +522,7 @@ const CameraPanelInspector = connect(
             {moveKeys && <a href="#" className="cam-move-clear" onClick={e => { e.preventDefault(); clearKeys() }}>Clear keys</a>}
           </div>
         </FoldRow>
-        <FoldRow title="Guides" value={guideNames.length ? guideNames.join(', ') : 'Off'}>
+        <FoldRow title="Guides" storageKey="cam.guides" value={guideNames.length ? guideNames.join(', ') : 'Off'}>
           <GuidesInspector/>
         </FoldRow>
       </div>
