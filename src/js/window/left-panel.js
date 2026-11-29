@@ -6,6 +6,7 @@
 // - Effects: transition tiles, dragged onto a cut in the timeline (TrackTimeline.dropEdgeAt/showDropTarget).
 //   The data written is the same as with the transition menu at the cut (board.transitionOut / transitionIn).
 const Transitions = require('../shared/transitions')
+const AudioPlan = require('../shared/audio-plan')
 
 const TABS = [
   ['pool', 'Board pool', 'All boards of this scene'],
@@ -199,9 +200,12 @@ class LeftPanel {
         tile({ type: 'smash' }, PIC.smash, 'Smash cut', 'Smash cut – written into the board text and PDF, no visible effect') +
         tile({ type: 'match' }, PIC.match, 'Match cut', 'Match cut – written into the board text and PDF, no visible effect') +
       '</div>' +
-      '<div class="list-group-head"><span>Audio</span><span class="lp-hint">coming later</span></div>' +
-      '<div class="lp-tiles lp-tiles--off">' +
-        ['crossfade', 'jcut', 'lcut'].map(k => `<div class="lp-tile off" title="Audio transitions follow in a later version"><svg viewBox="0 0 64 28">${PIC[k]}</svg><span class="lp-tile__l">${{ crossfade: 'Crossfade', jcut: 'J-cut', lcut: 'L-cut' }[k]}</span></div>`).join('') +
+      '<div class="list-group-head"><span>Audio</span><span class="lp-hint">drag onto a cut</span></div>' +
+      '<div class="lp-tiles">' +
+        tile({ audio: 'crossfade' }, PIC.crossfade, 'Crossfade', 'Audio crossfade – the sound before the cut fades out while the next one fades in (needs sound on one side)') +
+        tile({ audio: 'jcut' }, PIC.jcut, 'J-cut', 'J-cut – the sound of the next board starts before the picture cuts (needs sound on the next board)') +
+        // L-cut stays off: a board sound already runs past the cut to the end of its file; a real L-cut needs an out point / trimming, which the board model has no field for
+        `<div class="lp-tile off" title="L-cut: not yet – a board sound already plays on past the cut until the file ends. Controlling how far needs an out point for sounds, which the project file does not have yet."><svg viewBox="0 0 64 28">${PIC.lcut}</svg><span class="lp-tile__l">L-cut</span></div>` +
       '</div>'
   }
 
@@ -216,7 +220,7 @@ class LeftPanel {
     const x0 = e.clientX, y0 = e.clientY
     let ghost = null, edge = -1
     const tl = () => this.opts.getTimeline()
-    const valueLabel = v => v ? Transitions.listLabel(v) : 'Cut'
+    const valueLabel = v => v && v.audio ? AudioPlan.label(v.audio, v.duration) : v ? Transitions.listLabel(v) : 'Cut'
     const move = ev => {
       if (!ghost) {
         if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 4) return
@@ -247,7 +251,10 @@ class LeftPanel {
         if (t) t.showDropTarget(-1)
         if (ev && t && edge >= 0) {
           const v = t.effectValue(edge, fx)
-          if (v !== undefined) this.opts.setTransition(edge, v)
+          if (v !== undefined) {
+            if (v && v.audio) this.opts.setAudioTransition && this.opts.setAudioTransition(edge, v)
+            else this.opts.setTransition(edge, v)
+          }
         }
       } else if (ev) {
         tileEl.title = `${label}: drag the tile onto a cut (◆) in the timeline`
