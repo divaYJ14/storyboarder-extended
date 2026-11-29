@@ -427,8 +427,10 @@
           <div class="bm-sub" id="board-numbers">12 of 76</div>
         </div>
 
-        <div class="bm-sec" id="bm-sg">
-          <div class="bm-h">Camera</div>
+        <div class="bm-sec bm-fold" id="bm-sg" data-default-open="1">
+          <div class="bm-h bm-fold-head"><span class="bm-caret"></span><span class="bm-ft">Camera</span><span class="sp"></span><span class="bm-val dim">from Shot Generator</span></div>
+          <div class="bm-fold-body">
+          <div class="bm-sg-grid">
           <div class="row" id="shot-generator-container"
             data-tooltip
             data-tooltip-title="Open"
@@ -441,11 +443,18 @@
             <div class="bm-lbl bm-sg-cap"><span id="sg-meta"></span><span id="sg-desc"></span></div>
             <button type="button" id="sg-open-btn" class="bm-mini" title="Open this board in the Shot Generator (3D scene, camera, characters)">Open &#8599;</button>
           </div>
-          <div id="camera-move-container"></div>
+          </div>
+          </div>
         </div>
 
-        <div class="bm-sec" id="bm-text">
-          <div class="bm-h bm-caps">Text</div>
+        <div class="bm-sec bm-fold" id="bm-move" data-default-open="1">
+          <div class="bm-h bm-fold-head"><span class="bm-caret"></span><span class="bm-ft">Camera move</span><span class="sp"></span><span class="bm-val dim" id="bm-move-val"></span></div>
+          <div class="bm-fold-body"><div id="camera-move-container"></div></div>
+        </div>
+
+        <div class="bm-sec bm-fold" id="bm-text" data-default-open="1">
+          <div class="bm-h bm-fold-head"><span class="bm-caret"></span><span class="bm-ft">Text</span><span class="sp"></span><span class="bm-val dim"></span></div>
+          <div class="bm-fold-body">
           <div class="bm-field" id="bm-caption">
             <div class="bm-fh"><span class="bm-fl" id="caption-title">Caption</span><span class="bm-mark" id="caption-mode"></span><span id="caption-auto-slot"></span><span class="sp"></span><span class="bm-dest">&rarr; under image &middot; PDF</span></div>
             <div id="caption-text-container"></div>
@@ -478,9 +487,11 @@
             data-tooltip-keys=""
             data-tooltip-position="left middle"></textarea>
           </div>
+          </div>
         </div>
-        <div class="bm-sec" id="bm-timing">
-          <div class="bm-h"><svg class="smallicon" id="duration-icon"><use xlink:href="./img/symbol-defs.svg#icon-duration"></use></svg>Timing</div>
+        <div class="bm-sec bm-fold" id="bm-timing" data-default-open="1">
+          <div class="bm-h bm-fold-head"><span class="bm-caret"></span><span class="bm-ft">Timing</span><span class="sp"></span><span class="bm-val dim" id="bm-timing-val"></span></div>
+          <div class="bm-fold-body">
           <div id="duration" hidden></div>
           <div class="bm-row">
             <span class="bm-k">Duration</span>
@@ -521,7 +532,7 @@
             data-tooltip-keys=""
             data-tooltip-position="left middle"></button>
           </div>
-          <div class="bm-row bm-tr-row" id="transition-out-row">
+          <div class="bm-row bm-tr-row" id="transition-out-row" hidden>
             <span class="bm-k" title="Transition after this board (into the next one)">Out</span>
             <select id="transition-out-type" class="bm-tr-sel" title="Transition after this board"></select>
             <select id="transition-out-dur" class="bm-tr-sel bm-tr-dur" title="Transition duration, centered on the cut"></select>
@@ -540,9 +551,10 @@
               data-tooltip-keys="/"
               data-tooltip-position="left middle"><input type="checkbox" name="newShot" id="newShot" /><label for="newShot" id="new-shot-label" class="bm-switch"><span></span></label></span>
           </div>
+          </div>
         </div>
         <div class="bm-sec bm-fold" id="bm-layers">
-          <div class="bm-h bm-fold-head" id="layers-head"><span id="layers-title">Layers</span><span class="sp"></span><span class="bm-val" id="layers-count"></span><span class="bm-caret"></span></div>
+          <div class="bm-h bm-fold-head" id="layers-head"><span class="bm-caret"></span><span id="layers-title" class="bm-ft">Paint layers</span><span class="sp"></span><span class="bm-val" id="layers-count"></span></div>
           <div class="bm-fold-body">
             <div class="row bm-layer-notes">
               <div class="inline"><svg class="smallicon"><use xlink:href="./img/symbol-defs.svg#icon-pencil"></use></svg><span>Notes Layer</span></div>
@@ -592,7 +604,7 @@
         </div>
 
         <div class="bm-sec bm-fold" id="bm-audio">
-          <div class="bm-h bm-fold-head" id="audio-head"><span id="audio-title">Audio</span><span class="sp"></span><span class="bm-val" id="audio-name"></span><span class="bm-caret"></span></div>
+          <div class="bm-h bm-fold-head" id="audio-head"><span class="bm-caret"></span><span id="audio-title" class="bm-ft">Audio</span><span class="sp"></span><span class="bm-val" id="audio-name"></span></div>
           <div class="bm-fold-body">
             <div class="row">
               <div class="audiofile_container">

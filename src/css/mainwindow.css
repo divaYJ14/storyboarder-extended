@@ -1872,3 +1872,39 @@ body.layout-edit .tt { height: max(42vh, 272px); }
 #stage-caption .stage-tr { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; color: #fff; font-weight: 700; letter-spacing: .06em; font-size: 11px; }
 #stage-caption .stage-tr--out { right: 12px; }
 #stage-caption .stage-tr--in { left: 12px; }
+
+/* ===== Hauptfenster-Umbau Paket 1 (29.11.2026) ===== */
+/* Inspector: every group folds (caret left, value on the right), state per group in localStorage sb.bm.<id> */
+#board-metadata .bm-sec.bm-fold { padding: 0; gap: 0; }
+#board-metadata .bm-fold > .bm-fold-head { padding: 0 12px; min-height: 32px; gap: 8px; font-size: 12px; font-weight: 700; color: var(--text); user-select: none; }
+#board-metadata .bm-fold > .bm-fold-head:hover { background: var(--bg-2); }
+#board-metadata .bm-fold > .bm-fold-head > span.bm-ft { color: var(--text); font-weight: 700; }
+#board-metadata .bm-fold > .bm-fold-head .bm-val { font-size: 11px; color: var(--text-2); max-width: 150px; }
+#board-metadata .bm-fold > .bm-fold-head .bm-val.dim { color: var(--text-3); }
+#board-metadata .bm-fold > .bm-fold-head .bm-caret { border-width: 4px 0 4px 6px; flex: none; transition: transform .12s; }
+#board-metadata .bm-fold > .bm-fold-body { padding: 2px 12px 12px; gap: 8px; }
+#bm-text > .bm-fold-body { gap: 12px; }
+#bm-sg { gap: 0; }
+/* Camera: thumbnail left, text and Open on the right */
+.bm-sg-grid { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; }
+#board-metadata .bm-sg-grid #shot-generator-container { width: 124px; }
+#board-metadata .bm-sg-grid #shot-generator-container:empty { display: none; }
+.bm-sg-grid .bm-sg-row { flex-direction: column; align-items: stretch; gap: 8px; margin: 0; min-width: 0; }
+.bm-sg-grid .bm-sg-cap { color: var(--text); font-size: 12px; }
+.bm-sg-grid .bm-sg-row .bm-mini { margin: 0; justify-content: center; height: 26px; font-size: 12px; }
+/* Camera move: icon tiles (4 columns), direction as a segment below */
+.cm-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; }
+.cm-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; height: 50px; padding: 0 2px; border-radius: var(--r); background: var(--bg-2); color: var(--text-2); font-size: 11px; font-weight: 300; text-decoration: none; text-align: center; line-height: 1.1; }
+.cm-tile svg { width: 30px; height: 19px; color: var(--text); flex: none; }
+.cm-tile:hover { background: var(--bg-3); color: var(--text); }
+.cm-tile.on { background: var(--accent-fill); color: #fff; }
+.cm-tile.on svg { color: #fff; }
+.cm-tile.suggested:not(.on) { outline: 1px dashed var(--text-3); outline-offset: -2px; color: var(--text); }
+.camera-move-panel.disabled .cm-tile { cursor: default; }
+.camera-move-panel__opts > .bm-k:first-child { width: 64px; flex: none; }
+.cm-seg { display: inline-flex; gap: 2px; }
+.cm-seg .chip { min-width: 52px; text-align: center; }
+.cm-dir { display: flex; align-items: center; gap: 8px; min-height: var(--row); }
+.cm-dir > .bm-k { width: 64px; flex: none; color: var(--text-2); font-size: 11px; font-weight: 300; }
+/* transitions are set in the timeline only (row stays in the DOM, code unchanged) */
+#board-metadata #transition-out-row[hidden] { display: none !important; }

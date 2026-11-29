@@ -1036,6 +1036,7 @@ const loadBoardUI = async () => {
   cameraMoveView = new CameraMoveView({
     paneEl: document.getElementById('storyboarder-sketch-pane'),
     panelAnchorEl: document.getElementById('camera-move-container'),
+    valueEl: document.getElementById('bm-move-val'),
     // custom caption text sits in the "Text" block ("Caption" field), "Auto" in its header
     captionAnchorEl: document.getElementById('caption-text-container'),
     captionHeadEl: document.getElementById('caption-auto-slot'),
@@ -1381,15 +1382,19 @@ const loadBoardUI = async () => {
   window.addEventListener('resize', () => renderScrollIndicator())
   renderScrollIndicator() // initialize
 
-  // Notes and Details are collapsed, the state is kept
+  // Inspector groups fold open/closed, the state is kept (main groups open by default, Paint layers/Audio closed)
   for (const fold of document.querySelectorAll('#board-metadata .bm-fold')) {
     const key = 'sb.bm.' + fold.id
-    try { fold.classList.toggle('open', localStorage.getItem(key) === '1') } catch (e) {}
+    let stored = null
+    try { stored = localStorage.getItem(key) } catch (e) {}
+    fold.classList.toggle('open', stored == null ? fold.dataset.defaultOpen === '1' : stored === '1')
     fold.querySelector('.bm-fold-head').addEventListener('click', () => {
       const open = fold.classList.toggle('open')
       try { localStorage.setItem(key, open ? '1' : '0') } catch (e) {}
     })
   }
+  // collapsed Timing group shows the current duration
+  document.querySelectorAll('#duration-ms, #duration-fps').forEach(el => el.addEventListener('input', () => renderFoldValues()))
 
   // Shot Generator: small "Open" button to the right of the camera row (clicking the image opens it too)
   const openSg = e => {
@@ -4331,6 +4336,8 @@ const renderFoldValues = () => {
   const au = document.querySelector('#audio-name')
   const file = board.audio && board.audio.filename
   if (au) { au.textContent = file ? path.basename(file) : 'None'; au.title = file || ''; au.classList.toggle('dim', !file) }
+  const tv = document.querySelector('#bm-timing-val')
+  if (tv) tv.textContent = (boardModel.boardDuration(boardData, board) / 1000).toFixed(1) + ' s'
   renderCaptionMode()
 }
 

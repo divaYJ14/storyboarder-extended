@@ -29,6 +29,22 @@ const ICONS = {
 }
 const icon = key => `<svg viewBox="0 0 34 22">${ICONS[key] || ''}</svg>`
 
+// Inspector tiles: one tile per move family, the direction (left/right, in/out) sits below as a segment.
+// [tile key = default type, label, types of the family with direction label]
+const FAMILIES = [
+  ['static', 'Static', [['static']]],
+  ['push-in', 'Push in', [['push-in']]],
+  ['pull-out', 'Pull out', [['pull-out']]],
+  ['pan', 'Pan', [['pan']]],
+  ['tilt', 'Tilt', [['tilt']]],
+  ['track-right', 'Track', [['track-left', 'Left'], ['track-right', 'Right']]],
+  ['zoom-in', 'Zoom', [['zoom-in', 'In'], ['zoom-out', 'Out']]],
+  ['arc-right', 'Arc', [['arc-left', 'Left'], ['arc-right', 'Right']]],
+  ['dolly-zoom-out', 'Dolly zoom', [['dolly-zoom-in', 'Push in'], ['dolly-zoom-out', 'Pull out']]],
+  ['pan-next', 'Into next', [['pan-next']]]
+]
+const familyOf = type => FAMILIES.find(f => f[2].some(t => t[0] === type))
+
 const readShow = () => { try { return localStorage.getItem(SHOW_KEY) !== '0' } catch (e) { return true } }
 const readSnap = () => { try { return localStorage.getItem(SNAP_KEY) !== '0' } catch (e) { return true } }
 const writeSnap = v => { try { localStorage.setItem(SNAP_KEY, v ? '1' : '0') } catch (e) {} }
@@ -288,29 +304,13 @@ class CameraMoveView {
   buildPanel () {
     const el = document.createElement('div')
     el.className = 'camera-move-panel'
-    const chip = (key, label, title) => `<a href="#" class="chip" data-move="${key}" title="${title}">${label}</a>`
-    const t = key => (CameraMove.MOVES.find(m => m.key === key) || {}).text || ''
-    const tip = t
+    const tip = key => key === 'static' ? 'Static – no camera move' : ((CameraMove.MOVES.find(m => m.key === key) || {}).text || '')
+    const tile = ([key, label, types]) => `<a href="#" class="cm-tile" data-tile="${key}" title="${types.length > 1 ? label + ' – direction below' : tip(key)}">${icon(key)}<span>${label}</span></a>`
+    const dirs = FAMILIES.filter(f => f[2].length > 1).map(([key, , types]) =>
+      `<span class="cm-seg" data-dir-of="${key}">${types.map(([t, l]) => `<a href="#" class="chip" data-move="${t}" title="${tip(t)}">${l}</a>`).join('')}</span>`).join('')
     el.innerHTML = `
-      <div class="camera-move-panel__chips">
-        ${chip('static', 'Static', 'Static – no camera move')}
-        ${chip('push-in', 'Push in', tip('push-in'))}
-        ${chip('pull-out', 'Pull out', tip('pull-out'))}
-        ${chip('pan', 'Pan', tip('pan'))}
-        ${chip('tilt', 'Tilt', tip('tilt'))}
-        ${chip('track-right', 'Track', 'Track right – camera moves sideways to the right (left under More)')}
-        ${chip('zoom-in', 'Zoom', 'Zoom in – onto the marked area (zoom out under More)')}
-        ${chip('arc-right', 'Arc', 'Arc right – camera circles around the subject to the right (left under More)')}
-        <a href="#" class="chip" data-more>More…</a>
-      </div>
-      <div class="camera-move-panel__chips camera-move-panel__more">
-        ${chip('track-left', 'Track left', tip('track-left'))}
-        ${chip('zoom-out', 'Zoom out', tip('zoom-out'))}
-        ${chip('arc-left', 'Arc left', tip('arc-left'))}
-        ${chip('dolly-zoom-out', 'Dolly zoom out', tip('dolly-zoom-out'))}
-        ${chip('dolly-zoom-in', 'Dolly zoom in', tip('dolly-zoom-in'))}
-        ${chip('pan-next', 'Pan to next board', tip('pan-next'))}
-      </div>
+      <div class="cm-tiles">${FAMILIES.map(tile).join('')}</div>
+      <div class="cm-dir"><span class="bm-k">Direction</span>${dirs}</div>
       <div class="camera-move-panel__suggest" style="display:none">Suggested: <b data-sug-name></b><a href="#" class="bm-mini" data-use title="Use the camera move the Shot Generator suggests">Use</a></div>
       <div class="camera-move-panel__opts">
         <span class="bm-k">Arrow</span>
@@ -339,8 +339,13 @@ class CameraMoveView {
       const a = e.target.closest('a')
       if (!a) return
       e.preventDefault()
-      if (a.dataset.more != null) { this.moreOpen = !this.moreOpen; this.render(); return }
       if (!this.opts.canEdit()) return
+      if (a.dataset.tile) {
+        // same family: keep the chosen direction
+        const mv = this.move()
+        if (familyOf(mv ? mv.type : 'static') !== familyOf(a.dataset.tile)) this.setType(a.dataset.tile)
+        return
+      }
       if (a.dataset.auto != null) { this.setText(''); return }
       if (a.dataset.use != null) { this.useSuggestion(); return }
       if (a.dataset.targetToggle != null) { this.toggleTarget(); return }
@@ -494,13 +499,22 @@ class CameraMoveView {
     this.panel.querySelectorAll('[data-move]').forEach(a => a.classList.toggle('on', a.dataset.move === type))
     const sug = this.suggestedMove()
     this.panel.querySelectorAll('[data-move]').forEach(a => a.classList.toggle('suggested', a.dataset.move === sug))
+    const fam = familyOf(type)
+    const sugFam = sug ? familyOf(sug) : null
+    this.panel.querySelectorAll('[data-tile]').forEach(a => {
+      a.classList.toggle('on', !!fam && fam[0] === a.dataset.tile)
+      a.classList.toggle('suggested', !!sugFam && sugFam[0] === a.dataset.tile)
+    })
+    // direction segment only for families with two directions
+    const dirFam = fam && fam[2].length > 1 ? fam[0] : null
+    this.panel.querySelector('.cm-dir').style.display = dirFam ? '' : 'none'
+    this.panel.querySelectorAll('[data-dir-of]').forEach(s => { s.style.display = s.dataset.dirOf === dirFam ? '' : 'none' })
     this.panel.querySelector('.camera-move-panel__suggest').style.display = sug ? '' : 'none'
     if (sug) this.panel.querySelector('[data-sug-name]').textContent = CameraMoveView.moveLabel(sug)
-    // more moves expanded: on request or if the active move is in there
-    const extra = ['track-left', 'zoom-out', 'arc-left', 'dolly-zoom-out', 'dolly-zoom-in', 'pan-next'].includes(type) || ['track-left', 'zoom-out', 'arc-left', 'dolly-zoom-out', 'dolly-zoom-in'].includes(sug)
-    const open = this.moreOpen || extra
-    this.panel.querySelector('.camera-move-panel__more').style.display = open ? '' : 'none'
-    this.panel.querySelector('[data-more]').textContent = open ? 'Less' : 'More…'
+    if (this.opts.valueEl) {
+      this.opts.valueEl.textContent = mv ? CameraMoveView.moveLabel(type) : 'Static'
+      this.opts.valueEl.classList.toggle('dim', !mv)
+    }
     this.panel.querySelectorAll('[data-color]').forEach(a => a.classList.toggle('active', !!mv && a.dataset.color === (mv.color || 'white')))
     this.panel.querySelector('.camera-move-panel__colors').style.display = mv ? '' : 'none'
     this.panel.querySelector('.camera-move-panel__opts').style.display = mv ? '' : 'none'
