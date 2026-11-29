@@ -19,7 +19,8 @@ let _uvC = new THREE.Vector2();
 let _vA = new THREE.Vector3();
 let _vB = new THREE.Vector3();
 let _vC = new THREE.Vector3();
-const applyMorph = (_vA, _vB, _vC, morphPosition, morphInfluences) => {
+// a, b, c = vertex indices (were missing -> ReferenceError as soon as a character had build morphs and an emotion)
+const applyMorph = (_vA, _vB, _vC, morphPosition, morphInfluences, a, b, c, morphTargetsRelative) => {
     _morphA.set( 0, 0, 0 );
     _morphB.set( 0, 0, 0 );
     _morphC.set( 0, 0, 0 );
@@ -161,7 +162,7 @@ class FaceMesh {
             var morphInfluences = object.morphTargetInfluences;
             //#region Apply morph 
             if( morphInfluences && morphPosition)
-                applyMorph(_vA, _vB, _vC, morphPosition, morphInfluences)
+                applyMorph(_vA, _vB, _vC, morphPosition, morphInfluences, a, b, c, geometry.morphTargetsRelative)
             ////#endregion
 
             object.boneTransform(a, _vA)
