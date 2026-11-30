@@ -25,7 +25,14 @@ const PATHS = {
   shading: <><circle cx="9" cy="9" r="7"/><path d="M9 2a7 7 0 0 1 0 14z" fill="currentColor"/></>,
   layout: <><rect x="2" y="3" width="14" height="12" rx="1"/><path d="M8 3v12M8 9h8"/></>,
   monitors: <><rect x="1.5" y="3.5" width="7" height="6" rx="1"/><rect x="9.5" y="3.5" width="7" height="6" rx="1"/><path d="M5 12.5v2M13 12.5v2M3 14.5h4M11 14.5h4"/></>,
-  live: <><circle cx="9" cy="9" r="3" fill="currentColor"/><circle cx="9" cy="9" r="6.5"/></>
+  live: <><circle cx="9" cy="9" r="3" fill="currentColor"/><circle cx="9" cy="9" r="6.5"/></>,
+  // transport
+  first: <><path d="M4 4v10"/><path d="M14 4L7 9l7 5z" fill="currentColor"/></>,
+  prev: <><path d="M9 4L3 9l6 5zM15 4l-6 5 6 5z" fill="currentColor"/></>,
+  play: <><path d="M5 3l10 6-10 6z" fill="currentColor"/></>,
+  pause: <><path d="M5 3.5h2.5v11H5zM10.5 3.5H13v11h-2.5z" fill="currentColor"/></>,
+  next: <><path d="M9 4l6 5-6 5zM3 4l6 5-6 5z" fill="currentColor"/></>,
+  last: <><path d="M14 4v10"/><path d="M4 4l7 5-7 5z" fill="currentColor"/></>
 }
 
 const LineIcon = React.memo(({ name, className }) => (

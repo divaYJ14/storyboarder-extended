@@ -32,6 +32,8 @@ import {
 } from '../../../shared/keyframes'
 import { restOf } from '../../utils/animClock'
 import { setShowPath, useShowPath, setPlayhead, setSeeker, setSceneTime, useMovePanel, setMovePanelOpen } from '../../utils/keyframeView'
+import LineIcon from '../LineIcon'
+import { tipProps } from '../Tip'
 
 const INTERP_LABELS = { smooth: 'Smooth', linear: 'Linear', hold: 'Hold' }
 const PAD = 14            // px left/right inside the track area
@@ -51,6 +53,8 @@ const writeLS = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v))
 const OPEN_KEY = 'sg.kf.open'     // { [objectId | 'group:type']: true } = sub-tracks shown / group folded
 const TABS_KEY = 'sg.kf.tabs'     // { tabs, movedBack, never, prompted, threshold: { type: n } }
 const HEIGHT_KEY = 'sg.kf.height' // px of .kf-body
+const ROW_KEY = 'sg.kf.rowHeight' // px per track row ("Track height" slider)
+const TAGS = { camera: 'CAM', character: 'CHR', object: 'OBJ' }
 const emptyTabs = () => ({ tabs: [], movedBack: [], never: [], prompted: [], threshold: {} })
 const readTabs = () => ({ ...emptyTabs(), ...readLS(TABS_KEY, {}) })
 const thresholdOf = (st, type) => st.threshold[type] || DEFAULT_THRESHOLD
@@ -125,6 +129,7 @@ const KeyframeTimeline = connect(
   const [menu, setMenu] = useState(null)           // { type, x, y } context menu of a group / "+"
   const [flash, setFlash] = useState(null)         // short message in the header
   const [bodyH, setBodyH] = useState(() => readLS(HEIGHT_KEY, null))
+  const [rowH, setRowH] = useState(() => readLS(ROW_KEY, 26))
 
   const toggleOpen = (id, e) => {
     if (e) e.stopPropagation()
@@ -233,6 +238,7 @@ const KeyframeTimeline = connect(
   }, [])
   const togglePlay = useCallback(() => (live.current.playing ? pause() : startPlay()), [])
   const stop = useCallback(() => { pause(); goTo(0) }, [])
+  const toEnd = useCallback(() => { pause(); goTo(live.current.shotLen) }, [])
   useEffect(() => () => { stopLoop(); clearTimeout(flashTimer.current) }, [])
 
   // new board / other camera: stop, playhead to the start (pose stays as saved)
@@ -424,6 +430,16 @@ const KeyframeTimeline = connect(
     window.addEventListener('mouseup', up)
   }
 
+  // "Fit": the track area gets exactly as tall as its rows (within the limits of the height handle)
+  const fitHeight = () => {
+    const labels = barRef.current && barRef.current.querySelector('.kf-labels')
+    if (!labels) return
+    const h = Math.max(MIN_BODY, Math.min(MAX_BODY, labels.scrollHeight))
+    setBodyH(h)
+    writeLS(HEIGHT_KEY, h)
+  }
+  const changeRowH = e => { const v = Number(e.target.value); setRowH(v); writeLS(ROW_KEY, v) }
+
   const onCameraClick = useCallback((camId, e) => {
     e.preventDefault()
     undoGroupStart()
@@ -566,7 +582,7 @@ const KeyframeTimeline = connect(
         onClick={e => (isCam ? onCameraClick(o.id, e) : onObjectClick(o.id, e))}>
         <span className={classNames('kf-label-tri', { open: open[o.id] })} title="Show the channels separately"
           onClick={e => toggleOpen(o.id, e)}>▸</span>
-        {isCam && <span className="kf-label-num">{row.i + 1}</span>}
+        <span className="kf-tag">{TAGS[o.type] || o.type.slice(0, 3).toUpperCase()}</span>
         <span className="kf-label-name">{nameOf(o, row.i)}</span>
         <span className="kf-label-count">{keyframesOf(o).length || ''}</span>
       </div>
@@ -611,41 +627,52 @@ const KeyframeTimeline = connect(
   const tabbable = TAB_TYPES.filter(type => !tabState.tabs.includes(type))
 
   return (
-    <div className={classNames('kf-bar', { 'kf-compact': barWidth < 1020, 'kf-tight': barWidth < 760 })} ref={barRef}>
-      <div className="kf-resize" title="Drag = height of the timeline" onMouseDown={onResizeDown}/>
+    <div className={classNames('kf-bar', { 'kf-narrow': barWidth < 1240, 'kf-compact': barWidth < 1020, 'kf-tight': barWidth < 760 })} ref={barRef}
+      style={{ '--kf-row': rowH + 'px' }}>
+      <div className="kf-resize" {...tipProps('Timeline height', 'Drag to make the timeline taller or lower.', null, null, 'top')} onMouseDown={onResizeDown}/>
+      {/* like the main window's timeline: time big on the left, transport in the middle, track height and Fit on the right */}
       <div className="kf-head">
-        <div className="kf-title"><em>Keyframes <span>·</span> </em>Shot {shotLabel}</div>
-        <div className="kf-transport">
-          <button className="kf-opt" title="To start" onClick={stop}>|◀</button>
-          <button title="Previous key (Alt+Left)" onClick={() => jumpKey(-1)}>◀◆</button>
-          <button className={classNames('kf-play', { on: playing })} title="Play / Pause (Space)" onClick={togglePlay}>{playing ? '❚❚' : '▶'}</button>
-          <button className="kf-opt" title="Stop (back to start)" onClick={stop}>■</button>
-          <button title="Next key (Alt+Right)" onClick={() => jumpKey(1)}>◆▶</button>
+        <div className="kf-head-l">
+          <div className="kf-tc"><b>{timecode(drag ? drag.t : t)}</b><span> / {timecode(shownLen)}</span></div>
+          {selKey && (
+            <div className="kf-interp" {...tipProps('Into key', 'How the move runs into the selected key.', null, null, 'top')}>
+              <span className="kf-interp-label">Into {timecode(selKey.t)}</span>
+              {INTERPS.map(mode => (
+                <button key={mode} className={classNames({ active: (selKey.interp || 'smooth') === mode })}
+                  onClick={() => changeInterp(mode)}><span>{INTERP_LABELS[mode][0]}</span><span>{INTERP_LABELS[mode].slice(1)}</span></button>
+              ))}
+            </div>
+          )}
+          {flash
+            ? <div className="kf-flash">{flash}</div>
+            : hint
+              ? <div className="kf-hint"><b>{nameOf(target, 0)}</b> changed · <kbd>K</kbd> sets key</div>
+              : !selKey && <div className="kf-hints"><kbd>Space</kbd> play / pause</div>}
         </div>
-        <div className="kf-tc"><b>{timecode(drag ? drag.t : t)}</b><span> / {timecode(shownLen)}</span></div>
-        <button className="kf-setkey" title={`Set a key at the playhead from ${target ? nameOf(target, 0) : 'the camera'} (overwrites a key there)`} onClick={setKeyHere}>
-          <i>◆</i><span> Set key</span> <kbd>K</kbd>
-        </button>
-        <button className={classNames('kf-cammove', { on: movePanel.open })} title="Create camera keys from a template (Push in, Arc, Dolly zoom ...)"
-          onClick={() => { if (!movePanel.open) pause(); setMovePanelOpen(!movePanel.open) }}>
-          <span>Camera move</span> <i>▾</i>
-        </button>
-        {flash
-          ? <div className="kf-flash">{flash}</div>
-          : hint && <div className="kf-hint"><b>{nameOf(target, 0)}</b> changed · <kbd>K</kbd> sets key</div>}
-        {selKey && (
-          <div className="kf-interp" title="How the move runs into the selected key">
-            <span className="kf-interp-label">Into key {timecode(selKey.t)}</span>
-            {INTERPS.map(mode => (
-              <button key={mode} className={classNames({ active: (selKey.interp || 'smooth') === mode })}
-                title={INTERP_LABELS[mode]} onClick={() => changeInterp(mode)}><span>{INTERP_LABELS[mode][0]}</span><span>{INTERP_LABELS[mode].slice(1)}</span></button>
-            ))}
-          </div>
-        )}
-        <div className="kf-spacer"/>
-        <button className={classNames('kf-toggle', { on: showPath })} title="Show the camera path in the free view"
-          onClick={() => setShowPath(!showPath)}>Path</button>
-        <div className="kf-hints"><b>Space</b> play · <b>Alt+Arrows</b> key to key · <b>Del</b> key · <b>{FPS}</b> fps</div>
+        <div className="kf-transport">
+          <button className="kf-opt" {...tipProps('To start', 'Playhead to the start of the shot.', null, 'first', 'top')} onClick={stop}><LineIcon name="first"/></button>
+          <button {...tipProps('Previous key', 'Playhead to the previous key.', 'Alt+Left', 'prev', 'top')} onClick={() => jumpKey(-1)}><LineIcon name="prev"/></button>
+          <button className={classNames('kf-play', { on: playing })} {...tipProps(playing ? 'Pause' : 'Play', 'Plays the shot in the shot view.', 'Space', 'play', 'top')} onClick={togglePlay}><LineIcon name={playing ? 'pause' : 'play'}/></button>
+          <button {...tipProps('Next key', 'Playhead to the next key.', 'Alt+Right', 'next', 'top')} onClick={() => jumpKey(1)}><LineIcon name="next"/></button>
+          <button className="kf-opt" {...tipProps('To end', 'Playhead to the end of the shot.', null, 'last', 'top')} onClick={toEnd}><LineIcon name="last"/></button>
+        </div>
+        <div className="kf-head-r">
+          <button className="kf-setkey" {...tipProps('Set key', 'Sets a key at the playhead from ' + (target ? nameOf(target, 0) : 'the camera') + '. Overwrites a key there.', 'K', null, 'top')} onClick={setKeyHere}>
+            <i>◆</i><span> Set key</span> <kbd>K</kbd>
+          </button>
+          <button className={classNames('kf-cammove', { on: movePanel.open })} {...tipProps('Camera move', 'Creates camera keys from a template: Push in, Arc, Dolly zoom …', null, 'camera', 'top')}
+            onClick={() => { if (!movePanel.open) pause(); setMovePanelOpen(!movePanel.open) }}>
+            <span>Camera move</span> <i>▾</i>
+          </button>
+          <button className={classNames('kf-toggle', { on: showPath })} {...tipProps('Paths', 'Shows the camera path in the free view.', null, null, 'top')}
+            onClick={() => setShowPath(!showPath)}>Paths</button>
+          <span className="kf-sep"/>
+          <label className="kf-rowh" {...tipProps('Track height', 'Height of each track row.', null, null, 'top')}>
+            <span>Track height</span>
+            <input type="range" min={20} max={40} step={2} value={rowH} onChange={changeRowH}/>
+          </label>
+          <button className="kf-toggle kf-fit" {...tipProps('Fit', 'Makes the timeline exactly as tall as its tracks.', null, null, 'top')} onClick={fitHeight}>Fit</button>
+        </div>
       </div>
 
       {(tabState.tabs.length > 0 || tracks.character.length + tracks.object.length > 0) && (
@@ -666,8 +693,7 @@ const KeyframeTimeline = connect(
 
       <div className="kf-body" style={bodyH ? { maxHeight: bodyH, height: bodyH } : undefined}>
         <div className="kf-labels">
-          <div className="kf-labels-ruler"/>
-          <div className="kf-label kf-label--clip">Shot</div>
+          <div className="kf-labels-ruler"><b>Shot {shotLabel}</b><span>{shownLen.toFixed(1)} s</span></div>
           {rows.map(labelOf)}
         </div>
 
@@ -679,22 +705,13 @@ const KeyframeTimeline = connect(
                 <span>{rulerLabel(time)}</span>
               </div>
             ))}
+            {/* own grip for the shot end (= board duration); the playhead grip lives only here in the ruler */}
             <div className="kf-end" style={{ left: xOf(shownLen) }} onMouseDown={onEndDown}
-              title="Drag = shot length (same as the board duration in the main window)">
-              ↔ {shownLen.toFixed(1)} s
-            </div>
-          </div>
-          <div className="kf-track kf-track--clip">
-            <div className="kf-clip" style={{ left: xOf(0), width: xOf(shownLen) - xOf(0) }}
-              title="Shot length (same as the board duration in the main window). Drag the right edge to change it.">
-              <span className="kf-clip-label"><b>Shot {shotLabel}</b> {shownLen.toFixed(1)} s</span>
-              <div className="kf-clip-handle" onMouseDown={onEndDown}/>
-            </div>
+              {...tipProps('Shot end', 'Drag to change the shot length, same as the board duration in the main window.', null, null, 'top')}/>
+            <div className="kf-ph-grip" style={{ left: xOf(drag ? drag.t : t) }}/>
           </div>
           {rows.map(trackOf)}
-          <div className="kf-playhead" style={{ left: xOf(drag ? drag.t : t) }}>
-            <span>{timecode(drag ? drag.t : t).slice(3)}</span>
-          </div>
+          <div className="kf-playhead" style={{ left: xOf(drag ? drag.t : t) }}/>
           <div className="kf-endline" style={{ left: xOf(shownLen) }}/>
         </div>
       </div>
