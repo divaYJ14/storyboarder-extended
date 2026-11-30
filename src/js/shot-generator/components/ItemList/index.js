@@ -1,5 +1,7 @@
 import React, {useCallback, useRef, useEffect, useState} from 'react'
+import ReactDOM from 'react-dom'
 import {connect} from 'react-redux'
+import * as THREE from 'three'
 
 const remote = require('@electron/remote')
 // dialogs in the app look
@@ -10,8 +12,11 @@ import {
   getSceneObjects,
   getSelections,
   getActiveCamera, selectObject, deleteObjects, updateObject,
-  setActiveCamera, getWorld
+  setActiveCamera, getWorld,
+  duplicateObjects, groupObjects, ungroupObjects, mergeGroups,
+  undoGroupStart, undoGroupEnd
 } from './../../../shared/reducers/shot-generator'
+import getGroupAction from '../../../utils/getGroupAction'
 
 import deepEqualSelector from './../../../utils/deepEqualSelector'
 import Item from './Item'
@@ -68,9 +73,61 @@ const worldInfo = (world) => {
   return parts.length ? parts.join(' \u00b7 ') : 'Empty'
 }
 
-const ItemList = React.memo(({sceneObjects, selections, activeCamera, world, selectObject, deleteObjects, updateObject, setActiveCamera, withState}) => {
+// fork: right-click menu of the scene list (app look, not the OS menu); closes on Esc, a click elsewhere or scrolling
+const ContextMenu = ({ x, y, entries, onClose }) => {
+  const ref = useRef(null)
+  const [pos, setPos] = useState({ left: x, top: y })
+  useEffect(() => {
+    // keep it inside the window
+    if (ref.current) {
+      const r = ref.current.getBoundingClientRect()
+      setPos({ left: Math.min(x, window.innerWidth - r.width - 4), top: Math.min(y, window.innerHeight - r.height - 4) })
+    }
+    const onDown = e => { if (ref.current && !ref.current.contains(e.target)) onClose() }
+    const onKey = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onClose() } }
+    window.addEventListener('pointerdown', onDown, true)
+    window.addEventListener('keydown', onKey, true)
+    window.addEventListener('blur', onClose)
+    return () => {
+      window.removeEventListener('pointerdown', onDown, true)
+      window.removeEventListener('keydown', onKey, true)
+      window.removeEventListener('blur', onClose)
+    }
+  }, [])
+  return ReactDOM.createPortal(
+    <div ref={ref} className='kf-menu scene-menu' style={{ position: 'fixed', ...pos }} onContextMenu={e => e.preventDefault()}>
+      {entries.map((entry, i) => entry === '-'
+        ? <div key={i} className='kf-menu-sep'/>
+        : <div key={i}
+            className={'kf-menu-item' + (entry.disabled ? ' disabled' : '') + (entry.danger ? ' scene-menu__danger' : '')}
+            title={entry.title}
+            onClick={() => { if (entry.disabled) return; onClose(); entry.onClick() }}>
+            <span>{entry.label}</span>
+            {entry.keys && <span className='scene-menu__keys'>{entry.keys}</span>}
+          </div>
+      )}
+    </div>,
+    document.body
+  )
+}
+
+const ItemList = React.memo(({sceneObjects, selections, activeCamera, world, selectObject, deleteObjects, updateObject, setActiveCamera, duplicateObjects, groupObjects, ungroupObjects, mergeGroups, undoGroupStart, undoGroupEnd, withState}) => {
   const listRef = useRef(null)
   const [filter, setFilter] = useState('')
+  const [renaming, setRenaming] = useState(null)
+  const [menu, setMenu] = useState(null)
+
+  const onStartRename = useCallback(props => { if (!props.locked) setRenaming(props.id) }, [])
+  const onRenameDone = useCallback((props, value) => {
+    setRenaming(null)
+    if (value == null) return
+    const name = value.trim()
+    // empty name = back to the automatic name ("Character 2")
+    if (name === (props.name || '')) return
+    undoGroupStart()
+    updateObject(props.id, { name: name || undefined })
+    undoGroupEnd()
+  }, [])
   
   const onSelectItem = useCallback((event, props) => {
     if (!props) {
@@ -138,6 +195,52 @@ const ItemList = React.memo(({sceneObjects, selections, activeCamera, world, sel
     .catch(err => console.error(err))
   }, [])
   
+  const onContextMenu = useCallback((event, props) => {
+    event.preventDefault()
+    event.stopPropagation()
+    // right-click on an unselected row selects it first (like Explorer/Blender)
+    let ids = selections
+    if (selections.indexOf(props.id) === -1) {
+      ids = props.children ? [props.id, ...props.children] : [props.id]
+      selectObject(ids)
+      if (props.type === 'camera') setActiveCamera(props.id)
+    }
+    setMenu({ x: event.clientX, y: event.clientY, props, ids })
+  }, [selections])
+
+  const menuEntries = () => {
+    const { props, ids } = menu
+    const isCamera = props.type === 'camera'
+    const allowDelete = !isCamera || activeCamera !== props.id
+    let sceneObjectsFull = {}
+    withState((dispatch, state) => { sceneObjectsFull = getSceneObjects(state) })
+    const groupAction = getGroupAction(sceneObjectsFull, ids)
+    const canGroup = groupAction.shouldGroup && groupAction.withoutGroup.length >= 2 && !ids.some(id => sceneObjectsFull[id] && sceneObjectsFull[id].type === 'camera')
+    const entries = [
+      { label: 'Rename', keys: 'Double-click', disabled: props.locked, title: props.locked ? 'Unlock it first' : undefined, onClick: () => setRenaming(props.id) },
+      { label: 'Duplicate', keys: 'Ctrl+D', disabled: isCamera && false, onClick: () => {
+        const toCopy = props.type === 'group' ? [props.id] : ids.filter(id => !(sceneObjectsFull[id] && sceneObjectsFull[id].group && ids.indexOf(sceneObjectsFull[id].group) !== -1))
+        duplicateObjects(toCopy, toCopy.map(() => THREE.Math.generateUUID()))
+      } },
+      '-'
+    ]
+    if (!isCamera) entries.push({ label: props.visible ? 'Hide' : 'Show', onClick: () => onHideItem(null, props) })
+    entries.push({ label: props.locked ? 'Unlock' : 'Lock', onClick: () => onLockItem(null, props) })
+    if (canGroup) entries.push({ label: 'Group selection', keys: 'Ctrl+G', onClick: () => {
+      const group = groupObjects(groupAction.objectsIds)
+      selectObject([group.payload.groupId, ...group.payload.ids])
+    } })
+    else if (groupAction.shouldUngroup && groupAction.groupsIds.length === 1) entries.push({ label: 'Ungroup', keys: 'Ctrl+G', onClick: () => {
+      const groupId = groupAction.groupsIds[0]
+      const members = groupAction.objectsIds.length ? groupAction.objectsIds : (sceneObjectsFull[groupId].children || [])
+      selectObject(members)
+      ungroupObjects(groupId, members)
+    } })
+    entries.push('-')
+    entries.push({ label: 'Delete', keys: 'Del', danger: true, disabled: !allowDelete, title: allowDelete ? undefined : 'The live camera cannot be deleted', onClick: () => onDeleteItem(null, props) })
+    return entries
+  }
+
   const sortedList = getSortedItems(sceneObjects)
   const query = filter.trim().toLowerCase()
   const visibleList = query ? sortedList.filter(o => itemName(o).toLowerCase().indexOf(query) !== -1) : sortedList
@@ -162,6 +265,10 @@ const ItemList = React.memo(({sceneObjects, selections, activeCamera, world, sel
           onHideItem={onHideItem}
           onLockItem={onLockItem}
           onDeleteItem={onDeleteItem}
+          onContextMenu={onContextMenu}
+          renaming={renaming === props.id}
+          onStartRename={onStartRename}
+          onRenameDone={onRenameDone}
           {...props}
       />
     )
@@ -204,6 +311,7 @@ const ItemList = React.memo(({sceneObjects, selections, activeCamera, world, sel
                 {items.map(renderItem)}
               </div>
           ))}
+          {menu && <ContextMenu x={menu.x} y={menu.y} entries={menuEntries()} onClose={() => setMenu(null)}/>}
           {!sections.length && <div className="scene-list__empty">{query ? 'Nothing matches.' : 'The scene is empty.'}</div>}
         </div>
         <div
@@ -249,6 +357,12 @@ const mapDispatchToProps = {
   deleteObjects,
   updateObject,
   setActiveCamera,
+  duplicateObjects,
+  groupObjects,
+  ungroupObjects,
+  mergeGroups,
+  undoGroupStart,
+  undoGroupEnd,
   withState: (fn) => (dispatch, getState) => fn(dispatch, getState())
 }
 

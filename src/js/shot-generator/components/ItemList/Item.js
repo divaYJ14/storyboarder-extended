@@ -62,6 +62,30 @@ const getDeleteIcon = (props) => {
 }
 
 
+// fork: name as a text field while renaming (double-click or context menu). Enter/blur = keep, Esc = cancel.
+const RenameField = ({ name, onDone }) => {
+  const done = React.useRef(false)
+  const finish = value => { if (done.current) return; done.current = true; onDone(value) }
+  return (
+    <input
+        className='scene-item__rename'
+        type='text'
+        autoFocus
+        defaultValue={name}
+        spellCheck={false}
+        onFocus={e => e.currentTarget.select()}
+        onClick={e => e.stopPropagation()}
+        onDoubleClick={e => e.stopPropagation()}
+        onKeyDown={e => {
+          e.stopPropagation()
+          if (e.key === 'Enter') { e.preventDefault(); finish(e.currentTarget.value) }
+          else if (e.key === 'Escape') { e.preventDefault(); finish(null) }
+        }}
+        onBlur={e => finish(e.currentTarget.value)}
+    />
+  )
+}
+
 const Item = React.memo((props) => {
   const className = classNames({
     'element': true,
@@ -76,12 +100,17 @@ const Item = React.memo((props) => {
           className={className}
           data-type={props.type}
           onClick={(e) => props.onSelectItem(e, props)}
+          onContextMenu={(e) => props.onContextMenu && props.onContextMenu(e, props)}
       >
         <a
             className='title'
         >
           <span className='type'><LineIcon name={props.type}/></span>
-          <span className='id'>{ props.name || props.displayName}</span>
+          {props.renaming
+            ? <RenameField name={props.name || props.displayName || ''} onDone={value => props.onRenameDone(props, value)}/>
+            : <span className='id'
+                title={props.locked ? undefined : 'Double-click to rename'}
+                onDoubleClick={e => { e.stopPropagation(); props.onStartRename && props.onStartRename(props) }}>{ props.name || props.displayName}</span>}
           {getActiveIcon(props)}
           {props.type === 'camera' && props.lensMm ? <span className='scene-item__lens'>{props.lensMm} mm</span> : null}
         </a>
