@@ -242,6 +242,41 @@ const migrateWorldFog = world => {
   }
 }
 
+// Haze (World > Atmosphere > Haze, 30.11. Teil 6): kind 'haze' (indoor, even) or 'mist' (outdoor,
+// low layers), density 0..1, color null = automatic, height of the mist layer in m.
+// Older fog settings (only visible/near/far) get these defaults; near stays the start distance.
+const FOG_DEFAULTS = { kind: 'haze', density: 0.35, color: null, height: 2.5 }
+const migrateWorldHaze = world => {
+  const fog = world.fog || {}
+  if (fog.kind != null && fog.density != null) return world
+  return { ...world, fog: { ...FOG_DEFAULTS, ...fog, kind: fog.kind || 'haze', density: fog.density != null ? fog.density : 0.35 } }
+}
+
+// Weather (World > Atmosphere > Weather): kind none/rain/snow/dust, amount 0..1, wind 0..1.
+// Until 30.11. weather was a managed volume object (weather: true) with 2D layers. Those scenes
+// turn into the new settings: rain stays rain, mist becomes outdoor mist haze. The volume objects
+// themselves are dropped on load (dropWeatherVolumes).
+const WEATHER_DEFAULTS = { kind: 'none', amount: 0.5, wind: 0.15 }
+// raw = the world as stored in the file: migrateWorldMissingParts has already filled in the default weather
+const migrateWorldWeather = (sceneObjects, raw) => world => {
+  const stored = raw ? raw.weather : world.weather
+  if (stored && stored.kind) return { ...world, weather: { ...WEATHER_DEFAULTS, ...stored } }
+  const legacy = Object.values(sceneObjects || {}).find(o => o && o.type === 'volume' && o.weather)
+  if (!legacy) return { ...world, weather: { ...WEATHER_DEFAULTS } }
+  const isMist = ((legacy.volumeImageAttachmentIds || [])[0] || '').indexOf('fog') === 0
+  if (isMist) {
+    return { ...world, weather: { ...WEATHER_DEFAULTS }, fog: { ...world.fog, visible: true, kind: 'mist' } }
+  }
+  return { ...world, weather: { ...WEATHER_DEFAULTS, kind: 'rain' } }
+}
+const dropWeatherVolumes = sceneObjects => {
+  const ids = Object.keys(sceneObjects || {}).filter(id => sceneObjects[id] && sceneObjects[id].type === 'volume' && sceneObjects[id].weather)
+  if (!ids.length) return sceneObjects
+  const out = { ...sceneObjects }
+  ids.forEach(id => { delete out[id] })
+  return out
+}
+
 // migrate older scenes which were missing shadingMode
 const migrateWorldShadingMode = world => ({
   ...world,
@@ -507,7 +542,16 @@ const defaultScenePreset = {
     fog: {
       visible: false,
       near: 4,
-      far: 20
+      far: 20,
+      kind: 'haze',
+      density: 0.35,
+      color: null,
+      height: 2.5
+    },
+    weather: {
+      kind: 'none',
+      amount: 0.5,
+      wind: 0.15
     },
     shadingMode: ShadingType.Outline
   },
@@ -637,7 +681,16 @@ const initialScene = {
     fog: {
       visible: false,
       near: 4,
-      far: 20
+      far: 20,
+      kind: 'haze',
+      density: 0.35,
+      color: null,
+      height: 2.5
+    },
+    weather: {
+      kind: 'none',
+      amount: 0.5,
+      wind: 0.15
     },
     shadingMode: ShadingType.Outline
   },
@@ -966,7 +1019,7 @@ const sceneObjectsReducer = (state = {}, action) => {
             migrateRotations(
               // old camera start/end keys (moveKeys) -> keyframes; load-board-from-data already did this
               // with the real board duration, this is the fallback for other loaders
-              migrateMoveKeys(action.payload.sceneObjects)
+              migrateMoveKeys(dropWeatherVolumes(action.payload.sceneObjects))
             )
           )
         )
@@ -1403,6 +1456,8 @@ const worldReducer = (state = initialState.undoable.world, action) => {
           migrateWorldMissingParts,
           migrateWorldLights,
           migrateWorldFog,
+          migrateWorldHaze,
+          migrateWorldWeather(action.payload.sceneObjects, action.payload.world),
           migrateWorldShadingMode,
           migrateWorldEnvironmentGrayscale,
         )(action.payload.world)
@@ -1414,6 +1469,8 @@ const worldReducer = (state = initialState.undoable.world, action) => {
             migrateWorldMissingParts,
             migrateWorldLights,
             migrateWorldFog,
+            migrateWorldHaze,
+            migrateWorldWeather({}),
             migrateWorldEnvironmentGrayscale
           )(action.payload),
           shadingMode: state.shadingMode
@@ -1487,6 +1544,16 @@ const worldReducer = (state = initialState.undoable.world, action) => {
         if (action.payload.hasOwnProperty('near')) {
           draft.fog.near = action.payload.near
         }
+        ;['kind', 'density', 'color', 'height'].forEach(k => {
+          if (action.payload.hasOwnProperty(k)) draft.fog[k] = action.payload[k]
+        })
+        return
+
+      case 'UPDATE_WORLD_WEATHER':
+        if (!draft.weather) draft.weather = { ...WEATHER_DEFAULTS }
+        ;['kind', 'amount', 'wind'].forEach(k => {
+          if (action.payload.hasOwnProperty(k)) draft.weather[k] = action.payload[k]
+        })
         return
 
       case 'CYCLE_SHADING_MODE':
@@ -1989,6 +2056,7 @@ module.exports = {
   updateWorldRoom: payload => ({ type: 'UPDATE_WORLD_ROOM', payload }),
   updateWorldEnvironment: payload => ({ type: 'UPDATE_WORLD_ENVIRONMENT', payload }),
   updateWorldFog: payload => ({ type: 'UPDATE_WORLD_FOG', payload }),
+  updateWorldWeather: payload => ({ type: 'UPDATE_WORLD_WEATHER', payload }),
 
   updateDevice: (id, values) => ({ type: 'UPDATE_DEVICE', payload: { id, ...values } }),
 
