@@ -18,6 +18,15 @@ const getActiveIcon = (props) => {
   )
 }
 
+// fork: LIVE and focal length share one chip, so the camera name keeps its room (pin sits in the left gutter)
+const getCameraBadges = (props) => {
+  if (props.type !== 'camera') return null
+  const live = getActiveIcon(props)
+  const lens = props.lensMm ? <span className='scene-item__lens'>{props.lensMm} mm</span> : null
+  if (live && lens) return <span className='scene-item__badges'>{live}{lens}</span>
+  return live || lens
+}
+
 const getLockIcon = (props) => {
   return (
       <a
@@ -103,6 +112,7 @@ const Item = React.memo((props) => {
           onClick={(e) => props.onSelectItem(e, props)}
           onContextMenu={(e) => props.onContextMenu && props.onContextMenu(e, props)}
       >
+        {props.pinned ? <span className='scene-item__pin' title='Pinned to the top (P)'><LineIcon name='pin'/></span> : null}
         <a
             className='title'
         >
@@ -112,9 +122,7 @@ const Item = React.memo((props) => {
             : <span className='id'
                 title={props.locked ? undefined : 'Double-click to rename'}
                 onDoubleClick={e => { e.stopPropagation(); props.onStartRename && props.onStartRename(props) }}>{ props.name || props.displayName}</span>}
-          {props.pinned ? <span className='scene-item__pin' title='Pinned to the top (P)'><LineIcon name='pin'/></span> : null}
-          {getActiveIcon(props)}
-          {props.type === 'camera' && props.lensMm ? <span className='scene-item__lens'>{props.lensMm} mm</span> : null}
+          {getCameraBadges(props)}
         </a>
         <div className='row'>
           {getLockIcon(props)}

@@ -3909,3 +3909,13 @@ body.is-col-resizing, body.is-col-resizing * { cursor: col-resize !important; us
 .kf-track .kf-span { top: 28%; bottom: 28%; height: auto; }
 .kf-track--sub .kf-span { top: 40%; bottom: 40%; }
 .kf-playhead { width: 2px; margin-left: -1px; }
+
+/* Teil 8: scene list – pin in the left gutter, LIVE + focal length as one chip (name stays readable) */
+.element.scene-item { position: relative; }
+.element.scene-item a.title { gap: 6px; }
+.element.scene-item > .scene-item__pin { position: absolute; left: 1px; top: 50%; margin-top: -5px; width: 10px; height: 10px; }
+.element.scene-item--child > .scene-item__pin { left: 15px; }
+.element.scene-item > .scene-item__pin .line-icon { width: 10px; height: 10px; }
+.scene-item__badges { margin-left: auto; flex: none; display: inline-flex; }
+.scene-item__badges .scene-item__live { border-radius: 2px 0 0 2px; padding: 0 4px 0 5px; }
+.scene-item__badges .scene-item__lens { margin-left: 0; border-radius: 0 2px 2px 0; padding: 0 5px 0 4px; }
