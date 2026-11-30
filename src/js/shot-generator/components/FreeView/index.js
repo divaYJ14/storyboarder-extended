@@ -399,7 +399,14 @@ const FreeViewScene = connect(
     const cam = camera.current
     if (src.camera) cam.layers.mask = src.camera.layers.mask
     placeCamera(cam)
-    withGround(src.scene, () => renderer.current.render(src.scene, cam)) // dark ground only in this pass
+    // World › Fog belongs to the shot image (shot view, Save to Board); this working view stays clear
+    const fog = src.scene.fog
+    src.scene.fog = null
+    try {
+      withGround(src.scene, () => renderer.current.render(src.scene, cam)) // dark ground only in this pass
+    } finally {
+      src.scene.fog = fog
+    }
     const autoClear = gl.autoClear
     gl.autoClear = false
     gl.clearDepth()

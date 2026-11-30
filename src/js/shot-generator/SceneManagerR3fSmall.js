@@ -422,7 +422,7 @@ const SceneManagerR3fSmall = connect(
 
     const renderer = useShadingEffect(
       gl,
-      mainViewCamera === 'live' ? ShadingType.Outline : world.shadingMode,
+      world.shadingMode, // one shading mode for all views (World › Shading)
       world.backgroundColor
     )
     useEffect(

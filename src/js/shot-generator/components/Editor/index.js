@@ -49,6 +49,7 @@ import ShotStrip from '../ShotStrip'
 import ShotPreviewFrame from '../ShotPreviewFrame'
 import CameraModeFrame from '../CameraModeFrame'
 import RecoveryNotice from '../RecoveryNotice'
+import TipLayer from '../Tip'
 import FrameOverlay from '../FrameOverlay'
 import { flush as flushRecovery } from '../../utils/recovery'
 import { usePanelPrefs, showsView } from '../../utils/panelLayout'
@@ -310,6 +311,7 @@ const Editor = React.memo(({
     <FilepathsContext.Provider value={filepathsState}>
       <FatalErrorBoundary key={board.uid}>
         <div id="root">
+          <TipLayer/>
           <Toolbar
             withState={withState}
             ipcRenderer={ipcRenderer}

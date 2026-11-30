@@ -58,16 +58,50 @@ const findGround = scene => {
   return groundCache
 }
 
-// Swaps background and ground for exactly the render call fn and restores both afterwards
+let darkWall = null
+let darkRoomFloor = null
+const getDarkRoomFloor = src => {
+  if (!darkRoomFloor) {
+    const base = getDarkMaterial(null)
+    darkRoomFloor = new THREE.MeshBasicMaterial({ map: base.map.clone(), side: THREE.FrontSide })
+    darkRoomFloor.map.needsUpdate = true
+  }
+  if (src && src.map) darkRoomFloor.map.repeat.copy(src.map.repeat)
+  return darkRoomFloor
+}
+const getDarkWall = () => {
+  if (!darkWall) {
+    darkWall = new THREE.MeshBasicMaterial({ color: '#333333', side: THREE.FrontSide })
+  }
+  return darkWall
+}
+let roomCache = null
+const isRoom = o => o.userData && o.userData.type === 'room' && o.isMesh
+const findRoom = scene => {
+  if (roomCache && roomCache.parent && (roomCache.parent === scene || roomCache.parent.parent === scene)) return roomCache
+  roomCache = scene.children.find(isRoom) || null
+  for (let i = 0; !roomCache && i < scene.children.length; i++) roomCache = (scene.children[i].children || []).find(isRoom) || null
+  return roomCache
+}
+
+// Swaps background, ground and room for exactly the render call fn and restores them afterwards.
+// The room floor is the ground when World › Room is "Limited", so it follows the tone too.
 export const withGround = (scene, fn) => {
   if (mode !== 'dark' || !scene) return fn()
   const bg = scene.background
   const ground = findGround(scene)
   const mat = ground && ground.material
+  const room = findRoom(scene)
+  const roomMat = room && room.material
   scene.background = darkBg
   if (ground) ground.material = getDarkMaterial(mat)
+  if (room && roomMat) {
+    const floor = getDarkRoomFloor(Array.isArray(roomMat) ? roomMat[0] : roomMat)
+    room.material = Array.isArray(roomMat) ? roomMat.map((m, i) => i === 0 ? floor : getDarkWall()) : floor
+  }
   try { return fn() } finally {
     scene.background = bg
     if (ground) ground.material = mat
+    if (room && roomMat) room.material = roomMat
   }
 }

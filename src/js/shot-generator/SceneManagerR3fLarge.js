@@ -342,6 +342,18 @@ const SceneManagerR3fLarge = connect(
       scene.background = new THREE.Color(world.backgroundColor)
     }, [world.backgroundColor])
 
+    // World › Atmosphere › Fog. Linear fog in the background color, so far objects fade into it.
+    // Lives on this scene: shot view, free view and Save to Board see it, the top view (own scene) not.
+    useEffect(() => {
+      const fog = world.fog
+      if (fog && fog.visible) {
+        const near = fog.near != null ? fog.near : 0
+        scene.fog = new THREE.Fog(world.backgroundColor, near, Math.max(near + 0.1, fog.far))
+      } else {
+        scene.fog = null
+      }
+    }, [world.fog, world.backgroundColor])
+
     useEffect(() => {
       if(!directionalLightRef.current) return
       directionalLightRef.current.rotation.x = 0
@@ -352,7 +364,7 @@ const SceneManagerR3fLarge = connect(
 
     const renderer = useShadingEffect(
       gl,
-      mainViewCamera === 'live' ? world.shadingMode : ShadingType.Outline,
+      world.shadingMode, // one shading mode for all views (World › Shading)
       world.backgroundColor
     )
     useFrame(({ scene, camera }) => {

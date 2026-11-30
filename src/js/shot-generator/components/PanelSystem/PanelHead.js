@@ -6,7 +6,7 @@ import { VIEWS } from '../../utils/panelLayout'
 import PanelIcon from './PanelIcon'
 import FrameMenu from './FrameMenu'
 import { focalLengthMm } from '../../utils/shotChips'
-import { useGround, setGround } from '../../utils/groundMode'
+import { tipProps } from '../Tip'
 
 const GROUPS = [
   { key: 'through', title: 'LOOK THROUGH', items: ['shot', 'cameras'] },
@@ -23,20 +23,6 @@ const ShotLabel = () => {
     <span className="panel__head-shot">
       Shot camera
       { c && <span className="panel__head-sub">{ c.name || `Camera ${i + 1}` } · { focalLengthMm(c.fov) } mm</span> }
-    </span>
-  )
-}
-
-// Ground in the free view: dark (default) / light; shot image and board always stay light
-const GroundSwitch = () => {
-  const ground = useGround()
-  return (
-    <span className="panel__seg" title="Ground in this working view (shot image and board stay light)">
-      <span className="panel__seg-label">Ground</span>
-      { ['dark', 'light'].map(m => (
-        <a href="#" key={ m } data-ground={ m } className={ 'panel__seg-item' + (ground === m ? ' active' : '') }
-           onClick={ e => { e.preventDefault(); setGround(m) } }>{ m }</a>
-      )) }
     </span>
   )
 }
@@ -58,7 +44,7 @@ const PanelHead = ({ id, view, maximized, canDetach, detached, onView, onMaximiz
   return (
     <div className="panel__head" onPointerDown={ onActivate }>
       <div className="panel__head-left" ref={ ref }>
-        <a href="#" className={ 'panel__head-name' + (open ? ' open' : '') } title="Choose what this panel shows"
+        <a href="#" className={ 'panel__head-name' + (open ? ' open' : '') } { ...(open ? {} : tipProps('View', 'Choose what this panel shows: shot camera, free view, top view …')) }
            onClick={ e => { e.preventDefault(); setOpen(!open) } }>
           { isShot ? <ShotLabel/> : VIEWS[view].label } <PanelIcon name="caret"/>
         </a>
@@ -83,12 +69,12 @@ const PanelHead = ({ id, view, maximized, canDetach, detached, onView, onMaximiz
       </div>
       <div className="panel__head-right">
         { isShot && <FrameMenu/> }
-        { view === 'free' && <GroundSwitch/> }
-        { view === 'top' && <a href="#" className="panel__text-btn" title="Fit all objects (wheel zooms around the pointer, right or middle drag pans)"
+        {/* Ground dark/light moved to World › Ground */}
+        { view === 'top' && <a href="#" className="panel__text-btn" { ...tipProps('Fit', 'Zoom to show all objects. Wheel zooms at the pointer, right or middle drag pans.') }
              onClick={ e => { e.preventDefault(); window.dispatchEvent(new Event('sg:top-view-fit')) } }>Fit</a> }
-        { canDetach && <a href="#" className={ 'panel__btn' + (detached ? ' active' : '') } title="Open in own window (e.g. second monitor)"
+        { canDetach && <a href="#" className={ 'panel__btn' + (detached ? ' active' : '') } { ...tipProps('Own window', 'Open this view in its own window, e.g. on a second monitor.') }
              onClick={ e => { e.preventDefault(); onDetach() } }><PanelIcon name="window"/></a> }
-        <a href="#" className={ 'panel__btn' + (maximized ? ' active' : '') } title={ maximized ? 'Back (Esc)' : 'Fill the whole viewport area' }
+        <a href="#" className={ 'panel__btn' + (maximized ? ' active' : '') } { ...(maximized ? tipProps('Restore', 'Back to the layout.', 'Esc') : tipProps('Maximize', 'Fill the whole viewport area with this view.')) }
            onClick={ e => { e.preventDefault(); onMaximize() } }><PanelIcon name={ maximized ? 'restore' : 'maximize' }/></a>
       </div>
     </div>

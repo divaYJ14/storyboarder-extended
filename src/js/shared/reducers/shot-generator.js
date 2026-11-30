@@ -230,11 +230,17 @@ const migrateWorldLights = world => ({
   directional: world.directional || initialScene.world.directional
 })
 
-// migrate older scenes which were missing ambient and directional light settings
-const migrateWorldFog = world => ({
-  ...world,
-  fog: world.fog || initialScene.world.fog
-})
+// migrate older scenes which were missing fog settings.
+// Fog never rendered in the desktop Shot Generator before (only in VR), although older files say
+// "visible: true". Files without fog.near come from that time: keep their look, fog stays off.
+const migrateWorldFog = world => {
+  const fog = world.fog || initialScene.world.fog
+  if (fog.near != null) return { ...world, fog }
+  return {
+    ...world,
+    fog: { ...initialScene.world.fog, far: Math.max(fog.far || 0, initialScene.world.fog.far), visible: false }
+  }
+}
 
 // migrate older scenes which were missing shadingMode
 const migrateWorldShadingMode = world => ({
@@ -490,8 +496,9 @@ const defaultScenePreset = {
       tilt: 0.75
     },
     fog: {
-      visible: true,
-      far: 40
+      visible: false,
+      near: 4,
+      far: 20
     },
     shadingMode: ShadingType.Outline
   },
@@ -619,8 +626,9 @@ const initialScene = {
       tilt: 0.75
     },
     fog: {
-      visible: true,
-      far: 40
+      visible: false,
+      near: 4,
+      far: 20
     },
     shadingMode: ShadingType.Outline
   },
@@ -1409,6 +1417,9 @@ const worldReducer = (state = initialState.undoable.world, action) => {
         if (action.payload.hasOwnProperty('backgroundColor')) {
           draft.backgroundColor = action.payload.backgroundColor
         }
+        if (action.payload.hasOwnProperty('shadingMode')) {
+          draft.shadingMode = action.payload.shadingMode
+        }
         return
 
       case 'UPDATE_WORLD_ROOM':
@@ -1463,6 +1474,9 @@ const worldReducer = (state = initialState.undoable.world, action) => {
         }
         if (action.payload.hasOwnProperty('far')) {
           draft.fog.far = action.payload.far
+        }
+        if (action.payload.hasOwnProperty('near')) {
+          draft.fog.near = action.payload.near
         }
         return
 

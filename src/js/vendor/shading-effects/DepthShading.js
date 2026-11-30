@@ -67,12 +67,14 @@ class DepthShading extends ShadingEffect {
     render( scene, camera ) {
         super.render(scene, camera)
         let isPlot = camera instanceof THREE.OrthographicCamera
+        // keep the scene's own fog (World > Atmosphere) instead of clearing it afterwards
+        let sceneFog = scene.fog
         if(!isPlot) {
             scene.fog = this.fog
         } 
         this.renderer.render(scene, camera);
         if(!isPlot) {
-            scene.fog = null
+            scene.fog = sceneFog
         }
         //this.setDepthShading((object) => this.getShaderMaterial(object));
         //this.setDepthShading((object) => this.getOriginalMaterial(object));
