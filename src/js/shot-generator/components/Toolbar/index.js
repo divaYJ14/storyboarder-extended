@@ -25,6 +25,8 @@ import { useTranslation } from 'react-i18next'
 import { useInsertImage } from '../../hooks/use-insert-image'
 import { LAYOUTS, LAYOUT_ORDER, usePanelPrefs, setLayout } from '../../utils/panelLayout'
 import { startFxPlacement, cancelFxPlacement, useFxPlacing } from '../../utils/fxPlacement'
+// Bullet impact is hidden from the add bar for now; flip to bring the button back
+const SHOW_IMPACT_BUTTON = false
 import { getSceneTime } from '../../utils/keyframeView'
 // because webpack
 const { shell } = require('electron')
@@ -378,14 +380,15 @@ const Toolbar = connect(
               </div>
             )}
           </span>
-          <a href="#"
+          {/* Bullet impact: code and placement stay, but it is no longer offered in the add bar (Yannic 30.11.) */}
+          {SHOW_IMPACT_BUTTON && <a href="#"
              id="toolbar-add-impact"
              className={fxPlacing ? 'active' : null}
              onClick={preventDefault(onCreateImpactClick)}
              {...impactTooltipEvents}>
             <LineIcon name="fx"/>
             <span>{fxPlacing ? t("shot-generator.toolbar.impact.placing", "Click a surface…") : t("shot-generator.toolbar.impact.title", "Bullet impact")}</span>
-          </a>
+          </a>}
           {/* Set library: now a tab of the left column (ElementsPanel) */}
         </div>
         <div className="toolbar__layout row">
