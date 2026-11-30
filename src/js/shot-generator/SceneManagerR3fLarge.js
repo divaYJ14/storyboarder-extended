@@ -7,6 +7,7 @@ import Ground from './components/Three/Ground'
 import useTextureLoader from './hooks/use-texture-loader'
 import TWEEN from '@tweenjs/tween.js'
 import useShadingEffect from './hooks/use-shading-effect'
+import { withGround } from './utils/groundMode'
 import { ShadingType } from '../vendor/shading-effects/ShadingType'
 import { 
     getSceneObjects,
@@ -328,8 +329,6 @@ const SceneManagerR3fLarge = connect(
       setLargeCanvasData(camera, scene, gl)
     }, [scene, camera, gl, renderData])
 
-    const groundTexture = useTextureLoader(window.__dirname + '/data/shot-generator/grid_floor_1.png')
-    const roomTexture = useTextureLoader(window.__dirname + '/data/shot-generator/grid_wall2.png')
     useEffect(() => { 
         directionalLightRef.current.intensity = world.directional.intensity
         directionalLightRef.current.rotation.x = 0
@@ -376,7 +375,8 @@ const SceneManagerR3fLarge = connect(
       if (renderData) {
         renderer.current.render(renderData.scene, renderData.camera)
       } else {
-        renderer.current.render(scene, camera)
+        // World › Ground › Tone applies to the shot camera as in the free view (Save to Board stays light)
+        withGround(scene, () => renderer.current.render(scene, camera))
       }
 
       if (stats) stats.end()
@@ -547,9 +547,8 @@ const SceneManagerR3fLarge = connect(
         
     }
     { 
-        groundTexture && <Ground
+        <Ground
             objRef={ groundRef }
-            texture={ groundTexture }
             visible={ !world.room.visible && world.ground } />
     }   
     {
@@ -563,8 +562,7 @@ const SceneManagerR3fLarge = connect(
               grayscale={ world.environment.grayscale } />
     }
     {
-        roomTexture && <Room
-              texture={ roomTexture }
+        <Room
               width={world.room.width}
               length={world.room.length}
               height={world.room.height}

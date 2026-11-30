@@ -390,7 +390,7 @@ const FreeViewScene = connect(
         gl.setViewport(tile.x, y, tile.w, tile.h)
         gl.setScissor(tile.x, y, tile.w, tile.h)
         gl.setScissorTest(true)
-        renderer.current.render(src.scene, pc)
+        withGround(src.scene, () => renderer.current.render(src.scene, pc))
       })
       gl.setScissorTest(false)
       gl.setViewport(0, 0, size.width, size.height)

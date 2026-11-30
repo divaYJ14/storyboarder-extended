@@ -1,6 +1,7 @@
-// Ground in the free view: dark (default) or light like the shot image.
-// Only the free view's render call swaps the background and ground material and restores both
-// right afterwards. Shot image, "All cameras" and Save to Board see the scene unchanged and light.
+// World › Ground › Tone: dark (default) or light.
+// The working views (shot camera, free view, "All cameras") render through withGround, which swaps
+// background, ground and room materials for that one render call and restores them right afterwards.
+// Save to Board renders without it and always shows the light tone (printable boards).
 import * as THREE from 'three'
 import { useState, useEffect } from 'react'
 
@@ -25,25 +26,58 @@ export const DARK_BG = '#1c1c1c'
 export const DARK_FLOOR = '#2b2b2b'
 export const DARK_GRID = '#3a3a3a'
 
+// One grid for every view: a texture tile is GRID_TILE metres with a line every metre and a
+// stronger line on the tile edge, like the top view grid (1 m / 5 m). Ground and room map it in
+// world metres (Ground.js: repeat over its size, Room.js: world UVs), so the lines meet the same
+// spots in shot camera, free view and top view, whatever Room/Ground combination is set.
+export const GRID_TILE = 5
+const GRID_PX = 512
+const GRID_COLORS = {
+  // "Light": the mid grey of the former limited room, lit like the rest of the scene
+  light: { fill: '#4a4a4a', line: '#3c3c3c', major: '#303030' },
+  // "Dark": unlit, so the colors are exact
+  dark: { fill: DARK_FLOOR, line: DARK_GRID, major: '#4a4a4a' },
+  darkWall: { fill: '#333333', line: '#404040', major: '#4e4e4e' }
+}
+const gridCache = {}
+export const gridTexture = tone => {
+  if (gridCache[tone]) return gridCache[tone]
+  const c = GRID_COLORS[tone] || GRID_COLORS.light
+  const cv = document.createElement('canvas')
+  cv.width = cv.height = GRID_PX
+  const g = cv.getContext('2d')
+  g.fillStyle = c.fill
+  g.fillRect(0, 0, GRID_PX, GRID_PX)
+  const step = GRID_PX / GRID_TILE
+  // lines centred on their position; the edge line is split over both borders so it tiles seamlessly
+  const line = (pos, w, color) => {
+    g.fillStyle = color
+    g.fillRect(pos - w / 2, 0, w, GRID_PX)
+    g.fillRect(0, pos - w / 2, GRID_PX, w)
+  }
+  for (let i = 1; i < GRID_TILE; i++) line(i * step, 4, c.line)
+  line(0, 8, c.major)
+  line(GRID_PX, 8, c.major)
+  const tex = new THREE.CanvasTexture(cv)
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping
+  tex.anisotropy = 8
+  gridCache[tone] = tex
+  return tex
+}
+
+const copyMapping = (dst, src) => {
+  if (!src || !src.map) return
+  dst.map.repeat.copy(src.map.repeat)
+  dst.map.offset.copy(src.map.offset)
+}
+
 let darkMaterial = null
 const getDarkMaterial = src => {
   if (!darkMaterial) {
-    const c = document.createElement('canvas')
-    c.width = c.height = 256
-    const g = c.getContext('2d')
-    g.fillStyle = DARK_FLOOR
-    g.fillRect(0, 0, 256, 256)
-    g.fillStyle = DARK_GRID
-    g.fillRect(0, 0, 256, 4) // line as in grid_floor_1.png (at the tile edge)
-    g.fillRect(0, 0, 4, 256)
-    const tex = new THREE.CanvasTexture(c)
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping
-    tex.anisotropy = 8
-    // unlit, so the colors are exact
-    darkMaterial = new THREE.MeshBasicMaterial({ map: tex, side: THREE.FrontSide })
+    darkMaterial = new THREE.MeshBasicMaterial({ map: gridTexture('dark').clone(), side: THREE.FrontSide })
+    darkMaterial.map.needsUpdate = true
   }
-  const srcMap = src && src.map
-  if (srcMap) darkMaterial.map.repeat.copy(srcMap.repeat)
+  copyMapping(darkMaterial, src)
   return darkMaterial
 }
 
@@ -62,17 +96,18 @@ let darkWall = null
 let darkRoomFloor = null
 const getDarkRoomFloor = src => {
   if (!darkRoomFloor) {
-    const base = getDarkMaterial(null)
-    darkRoomFloor = new THREE.MeshBasicMaterial({ map: base.map.clone(), side: THREE.FrontSide })
+    darkRoomFloor = new THREE.MeshBasicMaterial({ map: gridTexture('dark').clone(), side: THREE.FrontSide })
     darkRoomFloor.map.needsUpdate = true
   }
-  if (src && src.map) darkRoomFloor.map.repeat.copy(src.map.repeat)
+  copyMapping(darkRoomFloor, src)
   return darkRoomFloor
 }
-const getDarkWall = () => {
+const getDarkWall = src => {
   if (!darkWall) {
-    darkWall = new THREE.MeshBasicMaterial({ color: '#333333', side: THREE.FrontSide })
+    darkWall = new THREE.MeshBasicMaterial({ map: gridTexture('darkWall').clone(), side: THREE.FrontSide })
+    darkWall.map.needsUpdate = true
   }
+  copyMapping(darkWall, src)
   return darkWall
 }
 let roomCache = null
@@ -100,7 +135,7 @@ export const withGround = (scene, fn) => {
   if (ground) ground.material = getDarkMaterial(mat)
   if (room && roomMat) {
     const floor = getDarkRoomFloor(Array.isArray(roomMat) ? roomMat[0] : roomMat)
-    room.material = Array.isArray(roomMat) ? roomMat.map((m, i) => i === 0 ? floor : getDarkWall()) : floor
+    room.material = Array.isArray(roomMat) ? roomMat.map((m, i) => i === 0 ? floor : getDarkWall(m)) : floor
   }
   try { return fn() } finally {
     scene.background = bg

@@ -201,8 +201,8 @@ const InspectedWorld = React.memo(({
           value={world.room.visible ? 'follows room' : onOff(world.ground)}>
           <Row label="Tone">
             <Chips value={groundTone} onChange={setGroundTone} items={[
-              { key: 'dark', label: 'Dark', tip: 'Dark floor in the free view. Shot image and board stay light.' },
-              { key: 'light', label: 'Light', tip: 'Floor in the free view looks like the shot image.' }
+              { key: 'dark', label: 'Dark', tip: 'Dark floor, walls and background in the shot camera and free view. Save to Board stays light for printing.' },
+              { key: 'light', label: 'Light', tip: 'Grey floor and walls, lit like the scene. Same look as the saved board.' }
             ]}/>
           </Row>
           {!world.room.visible && (
@@ -210,8 +210,8 @@ const InspectedWorld = React.memo(({
           )}
           <div className="world-hint">
             {world.room.visible
-              ? 'The room floor is the ground. Tone applies to the working views only.'
-              : 'Tone applies to the working views only.'}
+              ? 'The room floor is the ground. Grid: 1 m lines, stronger every 5 m, as in the top view. Save to Board always uses Light.'
+              : 'Grid: 1 m lines, stronger every 5 m, as in the top view. Save to Board always uses Light.'}
           </div>
         </FoldRow>
 
