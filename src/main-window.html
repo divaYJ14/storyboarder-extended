@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="./css/guides.css">
     <link rel="stylesheet" href="./css/pomodoro-timer.css">
     <link rel="stylesheet" href="./css/sts-sidebar.css">
+    <link rel="stylesheet" href="./css/app-titlebar.css">
   </head>
   <body>
     <div id="drag-handle"></div>
@@ -702,6 +703,7 @@
     if (typeof require !== 'undefined') {
    
       window.onerror = (message, source, lineno, colno, error) => require('electron').ipcRenderer.send('errorInWindow', message, source, lineno, colno, error)
+      require('./js/window/app-titlebar').mount({ kind: 'main' })
       require('./js/window/main-window')
     }
   </script>

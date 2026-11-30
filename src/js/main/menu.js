@@ -1,5 +1,6 @@
 const { ipcMain, shell, app, Menu, BrowserWindow } = require('electron')
 const isDev = require('electron-is-dev')
+const appTitlebar = require('./app-titlebar')
 
 const { createMachine, interpret, assign } = require('xstate')
 
@@ -1181,6 +1182,7 @@ const createMenu = ({ store, send }) => {
         templateFns[context.template](i18n)
       )
     )
+    appTitlebar.notifyChanged(context.template)
   }
 
   const machine = createMachine({

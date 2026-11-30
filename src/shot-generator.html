@@ -7,11 +7,13 @@
     <link rel="stylesheet" href="./css/notifications.css">
     <link rel="stylesheet" href="./css/dialog.css">
     <link rel="stylesheet" href="./css/keyboard.css">
+    <link rel="stylesheet" href="./css/app-titlebar.css">
     <title>Shot Generator</title>
   </head>
   <body>
     <div id="main"></div>
     <script>
+      require('./js/window/app-titlebar').mount({ kind: 'shot-generator' })
       require('./build/shot-generator.js')
     </script>
   </body>

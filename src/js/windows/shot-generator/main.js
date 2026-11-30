@@ -71,7 +71,7 @@ const show = async (onComplete) => {
     frame: true,
 
     backgroundColor: '#333333',
-    titleBarStyle: 'hiddenInset',
+    ...require('../../main/app-titlebar').windowOptions(),
 
     acceptFirstMouse: true,
     simpleFullscreen: true,

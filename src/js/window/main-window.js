@@ -7876,6 +7876,7 @@ Click to rename or move` : (scriptFilePath || boardFilename)
   })
   try {
     remote.getCurrentWindow().setTitle(`${projectDisplayName()} – Storyboarder Extended`)
+    if (window.__appTitlebar) window.__appTitlebar.refreshTitle()
   } catch (err) {}
 }
 

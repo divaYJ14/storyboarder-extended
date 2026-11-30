@@ -142,6 +142,7 @@ const LanguagePreferencesWindow = require('./windows/language-preferences/main')
 // Menu
 // 
 const createMenu = require('./main/menu')
+const appTitlebar = require('./main/app-titlebar')
 const menuBus = new EventEmitter()
 
 const store = configureStore()
@@ -397,6 +398,7 @@ app.on('ready', async () => {
 
 
   // setup the menu
+  appTitlebar.install()
   createMenu({
     store,
     send: (event, ...rest) => {
@@ -1240,7 +1242,7 @@ let loadStoryboarderWindow = (filename, scriptData, locations, characters, board
     minHeight: 640,
     show: false,
     resizable: true,
-    titleBarStyle: 'hiddenInset',
+    ...appTitlebar.windowOptions(),
     webPreferences: {
       webgl: true,
       experimentalFeatures: true,
