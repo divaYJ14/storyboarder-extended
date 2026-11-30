@@ -1928,9 +1928,34 @@ const baseRootReducer = reduceReducers(
   },
 )
 
+// Scenes written by scripts/other tools can lack a camera (`sceneObjects: {}`, `activeCamera: null`)
+// or point activeCamera at a missing object. The SG assumes an active camera everywhere (Cameras
+// inspector, Shot Explorer, renderers), so such a scene gets the default camera of a new scene, or
+// its first camera becomes active. Complete scenes pass through unchanged (same action object).
+const normalizeScenePayload = action => {
+  const payload = action.payload || {}
+  const sceneObjects = payload.sceneObjects && typeof payload.sceneObjects === 'object' ? payload.sceneObjects : {}
+  const active = payload.activeCamera != null ? sceneObjects[payload.activeCamera] : null
+  if (payload.sceneObjects === sceneObjects && active && active.type === 'camera') return action
+
+  const cameraIds = Object.keys(sceneObjects).filter(id => sceneObjects[id] && sceneObjects[id].type === 'camera')
+  if (cameraIds.length) {
+    return { ...action, payload: { ...payload, sceneObjects, activeCamera: cameraIds[0] } }
+  }
+  const template = initialScene.sceneObjects[initialScene.activeCamera]
+  const id = sceneObjects[template.id] ? THREE.Math.generateUUID() : template.id
+  return {
+    ...action,
+    payload: { ...payload, sceneObjects: { ...sceneObjects, [id]: { ...template, id } }, activeCamera: id }
+  }
+}
+
 // Camera pose while scrubbing/playing keyframes (meta.noHistory) is a view, not an edit:
 // a scene that was saved before stays saved
 const rootReducer = (state, action) => {
+  if (action && (action.type === 'LOAD_SCENE' || action.type === 'UPDATE_SCENE_FROM_XR')) {
+    action = normalizeScenePayload(action)
+  }
   const next = baseRootReducer(state, action)
   if (
     action.meta && action.meta.noHistory && (action.type === 'UPDATE_OBJECT' || action.type === 'APPLY_ANIM_POSES') &&

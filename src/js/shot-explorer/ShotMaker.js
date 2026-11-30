@@ -166,6 +166,8 @@ const ShotMaker = React.memo(({
             camera.current = sceneInfo.camera.clone()
             withState((dispatch, state) => {
                 let cameraObject = getSceneObjects(state)[getActiveCamera(state)]
+                // no active camera in the scene: keep the clone of the scene camera
+                if (!cameraObject) return
                 camera.current.position.x = cameraObject.x
                 camera.current.position.y = cameraObject.z
                 camera.current.position.z = cameraObject.y

@@ -126,8 +126,11 @@ const CamerasInspector = connect(
   }
 
   useEffect(() => {
-    let scrollContainer = document.getElementsByClassName("cameras-inspector")[0].children[0].children[1]
-    let selectedCamera = scrollContainer.children[0].getElementsByClassName("active")[0]
+    let inspector = document.getElementsByClassName("cameras-inspector")[0]
+    let scrollContainer = inspector && inspector.children[0] && inspector.children[0].children[1]
+    let selectedCamera = scrollContainer && scrollContainer.children[0] && scrollContainer.children[0].getElementsByClassName("active")[0]
+    // no active camera (e.g. a scene without cameras): nothing to scroll to
+    if (!selectedCamera) return
     scrollContainer.scrollTo({
       top: selectedCamera.offsetTop,
       left: selectedCamera.clientWidth * (parseInt(selectedCamera.text) - 1),
