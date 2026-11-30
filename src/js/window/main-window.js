@@ -1629,6 +1629,9 @@ const loadBoardUI = async () => {
   // first strokes looked like nothing happened (UI-Kritik 28.11.). Only the start tool changes,
   // saved tool colors/sizes from the preferences stay as they are.
   store.dispatch({ type: 'TOOLBAR_TOOL_CHANGE', payload: 'pencil' })
+  // ... but the neutral Pointer (V) is active at startup: a click on the board draws nothing until
+  // a pen is picked (click or keys 1–6). Variante A, Yannic 30.11.
+  store.dispatch({ type: 'TOOLBAR_NEUTRAL_SET', payload: 'pointer', meta: { scope: 'local' } })
 
 
 
@@ -1977,6 +1980,7 @@ const loadBoardUI = async () => {
   })
   window.__leftPanel = leftPanel
   initLayoutPresets()
+  setupKopfFit()
   // Test hook for automated checks
   // Filter field of the list on the left: keys go into the field, not to pens/menu; Esc clears it
   const listFilter = document.querySelector('#list-filter-input')
@@ -5790,6 +5794,18 @@ window.onkeydown = (e) => {
   if (!textInputMode) {
     // log.info('window.onkeydown', e)
 
+    // V = Pointer, H = Hand (neutral tools, no modifiers)
+    if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && !e.repeat &&
+        (e.code === 'KeyV' || e.code === 'KeyH') &&
+        !(e.target && e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) &&
+        !storyboarderSketchPane.getIsDrawingOrStabilizing()) {
+      if (store.getState().toolbar.mode !== 'drawing') {
+        store.dispatch({ type: 'TOOLBAR_MODE_SET', payload: 'drawing', meta: { scope: 'local' } })
+      }
+      store.dispatch({ type: 'TOOLBAR_NEUTRAL_SET', payload: e.code === 'KeyV' ? 'pointer' : 'hand', meta: { scope: 'local' } })
+      e.preventDefault()
+    }
+
     if (isCommandPressed('drawing:marquee-mode')) {
       if (store.getState().toolbar.mode !== 'marquee') {
           store.dispatch({
@@ -6265,6 +6281,35 @@ const initLayoutPresets = () => {
   let saved = 'draw'
   try { saved = localStorage.getItem('sb.layout') || 'draw' } catch (e) {}
   applyLayout(saved, { save: false })
+}
+
+// Header row (Variante A, 30.11.2026): never wraps or overflows. While #kopf-stage is too narrow,
+// the steps kopf-eng1..3 condense it (icons/zoom % off, Onion skin as icon, undo/redo only via Ctrl+Z / menu).
+const setupKopfFit = () => {
+  const bar = document.getElementById('toolbar')
+  const row = document.getElementById('kopf-stage')
+  if (!bar || !row) return
+  const STEPS = ['kopf-eng1', 'kopf-eng2', 'kopf-eng3']
+  let busy = false
+  const fit = () => {
+    if (busy) return
+    busy = true
+    STEPS.forEach(c => bar.classList.remove(c))
+    for (let c of STEPS) {
+      if (row.scrollWidth <= row.clientWidth + 1) break
+      bar.classList.add(c)
+    }
+    busy = false
+  }
+  // deferred to the next frame: changing classes inside the observer callback raises
+  // "ResizeObserver loop limit exceeded", which in dev opens DevTools (main.js onErrorInWindow)
+  let raf = 0
+  const later = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; fit() }) }
+  new ResizeObserver(later).observe(row)
+  // labels change (format value, zoom %) -> check again
+  new MutationObserver(later).observe(row, { childList: true, subtree: true, characterData: true })
+  fit()
+  window.__kopfFit = fit
 }
 
 ipcRenderer.on('newBoard', (event, args)=>{
@@ -8470,7 +8515,9 @@ window.addEventListener('resize', () => autoGrowTextareas())
 // Stage footer: key hints for the current tool on the left, zoom − / Fit / + on the right
 function setupStageFoot () {
   const STAGE_HELP = {
-    drawing: '<b>1–6</b> pens · <b>7</b> eraser · <span class="stage-help__size" title="Brush size: [ smaller, ] bigger"><b>[</b> / <b>]</b> size</span> · <b>Shift</b> straight line · <b>Alt</b> quick erase · <b>Space</b> drag pan · <b>← →</b> prev / next board',
+    pointer: '<b>V</b> pointer · <b>H</b> hand · <b>1–6</b> pens · <b>7</b> eraser · <b>Space</b> drag pan · <b>← →</b> prev / next board',
+    hand: 'Drag to pan the zoomed board · <b>V</b> pointer · <b>1–6</b> pens · <b>Wheel</b> zoom',
+    drawing: '<b>V</b> pointer · <b>H</b> hand · <b>1–6</b> pens · <b>7</b> eraser · <span class="stage-help__size" title="Brush size: [ smaller, ] bigger"><b>[</b> / <b>]</b> size</span> · <b>Shift</b> straight line · <b>Alt</b> quick erase · <b>Space</b> drag pan · <b>← →</b> prev / next board',
     eraser: '<b>Alt</b> erase only the current layer · <span class="stage-help__size" title="Eraser size: [ smaller, ] bigger"><b>[</b> / <b>]</b> size</span> · <b>1–6</b> back to a pen · <b>Space</b> drag pan',
     marquee: 'Draw to lasso · <b>Shift</b> add · <b>Alt</b> subtract · <b>F</b> fill · <b>Backspace</b> erase · drag inside to move · <b>Enter</b> commit · <b>Esc</b> cancel',
     moving: 'Drag to move the drawing · hold <b>Ctrl</b> for a quick move · <b>Ctrl+Z</b> undo',
@@ -8501,8 +8548,9 @@ function setupStageFoot () {
   const help = document.getElementById('stage-help')
   let last
   const renderHelp = () => {
-    const { mode, activeTool } = store.getState().toolbar
-    const key = mode === 'drawing' && activeTool === 'eraser' ? 'eraser' : mode
+    const { mode, activeTool, neutral } = store.getState().toolbar
+    const key = mode === 'drawing' && neutral ? neutral
+      : mode === 'drawing' && activeTool === 'eraser' ? 'eraser' : mode
     if (key === last) return
     last = key
     help.innerHTML = STAGE_HELP[key] || STAGE_HELP.drawing

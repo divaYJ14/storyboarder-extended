@@ -484,6 +484,18 @@ const createMenu = ({ store, send }) => {
         click (item, focusedWindow, event) {
           send('toggleNewShot')
         }
+      },
+      {
+        type: 'separator'
+      },
+      // moved here from Tools with the header rebuild (Variante A, 30.11.2026): the Photoshop
+      // button left the header row, the board menu is where "edit this board" belongs
+      {
+        label: i18n.t('menu.tools.edit-in-photoshop'),
+        accelerator: keystrokeFor('menu:tools:edit-in-photoshop'),
+        click (item, focusedWindow, event) {
+          send('openInEditor')
+        }
       }
     ]
   })
@@ -620,13 +632,6 @@ const createMenu = ({ store, send }) => {
         label: i18n.t('menu.tools.shot-generator'),
         click (item, focusedWindow, event) {
           send('revealShotGenerator')
-        }
-      },
-      {
-        label: i18n.t('menu.tools.edit-in-photoshop'),
-        accelerator: keystrokeFor('menu:tools:edit-in-photoshop'),
-        click (item, focusedWindow, event) {
-          send('openInEditor')
         }
       }
     ]

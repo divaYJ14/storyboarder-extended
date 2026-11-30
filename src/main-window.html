@@ -22,6 +22,45 @@
   <body>
     <div id="drag-handle"></div>
     <div id="toolbar">
+      <!-- Variante A (30.11.2026): one header row. Above the stage: undo/redo, overlays, format, zoom.
+           Above the inspector (#topbar-slots): Draw/Edit/Overview and + New board. -->
+      <div id="kopf-stage">
+        <div class="group group_undo_redo">
+          <div id="toolbar-undo" class="button" data-tooltip
+            data-tooltip-title="Undo"
+            data-tooltip-description="Made a mistake? No problem. You can undo!"
+            data-tooltip-keys="CmdOrCtrl+Z"
+            data-tooltip-position="bottom center">
+            <svg class="icon"><use xlink:href="./img/symbol-defs.svg#icon-undo"></use></svg>
+          </div>
+          <div id="toolbar-redo" class="button" data-tooltip
+            data-tooltip-title="Redo"
+            data-tooltip-description="Undo too much? You can redo what you've undone."
+            data-tooltip-keys="Shift+CmdOrCtrl+Z"
+            data-tooltip-position="bottom center">
+            <svg class="icon"><use xlink:href="./img/symbol-defs.svg#icon-redo"></use></svg>
+          </div>
+        </div>
+        <span class="kopf-sep"></span>
+        <div id="stage-head-layers"></div>
+        <div id="toolbar-onion-skin" class="button button-text" data-tooltip
+          data-tooltip-title="Onion skin"
+          data-tooltip-description="Show the previous and next board faintly behind the drawing."
+          data-tooltip-keys="o"
+          data-tooltip-position="bottom center">
+          <svg class="icon"><use xlink:href="./img/symbol-defs.svg#icon-onion"></use></svg><span>Onion skin</span>
+        </div>
+        <span class="kopf-sp"></span>
+        <div id="stage-head-mid"></div>
+        <span class="kopf-sep kopf-sep--zoom"></span>
+        <div id="stage-zoom">
+          <span id="stage-zoom-pct" class="stage-zoom-pct" title="Board zoom">100%</span>
+          <button id="stage-zoom-out" class="stage-zoom-btn" title="Zoom board out (Ctrl+−)">−</button>
+          <button id="stage-zoom-fit" class="stage-zoom-btn stage-zoom-fit" title="Fit the board into the stage (Ctrl+0)">Fit</button>
+          <button id="stage-zoom-in" class="stage-zoom-btn" title="Zoom board in (Ctrl++)">+</button>
+        </div>
+        <button id="stage-maximize" class="stage-head-btn" title="Maximize the stage (hide list, inspector and timeline)">⤢</button>
+      </div>
       <div id="topbar-slots">
         <!-- Room for layout presets (Draw/Edit/Grid) and the primary button -->
         <div id="topbar-layouts"></div>
@@ -49,22 +88,6 @@
             </div>
             <div class="toolbar-colors_column">
             </div>
-          </div>
-        </div>
-        <div class="group group_undo_redo">
-          <div id="toolbar-undo" class="button" data-tooltip
-            data-tooltip-title="Undo"
-            data-tooltip-description="Made a mistake? No problem. You can undo!"
-            data-tooltip-keys="CmdOrCtrl+Z"
-            data-tooltip-position="bottom center">
-            <svg class="icon"><use xlink:href="./img/symbol-defs.svg#icon-undo"></use></svg>
-          </div>
-          <div id="toolbar-redo" class="button" data-tooltip
-            data-tooltip-title="Redo"
-            data-tooltip-description="Undo too much? You can redo what you've undone."
-            data-tooltip-keys="Shift+CmdOrCtrl+Z"
-            data-tooltip-position="bottom center">
-            <svg class="icon"><use xlink:href="./img/symbol-defs.svg#icon-redo"></use></svg>
           </div>
         </div>
         <div class="group group_view">
@@ -129,39 +152,28 @@
     <div id="storyboarder-main">
       <div id="sketch-body">
         <div id="stage-col">
-          <div id="stage-head">
-            <div id="stage-board" title="Board"></div>
-            <div id="stage-head-mid"></div>
-            <div id="stage-head-right">
-              <button id="stage-maximize" class="stage-head-btn" title="Maximize the stage (hide list, inspector and timeline)">⤢</button>
-            </div>
-          </div>
-          <!-- Paket 1 (29.11.2026): overlays and zoom directly above the board -->
-          <div id="stage-bar">
-            <div class="stage-bar_in">
-              <div id="stage-head-layers"></div>
-              <div id="toolbar-onion-skin" class="button button-text" data-tooltip
-                data-tooltip-title="Onion skin"
-                data-tooltip-description="Show the previous and next board faintly behind the drawing."
-                data-tooltip-keys="o"
-                data-tooltip-position="bottom center">
-                <svg class="icon"><use xlink:href="./img/symbol-defs.svg#icon-onion"></use></svg><span>Onion skin</span>
-              </div>
-              <span class="sp"></span>
-              <div id="stage-zoom">
-                <span id="stage-zoom-pct" class="stage-zoom-pct" title="Board zoom">100%</span>
-                <button id="stage-zoom-out" class="stage-zoom-btn" title="Zoom board out (Ctrl+−)">−</button>
-                <button id="stage-zoom-fit" class="stage-zoom-btn stage-zoom-fit" title="Fit the board into the stage (Ctrl+0)">Fit</button>
-                <button id="stage-zoom-in" class="stage-zoom-btn" title="Zoom board in (Ctrl++)">+</button>
-              </div>
-            </div>
-          </div>
           <div id="storyboarder-sketch-pane"></div>
           <div id="stage-caption"></div>
           <div id="stage-foot">
             <div id="stage-help"></div>
           </div>
           <div id="tool-dock">
+            <div class="tool-dock_sel">
+              <div id="toolbar-pointer" class="button" data-tooltip
+                data-tooltip-title="Pointer"
+                data-tooltip-description="Normal mouse pointer. Clicking the board draws nothing. Pick a pen (click or keys 1–6) to draw."
+                data-tooltip-keys="V"
+                data-tooltip-position="right middle">
+                <svg class="sel-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2 L4 13 L6.8 10.4 L8.8 14.4 L10.6 13.5 L8.6 9.6 L12.4 9.4 Z"/></svg>
+              </div>
+              <div id="toolbar-hand" class="button" data-tooltip
+                data-tooltip-title="Hand"
+                data-tooltip-description="Drag to move a zoomed-in board around. Space does the same while held."
+                data-tooltip-keys="H"
+                data-tooltip-position="right middle">
+                <svg class="sel-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.2 8.2V3.6a1 1 0 0 1 2 0v3.6V2.6a1 1 0 0 1 2 0v4.6V3.2a1 1 0 0 1 2 0v4.4V5a1 1 0 0 1 2 0v4.6c0 2.8-1.9 4.9-4.6 4.9-1.8 0-2.9-.8-3.9-2.2L2.6 9.4a1 1 0 0 1 1.5-1.3z"/></svg>
+              </div>
+            </div>
             <div class="tool-dock_pens">
               <div class="tool-dock_pens-rot">
               <div id="toolbar-light-pencil" data-group="brushes" class="button" data-tooltip

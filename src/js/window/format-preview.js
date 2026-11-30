@@ -17,20 +17,38 @@ class FormatPreview {
     this.drag = null
     this.key = ''
 
+    // Header dropdown "16:9 ▾" (Variante A, 30.11.): replaces the six format buttons. The menu keeps the
+    // a[data-fmt] entries, so scripts can still click a format directly.
     const bar = document.createElement('div')
-    bar.className = 'format-preview'
+    bar.className = 'format-preview format-preview--dd'
     bar.innerHTML = '<span class="format-preview__lbl">Preview</span>' +
-      FORMATS.map(([k]) => `<a href="#" data-fmt="${k}" title="Preview the board in ${k}">${k}</a>`).join('')
+      '<button type="button" class="format-dd" title="Preview the board in another format (mask only, the board stays unchanged)">' +
+      '<svg class="format-dd__ico" viewBox="0 0 14 14" aria-hidden="true"><rect x="1.5" y="3" width="11" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>' +
+      '<span class="format-dd__val"></span><span class="format-dd__caret">▾</span></button>' +
+      '<div class="format-dd__menu" style="display:none"><div class="format-dd__h">Preview format</div>' +
+      FORMATS.map(([k]) => `<a href="#" data-fmt="${k}" title="Preview the board in ${k}"><span class="format-dd__chk"></span><span class="format-dd__k">${k}</span><span class="format-dd__hint"></span></a>`).join('') +
+      '<div class="format-dd__foot">Mask only · drag the light area to move it</div></div>'
     bar.addEventListener('pointerdown', e => e.stopPropagation())
     bar.addEventListener('mousedown', e => e.stopPropagation())
     bar.addEventListener('click', e => {
-      const a = e.target.closest('a')
+      if (e.target.closest('.format-dd')) { e.preventDefault(); this.toggleMenu(); return }
+      const a = e.target.closest('a[data-fmt]')
       if (!a) return
       e.preventDefault()
       this.choose(a.dataset.fmt)
+      this.closeMenu()
     })
     ;(opts.headEl || opts.paneEl).appendChild(bar)
     this.bar = bar
+    this.ddBtn = bar.querySelector('.format-dd')
+    this.ddMenu = bar.querySelector('.format-dd__menu')
+    document.addEventListener('pointerdown', e => {
+      if (this.isMenuOpen() && !bar.contains(e.target)) this.closeMenu()
+    }, true)
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && this.isMenuOpen()) { this.closeMenu(); e.stopPropagation() }
+    }, true)
+    window.addEventListener('resize', () => this.closeMenu())
 
     const svg = document.createElementNS(NS, 'svg')
     svg.classList.add('format-mask')
@@ -54,6 +72,27 @@ class FormatPreview {
     }
     this.raf = requestAnimationFrame(tick)
   }
+
+  /* ---------- Dropdown ---------- */
+  isMenuOpen () { return this.ddMenu.style.display !== 'none' }
+
+  openMenu () {
+    // fixed position below the button: the header row clips overflowing children
+    const r = this.ddBtn.getBoundingClientRect()
+    this.ddMenu.style.display = ''
+    const w = this.ddMenu.offsetWidth
+    this.ddMenu.style.left = Math.round(Math.max(4, Math.min(r.left, window.innerWidth - w - 4))) + 'px'
+    this.ddMenu.style.top = Math.round(r.bottom + 4) + 'px'
+    this.ddBtn.classList.add('open')
+  }
+
+  closeMenu () {
+    if (!this.ddMenu) return
+    this.ddMenu.style.display = 'none'
+    this.ddBtn.classList.remove('open')
+  }
+
+  toggleMenu () { this.isMenuOpen() ? this.closeMenu() : this.openMenu() }
 
   /* ---------- Zustand ---------- */
   ratio () { const f = FORMATS.find(x => x[0] === this.format); return f ? f[1] : null }
@@ -133,7 +172,14 @@ class FormatPreview {
     this.bar.querySelectorAll('[data-fmt]').forEach(a => {
       a.classList.toggle('on', a.dataset.fmt === this.format)
       a.classList.toggle('proj', a.dataset.fmt === proj)
+      a.classList.toggle('cur', a.dataset.fmt === (this.format || proj))
+      const hint = a.querySelector('.format-dd__hint')
+      if (hint) hint.textContent = a.dataset.fmt === proj ? 'project' : ''
     })
+    // the button shows the format you are looking at: preview, else the project's own
+    const val = this.bar.querySelector('.format-dd__val')
+    if (val) val.textContent = this.format || proj || 'Format'
+    if (this.ddBtn) this.ddBtn.classList.toggle('on', !!this.format)
     const win = this.windowRect(f)
     if (!win) { this.svg.innerHTML = ''; return }
     const r = n => Math.round(n * 10) / 10

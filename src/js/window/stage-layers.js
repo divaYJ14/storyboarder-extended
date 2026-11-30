@@ -38,7 +38,8 @@ class StageLayers {
       const a = e.target.closest('a')
       if (!a) return
       e.preventDefault()
-      if (a.dataset.menu != null) { this.toggleMenu(); return }
+      // in the header row the menu opens below "Guides ▾" (anchored), on the stage at the stage
+      if (a.dataset.menu != null) { this.toggleMenu(opts.headEl ? a.closest('.stage-layers__split') : undefined); return }
       opts.onToggle(a.dataset.layer)
     })
     ;(opts.headEl || opts.paneEl).appendChild(el)

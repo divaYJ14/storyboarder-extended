@@ -1556,6 +1556,13 @@ body #toolbar .column:last-child > .group.group_editor { margin-left: auto; }
 #toolbar[style*="display: none"] ~ #storyboarder-main #tool-dock, #toolbar[style*="display: none"] ~ #storyboarder-main #stage-foot { display: none; }
 /* Pens: row with tips pointing down, rotated by -90° as a whole -> column, tips pointing right.
    row-reverse so the DOM order (1 top … 6 bottom) runs top to bottom after rotation. */
+/* Pointer (V) / Hand (H) above the pens (Variante A, 30.11.): neutral tools, active = violet */
+#tool-dock .tool-dock_sel { display: flex; gap: 4px; width: 84px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+#tool-dock .tool-dock_sel .button { flex: 1; height: 26px; display: flex; align-items: center; justify-content: center; border-radius: 3px; cursor: pointer; }
+#tool-dock .tool-dock_sel .button:hover { background: var(--bg-2); }
+#tool-dock .tool-dock_sel .sel-icon { width: 16px; height: 16px; fill: #c4c4c4; pointer-events: none; }
+#tool-dock .tool-dock_sel .button.active { background: var(--accent-fill, #6b58e6); }
+#tool-dock .tool-dock_sel .button.active .sel-icon { fill: #fff; }
 #tool-dock .tool-dock_pens { position: relative; width: 84px; height: 168px; flex: none; }
 #tool-dock .tool-dock_pens-rot { position: absolute; left: 0; top: 0; width: 168px; height: 84px; display: flex; flex-direction: row-reverse; transform-origin: 0 0; transform: rotate(-90deg) translateX(-100%); }
 #tool-dock .tool-dock_pens .button { flex: none; width: 28px; height: 84px; box-sizing: border-box; padding: 0 2px; display: flex; align-items: flex-start; justify-content: center; border-radius: 3px; cursor: pointer; }
@@ -2060,3 +2067,81 @@ body.lp-dragging, body.lp-dragging * { cursor: grabbing !important; }
 .tt__body { overflow-y: hidden; }
 .tt__scroll { overflow-y: auto; }
 .tt__scroll::-webkit-scrollbar { width: 8px; }
+
+/* ==== Header row, Variante A (30.11.2026) ====
+   One row under the title bar. #kopf-stage sits above the stage (undo/redo, overlays, format, zoom, ⤢),
+   #topbar-slots above the inspector (280 px, border on the left): Draw/Edit/Overview, + New board.
+   The old stage head ("Board n of N", format buttons) and the bar above the board are gone.
+   Narrow windows: main-window.js sets kopf-eng1..3 on #toolbar while the row would overflow. */
+html body #toolbar { height: 40px; padding: 0; gap: 0; justify-content: flex-start; align-items: stretch; }
+html body #toolbar > .column { display: none !important; }
+#kopf-stage { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; padding: 0 8px 0 10px; overflow: hidden; white-space: nowrap; -webkit-app-region: drag; }
+#kopf-stage > * { flex: none; -webkit-app-region: no-drag; }
+#kopf-stage > .kopf-sp { flex: 1; min-width: 4px; -webkit-app-region: drag; }
+#kopf-stage > .kopf-sep { width: 1px; height: 18px; margin: 0 6px; background: var(--line); }
+
+/* undo / redo */
+html body #toolbar #kopf-stage .group_undo_redo { height: 28px; padding: 0; margin: 0; gap: 2px; align-items: center; border-radius: 0; }
+html body #toolbar #kopf-stage .group_undo_redo .button { position: static; top: auto; left: auto; padding: 0; box-sizing: border-box; width: 26px; height: 26px; margin: 0; align-items: center; justify-content: center; border-radius: var(--r); background: transparent; }
+html body #toolbar #kopf-stage .group_undo_redo .button:hover { background: var(--bg-3); }
+html body #toolbar #kopf-stage .group_undo_redo .button .icon { min-width: 0; min-height: 0; filter: none; width: 16px; height: 16px; --color1: var(--text-2); fill: var(--text-2); }
+
+/* toggles: one button style, underline = on */
+#kopf-stage .stage-layers { position: static; z-index: auto; display: flex; gap: 4px; padding: 0; background: transparent; }
+#kopf-stage .stage-layers a, #kopf-stage #toolbar-onion-skin, #kopf-stage .format-dd {
+  all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px;
+  border-radius: var(--r); background: var(--bg-2); color: var(--text-2); font-size: 12px; line-height: 24px; white-space: nowrap; cursor: pointer; }
+#kopf-stage .stage-layers a:hover, #kopf-stage #toolbar-onion-skin:hover, #kopf-stage .format-dd:hover { color: var(--text); background: var(--bg-3); }
+#kopf-stage .stage-layers a.on, html body #toolbar #kopf-stage #toolbar-onion-skin.active { background: var(--bg-3); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+#kopf-stage .stage-layers__split { display: flex; gap: 1px; }
+#kopf-stage .stage-layers__split a:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+#kopf-stage .stage-layers__split a:last-child { padding: 0 6px; border-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+#kopf-stage .stage-layers__split.open a[data-menu], #kopf-stage .format-dd.open { box-shadow: inset 0 0 0 1px var(--accent); color: var(--text); }
+html body #toolbar #kopf-stage #toolbar-onion-skin .icon { width: 13px; height: 13px; --color1: currentColor; --color2: var(--line); fill: currentColor; }
+#kopf-stage #toolbar-onion-skin span { pointer-events: none; }
+
+/* format dropdown "16:9 ▾" */
+#kopf-stage .format-preview { position: static; z-index: auto; display: flex; padding: 0; background: transparent; }
+#kopf-stage .format-preview__lbl { display: none; }
+#kopf-stage .format-dd { font-variant-numeric: tabular-nums; }
+#kopf-stage .format-dd.on { color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); background: var(--bg-3); }
+#kopf-stage .format-dd__ico { width: 13px; height: 13px; flex: none; }
+#kopf-stage .format-dd__caret, #kopf-stage .stage-layers__split a[data-menu] svg { font-size: 9px; color: var(--text-3); }
+.format-dd__menu { position: fixed; z-index: 1000; min-width: 168px; padding: 4px 0; background: var(--bg-0); border: 1px solid var(--line); border-radius: var(--r); box-shadow: 0 6px 18px rgba(0,0,0,.45); -webkit-app-region: no-drag; white-space: nowrap; }
+.format-dd__h { padding: 4px 12px 6px; font-size: 11px; font-weight: 700; color: var(--text-3); }
+#kopf-stage .format-dd__menu a { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; height: 24px; padding: 0 12px 0 8px; font-size: 12px; color: var(--text-2); cursor: pointer; background: transparent; }
+#kopf-stage .format-dd__menu a:hover { background: var(--bg-3); color: var(--text); }
+.format-dd__chk { width: 12px; flex: none; color: var(--accent-text); font-size: 11px; text-align: center; }
+.format-dd__menu a.cur .format-dd__chk::before { content: '✓'; }
+.format-dd__menu a.cur { color: var(--text); }
+.format-dd__k { flex: 1; font-variant-numeric: tabular-nums; }
+.format-dd__hint { font-size: 11px; color: var(--text-3); }
+.format-dd__foot { margin-top: 4px; padding: 6px 12px 2px; border-top: 1px solid var(--line-2); font-size: 11px; color: var(--text-3); }
+
+/* zoom and maximize */
+#kopf-stage #stage-zoom { background: transparent; padding: 0; gap: 2px; }
+#kopf-stage .stage-zoom-btn { height: 24px; line-height: 24px; }
+#kopf-stage .stage-zoom-pct { min-width: 36px; }
+#kopf-stage #stage-maximize { margin-left: 2px; }
+
+/* above the inspector: same width as the inspector, divider on the left */
+html body #toolbar #topbar-slots { order: 0; flex: none; width: 280px; box-sizing: border-box; margin: 0; padding: 0 10px; gap: 8px; border-left: 1px solid var(--line); }
+html body #toolbar #topbar-slots #topbar-layouts { flex: 1; min-width: 0; }
+html body #toolbar #topbar-primary { margin-left: 0; }
+html body #toolbar .layouts__seg button svg { display: none; }
+html body #toolbar .layouts__seg button { padding: 0 9px; }
+body.stage-max #toolbar #topbar-slots { width: auto; }
+
+/* the tool palette now starts directly under the header */
+#tool-dock { top: 8px; }
+
+/* narrow windows: condense step by step instead of wrapping */
+#toolbar.kopf-eng1 #kopf-stage { gap: 3px; padding-left: 6px; }
+#toolbar.kopf-eng1 #kopf-stage .kopf-sep { margin: 0 3px; }
+#toolbar.kopf-eng1 #kopf-stage .stage-layers a, #toolbar.kopf-eng1 #kopf-stage #toolbar-onion-skin, #toolbar.kopf-eng1 #kopf-stage .format-dd { padding: 0 7px; }
+#toolbar.kopf-eng1 #kopf-stage .format-dd__ico, #toolbar.kopf-eng1 #kopf-stage .stage-zoom-pct { display: none; }
+html body #toolbar.kopf-eng2 #kopf-stage #toolbar-onion-skin span { display: none; }
+#toolbar.kopf-eng2 #kopf-stage .kopf-sep--zoom { display: none; }
+html body #toolbar.kopf-eng2 #topbar-slots { padding: 0 6px; gap: 4px; }
+html body #toolbar.kopf-eng2 .layouts__seg button { padding: 0 7px; }
+html body #toolbar.kopf-eng3 #kopf-stage .group_undo_redo, #toolbar.kopf-eng3 #kopf-stage .kopf-sep { display: none; }
