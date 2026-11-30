@@ -239,7 +239,9 @@ const InspectedWorld = React.memo(({
             <Chips value={world.shadingMode} onChange={setShading}
               items={SHADING.map(([key, label, tip]) => ({ key, label, tip }))}/>
           </Row>
-          <div className="world-hint">All views use this mode: shot camera, free view, top view and Save to Board.</div>
+          <div className="world-hint">{world.shadingMode === ShadingType.Depth
+            ? 'Depth: near is light, far fades to black, in the shot camera, free view and Save to Board. The top view stays a clear plan.'
+            : 'All views use this mode: shot camera, free view, top view and Save to Board.'}</div>
         </FoldRow>
 
         <FoldRow title="Set model" storageKey="world.set" value={world.environment.file ? onOff(world.environment.visible) : 'None'}>

@@ -1,11 +1,16 @@
+import * as THREE from 'three'
 import ShadingEffect from "./ShadingEffect"
+
+// colour of "far away": dark, so near objects stand out light
+const DEPTH_FAR = '#0e0e0e'
+const DEPTH_TYPES = { character: true, object: true, image: true, arrow: true, light: true, volume: false }
 class DepthShading extends ShadingEffect {
 
     constructor( renderer ){
         super(renderer)
         this.depthMaterials = {}
         this.originalMaterials = {}
-        this.fog = new THREE.FogExp2(new THREE.Color("#000000"), 0.10)
+        this.fog = new THREE.Fog(new THREE.Color(DEPTH_FAR), 0, 20)
     }
 
     cleanupCache() {
@@ -64,20 +69,50 @@ class DepthShading extends ShadingEffect {
         }
     }
 
+    // Depth: near is light, far fades into black. Linear fog whose range follows the camera's
+    // distance to the scene objects, so it reads the same in the shot camera (a few metres),
+    // the free view (often further away) and Save to Board. The top view (orthographic) stays clear.
+    updateRange( scene, camera ) {
+        let min = Infinity, max = 0
+        const p = this.tmp || (this.tmp = new THREE.Vector3())
+        const cp = camera.getWorldPosition(this.cp || (this.cp = new THREE.Vector3()))
+        const visit = o => {
+            const t = o.userData && o.userData.type
+            if (!o.visible || !DEPTH_TYPES[t]) return false
+            o.getWorldPosition(p)
+            p.y += t === 'character' ? 1 : 0 // middle of a body, not the feet
+            const d = p.distanceTo(cp)
+            if (d < min) min = d
+            if (d > max) max = d
+            return true
+        }
+        // scene objects sit directly in the scene or in its root group
+        for (let i = 0; i < scene.children.length; i++) {
+            const c = scene.children[i]
+            if (!visit(c)) for (let j = 0; j < c.children.length; j++) visit(c.children[j])
+        }
+        if (min === Infinity) { min = 2; max = 8 }
+        // the nearest object stays fully light, everything behind the furthest one is nearly black
+        this.fog.near = Math.max(0, min - 0.5)
+        this.fog.far = Math.max(this.fog.near + 5, max + 5)
+    }
+
     render( scene, camera ) {
         super.render(scene, camera)
         let isPlot = camera instanceof THREE.OrthographicCamera
-        // keep the scene's own fog (World > Atmosphere) instead of clearing it afterwards
-        let sceneFog = scene.fog
-        if(!isPlot) {
-            scene.fog = this.fog
-        } 
-        this.renderer.render(scene, camera);
-        if(!isPlot) {
+        if (isPlot) return this.renderer.render(scene, camera)
+        // the scene's own fog (World > Atmosphere) and background come back afterwards
+        const sceneFog = scene.fog
+        const background = scene.background
+        this.updateRange(scene, camera)
+        scene.fog = this.fog
+        scene.background = this.fog.color
+        try {
+            this.renderer.render(scene, camera)
+        } finally {
             scene.fog = sceneFog
+            scene.background = background
         }
-        //this.setDepthShading((object) => this.getShaderMaterial(object));
-        //this.setDepthShading((object) => this.getOriginalMaterial(object));
     }
 }
 

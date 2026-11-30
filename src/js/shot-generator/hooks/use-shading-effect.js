@@ -17,13 +17,8 @@ const cleanup = instances => {
   instances.current[ShadingType.Outline].cleanupCache()
 }
 
-const update = (renderer, shadingMode, backgroundColor) => {
-  switch (shadingMode) {
-    case ShadingType.Depth:
-      renderer.fog.color = new THREE.Color(backgroundColor)
-      break
-  }
-}
+// Depth fades into its own dark colour (near light, far dark), no longer into the background colour
+const update = (renderer, shadingMode, backgroundColor) => {}
 
 const useShadingEffect = (sourceGl, shadingMode, backgroundColor) => {
   const renderer = useRef()
