@@ -15,6 +15,7 @@ import {
   updateWorldRoom,
   updateWorldEnvironment,
   updateWorldFog,
+  updateWorldWeather,
   getWorld,
   getSceneObjects,
   getActiveCamera,
@@ -28,6 +29,7 @@ import CopyFile from '../../utils/CopyFile'
 import { useGround, setGround as setGroundTone } from '../../utils/groundMode'
 import { ShadingType } from '../../../vendor/shading-effects/ShadingType'
 import { tipProps } from '../Tip'
+import { reachOf, hazeColorOf } from '../../utils/haze'
 import { useTranslation } from 'react-i18next'
 
 // World = scene settings in one place: Room, Ground, Atmosphere (fog + weather), Background, Shading, Set model, Light.
@@ -36,18 +38,19 @@ import { useTranslation } from 'react-i18next'
 const onOff = v => v ? 'On' : 'Off'
 const hex = n => '#' + ('000000' + (n >>> 0).toString(16)).slice(-6).toUpperCase()
 
-// Weather is a volume object (rain / mist textures) that World manages for you; marked with weather: true.
-// Snow and dust have no textures yet, so they are not offered.
-const WEATHER = [
-  { key: 'none', label: 'None', tip: 'No weather volume.' },
-  { key: 'rain', label: 'Rain', ids: ['rain2', 'rain1'], tip: 'Falling rain around the live camera.' },
-  { key: 'mist', label: 'Mist', ids: ['fog2', 'fog1'], tip: 'Drifting mist layers around the live camera.' }
+// Atmosphere (Teil 6): haze is fog on the scene (utils/haze.js), weather is a particle system around
+// the rendering camera (components/Three/Atmosphere.js). Both live in world.fog / world.weather.
+const HAZE = [
+  { key: 'off', label: 'Off', tip: 'Clear air.' },
+  { key: 'haze', label: 'Haze', tip: 'Even haze in the whole room, like a hazer on set. Far things fade, light-coloured air.' },
+  { key: 'mist', label: 'Mist', tip: 'Outdoor mist: thick near the ground, thinner above, with soft drifting layers.' }
 ]
-const weatherKindOf = obj => {
-  if (!obj) return 'none'
-  const first = (obj.volumeImageAttachmentIds || [])[0] || ''
-  return first.indexOf('fog') === 0 ? 'mist' : 'rain'
-}
+const WEATHER = [
+  { key: 'none', label: 'None', tip: 'No weather.' },
+  { key: 'rain', label: 'Rain', tip: 'Falling rain streaks around the camera, seen from every direction.' },
+  { key: 'snow', label: 'Snow', tip: 'Slowly falling snowflakes around the camera.' },
+  { key: 'dust', label: 'Dust', tip: 'Fine dust floating in the air, close to the camera.' }
+]
 
 const SHADING = [
   [ShadingType.Outline, 'Outline', 'Gray surfaces with dark outlines, like a drawing.'],
@@ -88,10 +91,25 @@ const BackgroundField = ({ value, onChange }) => {
   )
 }
 
+// haze colour: Auto (follows the kind) or an own colour
+const HazeColorField = ({ fog, onChange }) => {
+  const auto = fog.color == null
+  return (
+    <span className="world-color">
+      <a href="#" className={'sg-chip world-auto' + (auto ? ' sg-chip--active' : '')}
+        {...tipProps('Auto', 'Neutral light grey, a little cooler for mist.')}
+        onClick={e => { e.preventDefault(); onChange(null) }}>Auto</a>
+      {auto
+        ? <input type="color" className="world-color__swatch" value={hex(hazeColorOf(fog)).toLowerCase()}
+            onChange={e => onChange(parseInt(e.target.value.slice(1), 16))}/>
+        : <BackgroundField value={fog.color} onChange={onChange}/>}
+    </span>
+  )
+}
+
 const InspectedWorld = React.memo(({
-  updateObject, updateWorld, updateWorldRoom, updateWorldEnvironment, updateWorldFog,
-  createObject, deleteObjects, undoGroupStart, undoGroupEnd,
-  world, weatherVolumes, activeCameraObject, storyboarderFilePath
+  updateObject, updateWorld, updateWorldRoom, updateWorldEnvironment, updateWorldFog, updateWorldWeather,
+  world, storyboarderFilePath
 }) => {
   const { t } = useTranslation()
   const groundTone = useGround()
@@ -99,10 +117,17 @@ const InspectedWorld = React.memo(({
   const setGround = useCallback(() => updateWorld({ground: !world.ground}), [world.ground])
   const setBounds = useCallback((key) => updateWorldRoom({visible: key === 'limited'}), [])
   const setEnvVisible = useCallback(() => updateWorldEnvironment({visible: !world.environment.visible}), [world.environment.visible])
-  const setFogVisible = useCallback(() => updateWorldFog({visible: !world.fog.visible}), [world.fog.visible])
-
+  const fog = world.fog
+  const weather = world.weather || { kind: 'none', amount: 0.5, wind: 0.15 }
+  const hazeKind = fog.visible ? (fog.kind || 'haze') : 'off'
+  const setHazeKind = useCallback((key) => updateWorldFog(key === 'off' ? {visible: false} : {visible: true, kind: key}), [])
+  const setFogDensity = useCallback((v) => updateWorldFog({density: Math.round(v) / 100}), [])
   const setFogNear = useCallback((near) => updateWorldFog({near}), [])
-  const setFogFar = useCallback((far) => updateWorldFog({far}), [])
+  const setFogHeight = useCallback((height) => updateWorldFog({height}), [])
+  const setFogColor = useCallback((color) => updateWorldFog({color}), [])
+  const setWeatherKind = useCallback((kind) => updateWorldWeather({kind}), [])
+  const setWeatherAmount = useCallback((v) => updateWorldWeather({amount: Math.round(v) / 100}), [])
+  const setWeatherWind = useCallback((v) => updateWorldWeather({wind: Math.round(v) / 100}), [])
 
   const setRoomWidth = useCallback((width) => updateWorldRoom({width}), [])
   const setRoomHeight = useCallback((height) => updateWorldRoom({height}), [])
@@ -130,37 +155,6 @@ const InspectedWorld = React.memo(({
   const setBackground = useCallback((backgroundColor) => updateWorld({backgroundColor}), [])
   const setShading = useCallback((shadingMode) => updateWorld({shadingMode}), [])
 
-  const weatherObject = weatherVolumes[0]
-  const weather = weatherKindOf(weatherObject)
-  const setWeather = useCallback((key) => {
-    const kind = WEATHER.find(w => w.key === key)
-    undoGroupStart()
-    if (key === 'none') {
-      if (weatherVolumes.length) deleteObjects(weatherVolumes.map(o => o.id))
-    } else if (weatherObject) {
-      updateObject(weatherObject.id, { volumeImageAttachmentIds: kind.ids })
-    } else {
-      // a large volume around the live camera (on the floor, turned like the camera)
-      const cam = activeCameraObject || { x: 0, y: 0, rotation: 0 }
-      createObject({
-        id: THREE.Math.generateUUID(),
-        type: 'volume',
-        name: 'Weather',
-        weather: true,
-        x: cam.x, y: cam.y, z: 0,
-        width: 10, height: 5, depth: 10,
-        rotation: cam.rotation || 0,
-        visible: true,
-        opacity: key === 'mist' ? 0.25 : 0.3,
-        color: 0x777777,
-        numberOfLayers: 4,
-        distanceBetweenLayers: 1.5,
-        volumeImageAttachmentIds: kind.ids
-      })
-    }
-    undoGroupEnd()
-  }, [weatherVolumes, weatherObject, activeCameraObject])
-
   const EnvironmentModelLabel = useMemo(() => (
       <span className="insp-label-help">
         <span>{t("shot-generator.inspector.inspected-world.file")}</span>
@@ -175,8 +169,13 @@ const InspectedWorld = React.memo(({
   const roomValue = world.room.visible
     ? `${m1(world.room.width)} × ${m1(world.room.length)} m`
     : 'Endless'
-  const fogValue = world.fog.visible ? `${m1(world.fog.near != null ? world.fog.near : 0)}–${m1(world.fog.far)} m` : 'Off'
-  const atmoValue = [world.fog.visible ? 'Fog' : null, weather !== 'none' ? WEATHER.find(w => w.key === weather).label : null].filter(Boolean).join(' + ') || 'Clear'
+  const pct = v => Math.round((v != null ? v : 0) * 100)
+  const weatherItem = WEATHER.find(w => w.key === weather.kind)
+  const atmoValue = [
+    fog.visible ? `${HAZE.find(h => h.key === hazeKind).label} ${pct(fog.density)}%` : null,
+    weather.kind !== 'none' && weatherItem ? weatherItem.label : null
+  ].filter(Boolean).join(' + ') || 'Clear'
+  const reach = reachOf(fog.density)
   const shadingLabel = (SHADING.find(s => s[0] === world.shadingMode) || [null, world.shadingMode])[1]
 
   return (
@@ -216,16 +215,34 @@ const InspectedWorld = React.memo(({
         </FoldRow>
 
         <FoldRow title="Atmosphere" storageKey="world.atmosphere" defaultOpen value={atmoValue}>
-          <Checkbox label="Fog" checked={world.fog.visible} onClick={setFogVisible}/>
-          {world.fog.visible && <>
-            <NumberSlider label="Starts at" value={world.fog.near != null ? world.fog.near : 0} min={0} max={100} step={0.1} onSetValue={setFogNear} textFormatter={ textFormatters.imperialToMetric }/>
-            <NumberSlider label="Full at" value={world.fog.far} min={1} max={500} step={0.1} onSetValue={setFogFar} textFormatter={ textFormatters.imperialToMetric }/>
-            <Row label="Color"><span className="world-note">same as background</span></Row>
-            <div className="world-hint">Visible in the shot camera, free view and Save to Board. The top view stays clear.</div>
-          </>}
-          <Row label="Weather">
-            <Chips value={weather} onChange={setWeather} items={WEATHER}/>
+          <Row label="Haze">
+            <Chips value={hazeKind} onChange={setHazeKind} items={HAZE}/>
           </Row>
+          {fog.visible && <div className="world-sub">
+            <NumberSlider label="Density" value={pct(fog.density)} min={0} max={100} step={1}
+              onSetValue={setFogDensity} formatter={formatters.percent}/>
+            <NumberSlider label="Clear zone" value={fog.near != null ? fog.near : 0} min={0} max={20} step={0.1}
+              onSetValue={setFogNear} textFormatter={ textFormatters.imperialToMetric }/>
+            {hazeKind === 'mist' &&
+              <NumberSlider label="Layer height" value={fog.height || 2.5} min={0.5} max={12} step={0.1}
+                onSetValue={setFogHeight} textFormatter={ textFormatters.imperialToMetric }/>}
+            <Row label="Color"><HazeColorField fog={fog} onChange={setFogColor}/></Row>
+            <div className="world-hint">
+              {`Things ${reach < 20 ? reach.toFixed(1) : Math.round(reach)} m behind the clear zone are almost gone. `}
+              {hazeKind === 'mist' ? 'Thick on the ground, thinner above the layer height. ' : ''}
+              Shot camera, free view and Save to Board; the top view stays clear.
+            </div>
+          </div>}
+          <Row label="Weather">
+            <Chips value={weather.kind} onChange={setWeatherKind} items={WEATHER}/>
+          </Row>
+          {weather.kind !== 'none' && <div className="world-sub">
+            <NumberSlider label={weather.kind === 'rain' ? 'Intensity' : 'Amount'} value={pct(weather.amount)} min={0} max={100} step={1}
+              onSetValue={setWeatherAmount} formatter={formatters.percent}/>
+            <NumberSlider label="Wind" value={pct(weather.wind)} min={0} max={100} step={1}
+              onSetValue={setWeatherWind} formatter={formatters.percent}/>
+            <div className="world-hint">Moves around whichever camera looks, so it is there from every direction. Not lit by the lights yet.</div>
+          </div>}
         </FoldRow>
 
         <FoldRow title="Background" storageKey="world.background" value={hex(world.backgroundColor)}>
@@ -302,24 +319,14 @@ const InspectedWorld = React.memo(({
 })
 
 const getWorldM = deepEqualSelector([getWorld], world => world)
-const getWeatherVolumesM = deepEqualSelector([getSceneObjects], objs =>
-  Object.values(objs).filter(o => o.type === 'volume' && o.weather)
-)
-const getActiveCameraObjectM = deepEqualSelector([getSceneObjects, getActiveCamera], (objs, id) => {
-  const c = objs[id]
-  return c ? { x: c.x, y: c.y, rotation: c.rotation } : null
-})
 
 const mapStateToProps = (state) => ({
   world: getWorldM(state),
-  weatherVolumes: getWeatherVolumesM(state),
-  activeCameraObject: getActiveCameraObjectM(state),
   storyboarderFilePath: state.meta.storyboarderFilePath
 })
 
 const mapDispatchToProps = {
-  selectObject, deleteObjects, updateObject, updateWorld, updateWorldRoom, updateWorldEnvironment, updateWorldFog,
-  createObject, undoGroupStart, undoGroupEnd
+  selectObject, updateObject, updateWorld, updateWorldRoom, updateWorldEnvironment, updateWorldFog, updateWorldWeather
 }
 
 export default connect(mapStateToProps, mapDispatchToProps)(InspectedWorld)

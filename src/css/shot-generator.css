@@ -3846,6 +3846,9 @@ body.is-col-resizing, body.is-col-resizing * { cursor: col-resize !important; us
 .insp-world .world-hint { margin: 2px 0 6px; font-size: 11px; line-height: 1.4; color: var(--text-3); }
 .insp-world .world-note { font-size: 11px; color: var(--text-3); }
 .insp-world .world-later { opacity: .55; }
+/* Atmosphere settings under the chosen haze / weather type (Teil 6) */
+.insp-world .world-sub { margin: 0 0 6px 10px; padding-left: 8px; border-left: 2px solid rgba(124,106,239,.35); }
+.insp-world .world-auto { flex: none; padding: 0 8px; }
 
 /* fork: toolbar order (mockup shotgen-wuensche 01): add bar | Shot Explorer, VR | layout segment | insert, save */
 #toolbar .toolbar__sep { flex: none; width: 1px; height: 20px; margin: 0 6px; background: var(--line); }
