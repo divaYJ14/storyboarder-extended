@@ -2145,3 +2145,21 @@ html body #toolbar.kopf-eng2 #kopf-stage #toolbar-onion-skin span { display: non
 html body #toolbar.kopf-eng2 #topbar-slots { padding: 0 6px; gap: 4px; }
 html body #toolbar.kopf-eng2 .layouts__seg button { padding: 0 7px; }
 html body #toolbar.kopf-eng3 #kopf-stage .group_undo_redo, #toolbar.kopf-eng3 #kopf-stage .kopf-sep { display: none; }
+
+/* ---------- Restpunkte Kopfbereich (30.11.2026) ---------- */
+/* Timeline header: the track height icons took the old 25×40 transport svg size (+20 px margin) */
+#playback #tt-zoom .tt-th svg { width: 14px; height: 12px; margin: 0; filter: none; fill: none; }
+#tt-timecode { flex: none; }
+#tt-zoom { flex: none; }
+/* narrow stage column (track-timeline.js fitTransport): 1 = no summary, 2 = no space hint, 3 = play buttons in flow */
+#playback.tt-eng1 #tt-summary, #playback.tt-eng2 #tt-keyhint { display: none !important; } /* setVisible sets inline display */
+#playback.tt-eng3 #icons { position: static; transform: none; order: 3; margin: 0 auto; }
+#playback.tt-eng1 #tt-zoom { margin-left: auto; }
+#playback.tt-eng3 #icons svg { margin: 0 4px; }
+/* small line icons in the header toggles (stage-layers.js ICONS), like .format-dd__ico */
+#kopf-stage .kopf-ico { width: 13px; height: 13px; flex: none; pointer-events: none; }
+#kopf-stage .stage-layers a .kopf-ico { color: var(--text-3); }
+#kopf-stage .stage-layers a:hover .kopf-ico, #kopf-stage .stage-layers a.on .kopf-ico,
+#kopf-stage #toolbar-onion-skin:hover .kopf-ico, html body #toolbar #kopf-stage #toolbar-onion-skin.active .kopf-ico { color: var(--text-2); }
+#kopf-stage #toolbar-onion-skin .kopf-ico { color: var(--text-3); }
+#stage-caption .stage-tr--in { left: calc(12px + var(--dock-clear, 0px)); } /* main-window.js setupStageFoot: clear of the tool dock */

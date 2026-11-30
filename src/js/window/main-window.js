@@ -8557,6 +8557,38 @@ function setupStageFoot () {
   }
   store.subscribe(renderHelp)
   renderHelp()
+
+  // When the stage is low (Edit layout, small windows) the tool dock reaches down to the caption and help line:
+  // then those lines start right of the dock instead of under it. rAF-decoupled (ResizeObserver loop, see setupKopfFit).
+  const dock = document.getElementById('tool-dock')
+  const caption = document.getElementById('stage-caption')
+  if (dock && window.ResizeObserver) {
+    let queued = false
+    const clear = (box, line) => {
+      box.style.paddingLeft = ''
+      box.style.removeProperty('--dock-clear')
+      const d = dock.getBoundingClientRect(), h = line.getBoundingClientRect()
+      if (!d.width || !h.width || !h.height) return
+      if (d.bottom > h.top - 4 && d.top < h.bottom) {
+        const pad = parseFloat(getComputedStyle(box).paddingLeft) || 0
+        const extra = Math.ceil(d.right + 8 - h.left)
+        box.style.paddingLeft = (pad + extra) + 'px'
+        box.style.setProperty('--dock-clear', extra + 'px') // the absolute FADE IN: label moves along
+      }
+    }
+    const place = () => {
+      queued = false
+      clear(foot, help)
+      if (caption) clear(caption, caption)
+    }
+    const queue = () => { if (!queued) { queued = true; requestAnimationFrame(place) } }
+    const ro = new ResizeObserver(queue)
+    ro.observe(foot.parentElement || foot)
+    ro.observe(dock)
+    if (caption) ro.observe(caption)
+    window.addEventListener('resize', queue)
+    queue()
+  }
 }
 // "Fit": the board fits into the stage (menu View > Actual Size / zoom-reset); camera arrows stay in view
 const zoomFit = () => {

@@ -15,6 +15,15 @@ const ITEMS = [
   ['snap', 'Snap target frame', 'Alt = off']
 ]
 
+// Small 14×14 line icons for the header row (same style as the format icon in format-preview.js: stroke 1.3, currentColor)
+const ICO = (body) => `<svg class="kopf-ico" viewBox="0 0 14 14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`
+const ICONS = {
+  arrows: ICO('<path d="M2 11.5 C2.6 7.2 5.6 4.6 10.8 4.6"/><path d="M8.4 2.2 L11 4.6 L8.4 7"/>'),
+  guides: ICO('<rect x="1.5" y="3" width="11" height="8" rx="1"/><path d="M5.2 3.3 V10.7 M8.8 3.3 V10.7 M1.8 6.3 H12.2 M1.8 8.4 H12.2" stroke-width="0.9" opacity=".75"/>'),
+  captions: ICO('<rect x="1.5" y="3" width="11" height="8" rx="1"/><path d="M4 8.6 H10 M5 6.4 H9" stroke-width="1.1"/>')
+}
+const ONION_ICON = ICO('<rect x="1.5" y="4.6" width="8" height="6.4" rx="1" opacity=".55"/><rect x="4.5" y="2.6" width="8" height="6.4" rx="1"/>')
+
 const CARET = '<svg width="8" height="8" viewBox="0 0 8 8"><path d="M1 2.5 L4 5.5 L7 2.5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>'
 
 class StageLayers {
@@ -26,10 +35,10 @@ class StageLayers {
     el.className = 'stage-layers'
     el.innerHTML = KEYS.map(([k, label]) => {
       if (k === 'guides') {
-        return `<span class="stage-layers__split"><a href="#" data-layer="guides" title="Show or hide guides">Guides</a>` +
+        return `<span class="stage-layers__split"><a href="#" data-layer="guides" title="Show or hide guides">${opts.headEl ? ICONS.guides : ''}Guides</a>` +
           `<a href="#" data-menu title="Choose guides">${CARET}</a></span>`
       }
-      return `<a href="#" data-layer="${k}" title="Show or hide ${label.toLowerCase()}">${label}</a>`
+      return `<a href="#" data-layer="${k}" title="Show or hide ${label.toLowerCase()}">${opts.headEl ? ICONS[k] : ''}${label}</a>`
     }).join('')
     // don't pass pointer events on to the drawing canvas
     el.addEventListener('pointerdown', e => e.stopPropagation())
@@ -43,6 +52,9 @@ class StageLayers {
       opts.onToggle(a.dataset.layer)
     })
     ;(opts.headEl || opts.paneEl).appendChild(el)
+    // Onion skin sits in main-window.html next to the bar: give it the same icon
+    const onionIco = opts.headEl && document.querySelector('#toolbar-onion-skin .icon')
+    if (onionIco) onionIco.outerHTML = ONION_ICON
     this.el = el
 
     const menu = document.createElement('div')

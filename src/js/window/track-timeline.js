@@ -194,6 +194,40 @@ class TrackTimeline {
 
     this.contentEl.addEventListener('pointerdown', e => this.onPointerDown(e))
     this.contentEl.addEventListener('dblclick', e => this.onDoubleClick(e))
+
+    // Narrow stage column: drop the summary, then the space hint, then stop centering the play buttons
+    // (classes tt-eng1..3 on the transport bar). Decoupled via rAF, like setupKopfFit (ResizeObserver loop).
+    let fitQueued = false
+    const queueFit = () => { if (fitQueued) return; fitQueued = true; requestAnimationFrame(() => { fitQueued = false; this.fitTransport() }) }
+    this.queueFit = queueFit
+    if (window.ResizeObserver) new ResizeObserver(queueFit).observe(tr)
+    queueFit()
+  }
+
+  // true = the transport bar has no overlaps at the current stage
+  transportFits () {
+    const tr = this.opts.transportEl
+    const icons = tr.querySelector('#icons')
+    if (!icons) return tr.scrollWidth <= tr.clientWidth
+    const box = tr.getBoundingClientRect()
+    const r = el => (el && el.offsetParent) ? el.getBoundingClientRect() : null
+    const tc = r(this.timecodeEl), kh = r(this.keyHintEl), su = r(this.summaryEl), zo = r(this.zoomEl), ic = r(icons)
+    if (tr.scrollWidth > tr.clientWidth + 1 || (zo && zo.right > box.right - 4)) return false
+    if (!ic) return true
+    const gap = 10
+    if (getComputedStyle(icons).position === 'absolute') {
+      const leftEnd = Math.max(tc ? tc.right : 0, kh ? kh.right : 0)
+      const rightStart = Math.min(su ? su.left : Infinity, zo ? zo.left : Infinity)
+      return leftEnd + gap <= ic.left && ic.right + gap <= rightStart
+    }
+    return true
+  }
+
+  fitTransport () {
+    const tr = this.opts.transportEl
+    if (!tr || !tr.offsetParent) return
+    tr.classList.remove('tt-eng1', 'tt-eng2', 'tt-eng3')
+    for (let i = 1; i <= 3 && !this.transportFits(); i++) tr.classList.add('tt-eng' + i)
   }
 
   setVisible (v) {
@@ -203,6 +237,7 @@ class TrackTimeline {
     this.summaryEl.style.display = v ? 'block' : 'none'
     this.keyHintEl.style.display = v ? 'block' : 'none'
     this.zoomEl.style.display = v ? 'flex' : 'none'
+    if (v && this.queueFit) this.queueFit()
     if (!v) this.closeMenu()
     if (v) this.render()
   }
