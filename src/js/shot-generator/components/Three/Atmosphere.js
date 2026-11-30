@@ -16,9 +16,9 @@ const MAX_DROPS = 14000
 // per weather kind: box around the camera (m), count at 0 % / 100 %, fall speed (m/s), streak length,
 // width (m), sideways sway (m), wind speed at 100 % (m/s), round flakes
 export const WEATHER_KINDS = {
-  rain: { box: [30, 16, 30], min: 800, max: 13000, fall: 9, len: 0.55, width: 0.011, sway: 0, wind: 7, round: 0, opacity: 0.6 },
-  snow: { box: [24, 14, 24], min: 500, max: 9000, fall: 0.9, len: 0.045, width: 0.022, sway: 0.35, wind: 2.5, round: 1, opacity: 0.9 },
-  dust: { box: [10, 6, 10], min: 250, max: 3500, fall: 0.03, len: 0.012, width: 0.006, sway: 0.25, wind: 0.4, round: 1, opacity: 0.85 }
+  rain: { box: [30, 16, 30], min: 800, max: 13000, fall: 9, len: 0.55, width: 0.011, sway: 0, wind: 7, round: 0, opacity: 0.6, minPx: 0.9 },
+  snow: { box: [24, 14, 24], min: 500, max: 9000, fall: 0.9, len: 0.045, width: 0.022, sway: 0.35, wind: 2.5, round: 1, opacity: 0.9, minPx: 1.1 },
+  dust: { box: [10, 6, 10], min: 400, max: 5000, fall: 0.03, len: 0.012, width: 0.006, sway: 0.25, wind: 0.4, round: 1, opacity: 0.85, minPx: 2 }
 }
 
 const vertexShader = `
@@ -31,6 +31,9 @@ uniform vec2 uWind;
 uniform float uLen;
 uniform float uWidth;
 uniform float uSway;
+uniform float uMinPx;
+uniform float uRound;
+uniform float uViewH;
 varying float vAlpha;
 varying vec2 vCorner;
 void main() {
@@ -43,11 +46,16 @@ void main() {
   vec3 origin = cameraPosition - uBox * 0.5;
   p = origin + mod(p - origin, uBox);
   vec3 dir = length(vel) > 0.2 ? normalize(vel) : vec3(0.0, -1.0, 0.0);
-  vec3 pos = p - dir * uLen * corner.y;
+  // never thinner than uMinPx on screen: in a small view (shot camera in the panel) the drops and
+  // specks would fall below one pixel and flicker away; a big view keeps the physical size
+  float pxPerM = projectionMatrix[1][1] * uViewH * 0.5 / max(length(p - cameraPosition), 0.05);
+  float grow = max(1.0, uMinPx / max(uWidth * 2.0 * pxPerM, 1e-4));
+  float len = uRound > 0.5 ? uLen * grow : uLen;
+  vec3 pos = p - dir * len * corner.y;
   vec3 toCam = normalize(cameraPosition - pos);
   vec3 side = cross(dir, toCam);
   side = length(side) > 0.001 ? normalize(side) : vec3(1.0, 0.0, 0.0);
-  pos += side * uWidth * corner.x;
+  pos += side * uWidth * grow * corner.x;
   // soft edge of the box, nothing right at the lens, nothing below the ground
   vec3 rel = (p - cameraPosition) / (uBox * 0.5);
   float edge = 1.0 - smoothstep(0.65, 1.0, max(abs(rel.x), max(abs(rel.y), abs(rel.z))));
@@ -87,6 +95,7 @@ const random = seed => () => {
   return (seed - 1) / 2147483646
 }
 
+const viewport = new THREE.Vector4()
 const buildWeatherMesh = () => {
   const rnd = random(12345)
   const seeds = new Float32Array(MAX_DROPS * 4 * 4)
@@ -121,7 +130,9 @@ const buildWeatherMesh = () => {
       uColor: { value: new THREE.Color(1, 1, 1) },
       uRim: { value: new THREE.Color(1, 1, 1) },
       uOpacity: { value: 0.6 },
-      uRound: { value: 0 }
+      uRound: { value: 0 },
+      uMinPx: { value: 1 },
+      uViewH: { value: 500 }
     },
     transparent: true,
     depthWrite: false,
@@ -137,6 +148,7 @@ const buildWeatherMesh = () => {
   mesh.onBeforeRender = (renderer, scene) => {
     const u = material.uniforms
     u.uTime.value = (performance.now() / 1000) % 600
+    u.uViewH.value = renderer.getCurrentViewport(viewport).w || 500
     const bg = scene.background && scene.background.isColor ? scene.background : null
     const light = bg ? (bg.r * 0.3 + bg.g * 0.59 + bg.b * 0.11) > 0.45 : false
     const kind = mesh.userData.kind
@@ -147,8 +159,8 @@ const buildWeatherMesh = () => {
       u.uColor.value.set(0xffffff)
       u.uRim.value.set(light ? 0x77808c : 0xdde4ec)
     } else {
-      u.uColor.value.set(light ? 0x6e6458 : 0xe8dcc8)
-      u.uRim.value.set(light ? 0x8a8072 : 0xbfb29d)
+      u.uColor.value.set(light ? 0x554c42 : 0xe8dcc8)
+      u.uRim.value.set(light ? 0x6e6458 : 0xbfb29d)
     }
     material.uniformsNeedUpdate = true
   }
@@ -172,6 +184,7 @@ const updateWeather = (mesh, weather) => {
   u.uSway.value = kind.sway
   u.uOpacity.value = kind.opacity
   u.uRound.value = kind.round
+  u.uMinPx.value = kind.minPx
   mesh.userData.kind = weather.kind
 }
 
