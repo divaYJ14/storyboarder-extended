@@ -221,6 +221,7 @@ const InspectedWorld = React.memo(({
             <NumberSlider label="Starts at" value={world.fog.near != null ? world.fog.near : 0} min={0} max={100} step={0.1} onSetValue={setFogNear} textFormatter={ textFormatters.imperialToMetric }/>
             <NumberSlider label="Full at" value={world.fog.far} min={1} max={500} step={0.1} onSetValue={setFogFar} textFormatter={ textFormatters.imperialToMetric }/>
             <Row label="Color"><span className="world-note">same as background</span></Row>
+            <div className="world-hint">Visible in the shot camera, free view and Save to Board. The top view stays clear.</div>
           </>}
           <Row label="Weather">
             <Chips value={weather} onChange={setWeather} items={WEATHER}/>

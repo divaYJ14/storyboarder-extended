@@ -93,6 +93,9 @@ export const withGround = (scene, fn) => {
   const mat = ground && ground.material
   const room = findRoom(scene)
   const roomMat = room && room.material
+  // World › Fog fades into the background color, so it follows the dark background in this pass
+  const fogColor = scene.fog && scene.fog.color ? scene.fog.color.clone() : null
+  if (fogColor) scene.fog.color.copy(darkBg)
   scene.background = darkBg
   if (ground) ground.material = getDarkMaterial(mat)
   if (room && roomMat) {
@@ -101,6 +104,7 @@ export const withGround = (scene, fn) => {
   }
   try { return fn() } finally {
     scene.background = bg
+    if (fogColor && scene.fog) scene.fog.color.copy(fogColor)
     if (ground) ground.material = mat
     if (room && roomMat) room.material = roomMat
   }
