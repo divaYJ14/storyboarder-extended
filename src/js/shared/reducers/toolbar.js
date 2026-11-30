@@ -106,7 +106,11 @@ const initialState = {
   mode: undefined,
 
   // busy, idle
-  modeStatus: 'idle'
+  modeStatus: 'idle',
+
+  // Neutral tool on the stage (Yannic 30.11.): 'pointer' (V) = normal mouse pointer, draws nothing;
+  // 'hand' (H) = drag to pan; null = the active pen draws. Choosing a pen (TOOLBAR_TOOL_CHANGE) clears it.
+  neutral: 'pointer'
 }
 
 const updateBrushSize = (size, direction) => {
@@ -140,7 +144,13 @@ const toolbar = (state = initialState, action) => {
     case 'TOOLBAR_TOOL_CHANGE':
       return {
         ...state,
-        activeTool: action.payload
+        activeTool: action.payload,
+        neutral: null
+      }
+    case 'TOOLBAR_NEUTRAL_SET':
+      return {
+        ...state,
+        neutral: action.payload || null
       }
     case 'TOOLBAR_TOOL_QUICK_PUSH': {
       return {

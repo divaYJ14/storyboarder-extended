@@ -150,10 +150,20 @@ class Toolbar extends EventEmitter {
         if (state.toolbar.mode === 'moving' || state.toolbar.mode === 'scaling') {
           this.store.dispatch({ type: 'TOOLBAR_MODE_SET', payload: 'drawing', meta: { scope: 'local' } })
         }
-        if (state.toolbar.activeTool !== selection) {
+        // also re-pick the same pen while Pointer/Hand is active (that clears the neutral tool)
+        if (state.toolbar.activeTool !== selection || state.toolbar.neutral) {
           this.store.dispatch({ type: 'TOOLBAR_TOOL_CHANGE', payload: selection, meta: { scope: 'local' } })
           sfx.playEffect('tool-' + selection)
         }
+        break
+
+      // neutral tools: Pointer (V) draws nothing, Hand (H) pans
+      case 'pointer':
+      case 'hand':
+        if (state.toolbar.mode !== 'drawing') {
+          this.store.dispatch({ type: 'TOOLBAR_MODE_SET', payload: 'drawing', meta: { scope: 'local' } })
+        }
+        this.store.dispatch({ type: 'TOOLBAR_NEUTRAL_SET', payload: selection, meta: { scope: 'local' } })
         break
 
       case 'trash':
@@ -336,7 +346,14 @@ class Toolbar extends EventEmitter {
     for (let brushEl of this.qa('.button[data-group=brushes]')) {
       // With move/scale/lasso no pen is highlighted, only the active tool below
       let modeActive = ['moving', 'scaling', 'marquee'].includes(state.toolbar.mode)
-      brushEl.classList.toggle('active', !modeActive && brushEl.id === `toolbar-${state.toolbar.activeTool}`)
+      brushEl.classList.toggle('active', !modeActive && !state.toolbar.neutral && brushEl.id === `toolbar-${state.toolbar.activeTool}`)
+    }
+    {
+      let modeActive = ['moving', 'scaling', 'marquee'].includes(state.toolbar.mode)
+      for (let name of ['pointer', 'hand']) {
+        let el = this.q('#toolbar-' + name)
+        if (el) el.classList.toggle('active', !modeActive && state.toolbar.neutral === name)
+      }
     }
 
     let btnMove = this.q('#toolbar-move')

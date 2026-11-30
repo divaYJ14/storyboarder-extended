@@ -173,6 +173,12 @@ class StoryboarderSketchPane extends EventEmitter {
         }
       }
 
+      // neutral tool (pointer/hand) changed: update the mouse cursor right away
+      if (this._neutral !== toolbarState.neutral) {
+        this._neutral = toolbarState.neutral
+        if (this.strategy && this.strategy.applyNeutral) this.strategy.applyNeutral()
+      }
+
       // TODO update pointer?
     }
 
@@ -796,6 +802,52 @@ class DrawingStrategy {
     window.addEventListener('keyup', this._onKeyUp)
 
     this.context.sketchPaneDOMElement.addEventListener('wheel', this._onWheel, { passive: true })
+
+    this._handPan = null
+    this.applyNeutral()
+  }
+
+  // Neutral tool (toolbar.neutral, Yannic 30.11.): 'pointer' = normal mouse pointer, nothing is drawn;
+  // 'hand' = drag pans the zoomed board (like Space); null = the active pen draws.
+  _neutral () {
+    return this.context.store.getState().toolbar.neutral || null
+  }
+
+  applyNeutral () {
+    const n = this._neutral()
+    const view = this.context.sketchPane.app.view
+    if (n) {
+      this.context.sketchPane.cursor.setEnabled(false)
+      view.style.cursor = n === 'hand' ? (this._handPan ? '-webkit-grabbing' : '-webkit-grab') : 'default'
+    } else {
+      // back to the pen: the brush circle takes over (canvas CSS hides the system cursor)
+      view.style.cursor = ''
+    }
+  }
+
+  _onHandDown (e) {
+    const sp = this.context.sketchPane
+    this._handPan = {
+      start: sp.localizePoint(e),
+      x: sp.sketchPaneContainer.x,
+      y: sp.sketchPaneContainer.y
+    }
+    this.applyNeutral()
+  }
+
+  _onHandMove (e) {
+    const sp = this.context.sketchPane
+    const p = this._handPan
+    // same rule as Space-drag (PanningStrategy): only a zoomed-in board can be moved
+    if (sp.zoom <= 1) return
+    const pos = sp.localizePoint(e)
+    const z = sp.sketchPaneContainer.scale.x
+    p.x += (pos.x - p.start.x) * z
+    p.y += (pos.y - p.start.y) * z
+    if (!sp.anchor) sp.anchor = new PIXI.Point(sp.sketchPaneContainer.x, sp.sketchPaneContainer.y)
+    sp.anchor.x = p.x
+    sp.anchor.y = p.y
+    sp.sketchPaneContainer.position.set(p.x, p.y)
   }
   shutdown () {
     // if we ever needed to shutdown DURING drawing, this would be useful
@@ -831,10 +883,12 @@ class DrawingStrategy {
   }
 
   _onPointerOver (e) {
+    if (this._neutral()) { this.applyNeutral(); return }
     this.context.sketchPane.cursor.setEnabled(true)
   }
 
   _onPointerOut (e) {
+    if (this._neutral()) return
     let point = this.context.sketchPane.localizePoint(e)
 
     // only hide the cursor if actually out-of-bounds
@@ -845,6 +899,13 @@ class DrawingStrategy {
 
   // TODO could store multiErase status / erase layer array in a reducer?
   _onPointerDown (e) {
+    // neutral tool: the pointer draws nothing, the hand pans
+    const neutral = this._neutral()
+    if (neutral) {
+      if (neutral === 'hand' && e.button === 0) this._onHandDown(e)
+      return
+    }
+
     // trigger layer opacity check
     this.context.emit('beforePointerDown')
 
@@ -902,6 +963,9 @@ class DrawingStrategy {
   }
 
   _onPointerMove (e) {
+    if (this._handPan) { this._onHandMove(e); return }
+    if (this._neutral() && !this.context.sketchPane.isDrawing()) return
+
     let point = this.context.sketchPane.localizePoint(e)
 
     if (
@@ -939,9 +1003,13 @@ class DrawingStrategy {
   }
 
   _onPointerUp (e) {
+    if (this._handPan) { this._handPan = null; this.applyNeutral(); return }
+
     let wasDrawing = this.context.sketchPane.isDrawing()
 
     this.context.sketchPane.up(e)
+    // sketchPane.up() always sets the canvas cursor to 'none' (alchemancy); with pointer/hand restore it
+    if (this._neutral()) this.applyNeutral()
 
     this._updateQuickErase(e)
     this.context.store.dispatch({ type: 'TOOLBAR_MODE_STATUS_SET', payload: 'idle', meta: { scope: 'local' } })
