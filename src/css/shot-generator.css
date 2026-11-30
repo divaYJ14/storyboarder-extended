@@ -3762,7 +3762,7 @@ body.is-col-resizing, body.is-col-resizing * { cursor: col-resize !important; us
 .emo-pop__del { position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; line-height: 20px; font-size: 11px; border-radius: var(--r); background: rgba(0,0,0,.6); color: var(--text-2); text-decoration: none; display: none; }
 .emo-pop__tile:hover .emo-pop__del { display: block; }
 .emo-pop__del:hover { color: #fff; background: #b33; }
-.sg-popup--emotions .emotion-template-row { margin: 2px 0 4px; }
+
 /* Hand poses in the pop-up: tiles fill their column (item component sets fixed 68px widths inline) */
 .sg-popup .insp-lib--fill .thumbnail-search__item > div:first-child { width: 100% !important; background: #3a3a3e; border-radius: var(--r); display: flex; justify-content: center; }
 .sg-popup .insp-lib--fill .thumbnail-search__item .thumbnail { width: auto; height: 100%; }
@@ -3770,3 +3770,46 @@ body.is-col-resizing, body.is-col-resizing * { cursor: col-resize !important; us
 /* Build chips: 2x2 grid, row grows instead of overflowing into "Proportions" */
 .insp .insp-row.insp-row--build { height: auto; align-items: start; }
 .insp .insp-row--build .cam-chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+
+/* Small form pop-up (name a pose, add an emotion …) */
+.sg-popup.sg-popup--small { width: min(420px, calc(100vw - 48px)); height: auto; max-height: calc(100vh - 48px); }
+.sg-popup--small .sg-popup__body { padding: 14px 16px 16px; }
+.sg-form { display: flex; flex-direction: column; gap: 6px; }
+.sg-form__label { font-size: 11px; color: var(--text-2); margin-top: 4px; }
+.sg-form__input { height: 30px; padding: 0 10px; font-family: var(--font); font-size: 12px; color: var(--text); background: var(--bg-2); border: 1px solid transparent; border-radius: var(--r); outline: none; }
+.sg-form__input:focus { border-color: var(--accent); }
+.sg-form__hint { font-size: 11px; color: var(--text-3); line-height: 1.5; }
+.sg-form__steps { margin: 0; padding-left: 18px; font-size: 12px; color: var(--text-2); line-height: 1.6; }
+.sg-form__steps b { color: var(--text); font-weight: 600; }
+.sg-form__path { font-size: 11px; color: var(--text-3); word-break: break-all; }
+.sg-form__buttons { display: flex; justify-content: flex-end; gap: 6px; margin-top: 10px; }
+.sg-form__buttons--split { justify-content: flex-start; }
+.sg-form__buttons--split .sg-form__btn:last-child { margin-left: auto; }
+.sg-form__btn { height: 28px; padding: 0 14px; border: 0; border-radius: var(--r); background: var(--bg-2); color: var(--text-2); font-family: var(--font); font-size: 12px; cursor: pointer; }
+.sg-form__btn:hover { background: var(--bg-3); color: var(--text); }
+.sg-form__btn--primary { background: var(--accent-fill); color: #fff; font-weight: 600; }
+.sg-form__btn--primary:hover { background: var(--accent-fill-hover); color: #fff; }
+
+/* Pose library: "+ save current pose" tile and the pinned default pose */
+.pose-add { cursor: pointer; }
+.pose-add .pose-thumb { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 1px dashed var(--line); border-radius: var(--r); background: transparent; color: var(--text-2); }
+.pose-add:hover .pose-thumb { border-color: var(--accent); color: var(--text); }
+.pose-add__plus { font-size: 28px; line-height: 1; }
+.pose-add .thumbnail-search__name { color: var(--text-2); }
+.emo-pop__tile--add .emo-pop__img { background: transparent; box-shadow: none; border: 1px dashed var(--line); color: var(--text-2); }
+.emo-pop__tile--add:hover .emo-pop__img { border-color: var(--accent); color: var(--text); box-shadow: none; }
+.emo-pop__plus { font-size: 28px; line-height: 1; }
+.sg-form__buttons--inline { margin-top: 4px; }
+
+/* fork: scene list – inline rename + right-click menu */
+.element.scene-item input.scene-item__rename {
+  flex: 1; min-width: 0; height: 20px; margin: 0; padding: 0 5px; box-sizing: border-box;
+  border: 1px solid var(--accent); border-radius: var(--r, 3px); outline: none;
+  background: var(--bg-0, #1a1a1d); color: var(--text); font: 12px var(--font);
+}
+.scene-menu { z-index: 1000; min-width: 200px; }
+.scene-menu .kf-menu-item { display: flex; justify-content: space-between; gap: 18px; }
+.scene-menu__keys { font-size: 11px; color: var(--text-3); }
+.scene-menu .kf-menu-item:hover .scene-menu__keys { color: rgba(255,255,255,.75); }
+.scene-menu .kf-menu-item.scene-menu__danger:not(.disabled):hover { background: #b8433f; }
+.scene-menu .kf-menu-item.disabled .scene-menu__keys { opacity: .6; }

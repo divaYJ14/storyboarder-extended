@@ -22,7 +22,7 @@ import presetsStorage from '../../../../shared/store/presetsStorage'
 
 import { comparePresetNames, comparePresetPriority } from '../../../utils/searchPresetsForTerms' 
 import { NUM_COLS, ITEM_HEIGHT, CHARACTER_MODEL } from '../../../utils/InspectorElementsSettings'
-import Modal from '../../Modal'
+import { FormPopup } from '../../InspectorKit'
 import { filepathFor } from '../../../utils/filepathFor'
 import deepEqualSelector from './../../../../utils/deepEqualSelector'
 import PosePresetInspectorItem from './PosePresetInspectorItem'
@@ -36,6 +36,10 @@ import { useAsset } from '../../../hooks/use-assets-manager'
 const POPUP_SIDEBAR = 184
 
 const shortId = id => id.toString().substr(0, 7).toLowerCase()
+
+// pinned at the front of the pop-up grid: "+ save current pose" and the default pose (empty skeleton = rest pose)
+export const DEFAULT_POSE_ID = 'AE56DD1E-3F6F-4A74-B247-C8A6E3EB8FC0'
+const ADD_TILE = { id: 'special:add', special: 'add' }
 
 const getAttachmentM = deepEqualSelector([(state) => state.attachments], (attachments) => { 
     let filepath = filepathFor(CHARACTER_MODEL)
@@ -174,7 +178,12 @@ React.memo(({
       .sort((a, b) => (a.rank - b.rank) || naturalCompare(a.preset.name, b.preset.name)).map(p => p.preset),
     [matching, category]
   )
-  const display = useMemo(() => groupFamilies(results, openFamilies), [results, openFamilies])
+  const display = useMemo(() => {
+    if (!popup) return groupFamilies(results, openFamilies)
+    const defaultPose = posePresets && posePresets[DEFAULT_POSE_ID]
+    const lead = [ADD_TILE].concat(defaultPose ? [{ ...defaultPose, name: t('shot-generator.inspector.pose-preset.default', 'Default pose') }] : [])
+    return lead.concat(groupFamilies(results.filter(p => p.id !== DEFAULT_POSE_ID), openFamilies))
+  }, [results, openFamilies, popup, posePresets])
 
   const getPosePresetId = () => {
     let posePresetId
@@ -185,7 +194,7 @@ React.memo(({
   }
 
   const onCreatePosePreset = event => {
-    event.preventDefault()
+    if (event) event.preventDefault()
     newGeneratedId.current = "Pose "+shortId(THREE.Math.generateUUID())
     newPresetName.current = newGeneratedId.current
     newPresetCategory.current = readPref('sg.poses.lastCategory', '') || ''
@@ -315,45 +324,39 @@ React.memo(({
 
   return (
     <React.Fragment>
-    <Modal visible={ isModalShown } onClose={() => showModal(false)}>
-      <div style={{ margin:"5px 5px 5px 5px" }}>
-      {t("shot-generator.inspector.common.select-preset-name")} 
-      </div>
-      <div className="column" style={{ flex: 1 }}> 
-        <input 
-          className="modalInput"
-          type="text" 
-          placeholder={ newGeneratedId.current }
-          onChange={ (value) => newPresetName.current = value.currentTarget.value }/>
-      </div>
-      {/* fork: own category; empty = "My poses" */}
-      <div style={{ margin:"8px 5px 5px 5px" }}>{t("shot-generator.inspector.pose-preset.category", "Category (optional)")}</div>
-      <div className="column" style={{ flex: 1 }}>
-        <input
-          key={ isModalShown ? 'open' : 'closed' }
-          className="modalInput pose-library__category-input"
-          type="text"
-          list="pose-library-categories"
-          defaultValue={ newPresetCategory.current }
-          placeholder={t("shot-generator.inspector.pose-preset.my-poses", "My poses")}
-          onKeyDown={ e => e.stopPropagation() }
-          onChange={ e => newPresetCategory.current = e.currentTarget.value }/>
-        <datalist id="pose-library-categories">
-          { customCategories.map(c => <option key={ c.key } value={ c.label }/>) }
-        </datalist>
-      </div>
-      <div className="skeleton-selector__div">
-        <button
-          className="skeleton-selector__button"
-          onClick={() => {
-            showModal(false)
-            try { localStorage.setItem('sg.poses.lastCategory', JSON.stringify(newPresetCategory.current.trim())) } catch (e) {}
-            addNewPosePreset(newPresetName.current)
-          }}>
-             {t("shot-generator.inspector.common.add-preset")}
-        </button>
-      </div>
-   </Modal>
+    {/* fork: naming pop-up in the app look (name + optional own category; empty = "My poses") */}
+    { isModalShown && <FormPopup
+      title={t("shot-generator.inspector.pose-preset.save-title", "Save current pose")}
+      submitLabel={t("shot-generator.inspector.common.add-preset")}
+      onClose={() => showModal(false)}
+      onSubmit={() => {
+        showModal(false)
+        try { localStorage.setItem('sg.poses.lastCategory', JSON.stringify(newPresetCategory.current.trim())) } catch (e) {}
+        addNewPosePreset(newPresetName.current.trim() || newGeneratedId.current)
+      }}>
+      <label className="sg-form__label">{t("shot-generator.inspector.common.select-preset-name")}</label>
+      <input
+        className="sg-form__input"
+        type="text"
+        autoFocus
+        defaultValue={ newGeneratedId.current }
+        onFocus={ e => e.currentTarget.select() }
+        onKeyDown={ e => e.stopPropagation() }
+        onChange={ e => newPresetName.current = e.currentTarget.value }/>
+      <label className="sg-form__label">{t("shot-generator.inspector.pose-preset.category", "Category (optional)")}</label>
+      <input
+        className="sg-form__input pose-library__category-input"
+        type="text"
+        list="pose-library-categories"
+        defaultValue={ newPresetCategory.current }
+        placeholder={t("shot-generator.inspector.pose-preset.my-poses", "My poses")}
+        onKeyDown={ e => e.stopPropagation() }
+        onChange={ e => newPresetCategory.current = e.currentTarget.value }/>
+      <datalist id="pose-library-categories">
+        { customCategories.map(c => <option key={ c.key } value={ c.label }/>) }
+      </datalist>
+      <div className="sg-form__hint">{t("shot-generator.inspector.pose-preset.save-hint", "Saves the character's current pose to the library (category \u201cMy poses\u201d if empty).")}</div>
+    </FormPopup> }
    <div ref={ libRef } style={{ '--pose-name-lines': nameLines, '--pose-name-pad': namePad + 'px' }} className={ 'thumbnail-search column pose-library' + (isLarge ? ' pose-library--large' : '') + (forceLarge ? ' pose-library--panel' : '') + (popup ? ' pose-library--popup' : '') }>
       { isLarge && <div className="pose-library__title">
         <span>{t("shot-generator.inspector.pose-preset.library", "Pose library")}</span>
@@ -382,13 +385,13 @@ React.memo(({
             )) }
           </div> }
         </div>
-        <div className="column" style={{ marginLeft: 5 }}> 
+        { !popup && <div className="column" style={{ marginLeft: 5 }}> 
           <a className="button_add" href="#"
             style={{ width: 30, height: 34 }}
             title={t("shot-generator.inspector.pose-preset.add", "Save current pose as preset")}
             onPointerDown={ onCreatePosePreset }
           >+</a>
-        </div>
+        </div> }
       </div> 
       <div className="pose-library__chips">
         <a href="#" className={ 'pose-library__chip' + (!category ? ' active' : '') }
@@ -436,7 +439,8 @@ React.memo(({
             thumbnailRenderer,
             undoGroupStart,
             undoGroupEnd,
-            onRemoval
+            onRemoval,
+            onAdd: onCreatePosePreset
           }}
           Component={PosePresetInspectorItem}
           elements={display}

@@ -46,7 +46,7 @@ export const FoldRow = ({ title, value, extra, children, defaultOpen = false, st
 
 // Modal pop-up inside the Shot Generator window (no OS window): dark backdrop, Esc or a click beside it closes.
 // Esc is left to a text field that still has text (it clears itself first), to a naming modal inside and to app dialogs.
-export const Popup = ({ title, sub, tools, onClose, children, className }) => {
+export const Popup = ({ title, sub, tools, onClose, children, className, escapeAlways }) => {
   const ref = useRef()
   const closeRef = useRef(onClose)
   closeRef.current = onClose
@@ -55,8 +55,11 @@ export const Popup = ({ title, sub, tools, onClose, children, className }) => {
       if (e.key !== 'Escape') return
       if (document.querySelector('.dlg-overlay')) return
       if (ref.current && ref.current.querySelector('.modal__overlay')) return
+      // stacked pop-ups (e.g. a naming pop-up over the pose library): only the top one reacts
+      const overlays = document.querySelectorAll('.sg-popup__overlay')
+      if (ref.current && overlays.length && overlays[overlays.length - 1] !== ref.current.parentNode) return
       const t = e.target
-      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') && t.value) return
+      if (!escapeAlways && t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') && t.value) return // search field: Esc clears it first
       e.preventDefault(); e.stopPropagation()
       closeRef.current()
     }
@@ -64,7 +67,7 @@ export const Popup = ({ title, sub, tools, onClose, children, className }) => {
     return () => window.removeEventListener('keydown', onKey, true)
   }, [])
   return ReactDOM.createPortal(
-    <div className="sg-popup__overlay" onPointerDown={e => { if (e.target === e.currentTarget) closeRef.current() }}>
+    <div className="sg-popup__overlay" onPointerDown={e => { if (e.target === e.currentTarget) closeRef.current() }} onKeyDown={e => e.stopPropagation()}>
       <div ref={ref} className={'sg-popup insp' + (className ? ' ' + className : '')} role="dialog">
         <div className="sg-popup__head">
           <span className="sg-popup__title">{title}</span>
@@ -79,6 +82,19 @@ export const Popup = ({ title, sub, tools, onClose, children, className }) => {
     document.body
   )
 }
+
+// Small pop-up with a form (name a pose etc.): fields on top, buttons at the bottom right. Enter = primary, Esc = cancel.
+export const FormPopup = ({ title, onClose, onSubmit, submitLabel = 'Save', children }) => (
+  <Popup title={title} onClose={onClose} className="sg-popup--small" escapeAlways>
+    <form className="sg-form" onSubmit={e => { e.preventDefault(); onSubmit() }}>
+      {children}
+      <div className="sg-form__buttons">
+        <button type="button" className="sg-form__btn" onClick={onClose}>Cancel</button>
+        <button type="submit" className="sg-form__btn sg-form__btn--primary">{submitLabel}</button>
+      </div>
+    </form>
+  </Popup>
+)
 
 // Open section with title (12 bold) and optionally the current value on the right
 export const Section = ({ title, value, children, className }) => (

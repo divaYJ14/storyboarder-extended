@@ -47,7 +47,7 @@ import {
   comparePresetPriority
 } from '../../../utils/searchPresetsForTerms'
 import SearchList from '../../SearchList'
-import Modal from '../../Modal'
+import { FormPopup } from '../../InspectorKit'
 import HelpButton from '../../HelpButton'
 
 import FilepathsContext from '../../../contexts/filepaths'
@@ -57,15 +57,19 @@ import systemEmotions from '../../../../shared/reducers/shot-generator-presets/e
 const HELP_URI = 'https://github.com/wonderunit/storyboarder/wiki/Creating-Emotions-for-Characters-in-Shot-Generator'
 
 // The template ships with the program (in the package possibly inside app.asar) -> copy it to the user folder and show it there
+const emotionTemplateDir = getUserPresetPath => path.join(path.dirname(getUserPresetPath('emotions')), 'emotion-template')
 const openEmotionTemplate = (getAssetPath, getUserPresetPath) => {
   // getAssetPath shortens to the file name, so append the folder ourselves
   // two versions: guides only (to draw over) and labeled (for reference)
   const srcDir = path.join(getAssetPath('emotion'), 'vorlage')
-  const dir = path.join(path.dirname(getUserPresetPath('emotions')), 'emotion-template')
+  const dir = emotionTemplateDir(getUserPresetPath)
   const files = ['emotion-template-lines.png', 'emotion-template.png']
   try {
     fs.mkdirpSync(dir)
-    for (const f of files) fs.writeFileSync(path.join(dir, f), fs.readFileSync(path.join(srcDir, f)))
+    for (const f of files) {
+      // don't overwrite a template the user already painted on
+      if (!fs.existsSync(path.join(dir, f))) fs.writeFileSync(path.join(dir, f), fs.readFileSync(path.join(srcDir, f)))
+    }
     remote.shell.showItemInFolder(path.join(dir, files[0]))
   } catch (err) {
     console.error(err)
@@ -75,7 +79,16 @@ const openEmotionTemplate = (getAssetPath, getUserPresetPath) => {
 
 const shortId = (id) => id.toString().substr(0, 7).toLowerCase()
 
-const promptForFilepath = async () => remote.dialog.showOpenDialog(null, {})
+// file dialog starts in the template folder (where own emotions are usually painted), PNG only
+const promptForFilepath = async (context) => {
+  const dir = context.getUserPresetPath ? emotionTemplateDir(context.getUserPresetPath) : undefined
+  return remote.dialog.showOpenDialog(null, {
+    title: 'Add own emotion',
+    defaultPath: dir && fs.existsSync(dir) ? dir : undefined,
+    filters: [{ name: 'PNG image', extensions: ['png'] }],
+    properties: ['openFile']
+  })
+}
 
 // TODO extract to store middleware or store subscriber
 const writeEmotionPresets = () => {
@@ -297,6 +310,28 @@ const EmotionInspector = connect(mapStateToProps)(
         getThumbnailRenderer().clear()
         return b64
       }
+      // fork: preview for "None" = the character without a face (rendered once, cached next to the own emotions)
+      const noneThumbnail = getUserPresetPath('emotions', 'none-thumbnail.jpg')
+      const [noneReady, setNoneReady] = useState(() => fs.existsSync(noneThumbnail))
+      useEffect(() => {
+        if (noneReady || !characterGltf) return
+        try {
+          const blank = document.createElement('canvas')
+          blank.width = blank.height = 8
+          getThumbnailRenderer().render({ faceTexture: { image: blank } })
+          fs.mkdirpSync(path.dirname(noneThumbnail))
+          fs.writeFileSync(noneThumbnail, getThumbnailRenderer().toBase64('image/jpg'), 'base64')
+          getThumbnailRenderer().clear()
+          setNoneReady(true)
+        } catch (err) {
+          console.error(err)
+        }
+      }, [characterGltf, noneReady])
+
+      // fork: "+ Add custom" explains the template and leads to the file dialog
+      const [addOpen, setAddOpen] = useState(false)
+      const startAdd = () => send({ type: 'SELECT_FILE', sceneObjectId: sceneObject.id })
+
       useEffect(() => {
         return function cleanup () {
           if (thumbnailRenderer.current) {
@@ -355,7 +390,7 @@ const EmotionInspector = connect(mapStateToProps)(
       const presetsAsGridItems = presets.map(({ id, name, keywords }) => ({
         title: name,
         src: id == null
-          ? getAssetPath('emotion', `emotions-none.png`)
+          ? (noneReady ? noneThumbnail : null)
           : systemEmotions[id] != null
             ? getAssetPath('emotion', `${id}-thumbnail.jpg`)
             : getUserPresetPath('emotions', `${id}-thumbnail.jpg`),
@@ -376,32 +411,40 @@ const EmotionInspector = connect(mapStateToProps)(
       const elements = presetsAsGridItems.filter(({ id }) => resultIds.includes(id))
 
       return <React.Fragment>
-        <Modal visible={current.matches('prompt')} onClose={onModalClose}>
-          <div style={{ margin: '5px 5px 5px 5px' }}>
-            {t("shot-generator.inspector.common.select-preset-name")}
+        {current.matches('prompt') && <FormPopup
+          title="Name the emotion"
+          submitLabel={t("shot-generator.inspector.common.add-preset")}
+          onClose={onModalClose}
+          onSubmit={() => send('NEXT')}>
+          <label className="sg-form__label">{t("shot-generator.inspector.common.select-preset-name")}</label>
+          <input
+            className="sg-form__input"
+            type="text"
+            autoFocus
+            defaultValue={current.context.placeholder}
+            onFocus={e => e.currentTarget.select()}
+            onKeyDown={e => e.stopPropagation()}
+            onChange={event => send({ type: 'NAME', value: event.currentTarget.value || current.context.placeholder })}
+          />
+        </FormPopup>}
+
+        {addOpen && <FormPopup
+          title="Add own emotion"
+          submitLabel="Choose PNG…"
+          onClose={() => setAddOpen(false)}
+          onSubmit={() => { setAddOpen(false); startAdd() }}>
+          <ol className="sg-form__steps">
+            <li><b>Open template folder</b> – it holds <b>emotion-template-lines.png</b> (guide lines to paint over) and <b>emotion-template.png</b> (labeled, for reference).</li>
+            <li>Paint eyes, brows and mouth on a new layer above the guide lines in any paint program (512 × 512 px, transparent background).</li>
+            <li>Hide the guide layer and save as <b>PNG with transparency</b>, best into the same folder.</li>
+            <li><b>Choose PNG…</b> picks the file and gives it a name.</li>
+          </ol>
+          <div className="sg-form__path">{emotionTemplateDir(getUserPresetPath)}</div>
+          <div className="sg-form__buttons sg-form__buttons--split sg-form__buttons--inline">
+            <button type="button" className="sg-form__btn" onClick={() => openEmotionTemplate(getAssetPath, getUserPresetPath)}>Open template folder</button>
+            <button type="button" className="sg-form__btn" onClick={() => remote.shell.openExternal(HELP_URI)}>Help</button>
           </div>
-          <div className="column" style={{ flex: 1 }}>
-            <input
-              className="modalInput"
-              type="text"
-              placeholder={current.context.placeholder}
-              onChange={
-                event => send({
-                  type: 'NAME',
-                  value: event.currentTarget.value || event.currentTarget.placeholder
-                })
-              }
-            />
-          </div>
-          <div className="skeleton-selector__div">
-            <button
-              className="skeleton-selector__button"
-              onClick={() => send('NEXT')}
-            >
-              {t("shot-generator.inspector.common.add-preset")}
-            </button>
-          </div>
-        </Modal>
+        </FormPopup>}
 
         <div className="thumbnail-search column">
           <div className="row" style={{ padding: '6px 0' }}>
@@ -414,10 +457,8 @@ const EmotionInspector = connect(mapStateToProps)(
             <div className="column" style={{ marginLeft: 5 }}> 
               <a className="button_add" href="#"
                 style={{ width: 30, height: 34 }}
-                onPointerDown={() => send({
-                  type: 'SELECT_FILE',
-                  sceneObjectId: sceneObject.id
-                })}
+                title="Add own emotion"
+                onPointerDown={e => { e.preventDefault(); setAddOpen(true) }}
               >+</a>
             </div>
 
@@ -435,19 +476,17 @@ const EmotionInspector = connect(mapStateToProps)(
                 title={t("shot-generator.inspector.emotions.emotion-creation-help")}/>
             </div>
           </div>
-          <div className="row emotion-template-row">
-            <a href="#" className="emotion-template-link"
-              title="Copies a 512×512 guide (eyes, brows, mouth, chin) to your presets folder and shows it: one with guide lines only on a transparent background, one with labels. Draw on a layer above it, hide the guide, save as transparent PNG, then add it with +."
-              onClick={e => { e.preventDefault(); openEmotionTemplate(getAssetPath, getUserPresetPath) }}
-            >Create own emotion – open template</a>
-          </div>
           {big ? <div className="emo-pop__grid">
+            <div className="emo-pop__tile emo-pop__tile--add" title="Add own emotion" onClick={() => setAddOpen(true)}>
+              <div className="emo-pop__img"><span className="emo-pop__plus">+</span></div>
+              <div className="emo-pop__name">Add custom</div>
+            </div>
             {elements.map(el => (
               <div key={el.id || 'none'} className={'emo-pop__tile' + (el.isSelected ? ' emo-pop__tile--active' : '')}
                 title={el.title}
                 onClick={() => send({ type: 'SELECT_ITEM', sceneObjectId: sceneObject.id, emotionPresetId: el.id })}>
                 <div className="emo-pop__img">
-                  {el.id && el.src && fs.existsSync(el.src) ? <img src={'file:///' + el.src.replace(/\\/g, '/')}/> : <span>–</span>}
+                  {el.src && fs.existsSync(el.src) ? <img src={'file:///' + el.src.replace(/\\/g, '/')}/> : <span>–</span>}
                   {el.onDelete && <a href="#" className="emo-pop__del" title="Delete this own emotion"
                     onClick={e => { e.preventDefault(); e.stopPropagation(); el.onDelete(el) }}>✕</a>}
                 </div>

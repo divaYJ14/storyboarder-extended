@@ -135,7 +135,20 @@ const FamilyItem = ({ style, data: family, imageHeight, posePresetId, toggleFami
   </div>
 }
 
-const PosePresetsEditorItem = React.memo(props => props.data && props.data.family ? <FamilyItem { ...props }/> : <PoseItem { ...props }/>)
+// fork: first tile of the pop-up – saves the character's current pose as an own preset
+const AddItem = ({ style, imageHeight, onAdd }) => (
+  <div className="thumbnail-search__item pose-add" style={ style } title="Save the current pose as an own preset"
+    onPointerUp={ e => { e.preventDefault(); onAdd() } }>
+    <div className="pose-thumb" style={{ height: imageHeight }}>
+      <span className="pose-add__plus">+</span>
+    </div>
+    <div className="thumbnail-search__name">Save current pose</div>
+  </div>
+)
+
+const PosePresetsEditorItem = React.memo(props => props.data && props.data.special === 'add'
+  ? <AddItem { ...props }/>
+  : props.data && props.data.family ? <FamilyItem { ...props }/> : <PoseItem { ...props }/>)
 
 const PoseItem = ({ style, id, posePresetId, data : preset, updateObject, attachment, thumbnailRenderer, undoGroupStart, undoGroupEnd, onRemoval, imageHeight = IMAGE_HEIGHT }) => {
   const src = path.join(remote.app.getPath('userData'), 'presets', 'poses', `${preset.id}.jpg`)
