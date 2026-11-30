@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import ShadingEffect from "./ShadingEffect"
+import { HAZE_DEPTH } from '../../shot-generator/utils/haze'
 
 // colour of "far away": dark, so near objects stand out light
 const DEPTH_FAR = '#0e0e0e'
@@ -105,11 +106,20 @@ class DepthShading extends ShadingEffect {
         const sceneFog = scene.fog
         const background = scene.background
         this.updateRange(scene, camera)
-        scene.fog = this.fog
+        // with World > Atmosphere > Haze on, the haze stays and the depth fade is added in its shader
+        const haze = sceneFog && sceneFog.isHaze
+        if (haze) {
+            HAZE_DEPTH.x = this.fog.near
+            HAZE_DEPTH.y = this.fog.far
+            HAZE_DEPTH.z = 1
+        } else {
+            scene.fog = this.fog
+        }
         scene.background = this.fog.color
         try {
             this.renderer.render(scene, camera)
         } finally {
+            HAZE_DEPTH.z = 0
             scene.fog = sceneFog
             scene.background = background
         }

@@ -17,6 +17,9 @@
 import * as THREE from 'three'
 
 export const HAZE_PARAMS = { x: 0, y: 0, z: 0, w: 1 }
+// Depth shading on top of the haze (x near, y far, z on 0/1): DepthShading keeps the haze as scene fog
+// and switches this on, so the far-to-black fade follows the haze instead of replacing it
+export const HAZE_DEPTH = { x: 0, y: 1, z: 0, w: 0 }
 
 let patched = false
 const patch = () => {
@@ -43,6 +46,7 @@ const patch = () => {
   #ifdef FOG_EXP2
     uniform float fogDensity;
     uniform vec4 hazeParams;
+    uniform vec4 hazeDepth;
   #else
     uniform float fogNear;
     uniform float fogFar;
@@ -68,13 +72,23 @@ const patch = () => {
     }
     float fogFactor = 1.0 - exp( - fogDensity * hzL * hzAvg );
     fogFactor *= ( hazeParams.w > 0.0 ? hazeParams.w : 1.0 );
+    // Depth shading: same linear fade to #0e0e0e as without haze, applied after the haze
+    if ( hazeDepth.z > 0.0 ) {
+      gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );
+      fogFactor = smoothstep( hazeDepth.x, hazeDepth.y, fogDepth ) * hazeDepth.z;
+      gl_FragColor.rgb = mix( gl_FragColor.rgb, vec3( 0.0549 ), fogFactor );
+      fogFactor = 0.0;
+    }
   #else
     float fogFactor = smoothstep( fogNear, fogFar, fogDepth );
   #endif
   gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );
 #endif
 `
-  const add = u => { if (u && u.fogColor && !u.hazeParams) u.hazeParams = { value: HAZE_PARAMS } }
+  const add = u => {
+    if (u && u.fogColor && !u.hazeParams) u.hazeParams = { value: HAZE_PARAMS }
+    if (u && u.fogColor && !u.hazeDepth) u.hazeDepth = { value: HAZE_DEPTH }
+  }
   add(THREE.UniformsLib.fog)
   Object.keys(THREE.ShaderLib).forEach(k => add(THREE.ShaderLib[k].uniforms))
 }
