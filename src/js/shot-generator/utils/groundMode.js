@@ -4,6 +4,7 @@
 // Save to Board renders without it and always shows the light tone (printable boards).
 import * as THREE from 'three'
 import { useState, useEffect } from 'react'
+import { hazedBackground } from './haze'
 
 const KEY = 'sg.ground'
 const read = () => { try { return localStorage.getItem(KEY) === 'light' ? 'light' : 'dark' } catch (e) { return 'dark' } }
@@ -128,10 +129,14 @@ export const withGround = (scene, fn) => {
   const mat = ground && ground.material
   const room = findRoom(scene)
   const roomMat = room && room.material
-  // World › Fog fades into the background color, so it follows the dark background in this pass
-  const fogColor = scene.fog && scene.fog.color ? scene.fog.color.clone() : null
-  if (fogColor) scene.fog.color.copy(darkBg)
-  scene.background = darkBg
+  // World › Atmosphere › Haze: an own colour stays, the Auto colour turns into a dim haze (AUTO_COLOR_DARK)
+  // so the dark tone stays dark; the empty background takes the haze over the dark tone.
+  // Other fog (none today) follows the dark background.
+  const isHaze = !!(scene.fog && scene.fog.isHaze)
+  const hazeDark = isHaze && scene.userData.haze && scene.userData.haze.darkColor
+  const fogColor = scene.fog && scene.fog.color && (!isHaze || hazeDark) ? scene.fog.color.clone() : null
+  if (fogColor) scene.fog.color.copy(hazeDark || darkBg)
+  scene.background = isHaze ? hazedBackground(scene, darkBg, scene.fog.color) : darkBg
   if (ground) ground.material = getDarkMaterial(mat)
   if (room && roomMat) {
     const floor = getDarkRoomFloor(Array.isArray(roomMat) ? roomMat[0] : roomMat)

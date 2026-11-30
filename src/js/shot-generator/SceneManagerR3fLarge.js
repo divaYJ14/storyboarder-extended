@@ -8,6 +8,8 @@ import useTextureLoader from './hooks/use-texture-loader'
 import TWEEN from '@tweenjs/tween.js'
 import useShadingEffect from './hooks/use-shading-effect'
 import { withGround } from './utils/groundMode'
+import { applyHaze, hazedBackground } from './utils/haze'
+import Atmosphere from './components/Three/Atmosphere'
 import { ShadingType } from '../vendor/shading-effects/ShadingType'
 import { 
     getSceneObjects,
@@ -155,7 +157,8 @@ const SceneManagerR3fLarge = connect(
     }, [sceneObjectLength])
 
     const volumeIds = useMemo(() => {
-      return Object.values(sceneObjects).filter(o => o.type === 'volume').map(o => o.id)
+      // old weather volumes (weather: true, 2D layers) are no longer drawn; World › Weather replaces them
+      return Object.values(sceneObjects).filter(o => o.type === 'volume' && !o.weather).map(o => o.id)
     }, [sceneObjectLength]) 
 
     const imageIds = useMemo(() => {
@@ -337,20 +340,12 @@ const SceneManagerR3fLarge = connect(
         directionalLightRef.current.rotateX(world.directional.tilt+Math.PI/2)
     }, [world])
 
+    // World › Atmosphere › Haze (utils/haze.js): volumetric haze over the true distance, same from every
+    // direction. Lives on this scene: shot view, free view and Save to Board see it, the top view (own scene) not.
+    // The empty background takes the haze colour by the same amount as a view into 40 m of haze.
     useEffect(() => {
-      scene.background = new THREE.Color(world.backgroundColor)
-    }, [world.backgroundColor])
-
-    // World › Atmosphere › Fog. Linear fog in the background color, so far objects fade into it.
-    // Lives on this scene: shot view, free view and Save to Board see it, the top view (own scene) not.
-    useEffect(() => {
-      const fog = world.fog
-      if (fog && fog.visible) {
-        const near = fog.near != null ? fog.near : 0
-        scene.fog = new THREE.Fog(world.backgroundColor, near, Math.max(near + 0.1, fog.far))
-      } else {
-        scene.fog = null
-      }
+      applyHaze(scene, world.fog)
+      scene.background = hazedBackground(scene, new THREE.Color(world.backgroundColor))
     }, [world.fog, world.backgroundColor])
 
     useEffect(() => {
@@ -388,6 +383,7 @@ const SceneManagerR3fLarge = connect(
     <CameraUpdate/>
     <CameraShotGuard/>
     <InteractionManager renderData={ renderData }/> 
+    <Atmosphere fog={ world.fog } weather={ world.weather } room={ world.room }/>
     <ambientLight
         ref={ ambientLightRef }
         color={ 0xffffff }
