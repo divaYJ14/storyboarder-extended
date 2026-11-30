@@ -22,6 +22,8 @@ import deepEqualSelector from './../../../utils/deepEqualSelector'
 import Item from './Item'
 const { focalLengthMm } = require('../../../shared/focal-length')
 import clampElementToView from '../../../utils/clampElementToView'
+import LineIcon from '../LineIcon'
+import KeyCommandsSingleton from '../KeyHandler/KeyCommandsSingleton'
 
 const sortPriority = ['camera', 'character', 'object', 'image', 'arrow', 'fx', 'light', 'volume', 'group']
 
@@ -35,6 +37,22 @@ const CATEGORIES = [
 ]
 
 const itemName = item => (item.name || item.displayName || '')
+
+// Pinned heads (with their children) move to the top of their group; otherwise the order stays
+const pinnedFirst = (items) => {
+  let blocks = []
+  for (let object of items) {
+    if (object.group && blocks.length) blocks[blocks.length - 1].push(object)
+    else blocks.push([object])
+  }
+  return [].concat(...blocks.filter(b => b[0].pinned), ...blocks.filter(b => !b[0].pinned))
+}
+
+// Targets of Pin/Unpin: the selected top-level rows (a group pins as a whole)
+const pinTargets = (sceneObjects, ids) => {
+  let heads = ids.filter(id => sceneObjects[id] && !sceneObjects[id].group)
+  return heads.length ? heads : ids.filter(id => sceneObjects[id])
+}
 
 const getSortedItems = (sceneObjectsArray) => {
   const headItems = sceneObjectsArray
@@ -173,6 +191,35 @@ const ItemList = React.memo(({sceneObjects, selections, activeCamera, world, sel
     }
   }, [])
   
+  // fork: pin/unpin (context menu and key P); one undo step, pins all if any target is unpinned
+  const togglePin = (ids) => {
+    let sceneObjectsFull = {}
+    withState((dispatch, state) => { sceneObjectsFull = getSceneObjects(state) })
+    let targets = pinTargets(sceneObjectsFull, ids)
+    if (!targets.length) return
+    let pin = targets.some(id => !sceneObjectsFull[id].pinned)
+    undoGroupStart()
+    for (let id of targets) updateObject(id, { pinned: pin })
+    undoGroupEnd()
+  }
+  const togglePinRef = useRef(null)
+  togglePinRef.current = () => togglePin(selections)
+
+  useEffect(() => {
+    const keys = KeyCommandsSingleton.getInstance()
+    keys.addKeyCommand({
+      key: 'scene-list:pin',
+      keyCustomCheck: (event) => {
+        if (event.key !== 'p' && event.key !== 'P') return false
+        if (event.ctrlKey || event.metaKey || event.altKey) return false
+        let t = event.target
+        return !(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable))
+      },
+      value: () => togglePinRef.current()
+    })
+    return () => keys.removeKeyCommand({ key: 'scene-list:pin' })
+  }, [])
+
   const onDeleteItem = useCallback((event, props) => {
     appDialog.confirm({
       title: 'Delete object?',
@@ -226,6 +273,9 @@ const ItemList = React.memo(({sceneObjects, selections, activeCamera, world, sel
     ]
     if (!isCamera) entries.push({ label: props.visible ? 'Hide' : 'Show', onClick: () => onHideItem(null, props) })
     entries.push({ label: props.locked ? 'Unlock' : 'Lock', onClick: () => onLockItem(null, props) })
+    const pinIds = pinTargets(sceneObjectsFull, ids)
+    const anyUnpinned = pinIds.some(id => !sceneObjectsFull[id].pinned)
+    entries.push({ label: anyUnpinned ? 'Pin to top' : 'Unpin', keys: 'P', title: 'Pinned rows stay at the top of their group', onClick: () => togglePin(ids) })
     if (canGroup) entries.push({ label: 'Group selection', keys: 'Ctrl+G', onClick: () => {
       const group = groupObjects(groupAction.objectsIds)
       selectObject([group.payload.groupId, ...group.payload.ids])
@@ -282,7 +332,7 @@ const ItemList = React.memo(({sceneObjects, selections, activeCamera, world, sel
       if (!object.group) inCategory = cat.types.indexOf(object.type) !== -1
       if (inCategory) items.push(object)
     }
-    return { cat, items }
+    return { cat, items: pinnedFirst(items) }
   }).filter(section => section.items.length)
 
   return (
@@ -302,6 +352,17 @@ const ItemList = React.memo(({sceneObjects, selections, activeCamera, world, sel
             ref={listRef}
             onClick={e => { if (e.target === e.currentTarget) onSelectItem(e, null) }}
         >
+          <div
+              className={'element scene-item scene-item--world' + (selections.length === 0 ? ' selected' : '')}
+              onClick={e => onSelectItem(e, null)}
+              title="World settings: ground, room, background, light"
+          >
+            <a className='title'>
+              <span className='type'><LineIcon name='world'/></span>
+              <span className='id'>World</span>
+              <span className='scene-item__info'>{worldInfo(world)}</span>
+            </a>
+          </div>
           {sections.map(({ cat, items }) => (
               <div className="scene-group" key={cat.id}>
                 <div className="scene-group__head">
@@ -313,14 +374,6 @@ const ItemList = React.memo(({sceneObjects, selections, activeCamera, world, sel
           ))}
           {menu && <ContextMenu x={menu.x} y={menu.y} entries={menuEntries()} onClose={() => setMenu(null)}/>}
           {!sections.length && <div className="scene-list__empty">{query ? 'Nothing matches.' : 'The scene is empty.'}</div>}
-        </div>
-        <div
-            className={'scene-list__world' + (selections.length === 0 ? ' selected' : '')}
-            onClick={e => onSelectItem(e, null)}
-            title="World settings: ground, room, background, light"
-        >
-          <span className="scene-list__world-name">World</span>
-          <span className="scene-list__world-info">{worldInfo(world)}</span>
         </div>
       </div>
   )
@@ -336,6 +389,7 @@ const sceneObjectSelector = (state) => {
       children:     object.children || null,
       visible:      Boolean(object.visible),
       locked:       Boolean(object.locked),
+      pinned:       Boolean(object.pinned),
       type:         object.type,
       name:         object.name,
       lensMm:       object.type === 'camera' && object.fov ? focalLengthMm(object.fov) : null

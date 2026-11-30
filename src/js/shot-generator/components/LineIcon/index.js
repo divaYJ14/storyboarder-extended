@@ -22,6 +22,7 @@ const PATHS = {
   vr: <><path d="M2 6h14v7h-4.5l-2.5-2.5L6.5 13H2z"/></>,
   explorer: <><circle cx="9" cy="9" r="6.5"/><circle cx="9" cy="9" r="2.5"/></>,
   world: <><circle cx="9" cy="9" r="7"/><path d="M2 9h14M9 2c-2.5 2-2.5 12 0 14M9 2c2.5 2 2.5 12 0 14"/></>,
+  pin: <><path d="M6.5 2h5M7.5 2v5l-2.5 3h8l-2.5-3V2M9 10v6"/></>,
   shading: <><circle cx="9" cy="9" r="7"/><path d="M9 2a7 7 0 0 1 0 14z" fill="currentColor"/></>,
   layout: <><rect x="2" y="3" width="14" height="12" rx="1"/><path d="M8 3v12M8 9h8"/></>,
   monitors: <><rect x="1.5" y="3.5" width="7" height="6" rx="1"/><rect x="9.5" y="3.5" width="7" height="6" rx="1"/><path d="M5 12.5v2M13 12.5v2M3 14.5h4M11 14.5h4"/></>,

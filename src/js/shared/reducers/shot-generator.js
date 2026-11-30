@@ -271,6 +271,15 @@ const updateObject = (draft, state, props, { models }) => {
     }
     delete props["locked"]
   }
+  // fork: pinned = shown first in its scene list group; list order only, so it also works on locked objects
+  if (props.hasOwnProperty('pinned')) {
+    if (props.pinned) {
+      draft.pinned = true
+    } else {
+      delete draft.pinned
+    }
+    delete props["pinned"]
+  }
   
   if (draft.locked || draft.blocked) {
     return

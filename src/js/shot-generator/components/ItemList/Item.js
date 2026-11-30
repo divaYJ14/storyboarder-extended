@@ -112,6 +112,7 @@ const Item = React.memo((props) => {
             : <span className='id'
                 title={props.locked ? undefined : 'Double-click to rename'}
                 onDoubleClick={e => { e.stopPropagation(); props.onStartRename && props.onStartRename(props) }}>{ props.name || props.displayName}</span>}
+          {props.pinned ? <span className='scene-item__pin' title='Pinned to the top (P)'><LineIcon name='pin'/></span> : null}
           {getActiveIcon(props)}
           {props.type === 'camera' && props.lensMm ? <span className='scene-item__lens'>{props.lensMm} mm</span> : null}
         </a>

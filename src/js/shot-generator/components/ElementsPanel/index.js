@@ -61,7 +61,7 @@ const ElementsPanel = connect(
     return (
         <div id="listing" className="left-tabs-host">
           <div className="left-tabs">
-            <a href="#" className={'left-tab' + (tab === 'scene' ? ' on' : '')} data-tab="scene" onClick={e => { e.preventDefault(); setTab('scene') }}>Scene</a>
+            <a href="#" className={'left-tab' + (tab === 'scene' ? ' on' : '')} data-tab="scene" onClick={e => { e.preventDefault(); if (tab !== 'scene') setTab('scene'); else if (selections.length) selectObject(null) }} title={tab === 'scene' ? 'Click again for the world settings' : undefined}>Scene</a>
             <a href="#" className={'left-tab' + (tab === 'sets' ? ' on' : '')} data-tab="sets" onClick={e => { e.preventDefault(); setTab('sets') }}>Set library</a>
           </div>
           {tab === 'scene' ? <ItemList/> : <SetLibrary panel/>}
