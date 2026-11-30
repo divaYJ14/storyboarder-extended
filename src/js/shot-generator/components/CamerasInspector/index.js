@@ -22,7 +22,7 @@ import KeyCommandsSingleton from '../KeyHandler/KeyCommandsSingleton'
 import Scrollable from '../Scrollable'
 import deepEqualSelector from '../../../utils/deepEqualSelector'
 
-import useTooltip from '../../../hooks/use-tooltip'
+import { tipProps } from '../Tip'
 import { useTranslation } from 'react-i18next'
 
 const cameraSceneObjectSelector = (state) => {
@@ -135,10 +135,10 @@ const CamerasInspector = connect(
     })
   }, [_cameras, activeCamera])
   
-  const cameraTooltipEvents = useTooltip(t('shot-generator.camera-inspector.change-active-camera.title'), t('shot-generator.camera-inspector.change-active-camera.description'), "1|2|3", "top right")
+  const cameraTip = tipProps(t('shot-generator.camera-inspector.change-active-camera.title'), 'Choose which camera the shot view looks through.', '1 2 3', 'camera', 'top')
 
   return <div className="cameras-inspector">
-        <div className="row" {...cameraTooltipEvents}>
+        <div className="row" {...cameraTip}>
             <div className="cameras-inspector__label">{t('shot-generator.camera-inspector.camera')}</div>
             <Scrollable >
               <div className="round-buttons-panel" style={{ justifyContent: "flex-start"}} >

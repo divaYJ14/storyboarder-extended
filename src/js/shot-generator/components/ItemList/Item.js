@@ -2,6 +2,7 @@ import React from 'react'
 import classNames from "classnames"
 import Icon from "../Icon";
 import LineIcon from "../LineIcon";
+import { tipProps } from "../Tip";
 
 const stopPropagation = (fn, ...args) => e => {
   e.stopPropagation()
@@ -12,7 +13,7 @@ const stopPropagation = (fn, ...args) => e => {
 const getActiveIcon = (props) => {
   return (
       (props.type === 'camera' && props.activeCamera === props.id)
-          ? <span className='scene-item__live'>LIVE</span>
+          ? <span className='scene-item__live' {...tipProps('Live camera', 'The shot view and Save to Board look through this camera. Click another camera to switch.', null, 'live', 'right')}>LIVE</span>
           : null
   )
 }

@@ -3847,3 +3847,9 @@ body.is-col-resizing, body.is-col-resizing * { cursor: col-resize !important; us
 .insp-world .world-hint { margin: 2px 0 6px; font-size: 11px; line-height: 1.4; color: var(--text-3); }
 .insp-world .world-note { font-size: 11px; color: var(--text-3); }
 .insp-world .world-later { opacity: .55; }
+
+/* fork: toolbar order (mockup shotgen-wuensche 01): add bar | Shot Explorer, VR | layout segment | insert, save */
+#toolbar .toolbar__sep { flex: none; width: 1px; height: 20px; margin: 0 6px; background: var(--line); }
+#toolbar .toolbar__layout { gap: 2px; padding: 2px; border-radius: var(--r); background: var(--bg-0); }
+#toolbar .toolbar__layout a { height: 22px; padding: 0 9px; border-radius: 2px; }
+#toolbar .toolbar__layout a.active { background: var(--bg-3); color: var(--text); font-weight: 700; }

@@ -17,7 +17,7 @@ import SceneObjectCreators from '../../../shared/actions/scene-object-creators'
 import { ARROW_PRESETS } from '../../utils/arrowPresets'
 
 import LineIcon from '../LineIcon'
-import useTooltip from '../../../hooks/use-tooltip'
+import { tipProps } from '../Tip'
 
 import {useServerConnect, SERVER_STATUS} from '../../../services/server'
 
@@ -288,28 +288,27 @@ const Toolbar = connect(
 
     const VRStatusClassname = (serverStatus === SERVER_STATUS.CONNECTING) ? 'active' : null
 
-    const cameraTooltipEvents = useTooltip(t("shot-generator.toolbar.camera.tooltip.title"), t("shot-generator.toolbar.camera.tooltip.description"), null, "bottom center")
-    const objectTooltipEvents = useTooltip(t("shot-generator.toolbar.object.tooltip.title"), t("shot-generator.toolbar.object.tooltip.description"), null, "bottom center")
-    const characterTooltipEvents = useTooltip(t("shot-generator.toolbar.character.tooltip.title"), t("shot-generator.toolbar.character.tooltip.description"), null, "bottom center")
-    const lightTooltipEvents = useTooltip(t("shot-generator.toolbar.light.tooltip.title"), t("shot-generator.toolbar.light.tooltip.description"), null, "bottom center")
-    const volumeTooltipEvents = useTooltip(t("shot-generator.toolbar.volume.tooltip.title"), t("shot-generator.toolbar.volume.tooltip.description"), null, "bottom center")
-    const imageTooltipEvents = useTooltip(t("shot-generator.toolbar.image.tooltip.title"), t("shot-generator.toolbar.image.tooltip.description"), null, "bottom center")
-    const arrowTooltipEvents = useTooltip(
-      t("shot-generator.toolbar.arrow.tooltip.title", "Add Arrow"),
-      t("shot-generator.toolbar.arrow.tooltip.description", "Movement arrow for characters or the camera. Drawn as a 3D ribbon in the scene, so perspective is always correct. Use the Inspector to change width and how much it turns toward the camera."),
-      null, "bottom center")
-
-    const impactTooltipEvents = useTooltip(
-      t("shot-generator.toolbar.impact.tooltip.title", "Add bullet impact"),
-      t("shot-generator.toolbar.impact.tooltip.description", "Click, then click a wall, object or the floor: hole, splinters, muzzle-bright flash and a dust cloud thrown out of the surface. Follows the timeline. Esc cancels."),
-      null, "bottom center")
-    const vrTooltipEvents = useTooltip(t("shot-generator.toolbar.open-in-vr.tooltip.title"), t("shot-generator.toolbar.open-in-vr.tooltip.description"), null, "bottom center")
-
-    const saveTooltipEvents = useTooltip(t("shot-generator.toolbar.save-to-board.tooltip.title"), t("shot-generator.toolbar.save-to-board.tooltip.description"), "CommandOrControl+S", "bottom center")
+    // Tooltips (components/Tip): title, shortcut if any, one sentence
+    const cameraTip = tipProps(t("shot-generator.toolbar.camera.tooltip.title"), 'Adds a camera at the view position, looking at the scene.', null, 'camera')
+    const characterTip = tipProps(t("shot-generator.toolbar.character.tooltip.title"), 'Adds a character; change the pose by dragging the control points.', null, 'character')
+    const objectTip = tipProps(t("shot-generator.toolbar.object.tooltip.title"), 'Adds a box you can swap for any model in the Inspector.', null, 'object')
+    const lightTip = tipProps(t("shot-generator.toolbar.light.tooltip.title"), 'Adds a spot light; aim and soften it in the Inspector.', null, 'light')
+    const imageTip = tipProps(t("shot-generator.toolbar.image.tooltip.title"), 'Adds an image plane for references, posters or matte paintings.', null, 'image')
+    const arrowTip = tipProps(t("shot-generator.toolbar.arrow.tooltip.title", "Add Arrow"), 'Movement arrow for a character, drawn as a 3D ribbon in the scene.', null, 'arrow')
+    const impactTip = tipProps(t("shot-generator.toolbar.impact.tooltip.title", "Add bullet impact"), 'Click, then click a surface to place it. Esc cancels.', null, 'fx')
+    const vrTip = tipProps(t("shot-generator.toolbar.open-in-vr.tooltip.title"), "Starts a local server and shows a link to open this scene in a VR headset's browser on the same network.", null, 'vr')
+    const explorerTip = tipProps(t("shot-generator.toolbar.shot-explorer.title", "Shot Explorer"), 'Shot suggestions for the active camera.', 'Ctrl+J', 'explorer')
+    const LAYOUT_TIPS = {
+      build: 'Free view large on the left, shot image and top view on the right.',
+      shoot: 'Shot image large on the left, top view and free view on the right.',
+      compare: 'All cameras side by side, with the shot image and top view.',
+      monitors: 'Shot image here, the other views for a second monitor.'
+    }
+    const saveTip = tipProps(t("shot-generator.toolbar.save-to-board.tooltip.title"), 'Saves this shot into the current board.', 'Ctrl+S', 'save')
     const panelPrefs = usePanelPrefs()
     // Save target: shot label of the loaded board (e.g. 1B), otherwise the board number
     const boardLabel = board && (board.shot || (board.number != null ? String(board.number) : ''))
-    const insertTooltipEvents = useTooltip(t("shot-generator.toolbar.insert-as-new-board.tooltip.title"), t("shot-generator.toolbar.insert-as-new-board.tooltip.description"), "CommandOrControl+Shift+S", "bottom right")
+    const insertTip = tipProps(t("shot-generator.toolbar.insert-as-new-board.tooltip.title"), 'Adds this shot as a new board after the current one.', 'Ctrl+Shift+S', 'insert')
 
     return (
       <div id="toolbar" key="toolbar">
@@ -317,37 +316,32 @@ const Toolbar = connect(
           <span className="toolbar__add-label">Add</span>
           <a href="#"
              onClick={preventDefault(onCreateCameraClick)}
-             {...cameraTooltipEvents}>
+             {...cameraTip}>
             <LineIcon name="camera"/>
             <span>{t("shot-generator.toolbar.camera.title")}</span>
           </a>
           <a href="#"
              onClick={preventDefault(onCreateCharacterClick)}
-             {...characterTooltipEvents}>
+             {...characterTip}>
             <LineIcon name="character"/>
             <span>{t("shot-generator.toolbar.character.title")}</span>
           </a>
           <a href="#"
              onClick={preventDefault(onCreateObjectClick)}
-             {...objectTooltipEvents}>
+             {...objectTip}>
             <LineIcon name="object"/>
             <span>{t("shot-generator.toolbar.object.title")}</span>
           </a>
           <a href="#"
              onClick={preventDefault(onCreateLightClick)}
-             {...lightTooltipEvents}>
+             {...lightTip}>
             <LineIcon name="light"/>
             <span>{t("shot-generator.toolbar.light.title")}</span>
           </a>
-          <a href="#"
-             onClick={preventDefault(onCreateVolumeClick)}
-             {...volumeTooltipEvents}>
-            <LineIcon name="volume"/>
-            <span>{t("shot-generator.toolbar.volume.title")}</span>
-          </a>
+          {/* Volume (rain/fog) moved to World › Atmosphere › Weather */}
           <a href="#"
              onClick={preventDefault(onCreateImageClick)}
-             {...imageTooltipEvents}>
+             {...imageTip}>
             <LineIcon name="image"/>
             <span>{t("shot-generator.toolbar.image.title")}</span>
           </a>
@@ -356,7 +350,7 @@ const Toolbar = connect(
                id="toolbar-add-arrow"
                className={arrowMenuOpen ? 'active' : null}
                onClick={preventDefault(() => setArrowMenuOpen(!arrowMenuOpen))}
-               {...arrowTooltipEvents}>
+               {...arrowTip}>
               <LineIcon name="arrow"/>
               <span>{t("shot-generator.toolbar.arrow.title", "Arrow")} ▾</span>
             </a>
@@ -385,48 +379,50 @@ const Toolbar = connect(
              id="toolbar-add-impact"
              className={fxPlacing ? 'active' : null}
              onClick={preventDefault(onCreateImpactClick)}
-             {...impactTooltipEvents}>
+             {...impactTip}>
             <LineIcon name="fx"/>
             <span>{fxPlacing ? t("shot-generator.toolbar.impact.placing", "Click a surface…") : t("shot-generator.toolbar.impact.title", "Bullet impact")}</span>
           </a>}
           {/* Set library: now a tab of the left column (ElementsPanel) */}
         </div>
-        <div className="toolbar__layout row">
-          <span className="toolbar__layout-label">Layout</span>
-          { LAYOUT_ORDER.map(name => (
-            <a href="#" key={name} data-layout={name}
-               className={panelPrefs.layout === name ? 'active' : null}
-               onClick={preventDefault(() => setLayout(name))}>{LAYOUTS[name].label}</a>
-          )) }
-        </div>
         <div className="toolbar__board-actions row">
           <a href="#"
             id="toolbar-shot-explorer"
             className="toolbar-shot-explorer"
-            title={t("shot-generator.toolbar.shot-explorer.tooltip", "Shot suggestions for the active camera (Ctrl+J)")}
+            {...explorerTip}
             onClick={ e => { e.preventDefault(); window.dispatchEvent(new Event('sg:toggle-shot-explorer')) } }>
-            <LineIcon name="explorer"/><span>{t("shot-generator.toolbar.shot-explorer.title", "Shot Explorer")}</span><kbd className="toolbar__kbd">Ctrl+J</kbd>
+            <LineIcon name="explorer"/><span>{t("shot-generator.toolbar.shot-explorer.title", "Shot Explorer")}</span>
           </a>
           <a href="#"
             className={VRStatusClassname}
             onClick={ onVRClick }
-            {...vrTooltipEvents}>
+            {...vrTip}>
             <LineIcon name="vr"/>
             <span>{t("shot-generator.toolbar.open-in-vr.title")}</span>
           </a>
         </div>
+        <span className="toolbar__sep"/>
+        <div className="toolbar__layout row" role="group" aria-label="Layout">
+          { LAYOUT_ORDER.map(name => (
+            <a href="#" key={name} data-layout={name}
+               className={panelPrefs.layout === name ? 'active' : null}
+               {...tipProps('Layout: ' + LAYOUTS[name].label, LAYOUT_TIPS[name], null, name === 'monitors' ? 'monitors' : 'layout')}
+               onClick={preventDefault(() => setLayout(name))}>{LAYOUTS[name].label}</a>
+          )) }
+        </div>
+        <span className="toolbar__sep"/>
         <div className="toolbar__save row">
           <a href="#"
             className="toolbar__insert"
             onClick={preventDefault(onInsertNewBoardClick)}
-            {...insertTooltipEvents}>
+            {...insertTip}>
             <LineIcon name="insert"/>
             <span>{t("shot-generator.toolbar.insert-as-new-board.title")}</span>
           </a>
           <a href="#"
             className="toolbar__save-primary"
             onClick={preventDefault(onSaveToBoardClick)}
-            {...saveTooltipEvents}>
+            {...saveTip}>
             <LineIcon name="save"/>
             <span>{t("shot-generator.toolbar.save-to-board.title")}{boardLabel ? ' ' + boardLabel : ''}</span>
           </a>
