@@ -1,13 +1,14 @@
 import React, { useEffect, useRef, useCallback } from 'react'
 import { connect } from 'react-redux'
 import Guides from '../../../window/guides'
+import { getSceneObjects, getActiveCamera } from '../../../shared/reducers/shot-generator'
+import { guidesOf } from '../../utils/cameraGuides'
 
 const GuidesView = connect(
+  // fork: guides of the active camera (camera.guides), not the global workspace setting
   state => ({
     visible: state.mainViewCamera === 'live',
-    center: state.workspace.guides.center,
-    thirds: state.workspace.guides.thirds,
-    eyeline: state.workspace.guides.eyeline
+    ...guidesOf(getSceneObjects(state)[getActiveCamera(state)])
   })
 )
 (({ dimensions, visible, center, thirds, eyeline }) => {

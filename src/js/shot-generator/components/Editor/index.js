@@ -42,7 +42,6 @@ import MultiSelectionInspector from '../MultiSelectionInspector'
 import BoardInspector from '../BoardInspector'
 import MoveTemplates from '../MoveTemplates'
 import { useMovePanel } from '../../utils/keyframeView'
-import GuidesInspector from '../GuidesInspector'
 import GuidesView from '../GuidesView'
 import PanelSystem from '../PanelSystem'
 import ShotHud, { HUD_HEIGHT } from '../ShotHud'
@@ -440,7 +439,6 @@ const Editor = React.memo(({
                     { t("shot-generator.shot-explorer.open", "Shot Explorer – shot suggestions") }
                   </a>
                   <CamerasInspector/>
-                  { selections.length > 0 && !(selections.length === 1 && sceneObjects[selections[0]] && sceneObjects[selections[0]].type === 'camera') && <GuidesInspector/> /* without a selection, Guides is in the World inspector */ }
                 </div>
               </div> }
             </div>

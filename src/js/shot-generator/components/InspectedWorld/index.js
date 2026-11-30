@@ -7,7 +7,6 @@ import path from 'path'
 import HelpButton from './../HelpButton'
 import Checkbox from './../Checkbox'
 import FileInput from './../FileInput'
-import GuidesInspector from './../GuidesInspector'
 import { InspHead, Section, Fold } from './../InspectorKit'
 
 import {NumberSlider, formatters, transforms, textFormatters, textConstraints} from './../NumberSlider'
@@ -77,7 +76,6 @@ const InspectedWorld = React.memo(({updateObject, updateWorld, updateWorldRoom, 
       </span>
   ), [])
 
-  const guideNames = [guides.center && 'Center', guides.thirds && 'Thirds', guides.eyeline && 'Eyeline'].filter(Boolean)
   const m = v => (typeof v === 'number' ? v.toFixed(1) : v)
 
   return (
@@ -167,10 +165,7 @@ const InspectedWorld = React.memo(({updateObject, updateWorld, updateWorldRoom, 
           <Checkbox label={t("shot-generator.inspector.common.visible")} checked={world.fog.visible} onClick={setFogVisible}/>
           <NumberSlider label={t("shot-generator.inspector.common.distance")} value={world.fog.far} min={10} max={500} step={1} onSetValue={setFogDistance}/>
         </Fold>
-
-        <Fold title="Guides" value={guideNames.length ? guideNames.join(', ') : 'Off'}>
-          <GuidesInspector/>
-        </Fold>
+        {/* Guides moved to the camera inspector (per camera) */}
       </div>
   )
 })
@@ -179,7 +174,6 @@ const getWorldM = deepEqualSelector([getWorld], world => world)
 
 const mapStateToProps = (state) => ({
   world: getWorldM(state),
-  guides: state.workspace.guides,
   storyboarderFilePath: state.meta.storyboarderFilePath
 })
 

@@ -25,6 +25,7 @@ import { useTranslation } from 'react-i18next'
 import deepEqualSelector from '../../../utils/deepEqualSelector'
 import HintChip from '../ShotHint'
 import GuidesInspector from '../GuidesInspector'
+import { guideNamesOf } from '../../utils/cameraGuides'
 import { MODES, setShotHintsMode, useShotHintsMode } from '../../utils/shotHints'
 import LineIcon from '../LineIcon'
 import { FoldRow } from '../InspectorKit'
@@ -171,7 +172,6 @@ const CameraPanelInspector = connect(
       characters: characterListSelector(state),
       shotNumber: state.board && state.board.shot,
       shotLength: shotLengthOf(state.board),
-      guides: state.workspace.guides,
     }),
     {
       updateObject,
@@ -191,7 +191,6 @@ const CameraPanelInspector = connect(
       characters,
       shotNumber,
       shotLength,
-      guides,
     }) => {
     if (!activeCamera) return <div className="camera-inspector-v2"/>
 
@@ -335,7 +334,7 @@ const CameraPanelInspector = connect(
     const needsTwo = characters.length < 2
     const TWO_REASON = 'Needs two characters in the scene.'
     const camName = activeCamera.name || activeCamera.displayName || 'Camera'
-    const guideNames = [guides.center && 'Center', guides.thirds && 'Thirds', guides.eyeline && 'Eyeline'].filter(Boolean)
+    const guideNames = guideNamesOf(activeCamera)
 
     // Hover preview: what would happen if this chip were clicked now (without dispatch). text(r) -> "Preview: Camera 2 on Jonah"
     const previewFor = (values, label) => () => ({
