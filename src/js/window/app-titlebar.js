@@ -137,7 +137,7 @@ const mount = ({ kind } = {}) => {
 // doc: the document to put it in (a pop-out from window.open shares this JS context);
 // title: fixed text, otherwise the title of this window. Stateless, so one context can
 // mount it into several documents.
-const mountPlain = ({ kind, doc = document, title } = {}) => {
+const mountPlain = ({ kind, doc = document, title, closeButton = false } = {}) => {
   if (!isEnabled() || doc.getElementById('app-titlebar')) return null
   const body = doc.body
   body.classList.add('has-app-titlebar', 'has-app-titlebar--plain')
@@ -148,6 +148,16 @@ const mountPlain = ({ kind, doc = document, title } = {}) => {
   const t = doc.createElement('div')
   t.className = 'app-titlebar__title'
   el.appendChild(t)
+  if (closeButton) {
+    // window without native buttons (fixedDialogOptions): own close button at the right edge
+    el.classList.add('app-titlebar--own-close')
+    const c = doc.createElement('button')
+    c.className = 'app-titlebar__close'
+    c.title = 'Close'
+    c.innerHTML = '<svg width="10" height="10" viewBox="0 0 10 10"><path d="M0.5 0.5L9.5 9.5M9.5 0.5L0.5 9.5" stroke="currentColor" stroke-width="1"/></svg>'
+    c.addEventListener('click', () => (doc.defaultView || window).close())
+    el.appendChild(c)
+  }
   body.insertBefore(el, body.firstChild)
   const refresh = () => {
     let text = title

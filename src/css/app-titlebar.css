@@ -68,6 +68,21 @@ body.has-app-titlebar--shot-generator > #main { min-height: 0; max-height: calc(
 
 /* ---- Side windows: bar without menu, title left like a Windows caption ---- */
 .app-titlebar--plain { padding-left: 12px; }
+.app-titlebar--own-close { padding-right: 0; }
+.app-titlebar--own-close .app-titlebar__title { flex: 1; }
+.app-titlebar__close {
+  -webkit-app-region: no-drag;
+  flex: none;
+  width: 46px;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--text-2, #c4c4c4);
+  display: flex; align-items: center; justify-content: center;
+  outline: none;
+}
+.app-titlebar__close:hover { background: #c42b1c; color: #fff; }
+.app-titlebar__close svg { flex: none; width: 10px; height: 10px; }
 .app-titlebar--plain .app-titlebar__title { text-align: left; padding: 0; font-size: 12px; color: var(--text-2, #c4c4c4); }
 
 /* Preferences: body is a flex column already */

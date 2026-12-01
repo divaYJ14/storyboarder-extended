@@ -23,6 +23,11 @@ const windowOptions = () => enabled
 // everywhere else whatever the window had before (fallback = its old frame options)
 const dialogOptions = (fallback = {}) => enabled ? windowOptions() : fallback
 
+// Fixed-size dialog (Print): no native window buttons at all. Electron 18 draws the overlay
+// maximize button even with maximizable:false and it does nothing there, so the HTML bar
+// draws its own close button instead (mountPlain({ closeButton: true })).
+const fixedDialogOptions = (fallback = {}) => enabled ? { titleBarStyle: 'hidden' } : fallback
+
 const cleanLabel = label => String(label || '').replace(/&(.)/g, '$1')
 
 // The application menu is global and menu.js swaps it whenever a window gets focus. Each
@@ -164,4 +169,4 @@ const install = () => {
   })
 }
 
-module.exports = { enabled, HEIGHT, windowOptions, dialogOptions, install, notifyChanged }
+module.exports = { enabled, HEIGHT, windowOptions, dialogOptions, fixedDialogOptions, install, notifyChanged }

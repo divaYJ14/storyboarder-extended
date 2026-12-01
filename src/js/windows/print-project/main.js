@@ -26,7 +26,9 @@ const show = async ({ parent }) => {
     resizable: false,
 
     modal: true,
-    ...require('../../main/app-titlebar').dialogOptions(),
+    maximizable: false,
+    minimizable: false,
+    ...require('../../main/app-titlebar').fixedDialogOptions(),
 
     webPreferences: {
       nodeIntegration: true,
