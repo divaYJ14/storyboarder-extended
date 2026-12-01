@@ -106,8 +106,13 @@ const load = () => {
     // log.info("READING FROM DISK")
     prefs = verify(JSON.parse(fs.readFileSync(prefFile)))
   } catch (e) {
-    log.error('Could not read prefs. Loading defaults.')
-    log.error(e)
+    if (e && e.code === 'ENOENT') {
+      // fresh profile: no pref.json yet, that is not an error
+      log.info('No prefs yet (fresh profile). Loading defaults.')
+    } else {
+      log.error('Could not read prefs. Loading defaults.')
+      log.error(e)
+    }
     prefs = defaultPrefs
     try {
       savePrefs(prefs)

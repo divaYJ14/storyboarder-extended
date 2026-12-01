@@ -1419,7 +1419,8 @@ let loadStoryboarderWindow = (filename, scriptData, locations, characters, board
   })
 
   mainWindow.once('closed', event => {
-    if (welcomeWindow) {
+    // on app exit the welcome window can already be destroyed
+    if (welcomeWindow && !welcomeWindow.isDestroyed()) {
       ipcMain.removeListener('errorInWindow', onErrorInWindow)
       welcomeWindow.webContents.send('updateRecentDocuments')
       // when old workspace is closed,
