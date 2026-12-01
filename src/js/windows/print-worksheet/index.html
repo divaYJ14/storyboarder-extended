@@ -5,6 +5,7 @@
     <link rel="stylesheet" href="../../../css/fonts.css">
     <link rel="stylesheet" href="../../../css/worksheet.css">
     <link rel="stylesheet" href="../../../css/spinkit.css">
+    <link rel="stylesheet" href="../../../css/app-titlebar.css">
     <title>Print Worksheet</title>
   </head>
   <body>
@@ -118,6 +119,7 @@
 
   </body>
   <script>
+    require('../../window/app-titlebar').mountPlain({ kind: 'worksheet' })
     require('./window')
   </script>
 </html>

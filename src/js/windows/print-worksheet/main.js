@@ -24,7 +24,7 @@ const show = async ({ parent }) => {
     center: true,
     resizable: true,
 
-    frame: false,
+    ...require('../../main/app-titlebar').dialogOptions({ frame: false }),
     modal: true,
 
     webPreferences: {

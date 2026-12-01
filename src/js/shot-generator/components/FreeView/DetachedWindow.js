@@ -48,6 +48,8 @@ const DetachedWindow = ({ name, title, storageKey, onClose, children }) => {
     doc.head.appendChild(base)
     document.querySelectorAll('link[rel="stylesheet"], style').forEach(n => doc.head.appendChild(n.cloneNode(true)))
     doc.body.className = 'detached-window'
+    // Windows: same slim app title bar as the other windows (no menu), see app-titlebar.js
+    try { require('../../../window/app-titlebar').mountPlain({ kind: 'detached', doc, title }) } catch (e) {}
     const root = doc.createElement('div')
     root.className = 'detached-root'
     doc.body.appendChild(root)

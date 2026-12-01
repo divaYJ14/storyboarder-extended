@@ -4,7 +4,9 @@
 // menu: the renderer asks for the top-level labels and opens the native submenu as a popup,
 // so every item, check state and accelerator keeps working unchanged.
 // macOS/Linux keep their native bar (hiddenInset / normal frame).
-const { ipcMain, Menu, BrowserWindow } = require('electron')
+const { ipcMain, Menu, BrowserWindow, globalShortcut } = require('electron')
+// screen only after app ready (its getter throws earlier)
+const cursor = () => require('electron').screen.getCursorScreenPoint()
 
 // STORYBOARDER_NATIVE_TITLEBAR=1 brings back the classic Windows caption + menu bar (fallback/debug)
 const enabled = process.platform === 'win32' && !process.env.STORYBOARDER_NATIVE_TITLEBAR
@@ -16,6 +18,10 @@ const SYMBOL = '#c4c4c4'  // --text-2
 const windowOptions = () => enabled
   ? { titleBarStyle: 'hidden', titleBarOverlay: { color: COLOR, symbolColor: SYMBOL, height: HEIGHT } }
   : (process.platform === 'darwin' ? { titleBarStyle: 'hiddenInset' } : {})
+
+// Side windows (Preferences, Welcome, Print, Shot Generator pop-outs): same slim bar on Windows,
+// everywhere else whatever the window had before (fallback = its old frame options)
+const dialogOptions = (fallback = {}) => enabled ? windowOptions() : fallback
 
 const cleanLabel = label => String(label || '').replace(/&(.)/g, '$1')
 
@@ -49,6 +55,92 @@ const notifyChanged = template => {
   }
 }
 
+// ---- Open a top-level menu as native popup, with menu-bar style switching ----
+// While a native popup runs its own message loop the page gets no mouse or key events, so the
+// switching to the neighbour menu happens here in main:
+// - mouse: the cursor position is polled while the popup is open; when it MOVES onto another
+//   menu name (rects sent by the renderer), the popup is closed and the other one opened
+// - Left/Right: registered as global shortcuts only while one of our popups is open. Only for
+//   menus without nested submenus (Left/Right would otherwise lose their submenu meaning);
+//   on Windows none of the top-level menus has one.
+const ARROW_KEYS = { Left: -1, Right: 1 }
+const HOVER_POLL_MS = 40
+
+const openPopup = (sender, index, rects) => {
+  if (!sender || sender.isDestroyed()) return
+  const menu = menuFor(sender)
+  const item = menu && menu.items[index]
+  const win = BrowserWindow.fromWebContents(sender)
+  const rect = rects.find(r => r.index === index)
+  if (!item || !item.submenu || !win || !rect) {
+    sender.send('app-titlebar:closed', index)
+    return
+  }
+  const zoom = sender.getZoomFactor() || 1
+  const state = { pending: null, keys: [], timer: null }
+
+  const switchTo = next => {
+    if (state.pending != null || next === index) return
+    state.pending = next
+    item.submenu.closePopup(win)
+  }
+  const order = rects.filter(r => r.enabled)
+  const step = dir => () => {
+    const at = order.findIndex(r => r.index === index)
+    if (at < 0 || order.length < 2) return
+    switchTo(order[(at + dir + order.length) % order.length].index)
+  }
+  const releaseKeys = () => {
+    for (const key of state.keys) { try { globalShortcut.unregister(key) } catch (e) {} }
+    state.keys = []
+  }
+  // global shortcuts are system-wide: as soon as the window loses focus, give Left/Right back
+  win.once('blur', releaseKeys)
+  const stop = () => {
+    clearInterval(state.timer)
+    releaseKeys()
+    if (!win.isDestroyed()) win.removeListener('blur', releaseKeys)
+  }
+
+  // hover: only react to a real movement, so a key switch is not undone by a resting cursor
+  let last = cursor()
+  state.timer = setInterval(() => {
+    if (win.isDestroyed()) return stop()
+    const p = cursor()
+    if (p.x === last.x && p.y === last.y) return
+    last = p
+    const origin = win.getContentBounds()
+    const x = (p.x - origin.x) / zoom
+    const y = (p.y - origin.y) / zoom
+    const hit = rects.find(r => r.enabled && x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h)
+    if (hit) switchTo(hit.index)
+  }, HOVER_POLL_MS)
+
+  if (win.isFocused() && !item.submenu.items.some(i => i.submenu && i.visible !== false)) {
+    for (const [key, dir] of Object.entries(ARROW_KEYS)) {
+      try { if (globalShortcut.register(key, step(dir))) state.keys.push(key) } catch (e) {}
+    }
+  }
+
+  sender.send('app-titlebar:opened', index)
+  item.submenu.popup({
+    window: win,
+    x: Math.round(rect.x * zoom),
+    y: Math.round((rect.y + rect.h) * zoom),
+    callback: () => {
+      stop()
+      if (sender.isDestroyed()) return
+      if (state.pending != null && !win.isDestroyed()) {
+        const next = state.pending
+        // let the closing popup's loop unwind before the next one starts
+        setTimeout(() => openPopup(sender, next, rects), 0)
+        return
+      }
+      sender.send('app-titlebar:closed', index)
+    }
+  })
+}
+
 let installed = false
 const install = () => {
   if (installed) return
@@ -64,23 +156,7 @@ const install = () => {
   })
   ipcMain.on('app-titlebar:items', event => { event.returnValue = topItems(menuFor(event.sender)) })
 
-  ipcMain.on('app-titlebar:popup', (event, { index, x, y }) => {
-    const menu = menuFor(event.sender)
-    const item = menu && menu.items[index]
-    const win = BrowserWindow.fromWebContents(event.sender)
-    if (!item || !item.submenu || !win) {
-      event.sender.send('app-titlebar:closed', index)
-      return
-    }
-    item.submenu.popup({
-      window: win,
-      x: Math.round(x),
-      y: Math.round(y),
-      callback: () => {
-        if (!event.sender.isDestroyed()) event.sender.send('app-titlebar:closed', index)
-      }
-    })
-  })
+  ipcMain.on('app-titlebar:popup', (event, { index, rects }) => openPopup(event.sender, index, rects || []))
 
   ipcMain.on('app-titlebar:title', event => {
     const win = BrowserWindow.fromWebContents(event.sender)
@@ -88,4 +164,4 @@ const install = () => {
   })
 }
 
-module.exports = { enabled, HEIGHT, windowOptions, install, notifyChanged }
+module.exports = { enabled, HEIGHT, windowOptions, dialogOptions, install, notifyChanged }

@@ -65,3 +65,30 @@ body.has-app-titlebar--main > #drag-handle { display: none; }
 
 /* ---- Shot Generator: body is a flex column, #main takes the rest ---- */
 body.has-app-titlebar--shot-generator > #main { min-height: 0; max-height: calc(100vh - 32px); }
+
+/* ---- Side windows: bar without menu, title left like a Windows caption ---- */
+.app-titlebar--plain { padding-left: 12px; }
+.app-titlebar--plain .app-titlebar__title { text-align: left; padding: 0; font-size: 12px; color: var(--text-2, #c4c4c4); }
+
+/* Preferences: body is a flex column already */
+body.has-app-titlebar--preferences > #app-titlebar { flex: none; }
+
+/* Welcome: grid below the bar; the window buttons replace the own close button */
+body.has-app-titlebar--welcome .win { height: calc(100vh - 32px); }
+body.has-app-titlebar--welcome #close-button { display: none; }
+body.has-app-titlebar--welcome .rail { padding-top: 16px; }
+
+/* Print project: body becomes a column, the editor takes the rest */
+body.has-app-titlebar--print { display: flex; flex-direction: column; }
+body.has-app-titlebar--print > .container { flex: 1; min-height: 0; height: auto; }
+
+/* Print worksheet: body is a flex row, the bar sits above it */
+body.has-app-titlebar--worksheet { flex-direction: column; height: 100vh; }
+body.has-app-titlebar--worksheet #print-container { height: calc(100vh - 32px); }
+body.has-app-titlebar--worksheet #preview-pane-content { max-height: calc(100vh - 32px); }
+body.has-app-titlebar--worksheet #drag-handle,
+body.has-app-titlebar--worksheet #close-button { display: none; }
+body.has-app-titlebar--worksheet #config-title { margin-top: 20px; }
+
+/* Shot Generator pop-out view: the view starts below the bar */
+body.has-app-titlebar--detached > .detached-root { top: 32px; }

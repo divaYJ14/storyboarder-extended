@@ -89,7 +89,7 @@ const show = async (onComplete) => {
   // Side view in its own window (window.open in the renderer, same JS context): no menu bar
   win.webContents.setWindowOpenHandler(() => ({
     action: 'allow',
-    overrideBrowserWindowOptions: { autoHideMenuBar: true, backgroundColor: '#111114' }
+    overrideBrowserWindowOptions: { autoHideMenuBar: true, backgroundColor: '#111114', ...require('../../main/app-titlebar').dialogOptions() }
   }))
 
   // via https://github.com/electron/electron/blob/master/docs/api/web-contents.md#event-will-prevent-unload

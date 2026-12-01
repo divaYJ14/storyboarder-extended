@@ -546,7 +546,7 @@ let openWelcomeWindow = () => {
     center: true,
     show: false,
     resizable: true,
-    frame: false,
+    ...appTitlebar.dialogOptions({ frame: false }),
     backgroundColor: '#1f1f1f',
     webPreferences: {
       webSecurity: false,

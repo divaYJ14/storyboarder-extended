@@ -19,6 +19,7 @@ module.exports = () => {
       center: true,
       title: 'Preferences',
       autoHideMenuBar: true,
+      ...require('../../main/app-titlebar').dialogOptions(),
       backgroundColor: '#2a2a2a',
       webPreferences: {
         devTools: true,

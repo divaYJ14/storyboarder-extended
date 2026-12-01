@@ -17,11 +17,20 @@ const isEnabled = kind => {
   try { return ipcRenderer.sendSync('app-titlebar:enabled', kind) === true } catch (e) { return false }
 }
 
-const openMenu = (index, button) => {
-  const r = button.getBoundingClientRect()
+const markOpen = index => {
   openIndex = index
-  for (const b of menuEl.children) b.classList.toggle('is-open', b === button)
-  ipcRenderer.send('app-titlebar:popup', { index, x: r.left, y: r.bottom })
+  for (const b of menuEl.children) b.classList.toggle('is-open', Number(b.dataset.index) === index)
+}
+
+// main opens the popup below the button and switches to a neighbour (hover, Left/Right)
+// on its own, so it gets the positions of all names
+const openMenu = (index, button) => {
+  markOpen(index)
+  const rects = [...menuEl.children].map(b => {
+    const r = b.getBoundingClientRect()
+    return { index: Number(b.dataset.index), enabled: !b.disabled, x: r.left, y: r.top, w: r.width, h: r.height }
+  })
+  ipcRenderer.send('app-titlebar:popup', { index, rects })
 }
 
 const render = () => {
@@ -107,6 +116,7 @@ const mount = ({ kind } = {}) => {
   document.body.insertBefore(bar, document.body.firstChild)
 
   ipcRenderer.on('app-titlebar:changed', () => { render(); refreshTitle() })
+  ipcRenderer.on('app-titlebar:opened', (event, index) => markOpen(index))
   ipcRenderer.on('app-titlebar:closed', (event, index) => {
     closedIndex = index
     closedAt = Date.now()
@@ -122,4 +132,31 @@ const mount = ({ kind } = {}) => {
   return bar
 }
 
-module.exports = { mount, refreshTitle }
+// Slim bar without menu for side windows (Preferences, Welcome, Print, Shot Generator pop-outs):
+// only the title and the drag area, window buttons come from titleBarOverlay.
+// doc: the document to put it in (a pop-out from window.open shares this JS context);
+// title: fixed text, otherwise the title of this window. Stateless, so one context can
+// mount it into several documents.
+const mountPlain = ({ kind, doc = document, title } = {}) => {
+  if (!isEnabled() || doc.getElementById('app-titlebar')) return null
+  const body = doc.body
+  body.classList.add('has-app-titlebar', 'has-app-titlebar--plain')
+  if (kind) body.classList.add('has-app-titlebar--' + kind)
+  const el = doc.createElement('div')
+  el.id = 'app-titlebar'
+  el.className = 'app-titlebar app-titlebar--plain'
+  const t = doc.createElement('div')
+  t.className = 'app-titlebar__title'
+  el.appendChild(t)
+  body.insertBefore(el, body.firstChild)
+  const refresh = () => {
+    let text = title
+    if (!text && doc === document) { try { text = ipcRenderer.sendSync('app-titlebar:title') } catch (e) {} }
+    t.textContent = text || doc.title || ''
+  }
+  refresh()
+  if (doc === document) window.addEventListener('focus', refresh)
+  return el
+}
+
+module.exports = { mount, mountPlain, refreshTitle }

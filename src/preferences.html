@@ -6,6 +6,7 @@
     <link rel="stylesheet" href="./css/dialog.css">
     <link rel="stylesheet" href="./css/fonts.css">
     <link rel="stylesheet" href="./css/preferences-window.css">
+    <link rel="stylesheet" href="./css/app-titlebar.css">
     <title>Preferences</title>
   </head>
   <body class="pf">
@@ -17,6 +18,7 @@
       <nav class="pf__cats" id="pf-cats"></nav>
       <section class="pf__body" id="pf-body"></section>
     </div>
+    <script>require('./js/window/app-titlebar').mountPlain({ kind: 'preferences' })</script>
     <script src="./js/windows/preferences/editor.js"></script>
   </body>
 </html>

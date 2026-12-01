@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="./css/dialog.css">
     <link rel="stylesheet" href="./css/blocks.css">
     <link rel="stylesheet" href="./css/welcome.css">
+    <link rel="stylesheet" href="./css/app-titlebar.css">
     <title>Welcome – Storyboarder Extended</title>
   </head>
   <body>
@@ -50,6 +51,7 @@
     </div>
   </body>
   <script>
+    require('./js/window/app-titlebar').mountPlain({ kind: 'welcome' })
     require('./js/window/welcome-window')
   </script>
 </html>
