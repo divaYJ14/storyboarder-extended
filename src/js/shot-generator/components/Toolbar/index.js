@@ -25,6 +25,7 @@ import { useTranslation } from 'react-i18next'
 import { useInsertImage } from '../../hooks/use-insert-image'
 import { LAYOUTS, LAYOUT_ORDER, usePanelPrefs, setLayout } from '../../utils/panelLayout'
 import { startFxPlacement, cancelFxPlacement, useFxPlacing } from '../../utils/fxPlacement'
+import { startPlacement, cancelPlacement, usePlacing, canPlace } from '../../utils/placement'
 // Bullet impact is hidden from the add bar for now; flip to bring the button back
 const SHOW_IMPACT_BUTTON = false
 import { getSceneTime } from '../../utils/keyframeView'
@@ -107,10 +108,11 @@ const Toolbar = connect(
       [room]
     )
 
-    const initializeImage = (id, imagePath = "") => {
+    // at: { x, y, rotation } from the placement preview click; without it (paste/drop) in front of the camera
+    const initializeImage = (id, imagePath = "", at = null) => {
       initCamera()
       undoGroupStart()
-      createImage(id, camera.current, room.visible && roomObject3d, imagePath)
+      createImage(id, camera.current, room.visible && roomObject3d, imagePath, at)
       selectObject(id)
       undoGroupEnd()
     }
@@ -145,43 +147,58 @@ const Toolbar = connect(
       camera.current.updateMatrixWorld(true)
     }
 
-    const onCreateCameraClick = () => {
+    // Placement preview (utils/placement): an add button arms the mode, a ghost follows the mouse and the
+    // next click places the object there (one undo step). Same button again cancels. Without a view that
+    // can take the click (swapped views) it adds in front of the camera right away, as before.
+    const placing = usePlacing()
+    const arm = (kind, label, add, preset = null) => {
+      if (placing === kind && (kind !== 'arrow' || preset === null)) { cancelPlacement(); return }
+      if (!canPlace()) { add(null); return }
+      startPlacement({ kind, label, preset, onPlace: at => add(at) })
+    }
+    const placingClass = kind => placing === kind ? 'is-placing' : null
+
+    const addCamera = (at = null) => {
       let id = THREE.Math.generateUUID()
 
       initCamera()
       undoGroupStart()
-      createCamera(id, cameraState, camera.current)
+      createCamera(id, cameraState, camera.current, at)
       selectObject(id)
       setActiveCamera(id)
       undoGroupEnd()
     }
+    const onCreateCameraClick = () => arm('camera', 'Camera', addCamera)
 
-    const onCreateObjectClick = () => {
+    const addObject = (at = null) => {
       let id = THREE.Math.generateUUID()
       initCamera()
       undoGroupStart()
-      createModelObject(id, camera.current, room.visible && roomObject3d)
+      createModelObject(id, camera.current, room.visible && roomObject3d, at)
       selectObject(id)
       undoGroupEnd()
     }
+    const onCreateObjectClick = () => arm('object', 'Box', addObject)
 
-    const onCreateCharacterClick = () => {
+    const addCharacter = (at = null) => {
       let id = THREE.Math.generateUUID()
       initCamera()
       undoGroupStart()
-      createCharacter(id, camera.current, room.visible && roomObject3d)
+      createCharacter(id, camera.current, room.visible && roomObject3d, at)
       selectObject(id)
       undoGroupEnd()
     }
+    const onCreateCharacterClick = () => arm('character', 'Character', addCharacter)
 
-    const onCreateLightClick = () => {
+    const addLight = (at = null) => {
       let id = THREE.Math.generateUUID()
       initCamera()
       undoGroupStart()
-      createLight(id, camera.current, room.visible && roomObject3d)
+      createLight(id, camera.current, room.visible && roomObject3d, at)
       selectObject(id)
       undoGroupEnd()
     }
+    const onCreateLightClick = () => arm('light', 'Light', addLight)
 
     const onCreateVolumeClick = () => {
       let id = THREE.Math.generateUUID()
@@ -192,10 +209,7 @@ const Toolbar = connect(
       undoGroupEnd()
     }
 
-    const onCreateImageClick = () => {
-      let id = THREE.Math.generateUUID()
-      initializeImage(id)
-    }
+    const onCreateImageClick = () => arm('image', 'Image', at => initializeImage(THREE.Math.generateUUID(), "", at))
 
     const [arrowMenuOpen, setArrowMenuOpen] = useState(false)
     useEffect(() => {
@@ -205,22 +219,27 @@ const Toolbar = connect(
       return () => window.removeEventListener('pointerdown', close)
     }, [arrowMenuOpen])
 
-    const onCreateArrowClick = (presetKey) => {
+    const addArrow = (presetKey, anchor, at = null) => {
       let id = THREE.Math.generateUUID()
-      let anchor = null
       initCamera()
-      // place character arrows at the selected character
+      undoGroupStart()
+      createArrow(id, camera.current, room.visible && roomObject3d, presetKey, anchor, at)
+      selectObject(id)
+      undoGroupEnd()
+    }
+    const onCreateArrowClick = (presetKey) => {
+      let anchor = null
+      // a selected character gets the arrow right away (as before); otherwise preview + click
       withState((dispatch, state) => {
         const sceneObjects = getSceneObjects(state)
         const selected = (state.undoable.present.selections || []).map(sid => sceneObjects[sid]).filter(Boolean)
         const character = selected.find(o => o.type === 'character')
         if (character) anchor = { x: character.x, y: character.y }
       })
-      undoGroupStart()
-      createArrow(id, camera.current, room.visible && roomObject3d, presetKey, anchor)
-      selectObject(id)
-      undoGroupEnd()
       setArrowMenuOpen(false)
+      if (anchor) { if (placing) cancelPlacement(); addArrow(presetKey, anchor); return }
+      const label = (ARROW_PRESETS[presetKey] ? ARROW_PRESETS[presetKey].label : 'Arrow') + ' arrow'
+      arm('arrow', label, at => addArrow(presetKey, null, at), presetKey)
     }
 
 
@@ -289,11 +308,11 @@ const Toolbar = connect(
     const VRStatusClassname = (serverStatus === SERVER_STATUS.CONNECTING) ? 'active' : null
 
     // Tooltips (components/Tip): title, shortcut if any, one sentence
-    const cameraTip = tipProps(t("shot-generator.toolbar.camera.tooltip.title"), 'Adds a camera at the view position, looking at the scene.', null, 'camera')
-    const characterTip = tipProps(t("shot-generator.toolbar.character.tooltip.title"), 'Adds a character; change the pose by dragging the control points.', null, 'character')
-    const objectTip = tipProps(t("shot-generator.toolbar.object.tooltip.title"), 'Adds a box you can swap for any model in the Inspector.', null, 'object')
-    const lightTip = tipProps(t("shot-generator.toolbar.light.tooltip.title"), 'Adds a spot light; aim and soften it in the Inspector.', null, 'light')
-    const imageTip = tipProps(t("shot-generator.toolbar.image.tooltip.title"), 'Adds an image plane for references, posters or matte paintings.', null, 'image')
+    const cameraTip = tipProps(t("shot-generator.toolbar.camera.tooltip.title"), 'Click, then click in a view to place it. Shift places several, Esc cancels.', null, 'camera')
+    const characterTip = tipProps(t("shot-generator.toolbar.character.tooltip.title"), 'Click, then click in a view to place it. Change the pose by dragging the control points.', null, 'character')
+    const objectTip = tipProps(t("shot-generator.toolbar.object.tooltip.title"), 'Click, then click in a view to place a box. Swap it for any model in the Inspector.', null, 'object')
+    const lightTip = tipProps(t("shot-generator.toolbar.light.tooltip.title"), 'Click, then click in a view to place a spot light. Aim and soften it in the Inspector.', null, 'light')
+    const imageTip = tipProps(t("shot-generator.toolbar.image.tooltip.title"), 'Click, then click in a view to place an image plane for references or posters.', null, 'image')
     const arrowTip = tipProps(t("shot-generator.toolbar.arrow.tooltip.title", "Add Arrow"), 'Movement arrow for a character, drawn as a 3D ribbon in the scene.', null, 'arrow')
     const impactTip = tipProps(t("shot-generator.toolbar.impact.tooltip.title", "Add bullet impact"), 'Click, then click a surface to place it. Esc cancels.', null, 'fx')
     const vrTip = tipProps(t("shot-generator.toolbar.open-in-vr.tooltip.title"), "Starts a local server and shows a link to open this scene in a VR headset's browser on the same network.", null, 'vr')
@@ -315,24 +334,28 @@ const Toolbar = connect(
         <div className="toolbar__addition row">
           <span className="toolbar__add-label">Add</span>
           <a href="#"
+             className={placingClass('camera')}
              onClick={preventDefault(onCreateCameraClick)}
              {...cameraTip}>
             <LineIcon name="camera"/>
             <span>{t("shot-generator.toolbar.camera.title")}</span>
           </a>
           <a href="#"
+             className={placingClass('character')}
              onClick={preventDefault(onCreateCharacterClick)}
              {...characterTip}>
             <LineIcon name="character"/>
             <span>{t("shot-generator.toolbar.character.title")}</span>
           </a>
           <a href="#"
+             className={placingClass('object')}
              onClick={preventDefault(onCreateObjectClick)}
              {...objectTip}>
             <LineIcon name="object"/>
             <span>{t("shot-generator.toolbar.object.title")}</span>
           </a>
           <a href="#"
+             className={placingClass('light')}
              onClick={preventDefault(onCreateLightClick)}
              {...lightTip}>
             <LineIcon name="light"/>
@@ -340,6 +363,7 @@ const Toolbar = connect(
           </a>
           {/* Volume (rain/fog) moved to World › Atmosphere › Weather */}
           <a href="#"
+             className={placingClass('image')}
              onClick={preventDefault(onCreateImageClick)}
              {...imageTip}>
             <LineIcon name="image"/>
@@ -348,8 +372,12 @@ const Toolbar = connect(
           <span className="toolbar-arrow-wrap">
             <a href="#"
                id="toolbar-add-arrow"
-               className={arrowMenuOpen ? 'active' : null}
-               onClick={preventDefault(() => setArrowMenuOpen(!arrowMenuOpen))}
+               className={arrowMenuOpen ? 'active' : placingClass('arrow')}
+               onClick={preventDefault(() => {
+                 // while an arrow is being placed, the button cancels instead of opening the menu
+                 if (placing === 'arrow') { cancelPlacement(); return }
+                 setArrowMenuOpen(!arrowMenuOpen)
+               })}
                {...arrowTip}>
               <LineIcon name="arrow"/>
               <span>{t("shot-generator.toolbar.arrow.title", "Arrow")} ▾</span>

@@ -32,6 +32,7 @@ import { withGround } from '../../utils/groundMode'
 import { getAxisLock, subscribeAxisLock, hasNudgeTargets } from '../../utils/axisKeys'
 import { useCompassPref } from '../../utils/compassPref'
 import LineIcon from '../LineIcon'
+import { isPlacing } from '../../utils/placement'
 import { useShowPath, useMovePanel } from '../../utils/keyframeView'
 import { keyframesOf, samplePath, timecode } from '../../../shared/camera-keyframes'
 
@@ -726,6 +727,7 @@ const FreeView = ({ store, sourceData, updateObject, sceneObjects, activeCamera,
     const ours = new Set()
     const onKey = e => {
       if (!hover.current || modeRef.current !== 'free' || e.ctrlKey || e.metaKey || e.altKey) return
+      if (isPlacing()) return // placement preview: R turns the ghost
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable) return
       const k = e.key.toLowerCase()
       const tool = GIZMO_TOOLS.find(t => t.key === k)

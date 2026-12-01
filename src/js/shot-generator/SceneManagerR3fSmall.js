@@ -13,6 +13,7 @@ import IconsComponent from './components/IconsComponent'
 import CameraIcon from './components/Three/Icons/CameraIcon'
 import CameraMoveGhost, { MovePreviewPath } from './components/Three/Icons/CameraMoveGhost'
 import { useMovePanel } from './utils/keyframeView'
+import { useTopViewPlacement } from './utils/placement'
 import useFontLoader from './hooks/use-font-loader'
 import { topViewColors } from './components/IconsComponent/labelLayout'
 import path from 'path'
@@ -122,6 +123,9 @@ const SceneManagerR3fSmall = connect(
       }
       return () => { if (grid.parent) grid.parent.remove(grid) }
     }, [scene])
+
+    // Add bar placement preview: the top view shows a clone of the ghost and takes the click too
+    useTopViewPlacement(renderData ? null : { scene, camera, gl })
 
     useEffect(() => { 
       setSmallCanvasData(camera, scene, gl)

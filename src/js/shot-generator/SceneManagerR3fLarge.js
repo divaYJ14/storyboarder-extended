@@ -38,6 +38,7 @@ import Image from './components/Three/Image'
 import Arrow from './components/Three/Arrow'
 import Impact from './components/Three/Impact'
 import { useFxPlacement } from './utils/fxPlacement'
+import { usePlacement } from './utils/placement'
 import InteractionManager from './components/Three/InteractionManager'
 import SGIkHelper from '../shared/IK/SGIkHelper'
 import SimpleErrorBoundary from './components/SimpleErrorBoundary'
@@ -177,6 +178,8 @@ const SceneManagerR3fLarge = connect(
 
     // "Bullet impact" in the toolbar: next click on a surface places the effect
     useFxPlacement(renderData ? null : { scene, camera, gl })
+    // Add bar: ghost preview, next click places the new object on the floor
+    usePlacement(renderData ? null : { scene, camera, gl })
 
     useEffect(() => {
       let sgIkHelper = SGIkHelper.getInstance()

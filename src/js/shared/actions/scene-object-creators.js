@@ -3,7 +3,11 @@ const { createObject, getDefaultPosePreset } = require('../reducers/shot-generat
 // the 'stand' pose preset used for new characters
 const defaultPosePreset = getDefaultPosePreset()
 
-const generatePositionAndRotation = (camera, room) => {
+// at: optional { x, y, rotation } in Redux coordinates (placement preview click) – replaces the
+// "5 m in front of the camera" default and its random offset
+const generatePositionAndRotation = (camera, room, at = null) => {
+  if (at) return { x: at.x, y: at.y, z: 0, rotation: at.rotation }
+
   let direction = new THREE.Vector3()
   camera.getWorldDirection( direction )
 
@@ -47,15 +51,24 @@ const generatePositionAndRotation = (camera, room) => {
   }
 }
 
-const createCamera = (id, cameraState, camera) => {
+const createCamera = (id, cameraState, camera, at = null) => {
   let { x, y, z } = camera.position
   let rotation = camera.rotation.y
   let tilt = camera.rotation.x
   let roll = camera.rotation.z
 
-  // TODO base on current camera rotation so offset is always left-ward
-  // offset by ~3 feet
-  x -= 0.91
+  if (at) {
+    // placed by click: exactly there, at the active camera's height, level
+    x = at.x
+    z = at.y
+    rotation = at.rotation
+    tilt = 0
+    roll = 0
+  } else {
+    // TODO base on current camera rotation so offset is always left-ward
+    // offset by ~3 feet
+    x -= 0.91
+  }
 
   let object = {
     id,
@@ -70,8 +83,8 @@ const createCamera = (id, cameraState, camera) => {
   return createObject(object)
 }
 
-const createModelObject = (id, camera, room) => {
-  let { x, y, z, rotation } = generatePositionAndRotation(camera, room)
+const createModelObject = (id, camera, room, at = null) => {
+  let { x, y, z, rotation } = generatePositionAndRotation(camera, room, at)
 
   return createObject({
     id,
@@ -90,8 +103,8 @@ const createModelObject = (id, camera, room) => {
   })
 }
 
-const createCharacter = (id, camera, room) => {
-  let { x, y, z, rotation } = generatePositionAndRotation(camera, room)
+const createCharacter = (id, camera, room, at = null) => {
+  let { x, y, z, rotation } = generatePositionAndRotation(camera, room, at)
 
   return createObject({
     id,
@@ -118,8 +131,8 @@ const createCharacter = (id, camera, room) => {
   })
 }
 
-const createLight = (id, camera, room) => {
-  let { x, y, z, rotation } = generatePositionAndRotation(camera, room)
+const createLight = (id, camera, room, at = null) => {
+  let { x, y, z, rotation } = generatePositionAndRotation(camera, room, at)
   return createObject({
     id,
     type: 'light',
@@ -136,8 +149,8 @@ const createLight = (id, camera, room) => {
   })
 }
 
-const createVolume = (id, camera, room) => {
-  let { x, y, z, rotation } = generatePositionAndRotation(camera, room)
+const createVolume = (id, camera, room, at = null) => {
+  let { x, y, z, rotation } = generatePositionAndRotation(camera, room, at)
   return createObject({
     id,
     type: 'volume',
@@ -157,8 +170,8 @@ const createVolume = (id, camera, room) => {
   })
 }
 
-const createImage = (id, camera, room, imagePath = 'placeholder') => {
-  let { x, y, z, rotation } = generatePositionAndRotation(camera, room)
+const createImage = (id, camera, room, imagePath = 'placeholder', at = null) => {
+  let { x, y, z, rotation } = generatePositionAndRotation(camera, room, at)
   
   return createObject({
     id,
@@ -180,10 +193,10 @@ const createImage = (id, camera, room, imagePath = 'placeholder') => {
 
 // Movement arrow (band arrow). points are local to the arrow, Redux coordinates (y = depth, z = height).
 // anchor: optional { x, y } (e.g. selected character) – character arrows are placed there
-const createArrow = (id, camera, room, presetKey = 'walk', anchor = null) => {
+const createArrow = (id, camera, room, presetKey = 'walk', anchor = null, at = null) => {
   const { presetValues, ARROW_PRESETS } = require('../../shot-generator/utils/arrowPresets')
-  let { x, y, rotation } = generatePositionAndRotation(camera, room)
-  if (anchor && ARROW_PRESETS[presetKey].kind === 'figure') {
+  let { x, y, rotation } = generatePositionAndRotation(camera, room, at)
+  if (!at && anchor && ARROW_PRESETS[presetKey].kind === 'figure') {
     x = anchor.x
     y = anchor.y
     // align to the camera so "right" in the preset is also right in the image

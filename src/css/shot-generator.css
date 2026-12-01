@@ -3919,3 +3919,20 @@ body.is-col-resizing, body.is-col-resizing * { cursor: col-resize !important; us
 .scene-item__badges { margin-left: auto; flex: none; display: inline-flex; }
 .scene-item__badges .scene-item__live { border-radius: 2px 0 0 2px; padding: 0 4px 0 5px; }
 .scene-item__badges .scene-item__lens { margin-left: 0; border-radius: 0 2px 2px 0; padding: 0 5px 0 4px; }
+
+/* ─── Placement preview (utils/placement.js): add button stays pressed, mode pill + key hints in the view ─── */
+#toolbar .toolbar__addition a.is-placing { color: var(--text); background: rgba(124, 106, 239, .18); box-shadow: inset 0 0 0 1px var(--accent); border-radius: 4px; }
+.is-placing, .is-placing canvas { cursor: crosshair !important; }
+.place-hud { position: absolute; inset: 0; z-index: 25; pointer-events: none; font-family: var(--font); }
+.place-hud__pill { position: absolute; top: 10px; left: 10px; display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px 0 8px; border-radius: 12px; background: rgba(20, 20, 23, .88); box-shadow: inset 0 0 0 1px var(--accent); color: var(--text-2); font-size: 11px; line-height: 24px; white-space: nowrap; }
+.place-hud__pill b { color: var(--text); font-weight: 600; }
+.place-hud__dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.free-view .place-hud__pill { left: 198px; } /* right of the W/E/R tool window */
+.free-view.is-placing .free-view__hint { visibility: hidden; } /* the placement hints take its place */
+.place-hud__hints { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; gap: 14px; align-items: center; max-width: calc(100% - 16px); padding: 5px 12px; border-radius: 6px; background: rgba(20, 20, 23, .88); border: 1px solid var(--line); color: var(--text-2); font-size: 11px; white-space: nowrap; overflow: hidden; }
+.place-hud__hints span { display: inline-flex; align-items: center; gap: 5px; }
+.place-hud__hints kbd { min-width: 16px; height: 17px; padding: 0 5px; border: 1px solid var(--line-2, var(--line)); border-bottom-width: 2px; border-radius: 3px; font-family: var(--font); font-size: 10px; line-height: 15px; text-align: center; color: var(--text); background: rgba(255, 255, 255, .04); box-sizing: border-box; }
+.place-hud--compact .place-hud__pill { top: 6px; left: 6px; height: 20px; line-height: 20px; font-size: 10px; padding: 0 8px 0 6px; }
+.place-hud--compact .place-hud__hints { bottom: 6px; gap: 9px; padding: 3px 8px; font-size: 10px; }
+.place-hud--compact .place-hud__hints span:first-child { display: none; } /* "Click place" is obvious in a small panel */
+.place-hud--compact .place-hud__hints kbd { height: 15px; line-height: 13px; font-size: 9px; padding: 0 4px; }
