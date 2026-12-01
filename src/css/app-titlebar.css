@@ -87,6 +87,9 @@ body.has-app-titlebar--shot-generator > #main { min-height: 0; max-height: calc(
 
 /* Preferences: body is a flex column already */
 body.has-app-titlebar--preferences > #app-titlebar { flex: none; }
+/* the bar already says "Preferences": no second title in the search row */
+body.has-app-titlebar--preferences .pf__title { display: none; }
+body.has-app-titlebar--preferences .pf__head { justify-content: flex-end; }
 
 /* Welcome: grid below the bar; the window buttons replace the own close button */
 body.has-app-titlebar--welcome .win { height: calc(100vh - 32px); }
