@@ -165,7 +165,8 @@ const InspectedWorld = React.memo(({
       </span>
   ), [])
 
-  const m1 = v => (typeof v === 'number' ? v.toFixed(1) : v)
+  // at most one decimal, no trailing ".0": "10.0" read like "100" in the small header font
+  const m1 = v => (typeof v === 'number' ? String(Math.round(v * 10) / 10) : v)
   const roomValue = world.room.visible
     ? `${m1(world.room.width)} × ${m1(world.room.length)} m`
     : 'Endless'
