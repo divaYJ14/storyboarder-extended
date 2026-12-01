@@ -577,11 +577,10 @@ const load = async (event, args) => {
     }
 
     logToView({ type: 'error', message: error.message })
-    remote.dialog.showMessageBox({
-      type: 'error',
-      message: error.message
-    })
-    // TODO add a cancel button to loading view when a fatal error occurs?
+    // main closes this half-loaded window (without saving) and its loading window,
+    // shows the welcome window again and explains the error there
+    ipcRenderer.send('project:load-failed', { message: error.message, webgl: !!error.webglUnavailable })
+    return
   }
   initialize(path.join(app.getPath('userData'), 'storyboarder-settings.json'))
   remote.getCurrentWindow().on('resize', resizeScale)
@@ -971,12 +970,9 @@ const loadBoardUI = async () => {
   // shotTemplateSystem = new ShotTemplateSystem({ width: size[0], height: size[1] })
 
   if (!SketchPane.canInitialize()) {
-    remote.dialog.showMessageBox({
-      type: 'error',
-      message: 'Sorry, Storyboarder Extended is not supported on your device because WebGL could not be initialized.'
-    })
-    window.close()
-    return
+    // load() stops here; main closes this window and offers a restart
+    // (after a few GPU crashes WebGL stays off until the app restarts)
+    throw Object.assign(new Error('WebGL could not be initialized.'), { webglUnavailable: true })
   }
 
   storyboarderSketchPane = new StoryboarderSketchPane(
@@ -985,7 +981,10 @@ const loadBoardUI = async () => {
     store
   )
   storyboarderSketchPane.onWebGLContextLost = () => {
-    alert('An unexpected WebGL error occurred and Storyboarder Extended could not continue.')
+    // the drawing canvas is gone: close (saves the board data, not the now empty layers);
+    // main offers a restart once the window is closed
+    webglLost = true
+    ipcRenderer.send('project:webgl-lost')
     window.close()
   }
   await storyboarderSketchPane.load()
@@ -2435,7 +2434,8 @@ const loadBoardUI = async () => {
     } else {
       log.info('Close requested! Saving ...')
 
-      saveImageFile() // NOTE image is saved first, which ensures layers are present in data
+      // after a WebGL context loss the layers would read back empty: keep the files on disk
+      if (!webglLost) saveImageFile() // NOTE image is saved first, which ensures layers are present in data
       saveBoardFile() // ... then project data can be saved
     }
 
@@ -7883,6 +7883,7 @@ const fillContext = (context, fillStyle = 'white') => {
 
 // set once the project was moved to a new place: this window must not save any more
 let projectMovedAway = false
+let webglLost = false // set by onWebGLContextLost
 
 const isUntitledProject = () =>
   !scriptFilePath && !!boardFilename && untitledProject.isUntitled(boardFilename, app.getPath('userData'))

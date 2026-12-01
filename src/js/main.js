@@ -77,6 +77,15 @@ process.on('uncaughtException', err => {
 process.on('unhandledRejection', reason => {
   log.error('unhandledRejection (main):', reason && reason.stack ? reason.stack : reason)
 })
+// GPU process crashes (after a few, WebGL is off until the app restarts)
+app.on('child-process-gone', (event, details) => {
+  if (details && details.type === 'GPU') {
+    let webgl = ''
+    try { webgl = app.getGPUFeatureStatus().webgl } catch (err) {}
+    log.error('gpu-process-gone:', details.reason, details.exitCode, 'webgl now:', webgl)
+  }
+})
+
 // Errors in all windows (renderer): uncaught exceptions end up in the log
 app.on('web-contents-created', (event, contents) => {
   contents.on('console-message', (e, level, message, line, sourceId) => {
@@ -167,6 +176,38 @@ let sketchWindow
 let keyCommandWindow
 
 let loadingStatusWindow
+// loading window per project window (key: webContents id of the project window)
+const loadingWindows = new Map()
+const closeLoadingWindowFor = id => {
+  const w = loadingWindows.get(id)
+  loadingWindows.delete(id)
+  if (w && !w.isDestroyed()) w.destroy()
+}
+// After a few GPU process crashes Chromium turns WebGL off for the whole app until it restarts.
+// Then the drawing area cannot work; only a restart helps.
+let gpuRestartOpen = false
+const offerGpuRestart = reason => {
+  if (gpuRestartOpen) return
+  gpuRestartOpen = true
+  const parent = welcomeWindow && !welcomeWindow.isDestroyed() ? welcomeWindow : null
+  appDialog.showMessageBox(parent, {
+    type: 'error',
+    buttons: ['Restart now', 'Later'],
+    defaultId: 0,
+    cancelId: 1,
+    title: 'Graphics problem',
+    message: reason === 'lost'
+      ? 'The graphics driver stopped responding, so the project was closed. Your saved work is safe.'
+      : 'The project could not be opened because WebGL is not available right now.',
+    detail: 'This usually happens after the graphics driver crashed. Restarting Storyboarder Extended normally fixes it.'
+  }).then(({ response }) => {
+    gpuRestartOpen = false
+    if (response === 0) {
+      app.relaunch()
+      app.quit()
+    }
+  })
+}
 
 let welcomeInprogress
 let stsWindow
@@ -1269,9 +1310,14 @@ let loadStoryboarderWindow = (filename, scriptData, locations, characters, board
     }
   })
   remoteMain.enable(loadingStatusWindow.webContents)
-  loadingStatusWindow.loadURL(`file://${__dirname}/../loading-status.html?name=${encodeURIComponent(projectName)}`)
-  loadingStatusWindow.once('ready-to-show', () => {
-    loadingStatusWindow.show()
+  // one loading window per main window: 'log' and 'workspaceReady' find it via the sender,
+  // and it is destroyed (not just hidden) when the workspace is ready or the window goes away
+  const loadingWin = loadingStatusWindow
+  const mainWcId = mainWindow.webContents.id
+  loadingWindows.set(mainWcId, loadingWin)
+  loadingWin.loadURL(`file://${__dirname}/../loading-status.html?name=${encodeURIComponent(projectName)}`)
+  loadingWin.once('ready-to-show', () => {
+    if (!loadingWin.isDestroyed() && loadingWindows.get(mainWcId) === loadingWin) loadingWin.show()
   })
 
 
@@ -1419,6 +1465,9 @@ let loadStoryboarderWindow = (filename, scriptData, locations, characters, board
   })
 
   mainWindow.once('closed', event => {
+    closeLoadingWindowFor(mainWcId)
+    // WebGL was lost in this window: offer a restart (only a new GPU process brings WebGL back)
+    if (state.webglLost && !appQuitting) setImmediate(() => offerGpuRestart('lost'))
     // on app exit the welcome window can already be destroyed
     if (welcomeWindow && !welcomeWindow.isDestroyed()) {
       ipcMain.removeListener('errorInWindow', onErrorInWindow)
@@ -1913,15 +1962,45 @@ ipcMain.on('analyticsTiming', (event, category, name, ms) => {
 })
 
 ipcMain.on('log', (event, opt) => {
-  !loadingStatusWindow.isDestroyed() && loadingStatusWindow.webContents.send('log', opt)
+  const w = loadingWindows.get(event.sender.id)
+  w && !w.isDestroyed() && w.webContents.send('log', opt)
+})
+
+// the project window could not finish loading (e.g. WebGL unavailable): close it and its
+// loading window, back to the welcome window, then say what happened
+ipcMain.on('project:load-failed', (event, { message, webgl } = {}) => {
+  log.error('project load failed:', message, webgl ? '(WebGL unavailable)' : '')
+  closeLoadingWindowFor(event.sender.id)
+  const win = BrowserWindow.fromWebContents(event.sender)
+  if (win && !win.isDestroyed()) {
+    win.destroy() // no beforeunload: nothing of a half-loaded project gets saved
+  }
+  if (webgl) {
+    setImmediate(() => offerGpuRestart('unavailable'))
+  } else {
+    const parent = welcomeWindow && !welcomeWindow.isDestroyed() ? welcomeWindow : null
+    setImmediate(() => appDialog.showMessageBox(parent, { type: 'error', title: 'Could not open project', message: 'The project could not be opened.', detail: String(message || '') }))
+  }
+})
+
+ipcMain.on('project:webgl-lost', event => {
+  log.error('WebGL context lost in', windowNameFor(event.sender))
+  const state = projectWindowStates.get(event.sender.id)
+  if (state) state.webglLost = true
 })
 
 ipcMain.on('workspaceReady', event => {
   appServer.setCanImport(true)
 
-  !loadingStatusWindow.isDestroyed() && loadingStatusWindow.hide()
+  closeLoadingWindowFor(event.sender.id)
 
-  if (!mainWindow) return
+  // the window that is ready (not whatever `mainWindow` points to by now)
+  const readyWin = BrowserWindow.fromWebContents(event.sender)
+  if (readyWin && readyWin !== mainWindow) {
+    if (!readyWin.isDestroyed()) readyWin.show()
+    return
+  }
+  if (!mainWindow || mainWindow.isDestroyed()) return
   
   if (os.platform() == 'win32') {
     setTimeout(()=> {mainWindow.show()}, 1000)
