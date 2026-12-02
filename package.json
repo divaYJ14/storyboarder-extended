@@ -74,7 +74,14 @@
       "!.github",
       "!.vscode",
       "!dist",
-      "!scripts"
+      "!scripts",
+      "!server",
+      "!docs",
+      "!configs",
+      "!.babelrc",
+      "!.gitignore",
+      "!node_modules/typescript/**",
+      "!node_modules/rollup-plugin-typescript2/**"
     ],
     "mac": {
       "icon": "build/icon.icns",
