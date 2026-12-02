@@ -71,9 +71,15 @@ const checkVersion = async () =>
   })
 
 // via https://github.com/wulkano/kap/blob/5769d76587/app/src/scripts/convert.js
+// Windows: ffmpeg cannot open paths of MAX_PATH (260) characters or more. Such files go through the
+// short temp folder (inputs copied there, output written there and moved afterwards; Node handles long paths).
+const LONG_PATH = 240
+const isLongPath = p => process.platform === 'win32' && path.resolve(p).length >= LONG_PATH
+
 const convert = async (opts, args) =>
   new Promise((resolve, reject) => {
     const converter = execa(ffmpegPath, args)
+    let lastLine = ''
     // let amountOfFrames
 
     converter.stderr.on('data', data => {
@@ -97,13 +103,14 @@ const convert = async (opts, args) =>
 
       // for debugging
       console.log(data)
+      if (data) lastLine = data.split(/\r?\n/).pop()
     })
     converter.on('error', reject)
     converter.on('exit', code => {
       if (code === 0) {
         resolve(true)
       } else {
-        reject(new Error(`Could not use ffmpeg. Failed with error ${code}`))
+        reject(new Error(`Could not use ffmpeg. Failed with error ${code}` + (lastLine ? ` (${lastLine.slice(0, 300)})` : '')))
       }
     })
     converter.catch(reject)
@@ -202,8 +209,14 @@ const convertToVideo = async opts => {
     const sec = ms => (Math.max(0, ms) / 1000).toFixed(3)
     for (let e of AudioPlan.plan(scene.boards, board => boardModel.boardDuration(scene, board))) {
       let board = scene.boards[e.index]
+      let audioFile = path.join(path.dirname(sceneFilePath), 'images', board.audio.filename)
+      if (isLongPath(audioFile)) {
+        const shortFile = path.join(tmpDir.name, `audio-${audioStreamIndex}${path.extname(audioFile)}`)
+        fs.copySync(audioFile, shortFile)
+        audioFile = shortFile
+      }
       audioFileArgs = audioFileArgs.concat([
-        '-i', path.join(path.dirname(sceneFilePath), 'images', board.audio.filename)
+        '-i', audioFile
       ])
       let len = e.end - e.start
       let parts = []
@@ -296,6 +309,8 @@ const convertToVideo = async opts => {
     console.log('\n')
     outputFilePath = path.join(outputPath, `${path.basename(sceneFilePath, path.extname(sceneFilePath))} Exported ${moment().format('YYYY-MM-DD hh.mm.ss')}.mp4`)
     console.log('writing to', outputFilePath)
+    // long output path: ffmpeg writes into the temp folder, the file is moved afterwards
+    const ffmpegOutputPath = isLongPath(outputFilePath) ? path.join(tmpDir.name, 'export.mp4') : outputFilePath
     console.log('\n')
 
     let args = [
@@ -387,7 +402,7 @@ const convertToVideo = async opts => {
 
       '-stats',
 
-      outputFilePath
+      ffmpegOutputPath
     ])
 
     console.log('calling ffmpeg with args', args)
@@ -402,6 +417,9 @@ const convertToVideo = async opts => {
 
     // opts.progressCallback(0)
     await convert(opts, args)
+    if (ffmpegOutputPath !== outputFilePath) {
+      fs.moveSync(ffmpegOutputPath, outputFilePath, { overwrite: false })
+    }
 
     // TODO cleanup PNG files
 
