@@ -192,6 +192,13 @@ const loadBoard = async (board) => {
   if (!board.sg) {
     return false
   }
+  if (!loadBoardFromData.hasSceneData(board.sg)) {
+    // report instead of throwing, so opening the Shot Generator or an export doesn't stop here
+    const summary = `Error: The Shot Generator part of board ${board.shot || board.uid} is damaged. An empty scene was loaded instead.`
+    log.error(summary)
+    ipcRenderer.send('storyboarder:report-error', { where: 'Shot Generator', summary })
+    return false
+  }
 
   const { storyboarderFilePath } = await service.getStoryboarderFileData()
   const {sceneObjects, world} = board.sg.data
