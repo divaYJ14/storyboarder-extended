@@ -1,8 +1,8 @@
 # Changelog
 
-## 3.0.0 – Storyboarder Extended, first public release (unreleased)
+## 3.0.0 – Storyboarder Extended, first alpha (release date not set yet)
 
-First public release of the source code. No installer yet. The version number continues from Storyboarder 3.0.0, the version this fork is based on.
+First public release, as an alpha: source code plus a Windows installer. Expect rough edges; please report bugs via Help › Report a Bug. The version number continues from Storyboarder 3.0.0, the version this fork is based on.
 
 ### Added
 - New main window layout (toolbar, scenes and script, board with docked pens, inspector, timeline) with layout presets Draw / Edit / Grid.
@@ -28,6 +28,7 @@ First public release of the source code. No installer yet. The version number co
 - Log file with version and system info; a crash notice points to it (Help › Show Log File).
 - First start offers to import settings, presets and key map from Storyboarder.
 - Issue forms for bug reports (with log file) and feedback.
+- Help › Support Storyboarder Extended (Ko-fi) and a small Ko-fi link in the About window (optional, no prompts).
 
 ### Changed
 - New name and app ID with its own settings folder, so it installs next to Storyboarder.
