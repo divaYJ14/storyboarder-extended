@@ -169,4 +169,13 @@ const install = () => {
   })
 }
 
-module.exports = { enabled, HEIGHT, windowOptions, dialogOptions, fixedDialogOptions, install, notifyChanged }
+// Language change: the global menu is rebuilt only for the window kind that is active right now,
+// the cached menus of the other kinds would keep the old language until their window gets focus.
+// menu.js rebuilds them through these two helpers before it renders the active one.
+const cachedTemplates = () => Object.keys(TEMPLATE_KIND).filter(template => menusByKind[TEMPLATE_KIND[template]])
+const rememberMenu = (template, menu) => {
+  const kind = TEMPLATE_KIND[template]
+  if (enabled && kind && menu) menusByKind[kind] = menu
+}
+
+module.exports = { enabled, HEIGHT, windowOptions, dialogOptions, fixedDialogOptions, install, notifyChanged, cachedTemplates, rememberMenu }

@@ -1195,6 +1195,18 @@ const createMenu = ({ store, send }) => {
     appTitlebar.notifyChanged(context.template)
   }
 
+  // the HTML title bars show the cached menu of their own window kind: rebuild the cached menus
+  // of the inactive kinds too, so every bar switches language at once (not at its next focus)
+  const renderLanguage = (context, event) => {
+    for (const name of appTitlebar.cachedTemplates()) {
+      if (name !== context.template && templateFns[name]) {
+        appTitlebar.rememberMenu(name, Menu.buildFromTemplate(templateFns[name](i18n)))
+      }
+    }
+    if (context.template) render(context, event)
+    else appTitlebar.notifyChanged(null)
+  }
+
   const machine = createMachine({
     id: 'menu',
     initial: 'init',
@@ -1249,7 +1261,7 @@ const createMenu = ({ store, send }) => {
       'setShotGeneratorMenu': 'shotGenerator',
       'setPrintProjectMenu': 'printProject',
 
-      'languageChanged': { actions: render }
+      'languageChanged': { actions: renderLanguage }
     }
   })
   const service = interpret(machine).start()
