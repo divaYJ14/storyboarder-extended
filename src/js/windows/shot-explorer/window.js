@@ -187,7 +187,9 @@ const loadBoard = async (board, storyboarderFilePath) => {
   sendedAction.push(action)
   store.dispatch(action)
   
-  if (shot) {
+  // a damaged Shot Generator part (sg without data) loads as an empty scene, like in the Shot Generator
+  const hasData = !!(shot && shot.data && typeof shot.data === 'object')
+  if (hasData) {
     action = loadScene(shot.data)
     sendedAction.push(action)
     store.dispatch(action)
@@ -198,7 +200,7 @@ const loadBoard = async (board, storyboarderFilePath) => {
   }
   
   
-  if (!board.sg) {
+  if (!hasData) {
     return false
   }
 
