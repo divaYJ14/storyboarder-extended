@@ -4357,7 +4357,10 @@ let renderMarkerPosition = () => {
 }
 
 const renderShotMetadata = () => {
-  const board = boardData.boards[currentBoard]
+  // i18n 'loaded' can call updateHTMLText before the project is loaded; without this guard the
+  // rest of updateHTMLText (all translations after this call) was skipped on every start
+  const board = boardData && boardData.boards[currentBoard]
+  if (!board) return
   document.querySelector('#board-metadata #shot').innerHTML = `${i18n.t('main-window.board-information.shot')} ` + board.shot
   // Header in one row: "Shot 1B ... Board 2 of 6"; the scene is in the stage header, here only as a tooltip
   const sub = `${i18n.t('main-window.board-information.board')} ` + board.number + ` ${i18n.t("main-window.board-information.of")} ` + boardData.boards.length
