@@ -60,8 +60,10 @@ const createWindow = async ( onComplete, aspectRatio) => {
     })
     remoteMain.enable(win.webContents)
 
-    win.on('resize', () => memento = win.getBounds())
-    win.on('move', () => memento = win.getBounds())
+    // events arrive here asynchronously (remote): after 'closed' win can already be null
+    const keepBounds = () => { if (win && !win.isDestroyed()) memento = win.getBounds() }
+    win.on('resize', keepBounds)
+    win.on('move', keepBounds)
     win.webContents.on('will-prevent-unload', event => {
       event.preventDefault()
       win.hide()
