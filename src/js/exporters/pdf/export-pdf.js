@@ -208,6 +208,15 @@ const patchPDFDocument = doc => {
   doc.text = function () {
     const [text, ...rest] = arguments
     if (stringContainsForeign(text)) this.font(FALLBACK)
+    // Without a height, pdfkit adds pages by itself when text runs past the page bottom
+    // (very long dialogue): stray pages, rows upside down. The layout clips anyway, so stop at the page edge.
+    const i = rest.findIndex(a => a && typeof a === 'object')
+    const opts = i >= 0 ? rest[i] : {}
+    if (opts.lineBreak !== false && opts.height == null && this.page) {
+      const y = typeof rest[1] === 'number' ? rest[1] : this.y
+      const capped = Object.assign({}, opts, { height: Math.max(0, this.page.height - y) })
+      if (i >= 0) rest[i] = capped; else rest.push(capped)
+    }
     fn.apply(this, [text, ...rest])
     return this
   }
