@@ -299,6 +299,53 @@ const drawLines = (doc, lines, size, x, y, w, maxH) => {
   doc.restore()
 }
 
+// Text of one table cell so that it never runs past maxH (into the next row or the footer):
+// first shrink the font in 0.5 pt steps down to minSize, then cut the text and end it with '…'.
+// -> { lines, size }
+const ELLIPSIS = '…'
+const cutSegs = (segs, n) => {
+  const out = []
+  let left = n
+  for (const s of segs) {
+    if (left <= 0) break
+    const t = String(s.t || '')
+    out.push(Object.assign({}, s, { t: t.slice(0, left) }))
+    left -= t.length
+  }
+  if (!out.length) return null
+  const last = out[out.length - 1]
+  last.t = last.t.replace(/\s+$/, '') + ELLIPSIS
+  return out
+}
+const fitLines = (doc, lines, size, minSize, w, maxH) => {
+  for (let s = size; s >= minSize - 1e-6; s -= 0.5) {
+    if (linesHeight(doc, lines, s, w) <= maxH) return { lines, size: s }
+  }
+  const s = minSize
+  const fits = ls => linesHeight(doc, ls, s, w) <= maxH
+  const out = []
+  for (const segs of lines) {
+    if (fits([...out, segs])) { out.push(segs); continue }
+    const total = segs.reduce((n, p) => n + String(p.t || '').length, 0)
+    let lo = 0
+    let hi = total
+    while (lo < hi) { // longest prefix (in characters) that still fits with the ellipsis
+      const mid = Math.ceil((lo + hi) / 2)
+      if (fits([...out, cutSegs(segs, mid)])) lo = mid
+      else hi = mid - 1
+    }
+    if (lo > 0) out.push(cutSegs(segs, lo))
+    else if (out.length) { // not even one character fits: mark the previous line as cut
+      const prev = out[out.length - 1]
+      const plen = prev.reduce((n, p) => n + String(p.t || '').length, 0)
+      const marked = cutSegs(prev, plen)
+      if (fits([...out.slice(0, -1), marked])) out[out.length - 1] = marked
+    }
+    break
+  }
+  return { lines: out, size: s }
+}
+
 // Image or placeholder
 const drawImage = (doc, file, x, y, w, h) => {
   if (fs.existsSync(file)) {
@@ -742,12 +789,16 @@ const planShooting = (doc, project, o) => {
   const cols = shootingColumns(g, imgW)
   const size = 8
   const headH = 14
+  // A row may grow up to one full page; beyond that the cell text gets smaller, then cut with '…'
+  const maxTextH = g.h - headH - 14
   const rows = flatBoards(project).map(({ scene, board }) => {
     const aspect = scene.data.aspectRatio || 16 / 9
-    const cells = shootingCells(board, scene, project)
-    const textH = Math.max(0, ...cells.map((lines, i) => linesHeight(doc, lines, size, cols.widths[i])))
+    const fitted = shootingCells(board, scene, project).map((lines, i) => fitLines(doc, lines, size, 5.5, cols.widths[i], maxTextH))
+    const cells = fitted.map(f => f.lines)
+    const sizes = fitted.map(f => f.size)
+    const textH = Math.max(0, ...cells.map((lines, i) => linesHeight(doc, lines, sizes[i], cols.widths[i])))
     const ih = imgW / aspect
-    return { scene, board, aspect, ih, cells, h: Math.max(ih, textH) + 14 }
+    return { scene, board, aspect, ih, cells, sizes, h: Math.min(Math.max(ih, textH) + 14, g.h - headH) }
   })
   const pages = paginate(rows, g.h, headH, 0)
   return { g, cols, size, headH, pages, kindLabel: 'Shooting board' }
@@ -772,7 +823,7 @@ const drawShooting = (doc, plan, page, o, project) => {
     else drawImage(doc, imagePath(row.scene, row.board), cols.xs[1], iy, cols.imgW, row.ih)
     queueFigures(pending, row.board, row.scene, { x: cols.xs[1], y: iy, w: cols.imgW, h: row.ih }, { arrows: true }, mv ? startCamera(row.scene, mv) : 'board')
     queueArrow(pending, row.board, { x: cols.xs[1], y: iy, w: cols.imgW, h: row.ih }, { arrows: true, arrowMode: 'image' }, mv)
-    row.cells.forEach((lines, i) => drawLines(doc, lines, size, cols.xs[i + 2], iy, cols.widths[i], row.h - 8))
+    row.cells.forEach((lines, i) => drawLines(doc, lines, row.sizes ? row.sizes[i] : size, cols.xs[i + 2], iy, cols.widths[i], row.h - 8))
   }
   flushArrows(doc, pending)
   // transitions as a band in the divider line between two shots, with duration
@@ -799,13 +850,16 @@ const planShotList = (doc, project, o) => {
   let x = g.x + thumbW + gap
   widths.forEach(w => { xs.push(x); x += w + gap })
   const size = 7
+  const headH = 16
+  // A row may grow up to one full page; beyond that the cell text gets smaller, then cut with '…'
+  const maxTextH = g.h - headH - 8
   const rows = shotRows(project).map(r => {
     const aspect = r.scene.data.aspectRatio || 16 / 9
     const th = thumbW / aspect
-    const textH = Math.max(0, ...r.cells.map((c, i) => c ? segsHeight(doc, [{ t: c, font: i === 0 ? BOLD : REGULAR }], size, widths[i]) : 0))
-    return Object.assign(r, { th, h: Math.max(th, textH) + 8 })
+    const fitted = r.cells.map((c, i) => c ? fitLines(doc, [[{ t: String(c), font: i === 0 ? BOLD : REGULAR }]], size, 5, widths[i], maxTextH) : null)
+    const textH = Math.max(0, ...fitted.map((f, i) => f ? linesHeight(doc, f.lines, f.size, widths[i]) : 0))
+    return Object.assign(r, { th, fitted, h: Math.min(Math.max(th, textH) + 8, g.h - headH) })
   })
-  const headH = 16
   const pages = paginate(rows, g.h, headH, 0)
   return { g, xs, widths, thumbW, size, headH, pages, kindLabel: 'Shot list' }
 }
@@ -822,6 +876,8 @@ const drawShotList = (doc, plan, page) => {
     drawImage(doc, imagePath(row.scene, row.board), g.x, y + 4, thumbW, row.th)
     row.cells.forEach((c, i) => {
       if (!c) return
+      const f = row.fitted && row.fitted[i]
+      if (f) return drawLines(doc, f.lines, f.size, xs[i + 1], y + 4, widths[i], row.h - 6)
       doc.save().rect(xs[i + 1] - 1, y + 3, widths[i] + 2, row.h - 5).clip()
       doc.font(i === 0 ? BOLD : REGULAR).fontSize(size).fillColor('#000').text(c, xs[i + 1], y + 4, { width: widths[i] })
       doc.restore()
