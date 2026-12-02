@@ -768,7 +768,10 @@ function generate ({ project }, cfg) {
 
     // TODO extract helpers?
     const getBoardsCount = scene => scene.boards.length
-    const getShotsCount = scene => scene.boards.filter((board, i) => i == 0 || board.newShot).length
+    // no "new shot" mark in the scene = every board is its own shot (as in the shot labels)
+    const getShotsCount = scene => scene.boards.some(board => board.newShot)
+      ? scene.boards.filter((board, i) => i == 0 || board.newShot).length
+      : scene.boards.length
 
     drawHeader(doc,
       {

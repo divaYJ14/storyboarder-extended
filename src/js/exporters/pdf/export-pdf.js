@@ -461,11 +461,17 @@ const queueArrow = (pending, board, rect, o, mv) => {
 
 /* ---------- Header, footer ---------- */
 
+// Same rule as the shot labels (main-window updateSceneTiming): a scene without any "new shot"
+// mark numbers every board as its own shot (1A, 2A, ...); otherwise a shot starts at board 0 and at each mark.
+const sceneShotCount = boards => boards.some(b => b.newShot)
+  ? boards.filter((b, i) => i === 0 || b.newShot).length
+  : boards.length
+
 const projectStats = project => {
   const all = flatBoards(project)
   return {
     boards: all.length,
-    shots: all.filter(b => b.index === 0 || b.board.newShot).length,
+    shots: project.scenes.reduce((sum, s) => sum + sceneShotCount(s.data.boards || []), 0),
     duration: project.scenes.reduce((sum, s) => sum + ((s.data.boards || []).length ? sceneDuration(s.data) : 0), 0),
     aspect: project.scenes[0] && project.scenes[0].data.aspectRatio
   }
