@@ -1505,7 +1505,7 @@ let addToRecentDocs = (filename, metadata) => {
   let currPos = 0
 
   for (var document of recentDocuments) {
-    if (document.filename == filename) {
+    if (path.resolve(document.filename) == path.resolve(filename)) { // "/" and "\" spellings are the same file
       recentDocuments.splice(currPos, 1)
       break
     }
@@ -1519,12 +1519,7 @@ let addToRecentDocs = (filename, metadata) => {
   }
 
   if (!recentDocument.title) {
-    let title = filename.split(path.sep)
-    title = title[title.length-1]
-    title = title.split('.')
-    title.splice(-1,1)
-    title = title.join('.')
-    recentDocument.title = title
+    recentDocument.title = path.parse(filename).name // split(path.sep) kept the whole path for "/" spellings
   }
 
   recentDocument.filename = filename
