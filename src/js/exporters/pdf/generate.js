@@ -37,7 +37,10 @@ const {
   sceneDuration
 } = require('../../models/scene')
 
-const fontPath = path.join('.', 'src', 'fonts')
+// Fonts relative to this file, not to the working directory (installed app: cwd is the install folder,
+// fonts live in resources/app.asar/src/fonts). Bundled (src/build, __dirname: false) or direct (src/js/exporters/pdf).
+const fontPath = [path.join(__dirname, '..', 'fonts'), path.join(__dirname, '..', '..', '..', 'fonts')]
+  .find(p => fs.existsSync(path.join(p, 'thicccboi'))) || path.join('.', 'src', 'fonts')
 const THIN = path.join(fontPath, 'thicccboi', 'THICCCBOI-Thin.woff2')
 const BOLD = path.join(fontPath, 'thicccboi', 'THICCCBOI-Bold.woff2')
 const REGULAR = path.join(fontPath, 'thicccboi', 'THICCCBOI-Regular.woff2')

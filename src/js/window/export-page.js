@@ -448,8 +448,8 @@ const ExportPage = {
     if (this.busy) { this.again = true; return }
     this.busy = true
     const pager = this.el.querySelector('.ex__pager')
+    const s = this.state // outside try: the catch block below needs it for its message
     try {
-      const s = this.state
       const kind = this.currentItem().kind
       if (this.isCsv()) {
         const { head, rows } = this.service.csvPreview(this.project)
