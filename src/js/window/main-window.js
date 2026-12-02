@@ -448,9 +448,8 @@ const load = async (event, args) => {
       logToView({ type: 'progress', message: 'Loading Project File' })
       // if not, its just a simple single boarder file
       boardFilename = args[0]
-      boardPath = boardFilename.split(path.sep)
-      boardPath.pop()
-      boardPath = boardPath.join(path.sep)
+      // dirname statt split(path.sep): Pfade mit / (Kommandozeile) ergaben sonst einen leeren Projektordner
+      boardPath = path.dirname(boardFilename)
       log.info(' BOARD PATH: ', boardFilename)
       try {
         boardData = JSON.parse(fs.readFileSync(boardFilename))
@@ -5706,9 +5705,7 @@ let loadScene = async (sceneNumber) => {
   }
 
   if (boardFilename) {
-    boardPath = boardFilename.split(path.sep)
-    boardPath.pop()
-    boardPath = boardPath.join(path.sep)
+    boardPath = path.dirname(boardFilename)
     log.info('BOARD PATH:', boardPath)
 
     dragTarget = document.querySelector('#thumbnail-container')
