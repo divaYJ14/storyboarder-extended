@@ -54,7 +54,14 @@ ipcMain.on('app-dialog:ready', event => {
   readyIds.add(wc.id)
   const forget = why => () => dropWebContents(wc, why)
   wc.once('destroyed', forget('window closed'))
-  wc.once('did-start-loading', forget('reload'))
+  // only a real reload/navigation counts: 'did-start-loading' also fires for href="#"
+  // (in-page), which silently sent every later question to the native box
+  const onNavigation = (event, url, isInPlace, isMainFrame) => {
+    if (!isMainFrame || isInPlace) return
+    wc.removeListener('did-start-navigation', onNavigation)
+    dropWebContents(wc, 'reload')
+  }
+  wc.on('did-start-navigation', onNavigation)
   wc.once('render-process-gone', forget('renderer gone'))
 })
 
