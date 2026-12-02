@@ -1971,6 +1971,9 @@ ipcMain.on('log', (event, opt) => {
 ipcMain.on('project:load-failed', (event, { message, webgl } = {}) => {
   log.error('project load failed:', message, webgl ? '(WebGL unavailable)' : '')
   closeLoadingWindowFor(event.sender.id)
+  // openFile already put the file on the recent list: a project that cannot be opened must not stay there
+  const failedState = projectWindowStates.get(event.sender.id)
+  if (!webgl && failedState && failedState.file) removeFromRecentDocs(failedState.file)
   const win = BrowserWindow.fromWebContents(event.sender)
   if (win && !win.isDestroyed()) {
     win.destroy() // no beforeunload: nothing of a half-loaded project gets saved
