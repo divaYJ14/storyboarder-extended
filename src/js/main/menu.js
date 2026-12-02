@@ -67,6 +67,11 @@ const createMenu = ({ store, send }) => {
           click () { shell.openExternal(REPORT_BUG_URL) }
         }]
       : [],
+    // Storyboarder Extended: optional support, opens Ko-fi in the default browser
+    {
+      label: 'Support Storyboarder Extended (Ko-fi)…',
+      click () { shell.openExternal('https://ko-fi.com/yannicjentzsch') }
+    },
     // About window (on macOS also in the app menu)
     ...process.platform !== 'darwin'
       ? [

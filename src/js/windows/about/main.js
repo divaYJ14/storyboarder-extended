@@ -15,7 +15,7 @@ const show = () => {
 
   win = new BrowserWindow({
     width: 480,
-    height: 400,
+    height: 440,
     show: false,
     center: true,
     resizable: false,
