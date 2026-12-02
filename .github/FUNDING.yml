@@ -1,3 +1,4 @@
 # GitHub shows a "Sponsor" button at the top of the repository, which the README refers to.
-# The link goes straight to the Ko-fi tip page.
+# ko_fi adds the Ko-fi profile; custom links straight to the Ko-fi tip page.
+ko_fi: yannicjentzsch
 custom: ["https://ko-fi.com/yannicjentzsch/tip"]
