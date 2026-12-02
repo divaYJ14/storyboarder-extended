@@ -355,11 +355,27 @@ export const usePlacement = main => {
     })
     window.addEventListener('keydown', onKey, true)
     window.addEventListener('keyup', onKeyUp, true)
+    // Views in their own window (detached free view): R/Esc and the click swallowing there as well
+    const otherWindows = [...new Set(views.map(v => v.host.ownerDocument && v.host.ownerDocument.defaultView))]
+      .filter(w => w && w !== window)
+    const swallowTypes = ['pointerup', 'mouseup', 'click']
+    otherWindows.forEach(w => {
+      w.addEventListener('keydown', onKey, true)
+      w.addEventListener('keyup', onKeyUp, true)
+      swallowTypes.forEach(t => w.addEventListener(t, swallowUp, true))
+    })
 
     return () => {
       unbind.forEach(fn => fn())
       window.removeEventListener('keydown', onKey, true)
       window.removeEventListener('keyup', onKeyUp, true)
+      otherWindows.forEach(w => {
+        try {
+          w.removeEventListener('keydown', onKey, true)
+          w.removeEventListener('keyup', onKeyUp, true)
+          swallowTypes.forEach(t => w.removeEventListener(t, swallowUp, true))
+        } catch (err) {} // window already closed
+      })
       if (ghost.parent) ghost.parent.remove(ghost)
       if (topGhost && topGhost.parent) topGhost.parent.remove(topGhost)
       ghost.traverse(o => { if (o.geometry) o.geometry.dispose() })
