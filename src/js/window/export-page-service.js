@@ -85,7 +85,17 @@ const printPdf = async (project, kind, cfg) => {
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'storyboarder-print-')), 'print.pdf')
   await writePdf(project, kind, cfg, file, [0, pageCount(project, kind, cfg) - 1])
   const cmd = printCommand(file)
-  if (cmd) require('child_process').execFile(cmd.exe, cmd.args, err => { if (err) console.error(err) })
+  if (cmd) {
+    // the temp folder goes away once SumatraPDF is closed (otherwise at quit / next start, see shared/temp-cleanup)
+    const { ipcRenderer } = require('electron')
+    const dir = path.dirname(file)
+    ipcRenderer.send('temp-cleanup:busy', dir, true)
+    require('child_process').execFile(cmd.exe, cmd.args, err => {
+      if (err) console.error(err)
+      ipcRenderer.send('temp-cleanup:busy', dir, false)
+      fs.remove(dir).catch(() => {})
+    })
+  }
   else await shell.openPath(file)
   return { file, command: cmd }
 }

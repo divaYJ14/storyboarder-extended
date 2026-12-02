@@ -21,6 +21,7 @@ const isFirstRun = firstRun.isFirstRun()
 prefModule.init(path.join(app.getPath('userData'), 'pref.json'))
 
 const untitledProject = require('./shared/untitled-project')
+const tempCleanup = require('./shared/temp-cleanup')
 
 // A file passed on the command line (double click in Explorer, "Open with", dev start with a path).
 // Skips the executable, the app folder ('.') and Chromium/Electron switches.
@@ -265,6 +266,9 @@ const syncLanguages = (dir, isLanguageFile, array) => {
 }
 
 app.on('ready', async () => {
+  // leftovers of earlier PDF exports/prints in %TEMP% (only own, older folders; see shared/temp-cleanup)
+  try { tempCleanup.cleanupStale() } catch (err) { log.warn('temp cleanup', err) }
+
   // First run: take over the settings of an existing Storyboarder (original)?
   if (isFirstRun && firstRun.offerImport()) {
     prefModule.init(path.join(app.getPath('userData'), 'pref.json'))
@@ -535,6 +539,9 @@ let openKeyCommandWindow = () => {
 // "Save As…" there picks it up again once the project is saved (see will-prevent-unload)
 let appQuitting = false
 app.on('before-quit', () => { appQuitting = true })
+// PDF temp folders of this session; prints still open in SumatraPDF are skipped
+app.on('will-quit', () => { try { tempCleanup.cleanupOnQuit() } catch (err) {} })
+ipcMain.on('temp-cleanup:busy', (event, dir, isBusy) => tempCleanup.setBusy(dir, isBusy))
 
 app.on('activate', ()=> {
   if (!mainWindow && !welcomeWindow) openWelcomeWindow()
