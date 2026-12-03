@@ -808,14 +808,8 @@ const createMenu = ({ store, send }) => {
         click (item, focusedWindow, event) {
           send('showKeyCommands')
         }
-      },
-      {
-        label: i18n.t('menu.help.show-me-story-tip'),
-        accelerator: keystrokeFor('menu:help:show-story-tip'),
-        click (item, focusedWindow, event) {
-          send('showTip')
-        }
       }
+      // 'Show me a story tip!' removed: story tips are switched off (StoryTips.show is a no-op)
     ]
   })
 

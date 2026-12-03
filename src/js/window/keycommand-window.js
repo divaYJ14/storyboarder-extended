@@ -171,10 +171,6 @@ let commands = [
       ['Minimize Window', keystrokeFor("menu:window:minimize")],
     ]
   ],
-  ["Help", [
-      ['Show me a story tip!', keystrokeFor("menu:help:show-story-tip")],
-    ]
-  ],
 
 ]
 
