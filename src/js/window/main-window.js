@@ -4905,6 +4905,11 @@ const updateSketchPaneBoard = async () => {
     log.info('failed onionSkin.load')
     log.error(err)
   }
+
+  // the render loop is paused while the window is unfocused (e.g. Shot Generator in front,
+  // Save to Board): draw the freshly loaded board once, otherwise the canvas stays blank/stale
+  let app = storyboarderSketchPane && storyboarderSketchPane.sketchPane && storyboarderSketchPane.sketchPane.app
+  if (app && app.ticker && !app.ticker.started) app.render()
 }
 
 let renderThumbnailDrawerSelections = () => {
