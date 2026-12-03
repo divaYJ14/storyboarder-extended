@@ -3836,7 +3836,7 @@ body.is-col-resizing, body.is-col-resizing * { cursor: col-resize !important; us
 
 /* fork: World inspector */
 .insp-world .world-chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.insp-world .world-chips .sg-chip { flex: 1 1 0; min-width: 0; padding: 0 6px; text-align: center; }
+.insp-world .world-chips .sg-chip { flex: 1 1 0; min-width: 0; padding: 0 6px; text-align: center; white-space: nowrap; } /* CJK labels would otherwise break per character */
 .insp-world .world-color { display: flex; align-items: center; gap: 6px; }
 .insp-world .world-color__swatch { -webkit-appearance: none; width: 22px; height: 18px; padding: 0; border: 1px solid var(--line); border-radius: 2px; background: none; cursor: pointer; flex: none; }
 .insp-world .world-color__swatch::-webkit-color-swatch-wrapper { padding: 0; }

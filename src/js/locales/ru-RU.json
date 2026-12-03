@@ -40,7 +40,8 @@
 			"import-worksheets": "Импортировать worksheets…",
 			"import-images-to-new-boards": "Импортировать изображения в новую доску…",
 			"import-image-and-replace": "Импортировать изображения и заменить…",
-			"export-glTF": "Экспортировать GlTF"
+			"export-glTF": "Экспортировать GlTF",
+			"import-script": "Импорт сценария (Fountain / Final Draft)…"
 		},
 		"edit": {
 			"title": "Редактировать",
@@ -65,15 +66,15 @@
 			"minimize": "Минимизировать",
 			"close-window": "Закрыть окно"
 		},
-		"help": { 
-			"title":"Помощь",
+		"help": {
+			"title": "Помощь",
 			"key-commands": "Key Commands…",
 			"show-me-story-tip": "Показать подсказку!",
 			"learn-more": "Узнать больше",
 			"getting-started": "Как начать",
 			"faq": "Часто задаваемые вопросы…",
 			"bug-submit": "Нашли баг? Оставьте issue!!!",
-			"show-log-file":"Открыть лог-файл..."
+			"show-log-file": "Открыть лог-файл..."
 		},
 		"navigation": {
 			"title": "Навигация",
@@ -98,7 +99,7 @@
 			"add-audio-file": "Добавить аудиофайл…",
 			"toggle-board-as-new-shot": "Вставить доску как новый кадр"
 		},
-		"tools": { 
+		"tools": {
 			"title": "Инструменты",
 			"light-pencil": "Мягкий карандаш",
 			"brush": "Кисть",
@@ -119,7 +120,7 @@
 			"shot-generator": "Shot Generator",
 			"edit-in-photoshop": "Редактировать в Photoshop"
 		},
-		"about": { 
+		"about": {
 			"title": "О приложении",
 			"services": "Сервисы",
 			"hide": "Спрятать",
@@ -129,142 +130,155 @@
 		},
 		"language": {
 			"edit": "Редактировать"
+		},
+		"fork": {
+			"report-bug": "Сообщить об ошибке…",
+			"support": "Поддержать Storyboarder Extended (Ko-fi)…",
+			"about": "О Storyboarder Extended",
+			"new-storyboard": "Новая раскадровка",
+			"save-storybit": "Сохранить как сторибит…",
+			"insert-storybit": "Вставить сторибит…",
+			"show-board-in-folder": "Показать кадр в папке",
+			"zoom-in": "Увеличить",
+			"zoom-out": "Уменьшить",
+			"save-to-board": "Сохранить в кадр",
+			"insert-as-new-board": "Вставить как новый кадр"
 		}
 	},
 	"welcome-window": {
-	  	"recentStoryboards": "Недавние Storyboards",
-	  	"new-storyboard": "Создать Новый Storyboard…",
-	  	"welcome-line-1": "Storyboarder Extended просто позволяет визуально отбразить ваши истории как можно быстрее.",
-	  	"welcome-line-2": "Вы можете исползовать написанный рассказа, либо создайть совершенно новый файл. Создайте доску, рисуйте на ней, создайте доску, рисуйте на ней и наблюдайте за тем как ваша история оживает. Вы также можете распечатать рабочие листы, рисовать на них и легко импортировать обратно.",
-	  	"welcome-line-3": "Давайте начнём..."
+		"recentStoryboards": "Недавние Storyboards",
+		"new-storyboard": "Создать Новый Storyboard…",
+		"welcome-line-1": "Storyboarder Extended просто позволяет визуально отбразить ваши истории как можно быстрее.",
+		"welcome-line-2": "Вы можете исползовать написанный рассказа, либо создайть совершенно новый файл. Создайте доску, рисуйте на ней, создайте доску, рисуйте на ней и наблюдайте за тем как ваша история оживает. Вы также можете распечатать рабочие листы, рисовать на них и легко импортировать обратно.",
+		"welcome-line-3": "Давайте начнём..."
 	},
 	"main-window": {
 		"toolbar": {
 			"tools": {
-			  	"light-pencil": {
+				"light-pencil": {
 					"title": "Мягкий Карандаш",
 					"description": "Рисуйте любую свою идею этим инструментом. Не бойтесь делать ошибки. Этот инструменты рисует на слою Reference, поэтому вы может легко очистить эти линии."
-			  	},
-			  	"brush": {
+				},
+				"brush": {
 					"title": "Ручка-кисть",
 					"description": "Рисуйте и заполняйте этим инструментом. Ручка-кисть это бесперерывный поток чернил. Этот инструмент рисует на слою Fill."
-			  	},
-			  	"tone": {
+				},
+				"tone": {
 					"title": "Пастель тона",
 					"description": "Тон и оттенок этим инструментом. Этот интрумент рисует на слою Tone."
-			  	},
-			  	"pencil": {
+				},
+				"pencil": {
 					"title": "Карандаш",
 					"description": "Рисуйте и подчеркивайте деталь с помощь этого иструмента. Карандаш тоньше и мягче чем ручка. Этот инструмент рисует на слою Pencil."
-			  	},
-			  	"pen": {
+				},
+				"pen": {
 					"title": "Чернильный Маркер",
 					"description": "Этот инструмент используется для твердых толстых линий. Используйте этот инструмент для финальной обработки и обводки. Этот инструмент рисует на слою Ink."
-			  	},
-			  	"note-pen": {
+				},
+				"note-pen": {
 					"title": "Ручка для записи",
 					"description": "Персмотрите доски с этим иснтрументом. Есть что записать? Рисуйте прям на доске. Этот инструмент рисует на слою Notes, sпоэтому вы может легко это очистить."
-			  	},
-			  	"eraser": {
+				},
+				"eraser": {
 					"title": "Страчка",
 					"description": "Надо что-то стиреть? Используйте стирачку. Если зажата кнопка option (или alt), тогда стирачка будет чистить всё на выбраном слою. В противном случае будет очищать все слои."
-			  	}
+				}
 			},
 			"colors": {
-			  	"current-color": {
+				"current-color": {
 					"title": "Текущий цвет",
 					"description": "Нажмите чтобы изменить текущий цвет."
-			  	},
-			  	"controls-size": {
+				},
+				"controls-size": {
 					"title": "Размер кисти",
 					"description": "Двигайте значение что бы увелчиить или уменьшить размер кисти  … или же вы просто можете использовать комбинацию клавиш как настоящий профи!"
-			  	},
-			  	"controls-stroke-opacity": {
+				},
+				"controls-stroke-opacity": {
 					"title": "Прозрачность Кисти",
 					"description": "Передвигайте значение чтобы подстроить прозрачность новый кисти."
-			  	},
-			  	"palette-colorA": {
+				},
+				"palette-colorA": {
 					"title": "Цветовая палитра 1",
 					"description": "Нажмите чтобы заменить текущий цвет на этот. Зажмите чтобы поменять цвет палитры."
-			  	},
-			  	"palette-colorB": {
+				},
+				"palette-colorB": {
 					"title": "Цветовая палитра 2",
 					"description": "Нажмите чтобы заменить текущий цвет на этот. Зажмите чтобы поменять цвет палитры."
-			  	},
-			  	"palette-colorC": {
+				},
+				"palette-colorC": {
 					"title": "Цветовая палитра 3",
 					"description": "Нажмите чтобы заменить текущий цвет на этот. Зажмите чтобы поменять цвет палитры."
-			  	}
+				}
 			},
 			"editing": {
-			  	"toolbar-trash": {
+				"toolbar-trash": {
 					"title": "Очистить Канвас",
 					"description": "Нажмите что очисить весь рисунок! Не стоит переживать! Вы всегда можете вернут назад изменения(undo)."
-			  	},
-			  	"toolbar-move": {
+				},
+				"toolbar-move": {
 					"title": "Режим Смещения",
 					"description": "Потяните изображение чтобы его сдвинуть."
-			  	},
-			  	"toolbar-scale": {
+				},
+				"toolbar-scale": {
 					"title": "Режим Скалмрования",
 					"description": "Потяните изображение чтобы изменить скалирования."
-			  	},
-			  	"toolbar-marquee": {
+				},
+				"toolbar-marquee": {
 					"title": "Инструмент Ласо",
 					"description": "Выделить с помощь Ласо область которую вы хотите изменить.\n<p>\nРисуйте чтобы выбрать область с помощью Ласо. Добавить область с помощью SHIFT + рисовать. Убрать область ALT/OPTION + рисовать. \n Нажмите 'f' чтобы заполнить область текущим цветом с прозрачностю. Нажимте DELETE/BACKSPACE чтобы удалить область.\n</p>\n<p>\nЗажмите в области ласо чтобы начать передвигать, и пердвигайте. Заполняйте ил удаляйте область после передвижения.\n</p>\n<p>\nENTER чтобы принять изменения. ESCAPE чтобы отменить.\n</p>"
-			  	}
+				}
 			},
 			"actions": {
-			  	"toolbar-undo": {
+				"toolbar-undo": {
 					"title": "Отменить изменения",
 					"description": "Сделали ошибку? Не беда. Вы можете всегда отменить изменеия!"
-			  	},
-			  	"toolbar-redo": {
+				},
+				"toolbar-redo": {
 					"title": "Вернуть изменения",
 					"description": "Отменили слишком много изменений? Вы можете вернуть то что вы отменили."
-			  	}
+				}
 			},
 			"view": {
-			  	"toolbar-grid": {
+				"toolbar-grid": {
 					"title": "Grid Guide",
 					"description": "Отображает сетку которая используется для измерения рисункв либо прямых линий."
-			  	},
-			  	"toolbar-center": {
-					  "title": "Center Guide",
-					  "description": "Отображает сетку осевых линий используется чтобы убедится что ваш рисунок находится по центру."
-			  	},
-			  	"toolbar-thirds": {
-					  "title": "Правило Третей",
-					  "description": "Отображает правило третей фокусирования на третьях. Любой уважающий себя киноматографист использует это постоянно"
-			  	},
-			  	"toolbar-perspective": {
-					  "title": "3D Guide",
-					  "description": "Match the 3d grid for your generated shot. If you don't have a generated shot, you get an eye level 3d view. Noiiice."
-			  	},
-			  	"toolbar-onion": {
-					  "title": "Onion Skin",
-					  "description": "Добавляет отображение предыдущего кадра и последующего кадра чтобы вы моглм твинить шоты для перезода и анимации."
-			  	},
-			  	"toolbar-captions": {
+				},
+				"toolbar-center": {
+					"title": "Center Guide",
+					"description": "Отображает сетку осевых линий используется чтобы убедится что ваш рисунок находится по центру."
+				},
+				"toolbar-thirds": {
+					"title": "Правило Третей",
+					"description": "Отображает правило третей фокусирования на третьях. Любой уважающий себя киноматографист использует это постоянно"
+				},
+				"toolbar-perspective": {
+					"title": "3D Guide",
+					"description": "Match the 3d grid for your generated shot. If you don't have a generated shot, you get an eye level 3d view. Noiiice."
+				},
+				"toolbar-onion": {
+					"title": "Onion Skin",
+					"description": "Добавляет отображение предыдущего кадра и последующего кадра чтобы вы моглм твинить шоты для перезода и анимации."
+				},
+				"toolbar-captions": {
 					"title": "Заголовки",
 					"description": "Включить/выключить отображение диалоговых заготовок."
-			  	}
+				}
 			},
 			"externals": {
-			  	"toolbar-open-in-editor": {
+				"toolbar-open-in-editor": {
 					"title": "Редактировать в Photoshop",
 					"description": "Нажмите что начать редактировать теукущую доску в Photoshop. Когда вы закончили с редактированием просто сохраните файл в Photoshop. Файл обновится в Storyboarder Extended автоматически."
-			  	}
+				}
 			},
 			"pomodoro": {
-			  	"toolbar-pomodoro-rest": {
+				"toolbar-pomodoro-rest": {
 					"title": "Sketch Sprint",
 					"description": "Задайте таймер и записывайте время вашей работы."
-			  	},
-			  	"toolbar-pomodoro-running": {
+				},
+				"toolbar-pomodoro-running": {
 					"title": "Sketch Sprint",
 					"description": "Задайте таймер и записывайте время вашей работы."
-			  	}
+				}
 			}
 		},
 		"board-information": {
@@ -318,50 +332,50 @@
 				"description": "Очистить слой с записками для этой доски. Вы так же можете очистит это когда вы используете инструмент для записей и нажмете:"
 			},
 			"remove-audio": {
-			  	"title": "Убрать аудио",
-			  	"description": "Убрать ссылки на ауди с этой доски. Файл останется на диска до тех пока не будет вызвана Очистка Сцены."
+				"title": "Убрать аудио",
+				"description": "Убрать ссылки на ауди с этой доски. Файл останется на диска до тех пока не будет вызвана Очистка Сцены."
 			},
 			"reference-layer-title": "Reference слой",
 			"reference-layer-tooltip": {
-			  	"title": "Очистить reference слой",
-			  	"description": "Очистить reference слой на этой доске. Вы также можете это очистить когда вы используете инструмент Мягкий карандаш по нажатию на:"
+				"title": "Очистить reference слой",
+				"description": "Очистить reference слой на этой доске. Вы также можете это очистить когда вы используете инструмент Мягкий карандаш по нажатию на:"
 			},
 			"clear-title": "Очистить",
 			"merge-down-tooltip": {
-			  	"title": "Смержить fill слой вниз в reference слой",
-			  	"description": "Очень полезно когда вы хотите взять существующий fill слой и перерисовать для очитски. Это скомбинурует об слоя на reference слое. Fill слой будет пустой."
+				"title": "Смержить fill слой вниз в reference слой",
+				"description": "Очень полезно когда вы хотите взять существующий fill слой и перерисовать для очитски. Это скомбинурует об слоя на reference слое. Fill слой будет пустой."
 			},
 			"merge-down-title": "Смержишть вниз",
 			"merge-up-tooltip": {
-			  	"title": "Смержит reference слой вверх в fill слой",
-			  	"description": "Очень полезно если вырисуете на reference слок и вы хотите оставить это в своем рисунке. Это скомбинурует об слоя на fill слое. Reference слой будет пустой."
+				"title": "Смержит reference слой вверх в fill слой",
+				"description": "Очень полезно если вырисуете на reference слок и вы хотите оставить это в своем рисунке. Это скомбинурует об слоя на fill слое. Reference слой будет пустой."
 			},
 			"merge-up-title": "Смержить вверх",
 			"layer-opacity-tooltip": {
-			  	"title": "Изменить прозранчность Reference и Shot Generator слоев",
-			  	"description": "Изменить прозрачность слоев reference и Shot Generator. Вы заметите сможете заметить разницу если вы сохранили кадр в Shot Generator, или изменили что на reference слою."
+				"title": "Изменить прозранчность Reference и Shot Generator слоев",
+				"description": "Изменить прозрачность слоев reference и Shot Generator. Вы заметите сможете заметить разницу если вы сохранили кадр в Shot Generator, или изменили что на reference слою."
 			},
 			"sts-random": {
-			  	"title": "Сгенирировать случайное изображение кадра",
-			  	"description": "Рандомизировать найстроки генератора изображения для кадра"
+				"title": "Сгенирировать случайное изображение кадра",
+				"description": "Рандомизировать найстроки генератора изображения для кадра"
 			},
 			"sts-input1": {
-			 	 "title": "Описание шота",
-			  	"description": "Опишите кадр: напривмер, средный шот. Нажмите enter для генерации нового кадра."
+				"title": "Описание шота",
+				"description": "Опишите кадр: напривмер, средный шот. Нажмите enter для генерации нового кадра."
 			},
 			"sts-select": {
-			  	"title": "Информация о описании кадра",
-			  	"description": "Refine data used to generate shot images."
+				"title": "Информация о описании кадра",
+				"description": "Refine data used to generate shot images."
 			},
 			"sts-shots": {
-			  	"title": "Сгенерировать Изображения кадра",
-			  	"description": "Click to refine data for generated shot image. Двойно чтобы использовать сгенирированый кадр изображение как reference слой."
+				"title": "Сгенерировать Изображения кадра",
+				"description": "Click to refine data for generated shot image. Двойно чтобы использовать сгенирированый кадр изображение как reference слой."
 			},
 			"scene": "Сцену",
 			"frame-rate": "Частота кадров",
 			"show-in-finder-button": {
-			  	"title": "Показать доску в папке",
-			  	"description": "Нажмите чтобы открыть изображени доски в папке. Полезно если вам нужно внешние редакторы."
+				"title": "Показать доску в папке",
+				"description": "Нажмите чтобы открыть изображени доски в папке. Полезно если вам нужно внешние редакторы."
 			},
 			"show-in-finder-title": "Открыть в папке"
 		},
@@ -391,346 +405,1044 @@
 	"shot-generator": {
 		"inspector": {
 			"inspected-world": {
-			  "file": "Файл",
-			  "scene": "Сцена",
-			  "ground": "Поверхность",
-			  "bg-color": "Цвет фона",
-			  "room": "Комната",
-			  "environment": "Окружение",
-			  "ambient-light": "Окружающее освещение",
-			  "directional-light": "Направленое освещение",
-			  "fog": "Туман",
-			  "grayscale": "Оттенки серого",
-			  "shading-mode": "Режим затенения"
+				"file": "Файл",
+				"scene": "Сцена",
+				"ground": "Поверхность",
+				"bg-color": "Цвет фона",
+				"room": "Комната",
+				"environment": "Окружение",
+				"ambient-light": "Окружающее освещение",
+				"directional-light": "Направленое освещение",
+				"fog": "Туман",
+				"grayscale": "Оттенки серого",
+				"shading-mode": "Режим затенения"
 			},
 			"common": {
-			  "object-creation-help": "Как создавать 3D модели для Кастомных Объектов",
-			  "visible": "Видимость",
-			  "rotation": "Поворот",
-			  "intensity": "Интенсивность",
-			  "tilt": "Наклон",
-			  "distance": "Расстояние",
-			  "roll": "Ролл",
-			  "select-preset-name": "Укажите имя пресету:",
-			  "add-preset": "Продолжить",
-			  "height": "Высота",
-			  "tint-color": "Цвет оттенка",
-			  "search-models": "Найти модели  …",
-			  "or": "или",
-			  "select-file": "Выбрать файл …",
-			  "select-image":"Выбрать изображение …",
-			  "size": "Размер",
-			  "width": "Ширина",
-			  "length": "Длина",
-			  "depth": "Глубина",
-			  "rotate-x": "Повернуть по X",
-			  "rotate-y": "Повернуть по Y",
-			  "rotate-z": "Повернуть по Z",
-			  "scale": "Размер",
-			  "opacity": "Непрозрачность",
-			  "yes": "Да",
-			  "no": "Не",
-			  "are-you-sure": "Вы уверены?"
+				"object-creation-help": "Как создавать 3D модели для Кастомных Объектов",
+				"visible": "Видимость",
+				"rotation": "Поворот",
+				"intensity": "Интенсивность",
+				"tilt": "Наклон",
+				"distance": "Расстояние",
+				"roll": "Ролл",
+				"select-preset-name": "Укажите имя пресету:",
+				"add-preset": "Продолжить",
+				"height": "Высота",
+				"tint-color": "Цвет оттенка",
+				"search-models": "Найти модели  …",
+				"or": "или",
+				"select-file": "Выбрать файл …",
+				"select-image": "Выбрать изображение …",
+				"size": "Размер",
+				"width": "Ширина",
+				"length": "Длина",
+				"depth": "Глубина",
+				"rotate-x": "Повернуть по X",
+				"rotate-y": "Повернуть по Y",
+				"rotate-z": "Повернуть по Z",
+				"scale": "Размер",
+				"opacity": "Непрозрачность",
+				"yes": "Да",
+				"no": "Не",
+				"are-you-sure": "Вы уверены?"
 			},
 			"inspected-element": {
-			  "properties": "Свойства:"
+				"properties": "Свойства:"
 			},
 			"camera": {
-			  "fov": "F.O.V."
+				"fov": "F.O.V."
 			},
 			"character": {
-			  "skinny": "Тощий",
-			  "obese": "Тучный",
-			  "muscular": "Мускулистый",
-			  "head": "Голова",
-			  "drop-character": "Отпустит персонажа на пол",
-			  "morphs": "Morphs"
+				"skinny": "Тощий",
+				"obese": "Тучный",
+				"muscular": "Мускулистый",
+				"head": "Голова",
+				"drop-character": "Отпустит персонажа на пол",
+				"morphs": "Morphs"
 			},
 			"character-preset": {
-			  "preset": "Пресет"
+				"preset": "Пресет"
 			},
 			"hand-preset": {
-			  "select-saving-hand": "Выберите руку которую сохранить:",
-			  "hand": "Рука",
-			  "search-hand-pose": "Найти позы для рук …",
-			  "select-hand": "Присоединить к",
-			  "left-hand": "Левая рука",
-			  "right-hand": "Правая рука",
-			  "both-hands": "Обе руки"
+				"select-saving-hand": "Выберите руку которую сохранить:",
+				"hand": "Рука",
+				"search-hand-pose": "Найти позы для рук …",
+				"select-hand": "Присоединить к",
+				"left-hand": "Левая рука",
+				"right-hand": "Правая рука",
+				"both-hands": "Обе руки"
 			},
 			"pose-preset": {
-			  "search-pose": "Найти позы …",
-			  "mirror-pose": "Зеркально отобразить позу"
+				"search-pose": "Найти позы …",
+				"mirror-pose": "Зеркально отобразить позу"
 			},
 			"attachables-inspector": {
-			  "attached-to-bone": "Присоединить к кости"
+				"attached-to-bone": "Присоединить к кости"
 			},
-			"hair":{
-					"no-value":"Без волос"
+			"hair": {
+				"no-value": "Без волос"
 			},
 			"emotions": {
-					"no-value":"Ничто",
-					"search-list-label": "Найти эмоции …",
-					"emotion-creation-help": "Как создать эмоции для персонажей"
+				"no-value": "Ничто",
+				"search-list-label": "Найти эмоции …",
+				"emotion-creation-help": "Как создать эмоции для персонажей"
 			},
 			"object": {
-			  "drop-object": "Опустить объект на пол"
+				"drop-object": "Опустить объект на пол"
 			},
 			"image": {
-			  "image-file": "Файл изображения",
-			  "visible-to-camera": "Видна для камеры"
+				"image-file": "Файл изображения",
+				"visible-to-camera": "Видна для камеры"
 			},
 			"light": {
-			  "angle": "Угол",
-			  "penumbra": "Полутень",
-			  "decay": "Дисперсия"
+				"angle": "Угол",
+				"penumbra": "Полутень",
+				"decay": "Дисперсия"
 			},
 			"volume": {
-			  "layer-image-files": "Файлы изображений слоя",
-			  "select-layer-images": "Выберите слой изображений",
-			  "layers": "Слои",
-			  "color": "Цвет"
+				"layer-image-files": "Файлы изображений слоя",
+				"select-layer-images": "Выберите слой изображений",
+				"layers": "Слои",
+				"color": "Цвет"
 			}
-		  },
-		  "toolbar": {
+		},
+		"toolbar": {
 			"camera": {
-			  "tooltip": {
-				"title": "Добавить Камеру",
-				"description": "Добавить новую камерв в сцену."
-			  },
-			  "title": "Камера"
+				"tooltip": {
+					"title": "Добавить Камеру",
+					"description": "Добавить новую камерв в сцену."
+				},
+				"title": "Камера"
 			},
 			"object": {
-			  "tooltip": {
-				"title": "Добавить Объект",
-				"description": "Добавить новый объект. Вы можете изменять свойства слева."
-			  },
-			  "title": "Объект"
+				"tooltip": {
+					"title": "Добавить Объект",
+					"description": "Добавить новый объект. Вы можете изменять свойства слева."
+				},
+				"title": "Объект"
 			},
 			"character": {
-			  "tooltip": {
-				"title": "Добавить персонажа",
-				"description": "Добавить нового персонажа в сцену. Вы можете изменит позу перемещая контрольные сферы."
-			  },
-			  "title": "Персонаж"
+				"tooltip": {
+					"title": "Добавить персонажа",
+					"description": "Добавить нового персонажа в сцену. Вы можете изменит позу перемещая контрольные сферы."
+				},
+				"title": "Персонаж"
 			},
 			"light": {
-			  "tooltip": {
-				"title": "Добавит Свет",
-				"description": "Добавить прожектор в сцену."
-			  },
-			  "title": "Свет"
+				"tooltip": {
+					"title": "Добавит Свет",
+					"description": "Добавить прожектор в сцену."
+				},
+				"title": "Свет"
 			},
 			"volume": {
-			  "tooltip": {
-				"title": "Добавить Volume",
-				"description": "Добавить volume как дождь, туман, взрыв."
-			  },
-			  "title": "Volume"
+				"tooltip": {
+					"title": "Добавить Volume",
+					"description": "Добавить volume как дождь, туман, взрыв."
+				},
+				"title": "Volume"
 			},
 			"image": {
-			  "tooltip": {
-				"title": "Добавить Изображение",
-				"description": "Позволяет добавить изображения, постеры или матовый картины на сцену. Когда изображение добавлено вы может установить кастомное изображение в меню свойства слева. Так же можно перетащить файл изображение на сцену, или вставит изображение c буфера."
-			  },
-			  "title": "Изображение"
+				"tooltip": {
+					"title": "Добавить Изображение",
+					"description": "Позволяет добавить изображения, постеры или матовый картины на сцену. Когда изображение добавлено вы может установить кастомное изображение в меню свойства слева. Так же можно перетащить файл изображение на сцену, или вставит изображение c буфера."
+				},
+				"title": "Изображение"
 			},
 			"open-in-vr": {
-			  "tooltip": {
-				"title": "Открыть в VR",
-				"description": "Нажмите здесь чтобы увидить адресс который надо вести в VR браузере как Oculus Quest."
-			  },
-			  "title": "Открыть в VR"
+				"tooltip": {
+					"title": "Открыть в VR",
+					"description": "Нажмите здесь чтобы увидить адресс который надо вести в VR браузере как Oculus Quest."
+				},
+				"title": "Открыть в VR"
 			},
 			"save-to-board": {
-			  "tooltip": {
-				"title": "Сохранить на доску",
-				"description": "Сохранить текущий кадр в текущий Storyboard. После того как вы сохранали вы можете закрыть окно."
-			  },
-			  "title": "Сохранить на доску"
+				"tooltip": {
+					"title": "Сохранить на доску",
+					"description": "Сохранить текущий кадр в текущий Storyboard. После того как вы сохранали вы можете закрыть окно."
+				},
+				"title": "Сохранить на доску"
 			},
 			"insert-as-new-board": {
-			  "tooltip": {
-				"title": "Добавить как новая доска",
-				"description": "Добавить текущий кадр после текущего Storyboard. После того как вы вставили новую доску вы можете закрыть это окно, или продолжать добавлять новые кадры."
-			  },
-			  "title": "Добавить как новая доска"
+				"tooltip": {
+					"title": "Добавить как новая доска",
+					"description": "Добавить текущий кадр после текущего Storyboard. После того как вы вставили новую доску вы можете закрыть это окно, или продолжать добавлять новые кадры."
+				},
+				"title": "Добавить как новая доска"
 			},
 			"popup": {
 				"open-vr": "Чтобы посмотреть окройте VR браузер на",
 				"scary-warning": "Не стоит боятся если вы увидить страшное предупреждение\nИз-за того что VR запускает с этого компьютера не доверенный сервер.\nВ Oculus Browser, нижмите “Дополнительные” и затем “Перейти на сайт(небезопасно)” чтобы принять самоподписанный сертификат .\nУзнать подробности по {{link}}"
 			}
-		  },
-		  "camera-panel": {
-			  "roll-camera": {
+		},
+		"camera-panel": {
+			"roll-camera": {
 				"title": "Угол поворота камеры",
 				"description": "Поверните камеру вокруг оси вращения, чтобы создать Голландский угол."
-			  },
-			  "pan-tilt-camera": {
+			},
+			"pan-tilt-camera": {
 				"title": "Pan / Tilt Угол камеры",
 				"description": "Перемещайте или наклоняйте камеру, щелкая и перетаскивая этот элемент управления, или перетаскивая и перетаскивая в окне 3D-просмотра Вы также можете двигаться при нажатии и перетаскивании"
-			  },
-			  "move-camera": {
+			},
+			"move-camera": {
 				"title": "Сдвинуть Камеру",
 				"description": "Сдвигайте камеру вперед, назад, влево и вправо. Вы также может использовать pan когда передвигайт камеру. Вы можете зажать shift что сдвигать камеру быстрее."
-			  },
-			  "elevate-camera": {
+			},
+			"elevate-camera": {
 				"title": "Приподнять Камеру",
 				"description": "Приподнять камеру вверх и вниз. Вы можете зажать shift что поднимать камеру быстрее."
-			  },
-			  "change-camera-lens": {
+			},
+			"change-camera-lens": {
 				"title": "Изменить линзы камеры (Zoom)",
 				"description": "Изменить поле зрения линзы камеры. Если вы нажмете скобки, то это переключится между стандаптными фикс-объективами."
-			  },
-			  "auto-shot-framing": {
+			},
+			"auto-shot-framing": {
 				"title": "Auto Shot Framing",
 				"description": "Выберите персонажа и затем выберите Shot Size и/или Camera Angle чтобы автоматически разместить камеру."
-			  },
-			  "roll": "Roll",
-			  "pan": "Pan",
-			  "tilt": "Наклон",
-			  "move": "Сдвиг",
-			  "elevate": "Приподнять",
-			  "lens": "Линзы",
-			  "open-shot-explorer": "Открыть Shot Explorer"
-  
-		  },
-		  "board-inspector": {
-			  "dialogue": "Диалоги",
-			  "action": "Действия",
-			  "notes": "Записки"
-		  },
-		  "camera-inspector": {
-			  "camera": "Камера",
-			  "change-active-camera": {
-				  "title": "Сменить aктивную камеру",
-				  "description": "Если на сцене несколько камер, вы можете сменить активную камера для кадра."
-			  }
-		  },
-		  "guides-inspector": {
-			  "guides": "Guides"
-		  }
+			},
+			"roll": "Roll",
+			"pan": "Pan",
+			"tilt": "Наклон",
+			"move": "Сдвиг",
+			"elevate": "Приподнять",
+			"lens": "Линзы",
+			"open-shot-explorer": "Открыть Shot Explorer"
+		},
+		"board-inspector": {
+			"dialogue": "Диалоги",
+			"action": "Действия",
+			"notes": "Записки"
+		},
+		"camera-inspector": {
+			"camera": "Камера",
+			"change-active-camera": {
+				"title": "Сменить aктивную камеру",
+				"description": "Если на сцене несколько камер, вы можете сменить активную камера для кадра."
+			}
+		},
+		"guides-inspector": {
+			"guides": "Guides"
+		}
 	},
 	"shot-explorer": {
 		"insert-camera": "Добавить камеру",
 		"characters-warning": "На сцене должен быть хотябы один встроенный персонаж",
 		"on": "на"
 	},
-    "xr": {
-        "controls": {
-            "width": "Ширина",
-            "height": "Высота",
-            "depth": "Глубина",
-            "size": "Размер",
-            "opacity": "Прозрачность",
-            "scale": "Scale",
-            "head":"Голова",
-            "morph-target": "Morph Target",
-            "skinny": "Skinny",
-            "muscular": "Muscular",
-            "obese": "Obese",
-            "intensity": "Intensity",
-            "angle": "Angle",
-            "distance": "Distance",
-            "penumbra": "Penumbra",
-            "visible-to-camera": "Visible to Camera",
-            "set-visible-to-camera": "Set as visible to Camera",
-            "active-camera": "Active Camera",
-            "set-active-camera": "Set as Active Camera",
-            "pose-capture": "Pose Capture",
-            "left": "Left",
-            "both": "Both",
-            "right": "Right",
-            "objects": "Objects"
-
-        },
-        "boards": {
-            "sg-has-unsaved-changed": "Shot Generator has unsaved changes.",
-            "boards.overwrite-with-vr-changes": "Are you sure you want to overwrite with VR changes?",
-            "changes-not-saved": "Changes have not been saved.",
-            "change-without-saving": "Are you sure you want to change board without saving?",
-            "ok": "OK",
-            "cancel": "Cancel",
-            "settings": "Settings",
-            "show-cameras": "Show Cameras"
-        }
-	},
-    "preferences": {
-       "title": "Настройки",
-       "restart-hint": "Пожалуйста перегрузить Storyboarder Extended чтобы применить изменения.",
-       "show-tooltips": "Показывать подсказки",
-       "save-automatically": "Сохранять проект автоматически",
-       "saving-hint": "Если выключено, пользуйтесь 'Файл > Сохранить' чтобы созранить проект. Напоминание: изменения на изображениях сохраняются автоматически.",
-       "force-psd-reload": "Принудительно перезагрузить просмотренный PSD, когда Storyboarder Extended восстановит фокус",
-       "psd-reload-hint": "Включите, если работаете с сетевого диска.\n Отключите, чтобы повысить производительность при переключении между\nStoryboarder Extended и другими приложениями. Когда отключено, Storyboarder Extended\nпросматривает файлы PSD только в фоновом режиме (что не поддерживается на всех компьютерах).",
-       "default-timing": "Время доски по умолчанию (в миллисекундах)",
-       "external-psd-editor": "Внешний PSD редактор",
-       "psd-editor-hint": "Выберите приложение (например: .exe или .app). По умолчанию это будет приложение, связанное с вашей операционной системой для открытия файлов PSD.\nЧтобы сбросить настройки по умолчанию, отмените запрос файла.",
-       "reveal-keymap-file": "Показать файл раскладки клавиатуры",
-       "reveal-keymap-file-hint": "Вы можете выбрать, какие ключи привязаны к каким командам Storyboarder Extended, отредактировав JSON-файл Keymap в редакторе исходного кода, таком как Atom или VS Code.",
-       "show-diagnostics": "Показать диагностику",
-       "show-diagnostics-hint": "Отображает, насколько быстро Storyboarder Extended может работать в кадрах в секунду с течением времени. Полезно для исправления проблем.",
-       "line-delay": "Задержка прямой линии",
-       "line-delay-hint": "Остановите рисовку на протяжении этого времени чтобы перейти в режим прямой линии.<br/>\nЗажмите <kbd>Shift</kbd> чтобы нарисовать прямую линию.<br/>Зажмите <kbd>Alt/Option</kbd> вовремя рисовании прямой линий чтобы выровнять углы.",
-       "notifications": "Оповещания",
-       "show-notifications": "Включить Оповещания",
-       "aspirational-message": "Показывать ежечасные подтверждения",
-       "notifications-line-mileage": "Разрешить комментарии к пробегу линии",
-       "sounds": "Звуки",
-       "sounds-hint": "Звуки могут замедлять работу Storyboarder Extended на некоторых компьютерах. <br /> Вы можете отключить их для повышения производительности.",
-       "drawing-sound-effect": "Звуковой эффект рисования",
-       "drawing-melodies": "Мелодии рисования",
-       "ui-sound-effect": "Звуковые эффекты пользовательского интерфейса",
-       "enable-high-quality-audio": "Включить высококачественный звук",
-       "performance-enhancements": "Улучшения производительности",
-       "performance-enhancements-hint": "Отключите, если рисование кажется медленным.",
-       "high-quality-drawing-engine": "Высококачессвенный движок для рисования",
-       "high-quality-drawing-engine-hint": "Если этот параметр включен, используется более качественный механизм рисования с более продвинутыми кистями. Когда этот параметр отключен, используется (более быстрый) механизм рисования режима эффективности.",
-       "languages": "Языки",
-       "languages-hint": "Выберите язык или добавьте свой собственный",
-       "open-language-editor": "Открыть редактор языков",
-       "add-watermark": "Добавьте водяной знак к экспортированным изображениям и видео.",
-       "custom-watermark": "Пользовательское изображение водяного знака (оставьте поле пустым по умолчанию)"
-    },
-		"print-project": {
-			"title": "Печать",
-			"description": "Ваша раскадровка распечатана так, как вам нравится. Выберите формат и распечатайте его напрямую или экспортируйте в PDF."
+	"xr": {
+		"controls": {
+			"width": "Ширина",
+			"height": "Высота",
+			"depth": "Глубина",
+			"size": "Размер",
+			"opacity": "Прозрачность",
+			"scale": "Scale",
+			"head": "Голова",
+			"morph-target": "Morph Target",
+			"skinny": "Skinny",
+			"muscular": "Muscular",
+			"obese": "Obese",
+			"intensity": "Intensity",
+			"angle": "Angle",
+			"distance": "Distance",
+			"penumbra": "Penumbra",
+			"visible-to-camera": "Visible to Camera",
+			"set-visible-to-camera": "Set as visible to Camera",
+			"active-camera": "Active Camera",
+			"set-active-camera": "Set as Active Camera",
+			"pose-capture": "Pose Capture",
+			"left": "Left",
+			"both": "Both",
+			"right": "Right",
+			"objects": "Objects"
 		},
-    "print-worksheet": {
-       "worksheet-title": "Распечатать рабочий лист",
-       "worksheet-intro": "Нарисуйте доски эскизов на этом распечатанном листе и волшебным образом импортируйте их обратно в свой файл раскадровщика!",
-       "paper-size": "Размер листа",
-		   "letter": "Письмо",
-       "format": "A4",
-       "paper-orientation-label": "Ориентация страницы",
-       "paper-orientation-landscape": "Альбомная",
-       "paper-orientation-portrait": "Книжная",
-       "columns-label": "Столбцы",
-       "rows-label": "Строки",
-       "spacing-label": "Интервал",
-       "copies-label": "Копии",
-       "print-button": "Печатать!",
-       "pdf-button": "Экспорт PDF",
-       "prev_button": "Предыдущий",
-       "page-info": "Страница",
-       "next_button": "Следующая"
-    },
-    "new-window": {
-       "creation-title": "Есть 2 способа создать новую раскрадровку. Какой вы предпочитаете?",
-       "script-based-title": "По сценарию",
-       "script-based-description": "Если вы работаете над историей со сценарием, вы можете указать\nсценарий, и Storyboarder Extended поможет вам собрать доску для каждой сцены и покажет сценарий, пока вы ожидаете. Не бойтесь изменять\nсценарий во время создание доски. Сценарии могут быть в Формат Fountain (.fountain) или Final Draft (.fdx).",
-       "blank-title" : "Пустая Storyboard",
-       "blank-description" : "Вы можете просто создать полностью пустую раскадровку. Просто сделайте доски и нарисуйте. Если позже вы захотите импортировать свою раскадровку в сценарий, это просто.\nЕсли вы только начинаете, почему бы не создать новую пустую раскадровку для развлечения?",
-       "new-script": "Выбрать сценарий...",
-       "new-blank": "Создать пустой...",
-       "aspect-title": "Какое соотношение сторон?",
-       "aspect-ultrawide": "Ультраширокое",
-       "aspect-doublewide": "Doublewide",
-       "aspect-wide": "Широкое",
-       "aspect-hd": "HD",
-       "aspect-vertical-hd": "Вертикальный HD",
-       "aspect-square": "Квадратное",
-       "aspect-old": "Старое",
-       "aspect-description": "Соотношение сторон определяет размер ваших досок.\n\n2,39:1 - самый широкий, как в кино.\n16:9 - это то, что вы бы смотрели на современном телевизоре.\n4:3 - вот что смотрели ваши деды, когда мерцали экраны и программирование было полезным.\n\nПожалуйста, не выбирайте вертикальное HD. Мы добавили это в шутку."
-    }
+		"boards": {
+			"sg-has-unsaved-changed": "Shot Generator has unsaved changes.",
+			"boards.overwrite-with-vr-changes": "Are you sure you want to overwrite with VR changes?",
+			"changes-not-saved": "Changes have not been saved.",
+			"change-without-saving": "Are you sure you want to change board without saving?",
+			"ok": "OK",
+			"cancel": "Cancel",
+			"settings": "Settings",
+			"show-cameras": "Show Cameras"
+		}
+	},
+	"preferences": {
+		"title": "Настройки",
+		"restart-hint": "Пожалуйста перегрузить Storyboarder Extended чтобы применить изменения.",
+		"show-tooltips": "Показывать подсказки",
+		"save-automatically": "Сохранять проект автоматически",
+		"saving-hint": "Если выключено, пользуйтесь 'Файл > Сохранить' чтобы созранить проект. Напоминание: изменения на изображениях сохраняются автоматически.",
+		"force-psd-reload": "Принудительно перезагрузить просмотренный PSD, когда Storyboarder Extended восстановит фокус",
+		"psd-reload-hint": "Включите, если работаете с сетевого диска.\n Отключите, чтобы повысить производительность при переключении между\nStoryboarder Extended и другими приложениями. Когда отключено, Storyboarder Extended\nпросматривает файлы PSD только в фоновом режиме (что не поддерживается на всех компьютерах).",
+		"default-timing": "Время доски по умолчанию (в миллисекундах)",
+		"external-psd-editor": "Внешний PSD редактор",
+		"psd-editor-hint": "Выберите приложение (например: .exe или .app). По умолчанию это будет приложение, связанное с вашей операционной системой для открытия файлов PSD.\nЧтобы сбросить настройки по умолчанию, отмените запрос файла.",
+		"reveal-keymap-file": "Показать файл раскладки клавиатуры",
+		"reveal-keymap-file-hint": "Вы можете выбрать, какие ключи привязаны к каким командам Storyboarder Extended, отредактировав JSON-файл Keymap в редакторе исходного кода, таком как Atom или VS Code.",
+		"show-diagnostics": "Показать диагностику",
+		"show-diagnostics-hint": "Отображает, насколько быстро Storyboarder Extended может работать в кадрах в секунду с течением времени. Полезно для исправления проблем.",
+		"line-delay": "Задержка прямой линии",
+		"line-delay-hint": "Остановите рисовку на протяжении этого времени чтобы перейти в режим прямой линии.<br/>\nЗажмите <kbd>Shift</kbd> чтобы нарисовать прямую линию.<br/>Зажмите <kbd>Alt/Option</kbd> вовремя рисовании прямой линий чтобы выровнять углы.",
+		"notifications": "Оповещания",
+		"show-notifications": "Включить Оповещания",
+		"aspirational-message": "Показывать ежечасные подтверждения",
+		"notifications-line-mileage": "Разрешить комментарии к пробегу линии",
+		"sounds": "Звуки",
+		"sounds-hint": "Звуки могут замедлять работу Storyboarder Extended на некоторых компьютерах. <br /> Вы можете отключить их для повышения производительности.",
+		"drawing-sound-effect": "Звуковой эффект рисования",
+		"drawing-melodies": "Мелодии рисования",
+		"ui-sound-effect": "Звуковые эффекты пользовательского интерфейса",
+		"enable-high-quality-audio": "Включить высококачественный звук",
+		"performance-enhancements": "Улучшения производительности",
+		"performance-enhancements-hint": "Отключите, если рисование кажется медленным.",
+		"high-quality-drawing-engine": "Высококачессвенный движок для рисования",
+		"high-quality-drawing-engine-hint": "Если этот параметр включен, используется более качественный механизм рисования с более продвинутыми кистями. Когда этот параметр отключен, используется (более быстрый) механизм рисования режима эффективности.",
+		"languages": "Языки",
+		"languages-hint": "Выберите язык или добавьте свой собственный",
+		"open-language-editor": "Открыть редактор языков",
+		"add-watermark": "Добавьте водяной знак к экспортированным изображениям и видео.",
+		"custom-watermark": "Пользовательское изображение водяного знака (оставьте поле пустым по умолчанию)"
+	},
+	"print-project": {
+		"title": "Печать",
+		"description": "Ваша раскадровка распечатана так, как вам нравится. Выберите формат и распечатайте его напрямую или экспортируйте в PDF.",
+		"paper-size": "Размер бумаги",
+		"paper-size-a4-label": "A4",
+		"paper-size-letter-label": "Letter",
+		"paper-size-a4-hint": "A4 (210 × 297 мм)",
+		"paper-size-letter-hint": "Letter (8 ½″ × 11″)",
+		"preset-selection-title": "Пресет",
+		"preset-selection-none": "(Своё)",
+		"preset-bcdaf15-title": "Landscape Minimal 3×5",
+		"preset-ef6b965-title": "Landscape Minimal 3×2",
+		"preset-9782c3c-title": "Landscape 3×",
+		"preset-f0b6ef5-title": "Landscape Minimal 4×4",
+		"preset-97bdefb-title": "Landscape Minimal 1×",
+		"preset-07fa6ed-title": "Landscape Solo 1×",
+		"preset-3c3532b-title": "Landscape Thumbs 2×2",
+		"preset-7415d88-title": "Landscape Thumbs 3×3",
+		"preset-110b5e4-title": "Landscape Thumbs 6×5",
+		"preset-8949e51-title": "Hey-oh!",
+		"preset-4feebf9-title": "Landscape Hey-oh!",
+		"preset-e32799a-title": "Landscape Storytime 4×2",
+		"preset-d11d6df-title": "Portrait Storytime 4×3",
+		"preset-49b851f-title": "Landscape Pairs 2×",
+		"preset-6df1a27-title": "Portrait Pairs 2×4",
+		"layout-title": "Раскладка",
+		"landscape": "Альбомная",
+		"portrait": "Книжная",
+		"grid-title": "Сетка",
+		"boards-layout-title": "Текст",
+		"boards-layout-column": "Снизу",
+		"boards-layout-row": "Справа",
+		"header-title": "Шапка",
+		"header-stats-title": "Сведения",
+		"header-stats-boards": "Кадры",
+		"header-stats-shots": "Планы",
+		"header-stats-scene-duration": "Длительность",
+		"header-stats-aspect-ratio": "Соотношение сторон",
+		"header-stats-date-exported": "Дата",
+		"boards-title": "Кадры",
+		"boards-text-dialogue": "Диалог",
+		"boards-text-action": "Действие",
+		"boards-text-notes": "Заметки",
+		"boards-shot-number-title": "Номер плана",
+		"boards-time-display-title": "Время",
+		"boards-time-display-none": "Нет",
+		"boards-time-display-duration": "Длительность",
+		"boards-text-size-title": "Размер текста",
+		"boards-border-style-title": "Рамка",
+		"boards-border-style-label-full": "Изображение и текст",
+		"boards-border-style-label-minimal": "Только изображение",
+		"print-button-label": "Печать!",
+		"export-pdf-button-label": "Экспорт PDF",
+		"visible": "Видимо",
+		"hidden": "Скрыто"
+	},
+	"print-worksheet": {
+		"worksheet-title": "Распечатать рабочий лист",
+		"worksheet-intro": "Нарисуйте доски эскизов на этом распечатанном листе и волшебным образом импортируйте их обратно в свой файл раскадровщика!",
+		"paper-size": "Размер листа",
+		"letter": "Письмо",
+		"format": "A4",
+		"paper-orientation-label": "Ориентация страницы",
+		"paper-orientation-landscape": "Альбомная",
+		"paper-orientation-portrait": "Книжная",
+		"columns-label": "Столбцы",
+		"rows-label": "Строки",
+		"spacing-label": "Интервал",
+		"copies-label": "Копии",
+		"print-button": "Печатать!",
+		"pdf-button": "Экспорт PDF",
+		"prev_button": "Предыдущий",
+		"page-info": "Страница",
+		"next_button": "Следующая"
+	},
+	"new-window": {
+		"creation-title": "Есть 2 способа создать новую раскрадровку. Какой вы предпочитаете?",
+		"script-based-title": "По сценарию",
+		"script-based-description": "Если вы работаете над историей со сценарием, вы можете указать\nсценарий, и Storyboarder Extended поможет вам собрать доску для каждой сцены и покажет сценарий, пока вы ожидаете. Не бойтесь изменять\nсценарий во время создание доски. Сценарии могут быть в Формат Fountain (.fountain) или Final Draft (.fdx).",
+		"blank-title": "Пустая Storyboard",
+		"blank-description": "Вы можете просто создать полностью пустую раскадровку. Просто сделайте доски и нарисуйте. Если позже вы захотите импортировать свою раскадровку в сценарий, это просто.\nЕсли вы только начинаете, почему бы не создать новую пустую раскадровку для развлечения?",
+		"new-script": "Выбрать сценарий...",
+		"new-blank": "Создать пустой...",
+		"aspect-title": "Какое соотношение сторон?",
+		"aspect-ultrawide": "Ультраширокое",
+		"aspect-doublewide": "Doublewide",
+		"aspect-wide": "Широкое",
+		"aspect-hd": "HD",
+		"aspect-vertical-hd": "Вертикальный HD",
+		"aspect-square": "Квадратное",
+		"aspect-old": "Старое",
+		"aspect-description": "Соотношение сторон определяет размер ваших досок.\n\n2,39:1 - самый широкий, как в кино.\n16:9 - это то, что вы бы смотрели на современном телевизоре.\n4:3 - вот что смотрели ваши деды, когда мерцали экраны и программирование было полезным.\n\nПожалуйста, не выбирайте вертикальное HD. Мы добавили это в шутку."
+	},
+	"fork-ui": {
+		"About Storyboarder Extended": "О Storyboarder Extended",
+		"Version": "Версия",
+		"Based on": "Основано на",
+		"Storyboarder Extended is an independent fork, free of charge, and not affiliated with or endorsed by Wonder Unit.": "Storyboarder Extended — независимый бесплатный форк, не связанный с Wonder Unit и не одобренный ею.",
+		"It may not be sold. Credit to Wonder Unit, with a link, must be kept when sharing it.": "Продавать запрещено. При распространении нужно сохранять упоминание Wonder Unit со ссылкой.",
+		"Free to use. If you like it, you can support further work on": "Бесплатно. Если нравится, можно поддержать дальнейшую работу на",
+		"About": "О программе",
+		"Cross Dissolve": "Наплыв",
+		"Fade to black": "Затемнение в чёрный",
+		"Fade to white": "Затемнение в белый",
+		"Wipe": "Шторка",
+		"Fade out": "Затемнение",
+		"Dissolve": "Наплыв",
+		"Dip to Black": "Через чёрный",
+		"Dip to Color Dissolve": "Через цвет",
+		"Dip to White": "Через белый",
+		"Edge Wipe": "Шторка",
+		"Color": "Цвет",
+		"Angle": "Угол",
+		"Static": "Статика",
+		"Storyboard": "Раскадровка",
+		"Shot": "План",
+		"No image": "Нет изображения",
+		"Shot list": "Список кадров",
+		"Whole row": "Вся строка",
+		"Large + small": "Крупно + мелко",
+		"Shot Explorer": "Shot Explorer",
+		"Graphics problem": "Проблема с графикой",
+		"Import Script": "Импорт сценария",
+		"Import": "Импорт",
+		"Save As…": "Сохранить как…",
+		"Discard": "Не сохранять",
+		"Save this storyboard?": "Сохранить раскадровку?",
+		"Report bug": "Сообщить об ошибке",
+		"Close": "Закрыть",
+		"Report a Bug…": "Сообщить об ошибке…",
+		"New Storyboard": "Новая раскадровка",
+		"Save as Storybit…": "Сохранить как сторибит…",
+		"Zoom Out": "Уменьшить",
+		"Zoom In": "Увеличить",
+		"Save to Board": "Сохранить в кадр",
+		"Impact": "Попадание",
+		"J-cut": "J-склейка",
+		"L-cut": "L-склейка",
+		"Crossfade": "Кроссфейд",
+		"Camera Moves": "Движения камеры",
+		"Camera Move": "Движение камеры",
+		"Camera moves": "Движения камеры",
+		"Camera move": "Движение камеры",
+		"Dialogue": "Диалог",
+		"Other": "Другое",
+		"Pull out": "Отъезд",
+		"Push in": "Наезд",
+		"Track right": "Тревеллинг вправо",
+		"Track left": "Тревеллинг влево",
+		"Arc right": "Дуга вправо",
+		"Arc left": "Дуга влево",
+		"Dolly zoom (pull out)": "Долли-зум (отъезд)",
+		"Hip": "Бедро",
+		"Character": "Персонаж",
+		"Object": "Объект",
+		"Walk": "Ходьба",
+		"Pose": "Поза",
+		"Scale": "Масштаб",
+		"Cameras": "Камеры",
+		"Characters": "Персонажи",
+		"Objects": "Объекты",
+		"Cut": "Склейка",
+		"Smash cut": "Резкая склейка",
+		"Match cut": "Монтаж по совпадению",
+		"Smooth": "Плавно",
+		"Track height": "Высота дорожки",
+		"Make this the shot camera": "Сделать камерой кадра",
+		"Open tab ↗": "Открыть вкладку ↗",
+		"To start": "В начало",
+		"Playhead to the start of the shot.": "Указатель в начало кадра.",
+		"Previous key": "Предыдущий ключ",
+		"Playhead to the previous key.": "Указатель к предыдущему ключу.",
+		"Next key": "Следующий ключ",
+		"Playhead to the next key.": "Указатель к следующему ключу.",
+		"Pause": "Пауза",
+		"Play": "Воспроизвести",
+		"Set key": "Ключ",
+		"Paths": "Траектории",
+		"Height of each track row.": "Высота каждой дорожки.",
+		"Fit": "Вписать",
+		"Timeline": "Таймлайн",
+		"Open": "Открыть",
+		"Keep here": "Оставить здесь",
+		"Change threshold": "Изменить порог",
+		"Cameras stay in the timeline": "Камеры остаются в таймлайне",
+		"Move back to timeline": "Вернуть в таймлайн",
+		"Move to own tab": "В отдельную вкладку",
+		"Never move to tab": "Не переносить во вкладку",
+		"Moving camera · Esc": "Камера движется · Esc",
+		"Set a key at the playhead": "Ключ в позиции указателя",
+		"Camera": "Камера",
+		"Size": "Размер",
+		"Too tight for two people. Use MCU or wider.": "Слишком тесно для двоих. Нужен средний крупный или шире.",
+		"Framing": "Кадрирование",
+		"On": "Вкл",
+		"Off": "Выкл",
+		"Nearest character": "Ближайший персонаж",
+		"Add a character to use shot sizes.": "Добавьте персонажа, чтобы выбрать крупность.",
+		"Camera moves, characters stay where they are.": "Камера движется, персонажи остаются на месте.",
+		"Tilt": "Наклон",
+		"Roll": "Крен",
+		"Pan": "Панорама",
+		"Clear keys": "Удалить ключи",
+		"Guides": "Направляющие",
+		"Drag to resize": "Тяните, чтобы изменить размер",
+		"Scene": "Сцена",
+		"Set library": "Декорации",
+		"Rule of thirds": "Правило третей",
+		"Thirds": "Трети",
+		"The attached object is removed from the character.": "Прикреплённый объект будет снят с персонажа.",
+		"PNG image": "Изображение PNG",
+		"Delete preset?": "Удалить пресет?",
+		"Choose PNG…": "Выбрать PNG…",
+		"Open template folder": "Открыть папку шаблонов",
+		"Help": "Справка",
+		"Add custom": "Добавить своё",
+		"Custom": "Своё",
+		"Shape": "Форма",
+		"Muscular": "Мускулистый",
+		"Obese": "Полный",
+		"Slim": "Худой",
+		"Average": "Средний",
+		"Heavy": "Крупный",
+		"Body poses": "Позы тела",
+		"Default": "По умолчанию",
+		"Custom build": "Своё телосложение",
+		"Pose library…": "Библиотека поз…",
+		"Hand poses…": "Позы рук…",
+		"Emotions…": "Эмоции…",
+		"Remove the face": "Убрать лицо",
+		"No emotion": "Без эмоции",
+		"Drop to floor": "Опустить на пол",
+		"Body": "Тело",
+		"Build": "Телосложение",
+		"Proportions": "Пропорции",
+		"Model": "Модель",
+		"Outfit & hair": "Одежда и волосы",
+		"Attachables": "Прикрепляемые",
+		"Attachable": "Прикрепляемый",
+		"Hair": "Волосы",
+		"Selected": "Выбрано",
+		"Click a joint on the figure in the viewport to edit its rotation.": "Щёлкните сустав фигуры во вьюпорте, чтобы изменить поворот.",
+		"Character presets": "Пресеты персонажей",
+		"Save · load": "Сохранить · загрузить",
+		"Pose library": "Библиотека поз",
+		"Image": "Изображение",
+		"Puff": "Облачко",
+		"Debris": "Обломки",
+		"Spray": "Брызги",
+		"Effect": "Эффект",
+		"Re-roll": "Перебросить",
+		"Smoke": "Дым",
+		"Smoke look": "Вид дыма",
+		"Visible to camera": "Видно камере",
+		"Time": "Время",
+		"Start time": "Время начала",
+		"Preview": "Просмотр",
+		"Light": "Свет",
+		"Volume": "Объём",
+		"Save current pose": "Сохранить позу",
+		"My poses": "Мои позы",
+		"Bullet impact": "Попадание пули",
+		"Clear air.": "Чистый воздух.",
+		"Haze": "Дымка",
+		"Mist": "Туман",
+		"Dust": "Пыль",
+		"Flat": "Плоский",
+		"Depth": "Глубина",
+		"Wire": "Каркас",
+		"Auto": "Авто",
+		"Neutral light grey, a little cooler for mist.": "Нейтральный светло-серый, для тумана чуть холоднее.",
+		"Clear": "Очистить",
+		"World": "Мир",
+		"Room": "Комната",
+		"Limited": "Ограничено",
+		"Width": "Ширина",
+		"Height": "Высота",
+		"Dark": "Тёмный",
+		"Atmosphere": "Атмосфера",
+		"Layer height": "Высота слоя",
+		"Shot camera, free view and Save to Board; the top view stays clear.": "Камера кадра, свободный вид и сохранение в кадр; вид сверху остаётся чистым.",
+		"Weather": "Погода",
+		"Moves around whichever camera looks, so it is there from every direction. Not lit by the lights yet.": "Следует за камерой, поэтому виден с любого направления. Пока не освещается источниками света.",
+		"Mode": "Режим",
+		"Set model": "Модель декорации",
+		"Show model": "Показать модель",
+		"Fill": "Заливка",
+		"Save": "Сохранить",
+		"Cancel": "Отмена",
+		"Delete object?": "Удалить объект?",
+		"This object": "Этот объект",
+		"Duplicate": "Дублировать",
+		"Hide": "Скрыть",
+		"Show": "Показать",
+		"No camera.": "Нет камеры.",
+		"Move": "Движение",
+		"Close (Esc)": "Закрыть (Esc)",
+		"Direction": "Направление",
+		"Point at subject depth": "Точка на глубине объекта",
+		"Current view": "Текущий вид",
+		"Is start": "Это начало",
+		"Whole shot": "Весь кадр",
+		"Replaces all keys of the camera": "Заменяет все ключи камеры",
+		"From playhead": "От указателя",
+		"Keeps the keys before the playhead": "Сохраняет ключи до указателя",
+		"Ease": "Сглаживание",
+		"Playhead is at the end of the shot – move it back or use Whole shot.": "Указатель в конце кадра – сдвиньте его назад или выберите «Весь кадр».",
+		"Board arrow and PDF:": "Стрелка в кадре и PDF:",
+		"Create keys": "Создать ключи",
+		"Custom…": "Своё…",
+		"Set": "Задать",
+		"Shot camera": "Камера кадра",
+		"View": "Вид",
+		"Select a character to browse poses": "Выберите персонажа, чтобы смотреть позы",
+		"Restore": "Восстановить",
+		"Delete set": "Удалить декорацию",
+		"Save current set…": "Сохранить декорацию…",
+		"Include characters": "С персонажами",
+		"Include cameras": "С камерами",
+		"Save set": "Сохранить декорацию",
+		"No set matches": "Нет подходящих декораций",
+		"Load": "Загрузить",
+		"Rename": "Переименовать",
+		"Rename…": "Переименовать…",
+		"Sets": "Декорации",
+		"Wide": "Общий",
+		"Full": "Полный",
+		"Medium": "Средний",
+		"Close-up": "Крупный",
+		"Extreme CU": "Деталь",
+		"Over shoulder": "Через плечо",
+		"Bird's eye": "С птичьего полёта",
+		"High": "Сверху",
+		"Eye level": "На уровне глаз",
+		"Low": "Снизу",
+		"Worm's eye": "С уровня земли",
+		"Profile": "Профиль",
+		"Back": "Спина",
+		"Tele": "Теле",
+		"Example picture": "Пример",
+		"Cam": "Кам",
+		"Click = open board": "Щелчок = открыть кадр",
+		"Box": "Куб",
+		"Add": "Добавить",
+		"Layout": "Раскладка",
+		"Layout:": "Раскладка:",
+		"To target": "К цели",
+		"Character walks away to the right": "Персонаж уходит вправо",
+		"Camera moves toward the subject": "Камера движется к объекту",
+		"Truck right": "Тревеллинг вправо",
+		"Camera slides sideways": "Камера смещается вбок",
+		"Puff size": "Размер облачка",
+		"Stretch": "Растяжение",
+		"Burst": "Вспышка",
+		"Rise": "Подъём",
+		"Lifetime": "Длительность",
+		"Start": "Начало",
+		"Zoom out": "Отдалить",
+		"Zoom in": "Приблизить",
+		"Dolly zoom": "Долли-зум",
+		"Dolly": "Долли",
+		"Track": "Тревеллинг",
+		"Right": "Вправо",
+		"Left": "Влево",
+		"Head": "Голова",
+		"Up": "Вверх",
+		"Down": "Вниз",
+		"Rig": "Риг",
+		"Arc": "Дуга",
+		"Pedestal": "Подъём",
+		"Factor": "Коэффициент",
+		"Shoot": "Снять",
+		"Compare": "Сравнить",
+		"All cameras": "Все камеры",
+		"Top view": "Вид сверху",
+		"Free view": "Свободный вид",
+		"Placing:": "Размещение:",
+		"Click": "Щелчок",
+		"With object": "С объектом",
+		"Gestures": "Жесты",
+		"Eye": "Глаз",
+		"Overhead": "Сверху вниз",
+		"Two shot": "Двойной план",
+		"Wide shot": "Общий план",
+		"Whole place, people small. Shows where we are.": "Всё место, люди мелкие. Показывает, где мы.",
+		"Full shot": "Полный план",
+		"Medium shot": "Средний план",
+		"Medium close-up": "Средний крупный план",
+		"Close-up shot": "Крупный план",
+		"Extreme close-up": "Деталь",
+		"Over the shoulder": "Через плечо",
+		"Save as Storybit": "Сохранить как сторибит",
+		"Name": "Имя",
+		"Kind": "Тип",
+		"Save Storybit": "Сохранить сторибит",
+		"Filter storybits": "Фильтр сторибитов",
+		"Movement": "Движение",
+		"Auto from keyframes": "Авто из ключей",
+		"Suggested:": "Предложено:",
+		"Use": "Применить",
+		"Target frame": "Целевой кадр",
+		"Overhang": "Выступ",
+		"Camera move removed": "Движение камеры удалено",
+		"Show in Folder": "Показать в папке",
+		"Insert Storybit…": "Вставить сторибит…",
+		"Details": "Подробности",
+		"Error": "Ошибка",
+		"Storyboard PDF": "PDF раскадровки",
+		"CSV or PDF table for the set": "Таблица CSV или PDF для съёмки",
+		"Images": "Изображения",
+		"Review": "Просмотр",
+		"Camera move text": "Текст движения камеры",
+		"Camera data": "Данные камеры",
+		"Project": "Проект",
+		"Loading…": "Загрузка…",
+		"Run": "Запустить",
+		"In image": "В кадре",
+		"Outside": "Снаружи",
+		"Frame rate": "Частота кадров",
+		"Still boards are one GIF frame each, the frame rate only applies to camera moves. 888 px and 12 fps is the previous export. GIFs always use 256 colors.": "Статичные кадры — по одному кадру GIF, частота кадров действует только на движения камеры. 888 px и 12 fps — прежний экспорт. GIF всегда 256 цветов.",
+		"Resolution": "Разрешение",
+		"Standard is the previous export: 900 px high at the project frame rate. The sizes are named for 16:9 and fitted to the project aspect ratio.": "Стандарт — прежний экспорт: высота 900 px при частоте кадров проекта. Размеры названы для 16:9 и подгоняются под соотношение сторон проекта.",
+		"Output": "Вывод",
+		"Length": "Длина",
+		"File size": "Размер файла",
+		"Export…": "Экспорт…",
+		"Paper": "Бумага",
+		"Letter": "Letter",
+		"Header and footer": "Колонтитулы",
+		"Title": "Заголовок",
+		"Stamp": "Штамп",
+		"Format": "Формат",
+		"UTF-8 with BOM, comma separated, one row per board. Opens in Excel and Numbers.": "UTF-8 с BOM, через запятую, одна строка на кадр. Открывается в Excel и Numbers.",
+		"Rows": "Строки",
+		"Columns": "Столбцы",
+		"Template": "Шаблон",
+		"Under each board": "Под каждым кадром",
+		"Default for all boards. Click a camera move in the preview to change just that board.": "По умолчанию для всех кадров. Щёлкните движение камеры в просмотре, чтобы изменить только этот кадр.",
+		"Change…": "Изменить…",
+		"Open when done": "Открыть по завершении",
+		"Print…": "Печать…",
+		"Export PDF": "Экспорт PDF",
+		"Export CSV": "Экспорт CSV",
+		"Preview failed": "Ошибка просмотра",
+		"Show this camera move as": "Показать движение камеры как",
+		"Exported": "Экспортировано",
+		"Export failed": "Ошибка экспорта",
+		"Preview format": "Формат просмотра",
+		"Mask only · drag the light area to move it": "Только маска · тяните светлую область",
+		"Board pool": "Запас кадров",
+		"Script": "Сценарий",
+		"Storybits": "Сторибиты",
+		"Your saved storybits (reusable board groups)": "Сохранённые сторибиты (группы кадров для повторного использования)",
+		"Effects": "Эффекты",
+		"Boards": "Кадры",
+		"No storybits yet.": "Сторибитов пока нет.",
+		"Select boards in the timeline, right-click and choose": "Выделите кадры в таймлайне, щёлкните правой кнопкой и выберите",
+		"Insert": "Вставить",
+		"Transitions": "Переходы",
+		"Transition": "Переход",
+		"Fade": "Затемнение",
+		"Cuts": "Склейки",
+		"Audio": "Звук",
+		"Boards reordered": "Порядок кадров изменён",
+		"Overwrite": "Перезаписать",
+		"Audio removed from this board": "Звук удалён из кадра",
+		"Deleted board": "Кадр удалён",
+		"Empty": "Пусто",
+		"J-cut removed": "J-склейка удалена",
+		"Crossfade removed": "Кроссфейд удалён",
+		"This is the first board": "Это первый кадр",
+		"This is the last board": "Это последний кадр",
+		"Board text replaced": "Текст кадра заменён",
+		"Draw": "Рисовать",
+		"Edit": "Правка",
+		"Overview": "Обзор",
+		"New board": "Кадр",
+		"Wheel": "Колесо",
+		"Brush size: [ smaller, ] bigger": "Размер кисти: [ меньше, ] больше",
+		"Eraser size: [ smaller, ] bigger": "Размер ластика: [ меньше, ] больше",
+		"This board has a keyframed camera move.": "В этом кадре есть движение камеры по ключам.",
+		"Stretch move": "Растянуть движение",
+		"Adjust camera move?": "Подогнать движение камеры?",
+		"Board": "Кадр",
+		"Export": "Экспорт",
+		"Grid": "Сетка",
+		"Perspective (3D)": "Перспектива (3D)",
+		"Choose guides": "Выбрать направляющие",
+		"Lasso": "Лассо",
+		"Tracks": "Дорожки",
+		"Notation only": "Только обозначение",
+		"Duration": "Длительность",
+		"Collapse": "Свернуть",
+		"Start here": "Начать здесь",
+		"Close tab": "Закрыть вкладку",
+		"New tab": "Новая вкладка",
+		"Delete layer": "Удалить слой",
+		"Script, no boards yet": "Сценарий, кадров пока нет",
+		"Not found": "Не найдено",
+		"Remove": "Удалить",
+		"New storyboard": "Новая раскадровка",
+		"Right-click a storybit to rename or delete it.": "Щёлкните сторибит правой кнопкой, чтобы переименовать или удалить.",
+		"Show fewer": "Показать меньше",
+		"Delete Storybit": "Удалить сторибит",
+		"Text + picture": "Текст + картинка",
+		"Ask": "Спрашивать",
+		"Large": "Крупно",
+		"Show tooltips": "Показывать подсказки",
+		"Show messages": "Показывать сообщения",
+		"Save automatically": "Сохранять автоматически",
+		"High quality audio": "Звук высокого качества",
+		"Camera arrows": "Стрелки камеры",
+		"Arrow size": "Размер стрелок",
+		"Show compass": "Показывать компас",
+		"Small axis compass at the bottom right of the free view: X side, Y depth, Z height.": "Маленький компас осей справа внизу свободного вида: X — в сторону, Y — глубина, Z — высота.",
+		"Camera move preview quality": "Качество просмотра движения камеры",
+		"Custom watermark image": "Свой водяной знак",
+		"Shortcuts": "Горячие клавиши",
+		"Keymap file": "Файл раскладки клавиш",
+		"Export options are set on the Export page.": "Параметры экспорта задаются на странице «Экспорт».",
+		"Import Watermark Image File": "Импорт файла водяного знака",
+		"Watermark Image (PNG)": "Водяной знак (PNG)",
+		"Undo": "Отменить",
+		"Redo": "Повторить",
+		"Onion skin": "Калька",
+		"Board zoom": "Масштаб кадра",
+		"Brush Size": "Размер кисти",
+		"Stroke Opacity": "Непрозрачность штриха",
+		"Light box": "Световой стол",
+		"Scenes": "Сцены",
+		"No script yet.": "Сценария пока нет.",
+		"Import Script…": "Импорт сценария…",
+		"Fountain or Final Draft · also in File › Import Script…": "Fountain или Final Draft · также в Файл › Импорт сценария…",
+		"Move Mode": "Режим перемещения",
+		"Drag the image to move.": "Тяните изображение, чтобы переместить.",
+		"Scale Mode": "Режим масштаба",
+		"Drag the image to scale.": "Тяните изображение, чтобы масштабировать.",
+		"Lasso Tool": "Лассо",
+		"Press and hold inside lasso’d area to begin moving, then drag. Fill and erase work after move also.": "Нажмите и удерживайте внутри выделения лассо, затем тяните. Заливка и ластик работают и после перемещения.",
+		"ENTER to commit. ESCAPE to cancel.": "ENTER — применить. ESCAPE — отмена.",
+		"Eraser": "Ластик",
+		"Palette Color 1": "Цвет палитры 1",
+		"Palette Color 2": "Цвет палитры 2",
+		"Palette Color 3": "Цвет палитры 3",
+		"Reset": "Сбросить",
+		"Flow": "Поток",
+		"Opacity": "Непрозрачность",
+		"Reset all pens": "Сбросить все кисти",
+		"Text": "Текст",
+		"Caption": "Подпись",
+		"Pick a camera move to write your own caption text. Dialogue appears under the board too.": "Выберите движение камеры, чтобы написать свою подпись. Диалог тоже появляется под кадром.",
+		"Who says what, e.g. MARCUS: Hello?": "Кто что говорит, напр. МАРК: Привет?",
+		"Dialogue for board": "Диалог для кадра",
+		"Action": "Действие",
+		"Notes": "Заметки",
+		"Notes for the board": "Заметки к кадру",
+		"Timing": "Тайминг",
+		"Out": "Выход",
+		"Move outdated": "Движение устарело",
+		"Retime movement": "Пересчитать движение",
+		"New shot": "Новый план",
+		"Paint layers": "Слои рисунка",
+		"Notes Layer": "Слой заметок",
+		"Clear Notes Layer": "Очистить слой заметок",
+		"Reference Layer": "Слой референса",
+		"Merge Down": "Объединить с нижним",
+		"Merge Up": "Объединить с верхним",
+		"Remove audio": "Удалить звук",
+		"Shot Generator": "Shot Generator",
+		"Random": "Случайно",
+		"Preferences": "Настройки",
+		"The Shot Generator tutorial of the original Storyboarder is in its wiki:": "Учебник по Shot Generator оригинального Storyboarder есть в его вики:",
+		"Shot Generator Tutorial (Storyboarder wiki)": "Учебник Shot Generator (вики Storyboarder)",
+		"Starts untitled. Name it when you save.": "Начинается без имени. Имя задаётся при сохранении.",
+		"Open…": "Открыть…",
+		"From script…": "Из сценария…",
+		"Getting started": "Начало работы",
+		"New with aspect ratio…": "Новая с соотношением сторон…",
+		"Storyboards": "Раскадровки",
+		"Last opened": "Недавно открытые",
+		"By kind": "По типу",
+		"Arrow": "Стрелка",
+		"Arrows": "Стрелки",
+		"Ground": "Земля",
+		"2 monitors": "2 монитора",
+		"Frame:": "Кадр:",
+		"Rotate": "Повернуть",
+		"Lock axis": "Фикс. оси",
+		"End": "End",
+		"Drag": "Тянуть",
+		"orbit": "орбита",
+		"Right drag": "Правой кнопкой",
+		"pan": "сдвиг",
+		"zoom": "масштаб",
+		"focus": "фокус",
+		"move / rotate / scale": "перемещение / поворот / масштаб",
+		"Look through": "Смотреть через",
+		"here": "сюда",
+		"+ New board": "+ Новый кадр",
+		"from": "из",
+		"Scene settings": "Настройки сцены",
+		"Endless": "Бесконечно",
+		"Bounds": "Границы",
+		"Tone": "Тон",
+		"Show ground": "Показать землю",
+		"Grid: 1 m lines, stronger every 5 m, as in the top view. Save to Board always uses Light.": "Сетка: линии через 1 м, каждые 5 м ярче, как на виде сверху. Сохранение в кадр всегда светлое.",
+		"None": "Нет",
+		"Rain": "Дождь",
+		"Snow": "Снег",
+		"Background": "Фон",
+		"Shading": "Затенение",
+		"Outline": "Контур",
+		"All views use this mode: shot camera, free view, top view and Save to Board.": "Этот режим действует во всех видах: камера кадра, свободный вид, вид сверху и сохранение в кадр.",
+		"coming later": "позже",
+		"Shot Explorer – shot suggestions": "Shot Explorer – варианты кадров",
+		"Click again for the world settings": "Щёлкните ещё раз для настроек мира",
+		"Filter scene…": "Фильтр сцены…",
+		"World settings: ground, room, background, light": "Настройки мира: земля, комната, фон, свет",
+		"Double-click to rename": "Двойной щелчок — переименовать",
+		"Frame overlay: darken everything outside another aspect ratio": "Маска кадра: затемнить всё вне другого соотношения сторон",
+		"Move (W)": "Переместить (W)",
+		"Rotate (E)": "Повернуть (E)",
+		"Scale (R)": "Масштаб (R)",
+		"Hold X, Y or Z while dragging: move only along that axis (Z = height)": "Удерживайте X, Y или Z при перетаскивании: движение только по этой оси (Z = высота)",
+		"Put the selected objects on the floor (End)": "Поставить выбранные объекты на пол (End)",
+		"Add the current scene as a new board after this one": "Добавить текущую сцену новым кадром после этого",
+		"Right-click: tab options": "Правый щелчок: параметры вкладки",
+		"Show the channels separately": "Показать каналы раздельно",
+		"Captions": "Подписи",
+		"STATIC": "СТАТИКА",
+		"pointer ·": "указатель ·",
+		"hand ·": "рука ·",
+		"pens ·": "кисти ·",
+		"eraser ·": "ластик ·",
+		"size": "размер",
+		"straight line ·": "прямая ·",
+		"quick erase ·": "быстрый ластик ·",
+		"drag pan ·": "сдвиг вида ·",
+		"prev / next board": "пред. / след. кадр",
+		"play / pause": "воспроизв. / пауза",
+		"from Shot Generator": "из Shot Generator",
+		"Open ↗": "Открыть ↗",
+		"Zoom": "Зум",
+		"Into next": "Дальше",
+		"→ under image · PDF": "→ под кадром · PDF",
+		"→ timeline · PDF": "→ таймлайн · PDF",
+		"→ PDF": "→ PDF",
+		"→ only you": "→ только для вас",
+		"1 in use": "1 используется",
+		"· saved": "· сохранено",
+		"Show or hide arrows": "Показать или скрыть стрелки",
+		"Show or hide guides": "Показать или скрыть направляющие",
+		"Show or hide captions": "Показать или скрыть подписи",
+		"Preview the board in another format (mask only, the board stays unchanged)": "Просмотр кадра в другом формате (только маска, кадр не меняется)",
+		"Zoom board out (Ctrl+−)": "Уменьшить кадр (Ctrl+−)",
+		"Fit the board into the stage (Ctrl+0)": "Вписать кадр в сцену (Ctrl+0)",
+		"Zoom board in (Ctrl++)": "Увеличить кадр (Ctrl++)",
+		"Maximize the stage (hide list, inspector and timeline)": "Развернуть сцену (скрыть список, инспектор и таймлайн)",
+		"Draw – for drawing: large stage, compact timeline below": "Рисовать – для рисования: большая сцена, компактный таймлайн внизу",
+		"Edit – for timing: large timeline with taller tracks, smaller stage": "Правка – для тайминга: большой таймлайн с высокими дорожками, сцена меньше",
+		"Overview – the classic Storyboarder view: all boards as thumbnails instead of the timeline. Drag thumbnails to reorder, select several to copy, duplicate or delete them.": "Обзор – классический вид Storyboarder: все кадры миниатюрами вместо таймлайна. Перетаскивайте миниатюры для смены порядка, выделяйте несколько для копирования, дублирования или удаления.",
+		"Add a new board after the current one": "Добавить новый кадр после текущего",
+		"All boards of this scene": "Все кадры этой сцены",
+		"Scenes and script text": "Сцены и текст сценария",
+		"Transitions: drag a tile onto a cut in the timeline": "Переходы: перетащите плитку на склейку в таймлайне",
+		"Filter scenes and script…": "Фильтр сцен и сценария…",
+		"Import a screenplay (.fountain or .fdx). It opens as a project with one entry per scene, and the script text appears here.": "Импорт сценария (.fountain или .fdx). Он откроется проектом с записью на каждую сцену, а текст сценария появится здесь.",
+		"Dissolve – drag onto a cut in the timeline": "Наплыв – перетащите на склейку в таймлайне",
+		"Fade through black – on a cut: out and back in; at the start or end of the scene: fade in / fade out (black only)": "Через чёрный – на склейке: затемнение и появление; в начале или конце сцены: появление / затемнение (только чёрный)",
+		"Fade through black": "Через чёрный",
+		"Fade through white": "Через белый",
+		"Wipe – choose the direction below the picture": "Шторка – направление выбирается под изображением",
+		"Wipe left": "Шторка влево",
+		"Wipe right": "Шторка вправо",
+		"Wipe up": "Шторка вверх",
+		"Wipe down": "Шторка вниз",
+		"Plain cut – removes the transition at this cut": "Простая склейка – убирает переход на этой склейке",
+		"Smash cut – written into the board text and PDF, no visible effect": "Резкая склейка – пишется в текст кадра и PDF, без видимого эффекта",
+		"Match cut – written into the board text and PDF, no visible effect": "Монтаж по совпадению – пишется в текст кадра и PDF, без видимого эффекта",
+		"Audio crossfade – the sound before the cut fades out while the next one fades in (needs sound on one side)": "Аудио-кроссфейд – звук до склейки затухает, следующий нарастает (нужен звук хотя бы с одной стороны)",
+		"J-cut – the sound of the next board starts before the picture cuts (needs sound on the next board)": "J-склейка – звук следующего кадра начинается до смены изображения (нужен звук в следующем кадре)",
+		"L-cut: not yet – a board sound already plays on past the cut until the file ends. Controlling how far needs an out point for sounds, which the project file does not have yet.": "L-склейка: пока нет – звук кадра и так звучит после склейки до конца файла. Для управления длиной нужна точка выхода звука, которой в файле проекта пока нет.",
+		"Not available yet": "Пока недоступно",
+		"Back to the default values of this pen: size 4, opacity 100 %, flow 45 %": "Вернуть значения этой кисти по умолчанию: размер 4, непрозрачность 100 %, поток 45 %",
+		"Brush size of the active pen (also [ and ])": "Размер активной кисти (также [ и ])",
+		"How dark each dab of the pen is. Low flow = soft, light line that builds up": "Насколько тёмен каждый мазок. Низкий поток = мягкая светлая линия, которая накапливается",
+		"Overall opacity of new strokes": "Общая непрозрачность новых штрихов",
+		"Set every pen back to its original values": "Вернуть все кисти к исходным значениям",
+		"Drag to change the height of the timeline": "Тяните, чтобы изменить высоту таймлайна",
+		"Show or hide tracks": "Показать или скрыть дорожки",
+		"Cut – click to set a transition": "Склейка – щёлкните, чтобы задать переход",
+		"Drag to change duration (magnet on: 0.1 s steps, Shift 1 s)": "Тяните, чтобы изменить длительность (магнит вкл: шаг 0,1 с, Shift 1 с)",
+		"Drag to move the cut: this board starts earlier or later, the board before gets shorter or longer": "Тяните, чтобы сдвинуть склейку: кадр начнётся раньше или позже, предыдущий станет короче или длиннее",
+		"Space bar starts and stops playback. Drag in the ruler to scrub; the magnet on the right decides whether the playhead snaps to the board start.": "Пробел запускает и останавливает воспроизведение. Тяните по линейке для перемотки; магнит справа решает, прилипает ли указатель к началу кадра.",
+		"Track height: camera, dialogue, drawing and audio tracks (double-click: default)": "Высота дорожек: камера, диалог, рисунок и звук (двойной щелчок: по умолчанию)",
+		"Snap (magnet). On: the playhead jumps to the start of the board, durations snap to 0.1 s (Shift: 1 s). Off: the playhead stays where you let go, durations snap to single frames.": "Привязка (магнит). Вкл: указатель прыгает к началу кадра, длительности кратны 0,1 с (Shift: 1 с). Выкл: указатель остаётся, где отпустили, длительности кратны кадрам.",
+		"Open this board in the Shot Generator (3D scene, camera, characters)": "Открыть кадр в Shot Generator (3D-сцена, камера, персонажи)",
+		"Static – no camera move": "Статика – без движения камеры",
+		"PUSH IN – camera dollies towards the marked area.": "НАЕЗД – камера движется к отмеченной области.",
+		"PULL OUT – camera dollies back from the marked area.": "ОТЪЕЗД – камера отъезжает от отмеченной области.",
+		"PAN – camera pans from the first to the second framing.": "ПАНОРАМА – камера поворачивается от первой компоновки ко второй.",
+		"TILT – camera tilts from the first to the second framing.": "НАКЛОН – камера наклоняется от первой компоновки ко второй.",
+		"Track – direction below": "Тревеллинг – направление ниже",
+		"Zoom – direction below": "Зум – направление ниже",
+		"Arc – direction below": "Дуга – направление ниже",
+		"Dolly zoom – direction below": "Долли-зум – направление ниже",
+		"PAN – continues without a cut into the next board.": "ПАНОРАМА – продолжается в следующий кадр без склейки.",
+		"TRACK LEFT – camera moves sideways to the left.": "ТРЕВЕЛЛИНГ ВЛЕВО – камера смещается влево.",
+		"TRACK RIGHT – camera moves sideways to the right.": "ТРЕВЕЛЛИНГ ВПРАВО – камера смещается вправо.",
+		"ZOOM IN – onto the marked area (lens, camera stays put).": "ЗУМ ВПЕРЁД – на отмеченную область (объектив, камера стоит).",
+		"ZOOM OUT – from the marked area to the full frame.": "ЗУМ НАЗАД – от отмеченной области к полному кадру.",
+		"ARC LEFT – camera circles around the subject to the left.": "ДУГА ВЛЕВО – камера обходит объект влево.",
+		"ARC RIGHT – camera circles around the subject to the right.": "ДУГА ВПРАВО – камера обходит объект вправо.",
+		"DOLLY ZOOM – camera pushes in while the lens zooms out. The subject keeps its size, the background shrinks.": "ДОЛЛИ-ЗУМ – камера наезжает, объектив отдаляет. Объект сохраняет размер, фон уменьшается.",
+		"DOLLY ZOOM – camera pulls out while the lens zooms in. The subject keeps its size, the background grows.": "ДОЛЛИ-ЗУМ – камера отъезжает, объектив приближает. Объект сохраняет размер, фон растёт.",
+		"Use the camera move the Shot Generator suggests": "Использовать движение камеры, предложенное Shot Generator",
+		"white": "белый",
+		"red": "красный",
+		"yellow": "жёлтый",
+		"Show or hide the marked area. The arrows stay.": "Показать или скрыть отмеченную область. Стрелки остаются.",
+		"How far the push/pull arrows reach out of the image (part of the arrow length). Default comes from the preferences.": "Насколько стрелки наезда/отъезда выходят за кадр (доля длины стрелки). Значение по умолчанию — из настроек.",
+		"Use the default from the preferences": "Использовать значение из настроек",
+		"Back to the automatic text": "Вернуть автоматический текст",
+		"Description under the board and in the PDF. Leave empty to use the automatic text.": "Описание под кадром и в PDF. Оставьте пустым для автоматического текста.",
+		"What happens, e.g. Jonah opens the crate": "Что происходит, напр. Иона открывает ящик",
+		"Scene frame rate (applies to the whole project)": "Частота кадров сцены (для всего проекта)",
+		"Transition after this board (into the next one)": "Переход после этого кадра (в следующий)",
+		"Transition after this board": "Переход после этого кадра",
+		"Transition duration, centered on the cut": "Длительность перехода, по центру склейки",
+		"The camera move was precomputed for other key times. It is updated the next time the Shot Generator opens this board or saves it.": "Движение камеры рассчитано для других ключевых моментов. Оно обновится, когда Shot Generator снова откроет или сохранит этот кадр.",
+		"Fit the keyframed camera move to the board duration": "Подогнать движение камеры по ключам под длительность кадра",
+		"Describe the shot: for example, medium shot": "Опишите план: например, средний план",
+		"by": "от",
+		". Independent fork, not affiliated with Wonder Unit. Free and open.": ". Независимый форк, не связан с Wonder Unit. Бесплатно и открыто.",
+		"Select boards in the timeline and choose": "Выделите кадры в таймлайне и выберите",
+		"to keep a moment for later.": ", чтобы сохранить момент на потом.",
+		"at": "при",
+		"tone|Light": "Светлый",
+		"Scene ·": "Сцена ·",
+		"fr": "к"
+	}
 }

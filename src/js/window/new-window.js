@@ -6,6 +6,7 @@ const menu = require('../menu')
 
 //#region Localization
 const i18n = require('../services/i18next.config')
+require('../services/dom-translator').install(i18n)
 remote.getCurrentWindow().on('focus', () => {
   menu.setWelcomeMenu(i18n)
 })

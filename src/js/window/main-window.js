@@ -98,6 +98,7 @@ const { scaleBy, setScale, resizeScale, initialize} = require('../utils/uiScale'
 const sharedObj = remote.getGlobal('sharedObj')
 //#region Localization 
 const i18n = require('../services/i18next.config')
+require('../services/dom-translator').install(i18n)
 i18n.on('loaded', (loaded) => {
   let lng = ipcRenderer.sendSync("getCurrentLanguage")
   i18n.changeLanguage(lng, () => {

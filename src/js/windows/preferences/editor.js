@@ -21,6 +21,7 @@ const store = configureStore()
 //#region Language (language of menus/notifications, as before via i18n + language.config)
 const { settings: languageSettings } = require('./js/services/language.config')
 const i18n = require('./js/services/i18next.config')
+require('./js/services/dom-translator').install(i18n)
 const onI18nChanged = lng => ipcRenderer.send('languageChanged', lng)
 i18n.on('loaded', () => {
   languageSettings._loadFile()

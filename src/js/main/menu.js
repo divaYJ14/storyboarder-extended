@@ -63,13 +63,13 @@ const createMenu = ({ store, send }) => {
     // hidden as long as the placeholder is still there
     ...isReportBugAvailable()
       ? [{
-          label: 'Report a Bug…',
+          label: i18n.t('menu.fork.report-bug'),
           click () { shell.openExternal(REPORT_BUG_URL) }
         }]
       : [],
     // Storyboarder Extended: optional support, opens Ko-fi in the default browser
     {
-      label: 'Support Storyboarder Extended (Ko-fi)…',
+      label: i18n.t('menu.fork.support'),
       click () { shell.openExternal('https://ko-fi.com/yannicjentzsch') }
     },
     // About window (on macOS also in the app menu)
@@ -77,7 +77,7 @@ const createMenu = ({ store, send }) => {
       ? [
           { type: 'separator' },
           {
-            label: 'About Storyboarder Extended',
+            label: i18n.t('menu.fork.about'),
             click () { send('about:open') }
           }
         ]
@@ -101,7 +101,7 @@ const createMenu = ({ store, send }) => {
     label: i18n.t('menu.file.title'),
     submenu: [
       {
-        label: 'New Storyboard',
+        label: i18n.t('menu.fork.new-storyboard'),
         accelerator: keystrokeFor('menu:file:new'),
         click (item, focusedWindow, event) {
           send('newStoryboard')
@@ -439,13 +439,13 @@ const createMenu = ({ store, send }) => {
         type: 'separator'
       },
       {
-        label: 'Save as Storybit…',
+        label: i18n.t('menu.fork.save-storybit'),
         click (item, focusedWindow, event) {
           send('saveBuildingBlock')
         }
       },
       {
-        label: 'Insert Storybit…',
+        label: i18n.t('menu.fork.insert-storybit'),
         click (item, focusedWindow, event) {
           send('insertBuildingBlock')
         }
@@ -471,7 +471,7 @@ const createMenu = ({ store, send }) => {
         type: 'separator'
       },
       {
-        label: 'Show Board in Folder',
+        label: i18n.t('menu.fork.show-board-in-folder'),
         click (item, focusedWindow, event) {
           send('showBoardInFolder')
         }
@@ -727,21 +727,21 @@ const createMenu = ({ store, send }) => {
       },
       // Ctrl+Plus/Minus zoom the board (like − / + below the stage), no longer the whole UI
       {
-        label: 'Zoom In',
+        label: i18n.t('menu.fork.zoom-in'),
         accelerator: process.platform === 'darwin' ? 'CommandOrControl+=' : 'CommandOrControl+Plus',
         click (item, focusedWindow, event) {
           send('stageZoom', 1)
         }
       },
       {
-        label: 'Zoom Out',
+        label: i18n.t('menu.fork.zoom-out'),
         accelerator: keystrokeFor("menu:view:zoom-out"),
         click (item, focusedWindow, event) {
           send('stageZoom', -1)
         }
       },
-      { label: 'Zoom In', visible: false, accelerator: 'CommandOrControl+numadd', click () { send('stageZoom', 1) } },
-      { label: 'Zoom Out', visible: false, accelerator: 'CommandOrControl+numsub', click () { send('stageZoom', -1) } },
+      { label: i18n.t('menu.fork.zoom-in'), visible: false, accelerator: 'CommandOrControl+numadd', click () { send('stageZoom', 1) } },
+      { label: i18n.t('menu.fork.zoom-out'), visible: false, accelerator: 'CommandOrControl+numsub', click () { send('stageZoom', -1) } },
       {
         label: i18n.t('menu.view.scale-ui-up'),
         click (item, focusedWindow, event) {
@@ -831,7 +831,7 @@ const createMenu = ({ store, send }) => {
         label: app.getName(),
         submenu: [
           {
-            label: 'About Storyboarder Extended',
+            label: i18n.t('menu.fork.about'),
             click: () => send('about:open')
           },
           ...optionalPreferences,
@@ -892,7 +892,7 @@ const createMenu = ({ store, send }) => {
       label: i18n.t('menu.file.title'),
       submenu: [
         {
-          label: 'New Storyboard',
+          label: i18n.t('menu.fork.new-storyboard'),
           accelerator: keystrokeFor('menu:file:new'),
           click (item, focusedWindow, event) {
             send('newStoryboard')
@@ -971,12 +971,12 @@ const createMenu = ({ store, send }) => {
           }
         },
         {
-          label: 'Save to Board',
+          label: i18n.t('menu.fork.save-to-board'),
           accelerator: 'CommandOrControl+S',
           click () { send('shot-generator:requestSaveShot') }
         },
         {
-          label: 'Insert as New Board',
+          label: i18n.t('menu.fork.insert-as-new-board'),
           accelerator: 'CommandOrControl+Shift+S',
           click () { send('shot-generator:requestInsertShot') }
         },

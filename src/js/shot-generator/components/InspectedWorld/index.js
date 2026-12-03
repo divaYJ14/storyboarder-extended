@@ -199,12 +199,14 @@ const InspectedWorld = React.memo(({
 
         <FoldRow title="Ground" storageKey="world.ground" defaultOpen
           value={world.room.visible ? 'follows room' : onOff(world.ground)}>
+          <div data-i18n-ctx="tone" style={{ display: 'contents' }}>
           <Row label="Tone">
             <Chips value={groundTone} onChange={setGroundTone} items={[
               { key: 'dark', label: 'Dark', tip: 'Dark floor, walls and background in the shot camera and free view. Save to Board stays light for printing.' },
               { key: 'light', label: 'Light', tip: 'Grey floor and walls, lit like the scene. Same look as the saved board.' }
             ]}/>
           </Row>
+          </div>
           {!world.room.visible && (
             <Checkbox label="Show ground" checked={world.ground} onClick={setGround}/>
           )}

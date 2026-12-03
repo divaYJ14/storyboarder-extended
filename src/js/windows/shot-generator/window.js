@@ -51,6 +51,7 @@ let sendedAction = null
 
 const { I18nextProvider } = require('react-i18next')
 const i18n = require('../../services/i18next.config')
+require('../../services/dom-translator').install(i18n)
 const {SGMiddleware} = require('./../../services/server/sockets')
 
 require("../../shared/helpers/monkeyPatchGrayscale")
