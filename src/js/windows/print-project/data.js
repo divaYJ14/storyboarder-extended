@@ -61,6 +61,8 @@ const scenesFromScriptData = (
       } else {
         // load data from disk
         let dir = directoriesBySceneId[last(scene.scene_id.split('-'))]
+        // a scene nobody opened yet has no storyboards/ folder: nothing to show (03.12.2026)
+        if (!dir) return null
         let storyboarderFilePath = path.join(path.dirname(filepath), 'storyboards', dir, `${dir}.storyboarder`)
         return {
           sceneId: scene.scene_id,
@@ -71,6 +73,7 @@ const scenesFromScriptData = (
         }
       }
     })
+    .filter(Boolean)
 }
 
 const getProjectData = async ({ currentFilePath, projectData }) => {
