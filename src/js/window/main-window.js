@@ -8422,6 +8422,15 @@ ipcRenderer.on('importWorksheets', (event, args) => {
 })
 
 ipcRenderer.on('save', (event, args) => {
+  // untitled project (welcome window: "Name it when you save"): Save asks for name and place;
+  // Cancel keeps it where it is (in the app's own folder), saved
+  if (isUntitledProject() && !projectMovedAway) {
+    saveImageFile()
+    saveBoardFile({ force: true })
+    moveProject()
+    ipcRenderer.send('analyticsEvent', 'Board', 'save')
+    return
+  }
   save()
   ipcRenderer.send('analyticsEvent', 'Board', 'save')
 })
