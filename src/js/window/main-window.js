@@ -8479,10 +8479,9 @@ ipcRenderer.on('toggleAudition', value => {
   audioPlayback.toggleAudition()
 })
 
+// Tools > Shot Generator: the old inline container is hidden now, scrolling to it did nothing visible
 ipcRenderer.on('revealShotGenerator', value => {
-  document.querySelector('#shot-generator-container').scrollIntoView({
-    behavior: 'smooth'
-  })
+  ipcRenderer.send('shot-generator:open')
 })
 
 const ZOOM_LEVELS = [
