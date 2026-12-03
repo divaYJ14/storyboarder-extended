@@ -681,12 +681,7 @@ const createMenu = ({ store, send }) => {
           send('toggleGuide', 'thirds')
         }
       },
-      {
-        label: i18n.t('menu.view.toggle-3D-guide'),
-        click (item, focusedWindow, event) {
-          send('toggleGuide', 'perspective')
-        }
-      },
+      // "Toggle 3D Guide" removed: the perspective grid is a no-op since upstream (perspectiveGridFn)
       {
         label: i18n.t('menu.view.toggle-onion-skin'),
         accelerator: keystrokeFor('menu:view:onion-skin'),
