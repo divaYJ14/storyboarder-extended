@@ -1369,7 +1369,8 @@ let loadStoryboarderWindow = (filename, scriptData, locations, characters, board
   // per-window project state (untitled project, close prompt, move)
   const state = {
     file: filename,
-    untitled: !scriptData && untitledProject.isUntitled(filename, app.getPath('userData')),
+    // imported scripts live in the untitled folder too and count as untitled (03.12.)
+    untitled: untitledProject.isUntitled(filename, app.getPath('userData')),
     hasContent: true,
     discard: false,
     retire: null, // { dir, from, untitled } after the project was moved away
@@ -1632,7 +1633,8 @@ ipcMain.on('project:move', (event, { from, to } = {}) => {
     const untitled = untitledProject.isUntitled(from, userData)
     fs.copySync(srcDir, dstDir)
     const copiedFile = path.join(dstDir, path.basename(from))
-    const newFile = path.join(dstDir, name + '.storyboarder')
+    // a script project keeps its script type: <to>/<name>.fountain|.fdx (storyboards/ stays next to it)
+    const newFile = path.join(dstDir, name + path.extname(from))
     if (path.resolve(copiedFile) !== path.resolve(newFile)) fs.moveSync(copiedFile, newFile, { overwrite: false })
 
     // the old window must not save into the old place any more

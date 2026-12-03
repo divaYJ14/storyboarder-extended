@@ -7311,7 +7311,7 @@ const insertBuildingBlock = async (id, { insertAt, replaceEmpty = false } = {}) 
   if (isSavingImageFile) await new Promise(resolve => setTimeout(resolve, 300))
   const srcDir = buildingBlocks.imagesPath(userDataPath, id)
   const dstDir = path.join(boardPath, 'images')
-  const emptyStart = replaceEmpty && boardData.boards.length === 1 && !untitledHasContent()
+  const emptyStart = replaceEmpty && boardData.boards.length === 1 && !boardsHaveContent(boardData.boards)
   if (insertAt == null) insertAt = emptyStart ? 1 : currentBoard + 1
 
   try {
@@ -7894,8 +7894,13 @@ const fillContext = (context, fillStyle = 'white') => {
 let projectMovedAway = false
 let webglLost = false // set by onWebGLContextLost
 
+// the file that stands for the whole project: the script for script projects, else the .storyboarder
+const projectFile = () => scriptFilePath || boardFilename
+
+// an imported script lives in the app's untitled folder too (see copyScriptToUntitled in main.js)
+// and is treated like a new untitled project: ask for name and place on save, ask on close (03.12.)
 const isUntitledProject = () =>
-  !scriptFilePath && !!boardFilename && untitledProject.isUntitled(boardFilename, app.getPath('userData'))
+  !!boardFilename && untitledProject.isUntitled(projectFile(), app.getPath('userData'))
 
 // <name>/<name>.storyboarder – the layout Storyboarder itself creates; only those can be renamed by moving
 const isStandardProjectLayout = () =>
@@ -7909,12 +7914,29 @@ const projectDisplayName = () => {
 }
 
 // anything worth keeping in an untitled project?
-const untitledHasContent = () => {
-  const boards = (boardData && boardData.boards) || []
+const boardsHaveContent = boards => {
+  boards = boards || []
   if (boards.length > 1) return true
   return boards.some(b =>
     (b.layers && Object.keys(b.layers).length) ||
     b.sg || b.dialogue || b.action || b.notes || (b.audio && b.audio.filename))
+}
+const untitledHasContent = () => {
+  if (boardsHaveContent(boardData && boardData.boards)) return true
+  // script project: every scene has its own storyboards/<scene>/<scene>.storyboarder
+  if (scriptFilePath && currentPath) {
+    try {
+      for (const dir of fs.readdirSync(currentPath)) {
+        const file = path.join(currentPath, dir, dir + '.storyboarder')
+        if (path.resolve(file) === path.resolve(boardFilename) || !fs.existsSync(file)) continue
+        if (boardsHaveContent(JSON.parse(fs.readFileSync(file, 'utf8')).boards)) return true
+      }
+    } catch (err) {
+      log.warn('untitledHasContent: could not read scenes', err)
+      return true // when in doubt, ask
+    }
+  }
+  return false
 }
 
 const updateProjectName = () => {
@@ -7942,7 +7964,7 @@ const moveProjectTo = async (dstFolderPath, { thenClose = false } = {}) => {
   boardFileDirty = true
   saveBoardFile({ force: true })
 
-  const result = ipcRenderer.sendSync('project:move', { from: boardFilename, to: dstFolderPath })
+  const result = ipcRenderer.sendSync('project:move', { from: projectFile(), to: dstFolderPath })
   if (!result || result.error) return result || { error: 'unknown error' }
 
   projectMovedAway = true
@@ -7962,7 +7984,7 @@ const moveProject = async ({ thenClose = false } = {}) => {
 
   const untitled = isUntitledProject()
   const defaultPath = untitled
-    ? path.join(app.getPath('documents'), 'My Storyboard')
+    ? path.join(app.getPath('documents'), scriptFilePath ? projectDisplayName() : 'My Storyboard')
     : path.join(path.dirname(path.dirname(boardFilename)), projectDisplayName())
 
   let { canceled, filePath: dstFolderPath } = await remote.dialog.showSaveDialog(remote.getCurrentWindow(), {
