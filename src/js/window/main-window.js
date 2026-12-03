@@ -2415,7 +2415,7 @@ const loadBoardUI = async () => {
 
       isRecording = true
       let exportsPath = exporterCommon.ensureExportsPathExists(boardFilename)
-      let filename = path.basename(boardFilename, path.extname(boardFilename)) + " timelapse " + moment().format('YYYY-MM-DD hh.mm.ss')
+      let filename = path.basename(boardFilename, path.extname(boardFilename)) + " timelapse " + moment().format('YYYY-MM-DD HH.mm.ss')
       canvasRecorder = new CanvasRecorder({
         exportsPath: exportsPath,
         filename: filename,
@@ -8135,7 +8135,7 @@ const exportZIP = async () => {
   notifications.notify({ message: `Exporting ZIP file …` })
 
   let basename = path.basename(srcFilePath, path.extname(srcFilePath))
-  let timestamp = moment().format('YYYY-MM-DD hh.mm.ss')
+  let timestamp = moment().format('YYYY-MM-DD HH.mm.ss')
   let exportFilePath = path.join(boardPath, 'exports', `${basename}-${timestamp}.zip`)
 
   try {
@@ -8425,7 +8425,7 @@ ipcRenderer.on('exportPrintableWorksheetPdf', (event, sourcePath) => {
 
   let outputPath = path.join(
     exporterCommon.ensureExportsPathExists(boardFilename),
-    filename + ' ' + moment().format('YYYY-MM-DD hh.mm.ss') + '.pdf'
+    filename + ' ' + moment().format('YYYY-MM-DD HH.mm.ss') + '.pdf'
   )
 
   if (!fs.existsSync(outputPath)) {

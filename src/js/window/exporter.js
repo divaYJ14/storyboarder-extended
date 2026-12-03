@@ -55,7 +55,7 @@ class Exporter {
     let basename = path.basename(projectFileAbsolutePath, path.extname(projectFileAbsolutePath))
     let outputPath = path.join(
       exportsPath,
-      util.dashed(basename + ' Exported ' + moment().format('YYYY-MM-DD hh.mm.ss'))
+      util.dashed(basename + ' Exported ' + moment().format('YYYY-MM-DD HH.mm.ss'))
     )
     if (!fs.existsSync(outputPath)) {
       fs.mkdirSync(outputPath)
@@ -104,7 +104,7 @@ class Exporter {
       if (!outputPath) {
         outputPath = path.join(
           exportsPath,
-          basename + ' Images ' + moment().format('YYYY-MM-DD hh.mm.ss')
+          basename + ' Images ' + moment().format('YYYY-MM-DD HH.mm.ss')
         )
       }
 
@@ -200,7 +200,7 @@ class Exporter {
     let basename = path.basename(projectFileAbsolutePath, path.extname(projectFileAbsolutePath))
     let filepath = path.join(
       exportsPath,
-      basename + ' ' + moment().format('YYYY-MM-DD hh.mm.ss') + '.gif'
+      basename + ' ' + moment().format('YYYY-MM-DD HH.mm.ss') + '.gif'
     )
 
     encoder.createReadStream().pipe(fs.createWriteStream(filepath))

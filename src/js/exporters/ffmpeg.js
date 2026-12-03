@@ -307,7 +307,7 @@ const convertToVideo = async opts => {
     console.log('\n')
 
     console.log('\n')
-    outputFilePath = path.join(outputPath, `${path.basename(sceneFilePath, path.extname(sceneFilePath))} Exported ${moment().format('YYYY-MM-DD hh.mm.ss')}.mp4`)
+    outputFilePath = path.join(outputPath, `${path.basename(sceneFilePath, path.extname(sceneFilePath))} Exported ${moment().format('YYYY-MM-DD HH.mm.ss')}.mp4`)
     console.log('writing to', outputFilePath)
     // long output path: ffmpeg writes into the temp folder, the file is moved afterwards
     const ffmpegOutputPath = isLongPath(outputFilePath) ? path.join(tmpDir.name, 'export.mp4') : outputFilePath

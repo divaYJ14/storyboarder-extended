@@ -16,7 +16,7 @@ const getExportFilename = (project, date) => {
   let base = project.scenes.length > 1
     ? path.parse(project.scriptFilepath).name
     : path.parse(project.scenes[0].storyboarderFilePath).name
-  let datestamp = moment(date).format('YYYY-MM-DD hh.mm.ss')
+  let datestamp = moment(date).format('YYYY-MM-DD HH.mm.ss')
   return filename = `${base} ${datestamp}.pdf`
 }
 
