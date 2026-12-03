@@ -8021,17 +8021,22 @@ const saveAsFolder = async () => {
     return
   }
 
+  // never touch a folder that already has something in it (upstream emptied it: picking e.g. the
+  // Desktop by mistake deleted everything there). Only a new or empty folder is used (03.12.2026)
+  if (fs.existsSync(dstFolderPath) &&
+      (!fs.lstatSync(dstFolderPath).isDirectory() || fs.readdirSync(dstFolderPath).length)) {
+    await dialogs.alert(`“${path.basename(dstFolderPath)}” already exists there and is not an empty folder. Please choose another name.`)
+    saveAsFolder() // loop
+    return
+  }
+
   notifications.notify({ message: `Saving to “${path.basename(dstFolderPath)}” …`})
 
   try {
     // log.info('Copying to', dstFolderPath)
 
-    // NOTE THIS OVERWRITES EXISTING FILES IN THE SELECTED FOLDER
-    //
-    // delete existing contents of the folder (if any)
-    // and ensure the folder exists
-    //
-    fs.emptyDirSync(dstFolderPath)
+    // the folder is new or empty (checked above): only create it, never empty it
+    fs.ensureDirSync(dstFolderPath)
 
     // copy the project files to the new location
     let { missing } = exporterCopyProject.copyProject(srcFilePath, dstFolderPath, { ignoreMissing: true })
