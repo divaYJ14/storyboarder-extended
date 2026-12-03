@@ -62,14 +62,8 @@ const GROUPS = [
 ]
 
 const pick = list => list[Math.floor(Math.random() * list.length)]
-const fovForMm = (mm, aspectRatio) => {
-  const filmHeight = 35 / Math.max(aspectRatio, 1)
-  return THREE.Math.RAD2DEG * 2 * Math.atan(0.5 * filmHeight / mm)
-}
-const mmForFov = (fov, aspectRatio) => {
-  const filmHeight = 35 / Math.max(aspectRatio, 1)
-  return Math.round(0.5 * filmHeight / Math.tan(THREE.Math.DEG2RAD * fov / 2))
-}
+// mm <-> fov like the camera inspector and every other display (not via the board aspect)
+const { fovForFocalLength, focalLengthMm } = require('../../../shared/focal-length')
 
 // Search text -> filters (at most one value per group; characters by name or "figur 2")
 const parseQuery = (query, characters) => {
@@ -135,7 +129,7 @@ const ShotExplorerPanel = connect(
 
     const camera = sourceData.current.camera.clone()
     camera.aspect = aspectRatio
-    camera.fov = fovForMm(mm, aspectRatio)
+    camera.fov = fovForFocalLength(mm)
     camera.updateProjectionMatrix()
     const pos = character.getWorldPosition(new THREE.Vector3())
 
@@ -178,7 +172,7 @@ const ShotExplorerPanel = connect(
       id: THREE.Math.generateUUID(),
       camera,
       label: foreground ? `${sizeLabel} · ${angleDef.label}` : `${sizeLabel} · ${angleDef.label} · ${viewDef.label}`,
-      sub: `${character.userData.name || ''} · ${mmForFov(camera.fov, aspectRatio)} mm`,
+      sub: `${character.userData.name || ''} · ${focalLengthMm(camera.fov)} mm`,
       image: null
     }
   }
