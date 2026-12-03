@@ -82,6 +82,8 @@ const Editor = React.memo(({
 
   const mainViewContainerRef = useRef(null)
   const [stats, setStats] = useState()
+  // toggleStats is registered once (useEffect []), so it must read the current meter from a ref
+  const statsRef = useRef()
   const largeCanvasSize = useComponentSize(mainViewContainerRef)
   const [largeCanvasInfo, setLargeCanvasInfo] = useState({width: 0, height: 0})
   const { setScale, scaleBy, resizeScale } = useUIScale()
@@ -143,16 +145,18 @@ const Editor = React.memo(({
   }, [rightPanelWidth])
 
   const toggleStats = (event, value) => {
-    if (!stats) {
+    if (!statsRef.current) {
       let newStats
       newStats = new Stats()
       newStats.showPanel(0)
       document.body.appendChild( newStats.dom )
       newStats.dom.style.top = "7px"
       newStats.dom.style.left = "460px"
+      statsRef.current = newStats
       setStats(newStats)
     } else {
-      document.body.removeChild( stats.dom )
+      document.body.removeChild( statsRef.current.dom )
+      statsRef.current = undefined
       setStats(undefined)
       }
   }
