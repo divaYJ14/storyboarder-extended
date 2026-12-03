@@ -47,6 +47,9 @@ const LanguagePreferences = React.memo(() => {
     }, [currentLanguage])
 
     const onJsonChange = (value) => {
+        // installed languages live in the program folder: never write there (the editor says they
+        // cannot be edited; upstream still wrote every keystroke into js/locales/) (03.12.2026)
+        if (isBuiltInLanguage(currentLanguage)) return
         let lng = languages[getLanguageIndex(currentLanguage)]
 
         if(lng.displayName !== value.Name) {
