@@ -58,7 +58,8 @@ function createAssetPathResolver (appDirectory, storyboarderFilePath) {
    * @param {string} filepath
    */
   return function getAssetPath (type, filepath = '') {
-    if (filepath.match(/\//)) {
+    // user paths have a folder part; on Windows path.join gives backslashes (models\images\…)
+    if (filepath.match(/[\/\\]/)) {
       // user paths
       return path.join(projectDirectoryFor(type), path.basename(filepath))
     } else {
