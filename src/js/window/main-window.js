@@ -1199,6 +1199,7 @@ const loadBoardUI = async () => {
     }
 
     if (!hasStoryboarderFile) {
+      leaveExportPage()
       insertNewBoardsWithFiles(sortFilePaths(filepaths))
     }
   }
@@ -8305,16 +8306,23 @@ ipcRenderer.on('textInputMode', (event, args)=>{
   textInputAllowAdvance = false
 })
 
+// imports and Clean Up change the boards: show them on the board page. The export page kept its
+// project from when it opened (stale preview) and the Clean Up question sat on top of it (03.12.)
+const leaveExportPage = () => { if (exportPage.visible) showPage('board') }
+
 // Import Images to New Boards…
 ipcRenderer.on('insertNewBoardsWithFiles', (event, filepaths)=> {
+  leaveExportPage()
   insertNewBoardsWithFiles(sortFilePaths(filepaths))
 })
 // Replace Reference Layer Image…
 ipcRenderer.on('importImageAndReplace', (sender, filepaths) => {
+  leaveExportPage()
   importImageAndReplace(filepaths[0])
 })
 // Import from Mobile Server
 ipcRenderer.on('importImage', (event, fileData) => {
+  leaveExportPage()
   importImageFromMobile(fileData)
 })
 
@@ -8368,6 +8376,7 @@ ipcRenderer.on('exportImages', (event, args) => {
 })
 
 ipcRenderer.on('exportCleanup', (event, args) => {
+  leaveExportPage()
   exportCleanup()
   ipcRenderer.send('analyticsEvent', 'Board', 'exportCleanup')
 })
@@ -8402,6 +8411,7 @@ ipcRenderer.on('exportPrintableWorksheetPdf', (event, sourcePath) => {
 
 
 ipcRenderer.on('importFromWorksheet', (event, args) => {
+  leaveExportPage()
   importFromWorksheet(args)
 })
 
