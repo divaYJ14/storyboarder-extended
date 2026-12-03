@@ -111,7 +111,6 @@ const windowNameFor = contents => {
   try { url = contents.getURL() } catch (err) {}
   if (/main-window\.html/.test(url)) return 'main window'
   if (/shot-generator\.html/.test(url)) return 'Shot Generator'
-  if (/shot-explorer\.html/.test(url)) return 'Shot Explorer'
   if (/preferences\.html/.test(url)) return 'Preferences'
   const m = url.match(/([\w-]+)\.html/)
   return m ? m[1] : 'window'
@@ -2274,12 +2273,6 @@ ipcMain.on('prefs:change', (event, changed) => {
   }
 })
 
-ipcMain.on('shot-generator:updateStore', (event, action) => {
-  let win = shotGeneratorWindow.getWindow()
-  if (win) {
-    win.webContents.send('shot-generator:updateStore', action)
-  }
-})
 
 
 

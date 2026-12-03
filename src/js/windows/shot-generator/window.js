@@ -7,7 +7,6 @@ const remote = require('@electron/remote')
 // const WS = require('ws')
 
 const path = require('path')
-const shotExplorer = require('../shot-explorer/setup')
 const { Suspense } = React = require('react')
 const { Provider, connect } = require('react-redux')
 const ReactDOM = require('react-dom')
@@ -47,7 +46,6 @@ const thunkMiddleware = require('redux-thunk').default
 const undoable = require('redux-undo').default
 const { reducer } = require('../../shared/reducers/shot-generator')
 const loadBoardFromData = require('../../shared/actions/load-board-from-data')
-let sendedAction = null
 
 const { I18nextProvider } = require('react-i18next')
 const i18n = require('../../services/i18next.config')
@@ -56,24 +54,6 @@ const {SGMiddleware} = require('./../../services/server/sockets')
 
 require("../../shared/helpers/monkeyPatchGrayscale")
 
-const shotExplorerMiddleware = store => next => action => {
-  if(!action) return
-  if(sendedAction !== action) {
-    let win = shotExplorer.getWindow()
-    if (win && !win.isDestroyed() && !action.type.includes("UNDO")) {
-      let json
-      if(action.payload && action.payload.skeleton) {
-        json = JSON.stringify(action)
-      } else {
-        json = action
-      }
-      win.webContents.send('shot-explorer:updateStore', json)
-    }
-  }
-  return next(action)
-  
-}
-
 // After "Save to Board" (MARK_SAVED) the board's recovery file is no longer needed
 const recoveryMiddleware = store => next => action => {
   const result = next(action)
@@ -81,7 +61,7 @@ const recoveryMiddleware = store => next => action => {
   return result
 }
 
-const middlewares = [ thunkMiddleware, shotExplorerMiddleware, SGMiddleware, recoveryMiddleware]
+const middlewares = [ thunkMiddleware, SGMiddleware, recoveryMiddleware]
 
 const actionSanitizer = action => (
   action.type === 'ATTACHMENTS_SUCCESS' && action.payload ?
@@ -119,7 +99,6 @@ const { initialState, setBoard } = require('../../shared/reducers/shot-generator
 const {initServer} = require('../../services/server')
 const service = require('./service')
 
-let showShotExplorerOnRead = false
 
 
 window.addEventListener('load', () => {
@@ -252,14 +231,6 @@ ipcRenderer.on('shot-generator:reload', async (event) => {
     type: 'SET_ASPECT_RATIO',
     payload: aspectRatio
   })
-
-  shotExplorer.createWindow(() => {
-    shotExplorer.getWindow().webContents.send('shot-generator:open:shot-explorer')
-    if(showShotExplorerOnRead){
-      shotExplorer.reveal()
-      shotExplorer.getWindow().webContents.send('shot-explorer:show')
-    }
-  }, aspectRatio)
 
   await loadBoard(board)
 
@@ -426,66 +397,6 @@ ipcRenderer.on('shot-generator:show:shot-explorer', () => {
   window.dispatchEvent(new Event('sg:toggle-shot-explorer'))
 })
 
-// old explorer window (no longer used, kept in case of a rollback)
-ipcRenderer.on('shot-generator:show:shot-explorer-window', () => {
-  // window missing (e.g. crashed): create it again and show it after loading
-  if (!shotExplorer.getWindow()) {
-    showShotExplorerOnRead = true
-    shotExplorer.createWindow(() => {
-      shotExplorer.getWindow().webContents.send('shot-generator:open:shot-explorer')
-      shotExplorer.reveal()
-      shotExplorer.getWindow().webContents.send('shot-explorer:show')
-    }, store.getState().aspectRatio)
-    return
-  }
-  if(!shotExplorer.isLoaded()) {
-    showShotExplorerOnRead = true
-    return
-  }
-  shotExplorer.reveal()
-  shotExplorer.getWindow().webContents.send('shot-explorer:show')
-})
-
-remote.getCurrentWindow().on("close", () => {
-  let shotExplorerWindow = shotExplorer.getWindow()
-  if(shotExplorerWindow)
-    shotExplorerWindow.destroy()
-})
-
-ipcRenderer.on('shot-generator:get-storyboarder-file-data', (event, data) => {
-  let win = shotExplorer.getWindow()
-  if (win) {
-    win.send('shot-generator:get-storyboarder-file-data', data)
-  }
-})
-
-
-ipcRenderer.on('shot-generator:get-board', (event, board) => {
-  let win = shotExplorer.getWindow()
-  if (win) {
-    win.send('shot-generator:get-board', board)
-  }
-})
-
-ipcRenderer.on('shot-generator:get-state', (event, data) => {
-  let win = shotExplorer.getWindow()
-  if (win) {
-    win.send('shot-generator:get-state', data)
-  }
-})
-
-ipcRenderer.on('shot-generator:updateStore', (event, action) => {
-  sendedAction = action
-  store.dispatch(action)
-})
-
-ipcRenderer.on('shot-explorer:show', (event) => {
-  let win = shotExplorer.getWindow()
-  if (win) {
-    win.send('shot-explorer:show')
-  }
-})
-
 //#region Localization 
 i18n.on('loaded', (loaded) => {
   let lng = ipcRenderer.sendSync("getCurrentLanguage")
@@ -512,12 +423,10 @@ ipcRenderer.on("languageChanged", (event, lng) => {
   i18n.changeLanguage(lng, () => {
     i18n.on("languageChanged", changeLanguage)
   })
-  shotExplorer.getWindow().webContents.send('shot-explorer:change-language', lng)
 })
 
 ipcRenderer.on("languageModified", (event, lng) => {
   i18n.reloadResources(lng).then(() => i18n.changeLanguage(lng))
-  shotExplorer.getWindow().webContents.send('shot-explorer:language-modified', lng)
 })
 //#endregion
 

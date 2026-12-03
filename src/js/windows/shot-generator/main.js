@@ -187,10 +187,6 @@ ipcMain.on('shot-generator:edit:redo', () => {
   win.webContents.send('shot-generator:edit:redo')
 })
 
-ipcMain.on('shot-generator:open:shot-explorer', () => {
-  win.webContents.send('shot-generator:open:shot-explorer')
-})
-
 ipcMain.on('shot-generator:show:shot-explorer', () => {
   win.webContents.send('shot-generator:show:shot-explorer')
 })
