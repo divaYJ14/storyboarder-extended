@@ -787,8 +787,58 @@ const migrateStringDurations = () => {
   }
 }
 
+// Older Storyboarder files (0.x/1.x, or hand-edited ones) can lack fields the rest of the code relies on.
+// Fill them in memory, never touch files here: a missing part becomes an empty layer/board, not a crash.
+const normalizeLegacyScene = () => {
+  let changed = false
+  let ar = Number(boardData.aspectRatio)
+  if (!(isFinite(ar) && ar > 0)) ar = 16 / 9
+  if (ar !== boardData.aspectRatio) { boardData.aspectRatio = ar; changed = true }
+  let fps = Number(boardData.fps)
+  if (!(isFinite(fps) && fps > 0)) fps = 24
+  if (fps !== boardData.fps) { boardData.fps = fps; changed = true }
+  let timing = Number(boardData.defaultBoardTiming)
+  if (!(isFinite(timing) && timing > 0)) timing = 2000
+  if (timing !== boardData.defaultBoardTiming) { boardData.defaultBoardTiming = timing; changed = true }
+
+  boardData.boards = boardData.boards.filter(board => board && typeof board === 'object')
+  let uids = new Set()
+  boardData.boards.forEach((board, index) => {
+    if (typeof board.uid !== 'string' || !board.uid || uids.has(board.uid)) {
+      boardModel.assignUid(board)
+      changed = true
+    }
+    uids.add(board.uid)
+    if (typeof board.url !== 'string' || !board.url) {
+      board.url = 'board-' + (index + 1) + '-' + board.uid + '.png'
+      changed = true
+    }
+    if (board.layers == null || typeof board.layers !== 'object') {
+      board.layers = {}
+      changed = true
+    }
+    for (let name of Object.keys(board.layers)) {
+      let layer = board.layers[name]
+      if (!layer || typeof layer !== 'object') {
+        // nothing usable left of this layer
+        delete board.layers[name]
+        changed = true
+      } else if (typeof layer.url !== 'string' || !layer.url) {
+        // layer without file name: use the standard one (verifyScene adds an empty image if it is missing)
+        layer.url = boardModel.boardFilenameForLayer(board, name)
+        changed = true
+      }
+    }
+  })
+  if (changed) {
+    log.warn('normalizeLegacyScene: filled in missing fields of an older project file')
+    markBoardFileDirty()
+  }
+}
+
 // TODO this is really similar to verifyScene, but verifyScene requires the UI to be ready (for notifications)
 const migrateScene = () => {
+  normalizeLegacyScene()
   // see: https://github.com/wonderunit/storyboarder/issues/2275
   migrateStringDurations()
   // camera move sheet: own field since 20.11.2026 (was shared with the 2D arrow in board.cameraMove)
