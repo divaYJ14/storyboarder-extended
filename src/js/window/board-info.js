@@ -73,9 +73,10 @@ const captionHtml = board => {
   let html = ''
   if (body) html = `${headHtml} – ${esc(body)}` + (dia ? (/[.!?]$/.test(body) ? ' ' : '. ') + esc(dia) : '')
   else if (dia) html = `${headHtml} – ${esc(dia)}`
-  if (!moves) return html
-  // one span: #stage-caption is a flex row, which would drop the spaces between <b> and the text
-  return '<span>' + (html ? html + (/[.!?]$/.test(html) ? ' ' : '. ') + moves : moves) + '</span>'
+  // one span: #stage-caption is a flex row, which would drop the spaces between <b> and the text,
+  // and a bare text node cannot shrink there (long dialogue would run out on both sides, no ellipsis)
+  if (!moves) return html ? '<span>' + html + '</span>' : ''
+  return '<span>' +(html ? html + (/[.!?]$/.test(html) ? ' ' : '. ') + moves : moves) + '</span>'
 }
 
 // movement line of keyframed characters/objects: "<b>BEDRAENGTER</b> backs away from camera, <b>ANGREIFER</b> follows."
