@@ -846,19 +846,19 @@ const migrateScene = () => {
 
   let boardImagesPath = path.join(boardPath, 'images')
 
-  // if at least one board.url file exists, consider this an old project
-  let needsMigration = false
-  for (let board of boardData.boards) {
-    if (fs.existsSync(path.join(boardImagesPath, board.url))) {
-      if (!(board.layers && board.layers.fill)) {
-        // needs to be migrated
-        needsMigration = true
-        break
-      }
-    }
-  }
+  // Scenes from before Storyboarder 1.6 keep the main drawing in the board.url image; since 1.6 it is the fill layer.
+  // see: https://github.com/wonderunit/storyboarder/issues/1160
+  // Upstream moved board.url -> fill after copying the project to `<name>-backup`. That failed with EEXIST when a
+  // fill image already existed, left the backup folder behind, and the next open refused to start because of it.
+  // Now the board.url image is only COPIED to the fill image: nothing the old file refers to is moved or deleted,
+  // so no backup folder is needed, and an open that is never saved leaves the project as it was.
+  let boardsToMigrate = boardData.boards.filter(board =>
+    !board.layers.fill &&
+    path.extname(board.url).toLowerCase() === '.png' &&
+    fs.existsSync(path.join(boardImagesPath, board.url))
+  )
 
-  if (!needsMigration) return false
+  if (!boardsToMigrate.length) return false
 
   // is this scene itself a migrated backup?
   let foldername = path.dirname(boardFilename)
@@ -875,59 +875,41 @@ const migrateScene = () => {
     return false
   }
 
-  // make a backup
-  let src = boardFilename
-  let dst = path.join(path.dirname(boardFilename), '..',
-    path.basename(boardFilename, path.extname(boardFilename)) + '-backup')
-  if (fs.existsSync(dst)) {
-    remote.dialog.showMessageBox({
-      type: 'error',
-      message: `Tried to migrate scene to new Storyboarder format but a backup already exists.\n\n${dst}\n\nPlease move or rename the backup folder and retry.`
-    })
-    window.close()
-    throw new Error('Could not migrate')
-    return false
+  log.info('Migrating scene to the Storyboarder layers format (copying main images to fill layers)')
+  const sameContent = (a, b) => {
+    try {
+      let sa = fs.statSync(a), sb = fs.statSync(b)
+      return sa.size === sb.size && fs.readFileSync(a).equals(fs.readFileSync(b))
+    } catch (err) {
+      return false
+    }
   }
-
-  fs.ensureDirSync(dst)
-  log.info('Preparing to migrate scene to new Storyboarder layers format')
-  log.info('Making a backup before migrating …')
-  exporterCopyProject.copyProject(
-    src,
-    dst,
-    {
-      // copy board url main images
-      copyBoardUrlMainImages: true,
-      // ignore missing files, like posterframes or thumbnails
-      ignoreMissing: true
-    })
-
-  // upgrade to the 1.6 layers format
-  // see: https://github.com/wonderunit/storyboarder/issues/1160
-  for (let board of boardData.boards) {
-    // if a file exists for the board.url, we haven't migrated yet
-    if (fs.existsSync(path.join(boardImagesPath, board.url))) {
-      // catch edge case where fill layer already exists
-      if (board.layers && board.layers.fill) {
-        log.warn('Found an old main layer but fill already exists')
-        remote.dialog.showMessageBox({
-          type: 'error',
-          message: 'Error while migrating board: fill layer already exists'
-        })
-      } else {
-        // ensure board.layers exists
-        if (!board.layers) {
-          board.layers = {}
-        }
-        // move main layer to fill layer
-        let filename = boardModel.boardFilenameForLayer(board, 'fill')
-        log.info(`Moving ${board.url} to new fill layer ${filename}`)
-        fs.moveSync(path.join(boardImagesPath, board.url), path.join(boardImagesPath, filename))
-        board.layers.fill = {
-          url: filename
-        }
-        markBoardFileDirty()
+  for (let board of boardsToMigrate) {
+    let filename = boardModel.boardFilenameForLayer(board, 'fill')
+    let src = path.join(boardImagesPath, board.url)
+    let dst = path.join(boardImagesPath, filename)
+    try {
+      if (fs.existsSync(dst) && !sameContent(src, dst)) {
+        // a fill image the project file does not refer to (copied in, or left by an interrupted migration):
+        // the project file says board.url is the drawing, so that one wins; the other file is kept under a free name
+        let ext = path.extname(filename)
+        let base = path.basename(filename, ext) + '-unused'
+        let keep = base + ext
+        for (let n = 2; fs.existsSync(path.join(boardImagesPath, keep)); n++) keep = `${base}-${n}${ext}`
+        log.warn(`Found ${filename} that is not part of the scene, keeping it as ${keep}`)
+        fs.moveSync(dst, path.join(boardImagesPath, keep))
       }
+      if (!fs.existsSync(dst)) {
+        log.info(`Copying ${board.url} to new fill layer ${filename}`)
+        fs.copySync(src, dst)
+      }
+      board.layers.fill = {
+        url: filename
+      }
+      markBoardFileDirty()
+    } catch (err) {
+      // the board stays in the old format for now (its image is still there), the rest of the scene opens
+      log.error(`Could not migrate board ${board.url}:`, err)
     }
   }
 }
