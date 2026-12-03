@@ -113,8 +113,9 @@ const KeyHandler = connect(
 
 
     const onCommandDuplicate = useCallback(() => {
-      if (selections) {
-        let selected = (_selectedSceneObject.type === 'group') ? [_selectedSceneObject.id] : selections
+      // nothing selected (or the selection is gone): Edit > Duplicate threw and showed 'Something went wrong'
+      if (selections && selections.length) {
+        let selected = (_selectedSceneObject && _selectedSceneObject.type === 'group') ? [_selectedSceneObject.id] : selections
         // NOTE: this will also select the new duplicates, replacing selection
         duplicateObjects(
           // ids to duplicate
