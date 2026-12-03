@@ -864,7 +864,7 @@ let importScriptDialogue = () => {
 let importImagesDialogue = (shouldReplace = false) => {
   dialog.showOpenDialog(
     {
-      title:"Import Boards",
+      title: shouldReplace ? "Replace Reference Layer Image" : "Import Boards",
       filters:[
         {name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'psd']},
       ],
