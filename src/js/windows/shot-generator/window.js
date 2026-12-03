@@ -20,7 +20,7 @@ require('../../shared/catch-renderer-errors').catchRendererErrors('Shot Generato
 require('../../window/dialog').listenForMainDialogs()
 
 const observable = require("../../utils/observable").default
-const {loadAsset, cleanUpCache} = require("../../shot-generator/hooks/use-assets-manager")
+const {loadAsset, preloadAsset, cleanUpCache} = require("../../shot-generator/hooks/use-assets-manager")
 const ModelLoader = require("./../../services/model-loader")
 const {getFilePathForImages} = require("./../../shot-generator/helpers/get-filepath-for-images")
 
@@ -211,10 +211,10 @@ const loadBoard = async (board) => {
   // what's the filepath?
   .map((object) => ModelLoader.getFilepathForModel(object, { storyboarderFilePath }))
   // request the file
-  .map(loadAsset)
+  .map(preloadAsset)
 
   if (world && world.environment && world.environment.file) {
-    await loadAsset(
+    await preloadAsset(
       ModelLoader.getFilepathForModel({
         model: world.environment.file,
         type: 'environment'
@@ -228,10 +228,10 @@ const loadBoard = async (board) => {
 
   for(let i = 0; i < paths.length; i++) {
     if(!Array.isArray(paths[i])) {
-      await loadAsset(paths[i])
+      await preloadAsset(paths[i])
     } else {
       for(let j = 0; j < paths[i].length; j++) {
-        await loadAsset(paths[i][j])
+        await preloadAsset(paths[i][j])
       }
     }
   }

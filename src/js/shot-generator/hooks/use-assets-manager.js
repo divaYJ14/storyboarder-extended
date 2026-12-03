@@ -84,7 +84,8 @@ export const loadAsset = (path) => {
               ...cache.get(),
               [path]: {data: null, status: LOADING_MODE.ERROR}
             })
-            reject(error)
+            // the image loader hands over a bare DOM event ({"isTrusted":true} in the log): say which file
+            reject(error instanceof Error ? error : new Error(`Could not load ${path}`))
           }
         )
       } else {
@@ -93,6 +94,14 @@ export const loadAsset = (path) => {
     })
   }
 }
+
+// fetch without failing: a missing or broken file (e.g. an image object whose file is gone) only
+// logs a warning; the object then stays unloaded. Upstream left these promises unhandled (03.12.)
+export const preloadAsset = (path) =>
+  loadAsset(path).catch(err => {
+    console.warn('Could not load asset', path, err && err.message)
+    return null
+  })
 
 export const cleanUpCache = () => {
   cache.set({})
@@ -125,7 +134,7 @@ export const useAssets = (paths) => {
     const shouldLoad = paths.filter(asset => !assetExist(asset))
     const pendingAssets = paths.filter(asset => isAssetPending(asset))
     if (shouldLoad.length > 0) {
-      shouldLoad.map(loadAsset) // Fetch here
+      shouldLoad.map(preloadAsset) // Fetch here
     }
 
     // Update 'assetsToLoad' to know, how many objects we are waiting for fetch
