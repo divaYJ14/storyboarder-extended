@@ -270,9 +270,14 @@ app.on('ready', async () => {
   try { tempCleanup.cleanupStale() } catch (err) { log.warn('temp cleanup', err) }
 
   // First run: take over the settings of an existing Storyboarder (original)?
-  if (isFirstRun && firstRun.offerImport()) {
-    prefModule.init(path.join(app.getPath('userData'), 'pref.json'))
-    prefs = prefModule.getPrefs('main')
+  // never let the optional import stop the start (e.g. app.getPath('appData') throws without AppData\Roaming)
+  try {
+    if (isFirstRun && firstRun.offerImport()) {
+      prefModule.init(path.join(app.getPath('userData'), 'pref.json'))
+      prefs = prefModule.getPrefs('main')
+    }
+  } catch (err) {
+    log.warn('first-run: settings import skipped', err)
   }
 
   const exporterFfmpeg = require('./exporters/ffmpeg')
