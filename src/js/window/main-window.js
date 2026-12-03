@@ -466,6 +466,10 @@ const load = async (event, args) => {
 
     migrateScene()
 
+    // a .storyboarder file without its images folder (copied alone, 0 boards) could not be opened:
+    // the first save of a posterframe failed with ENOENT
+    fs.ensureDirSync(path.join(boardPath, 'images'))
+
     await loadBoardUI()
 
     ///////////////////////////////////////////////////////////////
