@@ -52,7 +52,7 @@ class Exporter {
   async exportFcp (boardData, projectFileAbsolutePath) {
     let exportsPath = ensureExportsPathExists(projectFileAbsolutePath)
 
-    let basename = path.basename(projectFileAbsolutePath)
+    let basename = path.basename(projectFileAbsolutePath, path.extname(projectFileAbsolutePath))
     let outputPath = path.join(
       exportsPath,
       util.dashed(basename + ' Exported ' + moment().format('YYYY-MM-DD hh.mm.ss'))
@@ -100,7 +100,7 @@ class Exporter {
   exportImages (boardData, projectFileAbsolutePath, outputPath = null) {
     return new Promise((resolve, reject) => {
       let exportsPath = ensureExportsPathExists(projectFileAbsolutePath)
-      let basename = path.basename(projectFileAbsolutePath)
+      let basename = path.basename(projectFileAbsolutePath, path.extname(projectFileAbsolutePath))
       if (!outputPath) {
         outputPath = path.join(
           exportsPath,
