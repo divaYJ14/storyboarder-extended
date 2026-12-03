@@ -15,6 +15,34 @@ import { usePlayhead, getPlayhead, seek, setMovePanelOpen, setMovePreview } from
 const nameOf = cam => cam.name || cam.displayName || 'Camera'
 const AUTO = 'auto', POINT = 'point'
 
+// Text field instead of type=number: Chromium shows numbers with the system's decimal comma (0,5 on
+// German Windows). Here it is always a point; a typed comma is accepted, arrow keys step by `step`.
+const parseNum = t => parseFloat(String(t).replace(',', '.'))
+const fmtNum = v => String(Math.round(v * 100) / 100)
+const NumField = ({ value, min, max, step, onChange }) => {
+  const [text, setText] = useState(fmtNum(value))
+  const [editing, setEditing] = useState(false)
+  useEffect(() => { if (!editing) setText(fmtNum(value)) }, [value, editing])
+  const clamp = v => Math.min(max, Math.max(min, v))
+  const commit = t => { const v = parseNum(t); if (isFinite(v) && v > 0) onChange(v) }
+  return (
+    <input type="text" inputMode="decimal" spellCheck={false} className="mt-num" value={text}
+      onFocus={() => setEditing(true)}
+      onBlur={() => { setEditing(false); setText(fmtNum(value)) }}
+      onChange={e => { setText(e.target.value); commit(e.target.value) }}
+      onKeyDown={e => {
+        e.stopPropagation()
+        if (e.key === 'Enter') e.target.blur()
+        if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+          e.preventDefault()
+          const v = clamp(Math.round(((parseNum(text) || 0) + (e.key === 'ArrowUp' ? step : -step)) * 100) / 100)
+          setText(fmtNum(v))
+          if (v > 0) onChange(v)
+        }
+      }}/>
+  )
+}
+
 const Seg = ({ options, value, onChange }) => (
   <span className="mt-seg">
     {options.map(o => (
@@ -127,9 +155,7 @@ const MoveTemplates = ({ cam, sceneObjects, selections, board, aspectRatio, worl
             <span className="mt-amount">
               <input type="range" min={range.min} max={range.max} step={range.step} value={value}
                 onChange={e => setAmount(Number(e.target.value))}/>
-              <input type="number" className="mt-num" min={range.min} max={range.max} step={range.step}
-                value={Math.round(value * 100) / 100}
-                onChange={e => { const v = Number(e.target.value); if (isFinite(v) && v > 0) setAmount(v) }}/>
+              <NumField value={value} min={range.min} max={range.max} step={range.step} onChange={setAmount}/>
               <span className="mt-unit">{range.unit}</span>
             </span>
           </div>
