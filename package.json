@@ -132,6 +132,7 @@
     "fileAssociations": {
       "ext": "storyboarder",
       "name": "Storyboarder Extended file",
+      "description": "Storyboarder project",
       "icon": "build/fileassociation/file"
     },
     "protocols": [
