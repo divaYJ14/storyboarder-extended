@@ -999,7 +999,7 @@ class TrackTimeline {
       if (cur && cur.duration) {
         const s = cur.duration / 1000
         h += '<div class="tt__menu-sep"></div><div class="tt__trpar">' +
-          `<div class="tt__trrow"><span class="k">Duration</span><input type="number" min="0.04" step="0.1" value="${Math.round(s * 100) / 100}" data-dur><span class="fr">s / ${Transitions.fmtFrames(cur.duration, fps)}</span></div>` +
+          `<div class="tt__trrow"><span class="k">Duration</span><input type="text" inputmode="decimal" spellcheck="false" value="${(Math.round(s * 100) / 100).toFixed(2).replace(/0$/, '')}" data-dur><span class="fr">s / ${Transitions.fmtFrames(cur.duration, fps)}</span></div>` +
           '<div class="tt__trrow"><span class="k"></span><span class="tt__seg">' +
           [[250, '¼'], [500, '½'], [1000, '1'], [2000, '2']].map(([ms, l]) => `<a href="#" data-q="${ms}" class="${cur.duration === ms ? 'on' : ''}">${l}</a>`).join('') + '</span></div>'
         if (cur.type === 'wipe') {
@@ -1012,12 +1012,24 @@ class TrackTimeline {
       const inp = el.querySelector('[data-dur]')
       if (inp) {
         const apply = () => {
-          const v = parseFloat(inp.value)
+          // text field instead of type=number: Chromium shows the number with the system's
+          // decimal comma (0,5); here it is always a point, a typed comma is accepted too
+          const v = parseFloat(String(inp.value).replace(',', '.'))
           if (!(v > 0)) return
           set(Transitions.make(active, cur, { duration: Math.max(40, Math.round(v * 1000)) }))
         }
         inp.addEventListener('change', apply)
-        inp.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Enter') { apply(); inp.blur() } if (ev.key === 'Escape') this.closeMenu() })
+        inp.addEventListener('keydown', ev => {
+          ev.stopPropagation()
+          if (ev.key === 'Enter') { apply(); inp.blur() }
+          if (ev.key === 'Escape') this.closeMenu()
+          if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') {
+            ev.preventDefault()
+            const v = parseFloat(String(inp.value).replace(',', '.')) || 0
+            inp.value = String(Math.max(0.04, Math.round((v + (ev.key === 'ArrowUp' ? 0.1 : -0.1)) * 100) / 100))
+            apply()
+          }
+        })
       }
     }
     const set = value => {
