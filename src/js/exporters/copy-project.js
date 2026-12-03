@@ -134,9 +134,11 @@ const copyProject = (
     { from: srcFilePath, to: path.join(dstFolderPath, `${dstBasename}${dstExt}`) },
 
     // interior files
+    // relative to the project folder: a plain string replace failed when the project path was
+    // written with other separators (e.g. C:/…), so every file was "copied" onto itself (03.12.2026)
     ...files.map(from => ({
       from: from,
-      to: from.replace(srcFolderPath, dstFolderPath)
+      to: path.join(dstFolderPath, path.relative(srcFolderPath, from))
     }))
   ]
 
@@ -146,6 +148,11 @@ const copyProject = (
 
   let missing = []
   pairs.forEach(({ from, to }) => {
+    // never write outside the destination folder
+    let rel = path.relative(dstFolderPath, to)
+    if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) {
+      throw new Error(`Refusing to copy ${from} outside of ${dstFolderPath}`)
+    }
     if (fs.existsSync(from)) {
       fs.copySync(from, to)
     } else {
