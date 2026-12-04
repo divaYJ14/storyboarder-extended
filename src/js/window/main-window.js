@@ -8450,6 +8450,8 @@ ipcRenderer.on('importFromWorksheet', (event, args) => {
 
 
 ipcRenderer.on('importNotification', () => {
+  // the phone import server is off for the alpha (shared/features.js)
+  if (!require('../shared/features').MOBILE_SERVER) return
   let ip = getIpAddress()
   if (ip) {
     let message = "Did you know that you can import directly from your phone?\n\nOn your mobile phone, go to the web browser and type in: \n\n" + ip + ":1888"

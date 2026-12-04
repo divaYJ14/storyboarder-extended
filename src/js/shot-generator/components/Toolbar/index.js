@@ -28,6 +28,8 @@ import { startFxPlacement, cancelFxPlacement, useFxPlacing } from '../../utils/f
 import { startPlacement, cancelPlacement, usePlacing, canPlace } from '../../utils/placement'
 // Bullet impact is hidden from the add bar for now; flip to bring the button back
 const SHOW_IMPACT_BUTTON = false
+// "Open in VR" is off for the alpha (shared/features.js)
+const { VR: SHOW_VR_BUTTON } = require('../../../shared/features')
 import { getSceneTime } from '../../utils/keyframeView'
 // because webpack
 const { shell } = require('electron')
@@ -421,13 +423,13 @@ const Toolbar = connect(
             onClick={ e => { e.preventDefault(); window.dispatchEvent(new Event('sg:toggle-shot-explorer')) } }>
             <LineIcon name="explorer"/><span>{t("shot-generator.toolbar.shot-explorer.title", "Shot Explorer")}</span>
           </a>
-          <a href="#"
+          {SHOW_VR_BUTTON && <a href="#"
             className={VRStatusClassname}
             onClick={ onVRClick }
             {...vrTip}>
             <LineIcon name="vr"/>
             <span>{t("shot-generator.toolbar.open-in-vr.title")}</span>
-          </a>
+          </a>}
         </div>
         <span className="toolbar__sep"/>
         <div className="toolbar__layout row" role="group" aria-label="Layout">

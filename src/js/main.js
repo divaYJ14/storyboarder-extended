@@ -133,7 +133,8 @@ const fountainSceneIdUtil = require('./fountain-scene-id-util')
 const importerFinalDraft = require('./importers/final-draft')
 const xml2js = require('xml2js')
 
-const MobileServer = require('./express-app/app')
+// Phone import server (port 1888): off for the alpha, see shared/features.js
+const features = require('./shared/features')
 
 const preferencesUI = require('./windows/preferences')()
 const shotGeneratorWindow = require('./windows/shot-generator/main')
@@ -417,31 +418,34 @@ app.on('ready', async () => {
     }
   }
 
-  appServer = new MobileServer()
-  appServer.on('pointerEvent', (e)=> {
-    log.info('pointerEvent')
-  })
-  appServer.on('image', (e) => {
-    mainWindow.webContents.send('newBoard', 1)
-    mainWindow.webContents.send('importImage', e.fileData)
-  })
-  appServer.on('worksheet', (e) => {
-    mainWindow.webContents.send('importWorksheets', [e.fileData])
-  })
-  appServer.on('error', err => {
-    if (err.code === 'EADDRINUSE' || err.errno === 'EADDRINUSE') {
-      // dialog.showMessageBox(null, {
-      //   type: 'error',
-      //   message: 'Could not start the mobile web app server. The port was already in use. Is Storyboarder already open?'
-      // })
-    } else {
-      appDialog.showMessageBox(null, {
-        type: 'error',
-        message: 'Could not start the mobile server.',
-        details: String(err && err.stack || err)
-      })
-    }
-  })
+  if (features.MOBILE_SERVER) {
+    const MobileServer = require('./express-app/app')
+    appServer = new MobileServer()
+    appServer.on('pointerEvent', (e)=> {
+      log.info('pointerEvent')
+    })
+    appServer.on('image', (e) => {
+      mainWindow.webContents.send('newBoard', 1)
+      mainWindow.webContents.send('importImage', e.fileData)
+    })
+    appServer.on('worksheet', (e) => {
+      mainWindow.webContents.send('importWorksheets', [e.fileData])
+    })
+    appServer.on('error', err => {
+      if (err.code === 'EADDRINUSE' || err.errno === 'EADDRINUSE') {
+        // dialog.showMessageBox(null, {
+        //   type: 'error',
+        //   message: 'Could not start the mobile web app server. The port was already in use. Is Storyboarder already open?'
+        // })
+      } else {
+        appDialog.showMessageBox(null, {
+          type: 'error',
+          message: 'Could not start the mobile server.',
+          details: String(err && err.stack || err)
+        })
+      }
+    })
+  }
 
 
 
@@ -1493,7 +1497,7 @@ let loadStoryboarderWindow = (filename, scriptData, locations, characters, board
         analytics.screenView('welcome')
       }
 
-      appServer.setCanImport(false)
+      if (appServer) appServer.setCanImport(false)
 
       // stop watching any fountain files
       if (scriptWatcher) { scriptWatcher.close() }
@@ -2001,7 +2005,7 @@ ipcMain.on('project:webgl-lost', event => {
 })
 
 ipcMain.on('workspaceReady', event => {
-  appServer.setCanImport(true)
+  if (appServer) appServer.setCanImport(true)
 
   closeLoadingWindowFor(event.sender.id)
 

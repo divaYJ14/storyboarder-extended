@@ -8,6 +8,7 @@ const app = require('@electron/remote').app
 
 const util = require('../../utils/index')
 const getIpAddress = require('../../utils/getIpAddress')
+const { MOBILE_SERVER } = require('../../shared/features')
 
 /* TODO
 
@@ -20,11 +21,13 @@ class WorksheetPrinter extends EventEmitter {
   constructor () {
     super()
 
-    let ip = getIpAddress()
-    if (ip) {
-      this.ipString = "http://" + ip + ":1888"
-    } else {
-      console.error('Could not determine IP address')
+    if (MOBILE_SERVER) {
+      let ip = getIpAddress()
+      if (ip) {
+        this.ipString = "http://" + ip + ":1888"
+      } else {
+        console.error('Could not determine IP address')
+      }
     }
   }
 
@@ -188,9 +191,15 @@ class WorksheetPrinter extends EventEmitter {
     doc.fontSize(6)
     doc.text('1. Try to keep the paper flat.')
     doc.text('2. Draw as many boards as you need.')
-    doc.text('3. Go to this address on your phone:')
-    doc.text('      ' + this.ipString)
-    doc.text('4. Or import in Storyboarder Extended [CMD+I]')
+    if (MOBILE_SERVER && this.ipString) {
+      doc.text('3. Go to this address on your phone:')
+      doc.text('      ' + this.ipString)
+      doc.text('4. Or import in Storyboarder Extended [CMD+I]')
+    } else {
+      // phone import is off for the alpha (shared/features.js)
+      doc.text('3. Scan or photograph it, then import in Storyboarder Extended')
+      doc.text('    (File > Import Worksheets)')
+    }
 
     // draw boxes
     let boxesDim = [cols,rows]

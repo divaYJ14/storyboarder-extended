@@ -11,7 +11,8 @@ import {
   getRemoteDevices,
   SelectActions
 } from '../../shared/reducers/remoteDevice'
-import P2P from '../../shared/network/p2p'
+// PeerJS / stbr.link is only loaded when VR is switched on (shared/features.js)
+const { VR } = require('../../shared/features')
 
 import {loadFileToBlob} from '../../shared/network/peerUtils'
 
@@ -93,9 +94,11 @@ const onUserConnect = (emit, broadcast, id, store) => {
 
 // Connect to the lobby server and watch all the eventss
 export const serve = (store, service, staticPath, projectPath, userDataPath) => {
+  if (!VR) return Promise.reject(new Error('VR is switched off'))
   const publicDirectories = getPublicDirectories(staticPath, projectPath, userDataPath)
 
   return new Promise((resolve, reject) => {
+    const P2P = require('../../shared/network/p2p').default
     const peer = P2P() // Connect
     const {io, broadcast} = peer
     
