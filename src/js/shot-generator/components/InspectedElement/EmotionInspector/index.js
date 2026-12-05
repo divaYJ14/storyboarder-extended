@@ -478,7 +478,7 @@ const EmotionInspector = connect(mapStateToProps)(
             </div>
           </div>
           {big ? <div className="emo-pop__grid">
-            <div className="emo-pop__tile emo-pop__tile--add" {...tipProps('Add custom emotion', 'Paint your own face as a PNG and add it here.')} onClick={() => setAddOpen(true)}>
+            <div className="emo-pop__tile emo-pop__tile--add" {...tipProps('Add custom emotion', 'Paint your own face as a PNG and add it here.', null, null, 'left')} onClick={() => setAddOpen(true)}>
               <div className="emo-pop__img"><span className="emo-pop__plus">+</span></div>
               <div className="emo-pop__name">Add custom</div>
             </div>
