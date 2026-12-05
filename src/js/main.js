@@ -1903,12 +1903,15 @@ menuBus.on('preferences', (event, arg) => {
 })
 
 // Storyboarder Extended: tutorials (js/tutorial). Help › Tutorials… opens the chapter list in the
-// focused window (main window or Shot Generator); without one of them: Preferences › Tutorials.
+// focused window (main window or Shot Generator); without one of them: the welcome window,
+// then Preferences › Tutorials. The welcome window's "Tutorials…" link comes in via ipc.
 const tutorialWindows = () => [mainWindow, shotGeneratorWindow.getWindow()].filter(w => w && !w.isDestroyed())
 menuBus.on('tutorials:open', () => {
   const wins = tutorialWindows()
   const focused = BrowserWindow.getFocusedWindow()
-  const win = wins.find(w => w === focused) || (mainWindow && !mainWindow.isDestroyed() && mainWindow)
+  const win = wins.find(w => w === focused) ||
+    (mainWindow && !mainWindow.isDestroyed() && mainWindow) ||
+    (welcomeWindow && !welcomeWindow.isDestroyed() && welcomeWindow.isVisible() && welcomeWindow)
   if (win) {
     win.focus()
     win.webContents.send('tutorials:open')
@@ -1916,8 +1919,15 @@ menuBus.on('tutorials:open', () => {
     preferencesUI.show()
   }
 })
+ipcMain.on('tutorials:open', () => menuBus.emit('tutorials:open'))
 // start a chapter in its own window (from the chapter list of the other window or from the preferences)
 ipcMain.on('tutorials:start', (event, { id, window: kind }) => {
+  const hasMain = mainWindow && !mainWindow.isDestroyed()
+  if (!hasMain) {
+    // no storyboard open (welcome window): the chapter starts as soon as its window opens
+    prefModule.set('tutorials.pending', id, true)
+    return
+  }
   if (kind === 'shot-generator') {
     const sg = shotGeneratorWindow.getWindow()
     if (sg && !sg.isDestroyed() && sg.isVisible()) {

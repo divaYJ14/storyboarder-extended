@@ -71,7 +71,6 @@
 			"key-commands": "Key Commands…",
 			"show-me-story-tip": "Показать подсказку!",
 			"learn-more": "Узнать больше",
-			"getting-started": "Как начать",
 			"faq": "Часто задаваемые вопросы…",
 			"bug-submit": "Нашли баг? Оставьте issue!!!",
 			"show-log-file": "Открыть лог-файл..."
@@ -1279,7 +1278,7 @@
 		"Starts untitled. Name it when you save.": "Начинается без имени. Имя задаётся при сохранении.",
 		"Open…": "Открыть…",
 		"From script…": "Из сценария…",
-		"Getting started": "Начало работы",
+		"Tutorials…": "Tutorials…",
 		"New with aspect ratio…": "Новая с соотношением сторон…",
 		"Storyboards": "Раскадровки",
 		"Last opened": "Недавно открытые",

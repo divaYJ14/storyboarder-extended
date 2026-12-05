@@ -1,5 +1,7 @@
 // Tutorial runtime (vanilla, no webpack): loaded by main-window.html and shot-generator.html via
 //   require('./js/tutorial').init({ window: 'main' | 'shot-generator' })
+// welcome.html loads it with { window: 'welcome' } for the chapter list only (no chapter runs there;
+// a started chapter waits as tutorials.pending until its window opens).
 // Content lives in ./chapters.js (the only file to edit for new steps).
 //
 // Two stages:
@@ -21,6 +23,7 @@ const OFF_HINT = 'Turn off: Help › Tutorials… or Preferences › Tutorials'
 let WIN = 'main'
 let active = null // { chapter, index, root, hole, bubble, timer }
 let listEl = null
+let listNote = null // welcome window: hint after "Start" (chapter waits for its window)
 
 //#region prefs
 const readPrefs = () => {
@@ -93,7 +96,14 @@ const start = (id, { auto = false } = {}) => {
   if (chapter.window !== WIN) {
     // chapter belongs to the other window: main.js forwards (opens the Shot Generator if needed)
     ipcRenderer.send('tutorials:start', { id, window: chapter.window })
-    closeList()
+    if (WIN === 'welcome' && listEl) {
+      // no storyboard open yet: keep the list, say when the chapter will start
+      listNote = '“' + chapter.name + '” starts when you open a storyboard' +
+        (chapter.window === 'shot-generator' ? ' and the Shot Generator.' : '.')
+      renderList()
+    } else {
+      closeList()
+    }
     return true
   }
   stop()
@@ -252,6 +262,7 @@ const closeList = () => {
   if (!listEl) return
   listEl.remove()
   listEl = null
+  listNote = null
   window.removeEventListener('keydown', onListKey, true)
 }
 const onListKey = e => {
@@ -313,6 +324,8 @@ const renderList = () => {
     })
   })
 
+  if (listNote) panel.appendChild(el('div', 'tut-list__note', listNote))
+
   const foot = el('div', 'tut-list__foot')
   foot.appendChild(button('tut-btn tut-btn--ghost', 'Reset progress', resetProgress))
   foot.appendChild(el('span', 'tut-list__hint', 'Also in Preferences › Tutorials'))
@@ -344,7 +357,8 @@ const checkAuto = () => {
   if (active || listEl) return true
   // readiness: the first step of this window's first chapter is laid out
   const probe = CHAPTERS.find(c => c.window === WIN && c.stage !== 'detail') || CHAPTERS.find(c => c.window === WIN)
-  if (!probe || !windowReady(probe.steps[0])) return false
+  if (!probe) return true // window without chapters (welcome window)
+  if (!windowReady(probe.steps[0])) return false
   const s = readPrefs()
   // a chapter of this window requested from another window (e.g. SG tour started from the main window)
   const pending = s.pending && CHAPTERS.find(c => c.id === s.pending && c.window === WIN)

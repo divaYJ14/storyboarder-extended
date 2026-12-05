@@ -98,3 +98,4 @@
 .tut-st--started { color: var(--text-2); }
 .tut-list__foot { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 10px 12px 6px 10px; border-top: 1px solid var(--line); }
 .tut-list__hint { font-size: 11px; color: var(--text-3); }
+.tut-list__note { margin: 8px 16px 0; padding: 7px 10px; font-size: 11px; color: var(--text-2, var(--text)); border-left: 2px solid #7c6aef; background: rgba(124,106,239,.08); }

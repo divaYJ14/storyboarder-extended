@@ -71,7 +71,6 @@
       "key-commands": "键盘命令...",
       "show-me-story-tip": "给些故事提示！",
       "learn-more": "了解更多",
-      "getting-started": "如何入门",
       "faq": "常见问题...",
       "bug-submit": "发现了bug？留下问题!!!",
       "show-log-file": "打开日志文件..."
@@ -1279,7 +1278,7 @@
     "Starts untitled. Name it when you save.": "初始无标题。保存时再命名。",
     "Open…": "打开…",
     "From script…": "从剧本…",
-    "Getting started": "入门",
+    "Tutorials…": "Tutorials…",
     "New with aspect ratio…": "按宽高比新建…",
     "Storyboards": "故事板",
     "Last opened": "最近打开",

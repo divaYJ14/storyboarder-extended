@@ -52,7 +52,7 @@ i18n.on('loaded', (loaded) => {
 // only texts that exist in the translations; the new labels stay English like the rest of the fork's UI
 const updateHTMLText = () => {
   const t = (key, fallback) => { const v = i18n.t(key); return v && v !== key ? v : fallback }
-  $('#getting-started').textContent = t("menu.help.getting-started", 'Getting started')
+  $('#tutorials-link').textContent = t("menu.fork.tutorials", 'Tutorials…')
 }
 
 const changeLanguage = (lng) => {
@@ -415,7 +415,8 @@ const actions = {
   '#new-aspect': ['down', () => ipcRenderer.send('openNewWindow')],
   '#preferences-link': ['down', () => ipcRenderer.send('openPreferences')],
   '#about-link': ['down', () => ipcRenderer.send('about:open')],
-  '#getting-started': ['down', () => shell.openExternal("https://wonderunit.com/storyboarder/faq/#How-do-I-get-started")]
+  // same chapter list as Help › Tutorials… (main.js forwards it to this window when no storyboard is open)
+  '#tutorials-link': ['down', () => ipcRenderer.send('tutorials:open')]
 }
 for (const [sel, [sound, fn]] of Object.entries(actions)) {
   const el = $(sel)

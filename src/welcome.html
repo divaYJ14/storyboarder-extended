@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="./css/blocks.css">
     <link rel="stylesheet" href="./css/welcome.css">
     <link rel="stylesheet" href="./css/app-titlebar.css">
+    <link rel="stylesheet" href="./css/tutorial.css">
     <title>Welcome – Storyboarder Extended</title>
   </head>
   <body>
@@ -26,7 +27,7 @@
           <button type="button" class="btn" id="from-script" data-tip="From script" data-tip-text="Opens a screenplay (.fountain or .fdx) as a new storyboard with one entry per scene." data-tip-place="right"><svg class="ico"><use href="#icon-scriptfile"/></svg><span>From script…</span></button>
         </div>
         <div class="links">
-          <a href="#" id="getting-started">Getting started</a>
+          <a href="#" id="tutorials-link">Tutorials…</a>
           <a href="#" id="new-aspect" data-tip="New with aspect ratio" data-tip-text="Starts a new storyboard and asks for the image format first." data-tip-place="right">New with aspect ratio…</a>
           <a href="#" id="preferences-link">Preferences</a>
           <a href="#" id="about-link">About Storyboarder Extended</a>
@@ -55,5 +56,7 @@
     require('./js/window/app-titlebar').mountPlain({ kind: 'welcome' })
     require('./js/window/welcome-window')
     require('./js/window/tooltips').init()
+    // chapter list (Help › Tutorials… and the Tutorials… link); no chapters run in this window
+    require('./js/tutorial').init({ window: 'welcome' })
   </script>
 </html>
