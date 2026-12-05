@@ -26,33 +26,91 @@ const sideOf = (axis, origin, point) => {
 
 const headPoint = character => getHeadPosition(character)
 
-// Visible room (World › Room): the computed camera stays inside it. A wide shot with a long lens
-// would otherwise put the camera far outside the walls (85 mm WS: about 35 m) and show the room
-// from outside. The camera moves towards the target along its line of sight, so framing direction and
-// angle stay; the subject just fills more of the frame. Without a visible room nothing changes.
-const ROOM_MARGIN = 0.3
-const findVisibleRoom = scene => {
-  let room = null
-  scene.traverse(o => { if (!room && o.isMesh && o.userData && o.userData.type === 'room') room = o })
-  return room && room.visible ? room : null
+// Something behind the camera (World › Room walls/ceiling when the room is visible, visible scene
+// objects): a ray from the target through the planned camera position checks for a real collision.
+//  - no hit (no room, open space, or the way behind the camera is free): the camera moves back as far
+//    as the shot needs, the focal length stays.
+//  - hit: the camera stops just before the obstacle and a shorter focal length (LENS_STEPS) is chosen
+//    so the subject fits again - a real wide shot in a closed room instead of a camera outside the walls.
+//    Even the shortest step doesn't fit: shortest step, camera clamped before the obstacle.
+// An invisible room and hidden objects don't count. Characters don't block (they would be in the shot).
+const OBSTACLE_MARGIN = 0.3
+const NEAR_IGNORE = 0.35 // hits this close to the target are the subject's own props (chair, table)
+export const LENS_STEPS = [50, 35, 28, 24, 18]
+const FocalLength = require('../../shared/focal-length')
+
+const collectObstacles = scene => {
+  const meshes = []
+  if (!scene) return meshes
+  scene.traverse(o => {
+    if (o.isMesh && o.userData && o.userData.type === 'room') {
+      // the room primitive itself carries visible = World › Room
+      if (o.visible) meshes.push(o)
+    }
+  })
+  const root = scene.children[0]
+  if (root) root.children.forEach(o => {
+    if (!o.visible || !o.userData || o.userData.type !== 'object') return
+    o.traverseVisible(m => { if (m.isMesh && m.material && !(Array.isArray(m.material) ? m.material.every(x => x.visible === false) : m.material.visible === false)) meshes.push(m) })
+  })
+  return meshes
 }
-const keepInRoom = (scene, position, target) => {
-  const room = scene && findVisibleRoom(scene)
-  if (!room) return position
-  const box = new THREE.Box3().setFromObject(room)
-  if (box.isEmpty()) return position
-  box.min.x += ROOM_MARGIN; box.max.x -= ROOM_MARGIN
-  box.min.z += ROOM_MARGIN; box.max.z -= ROOM_MARGIN
-  box.max.y -= ROOM_MARGIN
-  if (box.min.x > box.max.x || box.min.z > box.max.z || box.containsPoint(position) || !box.containsPoint(target)) return position
-  // largest t in [0, 1] with target + t * (position - target) inside the box
+
+const raycaster = new THREE.Raycaster()
+// Distance from target to the first obstacle on the way to position (beyond NEAR_IGNORE), or null
+const obstacleDistance = (meshes, target, position) => {
+  if (!meshes.length) return null
   const d = position.clone().sub(target)
-  let t = 1
-  for (const k of ['x', 'y', 'z']) {
-    if (d[k] > 1e-9) t = Math.min(t, (box.max[k] - target[k]) / d[k])
-    else if (d[k] < -1e-9) t = Math.min(t, (box.min[k] - target[k]) / d[k])
+  const length = d.length()
+  if (length < 1e-6) return null
+  raycaster.set(target, d.divideScalar(length))
+  raycaster.near = NEAR_IGNORE
+  raycaster.far = length + OBSTACLE_MARGIN
+  // room faces only face inwards; both sides count as a wall
+  const sides = []
+  meshes.forEach(m => (Array.isArray(m.material) ? m.material : [m.material]).forEach(mat => { sides.push([mat, mat.side]); mat.side = THREE.DoubleSide }))
+  let hits
+  try { hits = raycaster.intersectObjects(meshes, false) } finally { sides.forEach(([mat, side]) => { mat.side = side }) }
+  return hits.length ? hits[0].distance : null
+}
+
+// compute(fov) -> { position, target } | null. Returns { position, target, fov } with fov = null when
+// the camera's own focal length stays.
+const fitBehind = (scene, fov, compute) => {
+  const first = compute(fov)
+  if (!first) return null
+  const meshes = collectObstacles(scene)
+  const fits = r => {
+    const hit = obstacleDistance(meshes, r.target, r.position)
+    return { hit, ok: hit === null || r.position.distanceTo(r.target) <= hit - OBSTACLE_MARGIN }
   }
-  return target.clone().addScaledVector(d, Math.max(0, t))
+  let check = fits(first)
+  if (check.ok) return { ...first, fov: null }
+  let last = { r: first, hit: check.hit, fov: null }
+  const mmNow = FocalLength.focalLengthExact(fov)
+  for (const mm of LENS_STEPS) {
+    if (mm >= mmNow - 0.5) continue
+    const f = FocalLength.fovForFocalLength(mm)
+    const r = compute(f)
+    if (!r) continue
+    check = fits(r)
+    if (check.ok) return { ...r, fov: f }
+    last = { r, hit: check.hit, fov: f }
+  }
+  // shortest lens still too long: clamp before the obstacle
+  const { r, hit } = last
+  const d = r.position.clone().sub(r.target)
+  const len = d.length()
+  const keep = Math.max(NEAR_IGNORE, hit - OBSTACLE_MARGIN)
+  const position = len > keep ? r.target.clone().addScaledVector(d, keep / len) : r.position
+  return { position, target: r.target, fov: last.fov }
+}
+
+const poseWithFov = (fit, subject, other) => {
+  if (!fit) return null
+  const pose = poseFromLookAt(fit.position, fit.target)
+  if (fit.fov !== null) pose.fov = fit.fov
+  return { pose, subject, other }
 }
 
 const nearestOther = (characters, subject) => {
@@ -91,12 +149,13 @@ const twoShot = ({ scene, camera, subject, other, size, angle, fov, aspect }) =>
   const half = Math.max(0.3, 0.5 * Math.max(sa.x, sa.z, sb.x, sb.z))
   const width = length + 2 * half
   const height = box.max.y - box.min.y
-  const t = Math.tan(THREE.Math.DEG2RAD * fov / 2)
-  const dist = Math.max((height * 1.12) / 2 / t, (width * 1.12) / 2 / (t * aspect)) + 0.35
-
   const center = box.getCenter(new THREE.Vector3())
-  const position = keepInRoom(scene, orbit(center, toCamera, dist, angle), center)
-  return { pose: poseFromLookAt(position, center), subject, other }
+  const fit = fitBehind(scene, fov, f => {
+    const t = Math.tan(THREE.Math.DEG2RAD * f / 2)
+    const dist = Math.max((height * 1.12) / 2 / t, (width * 1.12) / 2 / (t * aspect)) + 0.35
+    return { position: orbit(center, toCamera, dist, angle), target: center }
+  })
+  return poseWithFov(fit, subject, other)
 }
 
 const ots = ({ scene, camera, subject, foreground, angle, fov }) => {
@@ -108,14 +167,15 @@ const ots = ({ scene, camera, subject, foreground, angle, fov }) => {
   const s = sideOf(axisProbe, foreground.position, camera.position) || -1
   const box = getShotBox(foreground, s < 0 ? ShotSizes.OTS_LEFT : ShotSizes.OTS_RIGHT)
   const sphere = box.getBoundingSphere(new THREE.Sphere())
-  const t = Math.tan(THREE.Math.DEG2RAD * fov / 2)
-  const dist = Math.max(0.7, sphere.radius / t)
   const pF = box.getCenter(new THREE.Vector3())
   const a = new THREE.Vector3(pS.x - pF.x, 0, pS.z - pF.z).normalize()
   const n = new THREE.Vector3(-a.z, 0, a.x)
   const base = pF.clone().addScaledVector(n, s * 0.35)
-  const position = keepInRoom(scene, orbit(base, a.clone().negate(), dist, angle), pS)
-  return { pose: poseFromLookAt(position, pS), subject, other: foreground }
+  const fit = fitBehind(scene, fov, f => {
+    const dist = Math.max(0.7, sphere.radius / Math.tan(THREE.Math.DEG2RAD * f / 2))
+    return { position: orbit(base, a.clone().negate(), dist, angle), target: pS }
+  })
+  return poseWithFov(fit, subject, foreground)
 }
 
 const pov = ({ subject, other }) => {
@@ -152,8 +212,13 @@ export const computeShotForCamera = ({ scene, camera, shot, selections = [] }) =
       const args = { scene, camera, subject, other, foreground: other, size: shot.size, angle: shot.angle, fov, aspect }
       return framing === 'ots' ? ots(args) : framing === 'two' ? twoShot(args) : pov(args)
     }
-    const { position, target } = computeShot({ camera, characters, selected: subject, shotAngle: shot.angle, shotSize: shot.size })
-    return { pose: poseFromLookAt(keepInRoom(scene, position, target), target), subject, other: null }
+    const fit = fitBehind(scene, fov, f => {
+      let cam = camera
+      if (Math.abs(f - camera.fov) > 1e-6) { cam = camera.clone(); cam.fov = f; cam.updateProjectionMatrix() }
+      const { position, target } = computeShot({ camera: cam, characters, selected: subject, shotAngle: shot.angle, shotSize: shot.size })
+      return { position, target }
+    })
+    return poseWithFov(fit, subject, null)
   } catch (e) {
     console.warn('computeShotForCamera', e)
     return null

@@ -19,6 +19,8 @@ export const previewPoseFor = (shot, selections) => {
 const applyPose = (cam, pose) => {
   cam.position.set(pose.x, pose.z, pose.y)
   cam.rotation.set(pose.tilt, pose.rotation, pose.roll, 'YXZ')
+  // wide shot against a wall: the pose brings its own shorter lens (shotPose.fitBehind)
+  if (pose.fov !== undefined && cam.isPerspectiveCamera) { cam.fov = pose.fov; cam.updateProjectionMatrix() }
   cam.updateMatrixWorld(true)
 }
 
@@ -40,7 +42,7 @@ export const renderPoseImage = (pose, fov, aspect, width = 420) => {
     const eff = getEffect()
     const height = Math.round(width / aspect)
     eff.setSize(width, height)
-    const cam = new THREE.PerspectiveCamera(fov, aspect, src.camera.near, src.camera.far)
+    const cam = new THREE.PerspectiveCamera(pose.fov !== undefined ? pose.fov : fov, aspect, src.camera.near, src.camera.far)
     cam.layers.set(SHOT_LAYERS)
     applyPose(cam, pose)
     eff.render(src.scene, cam)
@@ -66,7 +68,7 @@ export const showPoseInPanel = (pose, text) => {
   const src = shotBridge.source
   if (!src) return false
   const cam = src.camera
-  if (!saved) saved = { position: cam.position.clone(), quaternion: cam.quaternion.clone(), up: cam.up.clone() }
+  if (!saved) saved = { position: cam.position.clone(), quaternion: cam.quaternion.clone(), up: cam.up.clone(), fov: cam.fov }
   applyPose(cam, pose)
   label = text
   emit()
@@ -78,6 +80,7 @@ export const restorePanel = () => {
   if (saved && src) {
     src.camera.position.copy(saved.position)
     src.camera.quaternion.copy(saved.quaternion)
+    if (saved.fov !== undefined && src.camera.fov !== saved.fov) { src.camera.fov = saved.fov; src.camera.updateProjectionMatrix() }
     src.camera.updateMatrixWorld(true)
   }
   saved = null
