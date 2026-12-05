@@ -105,6 +105,10 @@ const TransformControls = function ( camera, domElement, shownAxis = axis.X_axis
 	var positionStart = new THREE.Vector3();
 	var quaternionStart = new THREE.Quaternion();
 	var scaleStart = new THREE.Vector3();
+	// Fork: screen-space scaling (pointer and object centre at drag start, in NDC)
+	var scalePointerStart = new THREE.Vector2();
+	var scaleDir = new THREE.Vector2();
+	var SCALE_DOUBLING_NDC = 0.5; // a quarter of the view height (NDC spans 2)
 
 	// TODO: remove properties unused in plane and gizmo
 
@@ -365,6 +369,33 @@ const TransformControls = function ( camera, domElement, shownAxis = axis.X_axis
 
 				pointStart.copy( planeIntersect.point ).sub( worldPositionStart );
 
+				// Fork: scale works in screen space (see pointerMove). Direction that grows the object:
+				// along the dragged axis as seen on screen (pointing to the grabbed side), for the
+				// uniform/plane handles away from the object's centre, else right/up.
+				if ( this.mode === 'scale' ) {
+					var el = this.domElement;
+					var aspect = ( el && el.clientHeight ) ? el.clientWidth / el.clientHeight : 1;
+					scalePointerStart.set( pointer.x, pointer.y );
+					this.camera.updateMatrixWorld();
+					_tempVector.copy( worldPositionStart ).project( this.camera );
+					var grabX = ( pointer.x - _tempVector.x ) * aspect, grabY = pointer.y - _tempVector.y;
+					scaleDir.set( Math.SQRT1_2, Math.SQRT1_2 );
+					if ( /^[XYZ]$/.test( this.axis ) ) {
+						_tempVector2.set( this.axis === 'X' ? 1 : 0, this.axis === 'Y' ? 1 : 0, this.axis === 'Z' ? 1 : 0 )
+							.applyQuaternion( worldQuaternionStart ).multiplyScalar( Math.max( 0.01, worldPositionStart.distanceTo( this.camera.position ) * 0.1 ) )
+							.add( worldPositionStart ).project( this.camera );
+						var ax = ( _tempVector2.x - _tempVector.x ) * aspect, ay = _tempVector2.y - _tempVector.y;
+						var al = Math.sqrt( ax * ax + ay * ay );
+						if ( al > 1e-3 ) {
+							scaleDir.set( ax / al, ay / al );
+							if ( ax * grabX + ay * grabY < 0 ) scaleDir.negate();
+						}
+					} else {
+						var gl = Math.sqrt( grabX * grabX + grabY * grabY );
+						if ( gl > 0.02 ) scaleDir.set( grabX / gl, grabY / gl );
+					}
+				}
+
 			}
 
 			this.dragging = true;
@@ -477,34 +508,24 @@ const TransformControls = function ( camera, domElement, shownAxis = axis.X_axis
 
 		} else if ( mode === 'scale' ) {
 
+			// Fork: the factor follows the mouse movement on screen, relative to the view height.
+			// Dragging a quarter of the view height in the growing direction (scaleDir, see
+			// pointerDown) doubles the size, the same distance back halves it (exponential: never zero, never flipped),
+			// independent of zoom and object size. The three.js default (ratio of the grab points)
+			// doubled the size per handle length, about 1/8 of the view, and flipped the object
+			// when dragged past its centre.
+			var el = this.domElement;
+			var aspect = ( el && el.clientHeight ) ? el.clientWidth / el.clientHeight : 1;
+			var amount = ( pointer.x - scalePointerStart.x ) * aspect * scaleDir.x + ( pointer.y - scalePointerStart.y ) * scaleDir.y; // NDC height units (2 = whole view)
+			var d = Math.pow( 2, amount / SCALE_DOUBLING_NDC );
+
+			_tempVector2.set( 1, 1, 1 );
 			if ( axis.search( 'XYZ' ) !== -1 ) {
-
-				var d = pointEnd.length() / pointStart.length();
-
-				if ( pointEnd.dot( pointStart ) < 0 ) d *= -1;
-
 				_tempVector2.set( d, d, d );
-
 			} else {
-
-				_tempVector.copy(pointStart);
-				_tempVector2.copy(pointEnd);
-
-				_tempVector.applyQuaternion( worldQuaternionInv );
-				_tempVector2.applyQuaternion( worldQuaternionInv );
-
-				_tempVector2.divide( _tempVector );
-
-				if ( axis.search( 'X' ) === -1 ) {
-					_tempVector2.x = 1;
-				}
-				if ( axis.search( 'Y' ) === -1 ) {
-					_tempVector2.y = 1;
-				}
-				if ( axis.search( 'Z' ) === -1 ) {
-					_tempVector2.z = 1;
-				}
-
+				if ( axis.search( 'X' ) !== -1 ) _tempVector2.x = d;
+				if ( axis.search( 'Y' ) !== -1 ) _tempVector2.y = d;
+				if ( axis.search( 'Z' ) !== -1 ) _tempVector2.z = d;
 			}
 
 			// Apply scale
