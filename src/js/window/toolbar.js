@@ -400,7 +400,7 @@ class Toolbar extends EventEmitter {
       let modeNames = { moving: 'Move', scaling: 'Scale', marquee: 'Lasso' }
       let toolBtn = this.q(`#toolbar-${state.toolbar.activeTool}`)
       let name = modeNames[state.toolbar.mode] ||
-        (toolBtn ? toolBtn.dataset.tooltipTitle : state.toolbar.activeTool)
+        (toolBtn ? (toolBtn.dataset.tip || toolBtn.dataset.tooltipTitle) : state.toolbar.activeTool)
       activeEl.querySelector('.toolbar-active-tool_name').textContent = name || ''
       activeEl.dataset.tool = modeNames[state.toolbar.mode] ? state.toolbar.mode : state.toolbar.activeTool
       let icons = { moving: 'icon-move', scaling: 'icon-scale', marquee: 'icon-marquee', eraser: 'icon-eraser' }

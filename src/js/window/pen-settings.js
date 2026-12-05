@@ -171,12 +171,16 @@ class PenSettings {
       orig.strokeOpacity === tool.strokeOpacity
     let def = this.q('.pen-settings_default')
     def.classList.toggle('is-same', !!isOrig)
-    def.title = orig
-      ? `Back to the default values of this pen: size ${fmtSize(orig.size)}, opacity ${Math.round(orig.strokeOpacity * 100)} %, flow ${Math.round(orig.nodeOpacity * 100)} %`
-      : ''
+    if (orig) {
+      def.dataset.tip = 'Reset pen'
+      def.dataset.tipText = `Sets this pen back to size ${fmtSize(orig.size)}, opacity ${Math.round(orig.strokeOpacity * 100)} %, flow ${Math.round(orig.nodeOpacity * 100)} %.`
+    } else {
+      delete def.dataset.tip
+      delete def.dataset.tipText
+    }
 
     let toolBtn = document.getElementById('toolbar-' + name)
-    this.q('.pen-settings_tool').textContent = toolBtn ? toolBtn.dataset.tooltipTitle : name
+    this.q('.pen-settings_tool').textContent = toolBtn ? (toolBtn.dataset.tip || toolBtn.dataset.tooltipTitle) : name
   }
 }
 

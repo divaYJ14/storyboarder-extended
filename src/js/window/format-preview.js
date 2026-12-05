@@ -22,7 +22,7 @@ class FormatPreview {
     const bar = document.createElement('div')
     bar.className = 'format-preview format-preview--dd'
     bar.innerHTML = '<span class="format-preview__lbl">Preview</span>' +
-      '<button type="button" class="format-dd" title="Preview the board in another format (mask only, the board stays unchanged)">' +
+      '<button type="button" class="format-dd" data-tip="Format preview" data-tip-text="Masks the board to another format. The board itself stays unchanged.">' +
       '<svg class="format-dd__ico" viewBox="0 0 14 14" aria-hidden="true"><rect x="1.5" y="3" width="11" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>' +
       '<span class="format-dd__val"></span><span class="format-dd__caret">▾</span></button>' +
       '<div class="format-dd__menu" style="display:none"><div class="format-dd__h">Preview format</div>' +

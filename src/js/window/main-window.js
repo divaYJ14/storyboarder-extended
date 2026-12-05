@@ -133,12 +133,9 @@ const translateCheckbox = (elementName, traslationKey) => {
   childNodes[childNodes.length - 1].textContent = i18n.t(traslationKey)
 }
 
-const translateTooltip = (elementName, traslationKey) => {
-  let element = document.querySelector(elementName)
-  if(!element) return
-  element.setAttribute("data-tooltip-title", i18n.t(`${traslationKey}.title`))
-  element.setAttribute("data-tooltip-description", i18n.t(`${traslationKey}.description`))
-}
+// The explanation pop-ups now live as data-tip in main-window.html (short texts, translated through the
+// fork-ui table like the Shot Generator tips). The old i18n tooltip texts are not used any more.
+const translateTooltip = () => {}
 
 ipcRenderer.on("languageModified", (event, lng) => {
   i18n.reloadResources(lng).then(() => updateHTMLText())
@@ -5227,11 +5224,9 @@ let renderThumbnailButtons = () => {
     let drawerEl = document.getElementById('thumbnail-drawer')
 
     let el = document.createElement('div')
-    el.dataset.tooltip = true
-    el.dataset.tooltipTitle = 'New Board'
-    el.dataset.tooltipDescription = 'Create a new board and draw something. Then press N again and draw some more things.'
-    el.dataset.tooltipKeys = 'N'
-    el.dataset.tooltipPosition = 'top center'
+    el.dataset.tip = 'New board'
+    el.dataset.tipText = 'Adds an empty board at the end.'
+    el.dataset.tipPlace = 'top'
     el.id = 'thumbnail-add-btn'
     el.style.width = 60 + 'px'
     el.innerHTML = `
@@ -5251,10 +5246,6 @@ let renderThumbnailButtons = () => {
       }).catch(err => log.error(err))
     })
 
-    // NOTE tooltips.setupTooltipForElement checks prefs each time, e.g.:
-    // if (sharedObj.prefs['enableTooltips']) { }
-    // ... which is slow
-    tooltips.setupTooltipForElement(el)
   }
 }
 
@@ -5332,7 +5323,7 @@ const renderSceneListMeta = () => {
     if (el) {
       const stats = sceneStatsText(node)
       el.textContent = stats === 'no boards yet' ? '–' : String(boardData.boards.length)
-      el.parentNode.title = stats
+      el.parentNode.dataset.tip = stats
       el.parentNode.classList.toggle('empty', stats === 'no boards yet')
     }
   }
@@ -5387,9 +5378,11 @@ const markScriptLines = () => {
   for (const el of items) {
     const idx = boardForScriptItem(el)
     el.classList.toggle('linked', idx >= 0)
-    el.title = idx >= 0
-      ? `Board ${boardData.boards[idx].shot} – click to go there, double-click copies the text into the current board`
-      : 'Double-click copies the text into the current board'
+    el.dataset.tip = idx >= 0 ? `Board ${boardData.boards[idx].shot}` : 'Script line'
+    el.dataset.tipText = idx >= 0
+      ? 'Click to go to this board. Double-click copies the text into the current board.'
+      : 'Double-click copies the text into the current board.'
+    el.dataset.tipPlace = 'right'
     const cur = idx >= 0 && idx === currentBoard
     el.classList.toggle('current', cur)
     if (cur && !first) first = el
@@ -5416,7 +5409,7 @@ let renderScenes = () => {
           const stats = sceneStatsText(node)
           const boards = sceneBoardDurations(node)
           sceneCount++
-          html.push(`<div class="scene node${active ? ' active' : ''}${stats === 'no boards yet' ? ' empty' : ''}" data-node="${Number(node.scene_number) - 1}" title="${stats}">`)
+          html.push(`<div class="scene node${active ? ' active' : ''}${stats === 'no boards yet' ? ' empty' : ''}" data-node="${Number(node.scene_number) - 1}" data-tip="${stats}" data-tip-place="right">`)
           html.push(`<span class="no">${node.scene_number}</span>`)
           html.push(`<span class="t">${node.slugline ? stripTags(node.slugline) : 'Scene ' + node.scene_number}</span>`)
           html.push(`<span class="m">${boards && boards.length ? boards.length : '–'}</span>`)
@@ -6280,10 +6273,10 @@ const toggleTimeline = () => {
 // Layout presets in the top bar: Draw = large stage, Edit = large timeline
 // with a smaller stage, Grid = old boards grid. The choice is kept in localStorage (sb.layout).
 const LAYOUTS = [
-  ['draw', 'Draw', 'Draw – for drawing: large stage, compact timeline below'],
-  ['edit', 'Edit', 'Edit – for timing: large timeline with taller tracks, smaller stage'],
+  ['draw', 'Draw', 'Layout for drawing: large stage, compact timeline below.'],
+  ['edit', 'Edit', 'Layout for timing: large timeline with taller tracks, smaller stage.'],
   // internal key stays 'grid' (saved in sb.layout, menu toggle), visible name "Overview" since Paket 1 (29.11.2026)
-  ['grid', 'Overview', 'Overview – the classic Storyboarder view: all boards as thumbnails instead of the timeline. Drag thumbnails to reorder, select several to copy, duplicate or delete them.']
+  ['grid', 'Overview', 'All boards as thumbnails instead of the timeline. Drag to reorder, select several to copy or delete.']
 ]
 const LAYOUT_ICONS = {
   draw: '<path d="M2 10 L2 8 L8 2 L10 4 L4 10 Z" fill="none" stroke="currentColor" stroke-width="1.2"/>',
@@ -6306,13 +6299,13 @@ const applyLayout = (name, { save = true } = {}) => {
 const initLayoutPresets = () => {
   const box = document.getElementById('topbar-layouts')
   box.innerHTML = '<div class="layouts__seg">' +
-    LAYOUTS.map(([k, t, tip]) => `<button data-layout="${k}" title="${tip}"><svg viewBox="0 0 12 12" aria-hidden="true">${LAYOUT_ICONS[k]}</svg>${t}</button>`).join('') + '</div>'
+    LAYOUTS.map(([k, t, tip]) => `<button data-layout="${k}" data-tip="${t}" data-tip-text="${tip}"><svg viewBox="0 0 12 12" aria-hidden="true">${LAYOUT_ICONS[k]}</svg>${t}</button>`).join('') + '</div>'
   box.addEventListener('click', e => {
     const b = e.target.closest('[data-layout]')
     if (b) { applyLayout(b.dataset.layout); b.blur() }
   })
   const prim = document.getElementById('topbar-primary')
-  prim.innerHTML = '<button id="new-board-btn" title="Add a new board after the current one"><span>+</span>New board</button>'
+  prim.innerHTML = '<button id="new-board-btn" data-tip="New board" data-tip-text="Adds an empty board after the current one." data-tip-keys="N"><span>+</span>New board</button>'
   prim.querySelector('#new-board-btn').addEventListener('click', e => {
     e.currentTarget.blur()
     if (textInputMode) return

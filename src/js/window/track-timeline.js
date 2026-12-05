@@ -98,11 +98,11 @@ class TrackTimeline {
   build () {
     this.el.classList.add('tt')
     this.el.innerHTML = `
-      <div class="tt__grip" title="Drag to change the height of the timeline"></div>
+      <div class="tt__grip" data-tip="Timeline height" data-tip-text="Drag to make the timeline taller or lower." data-tip-place="top"></div>
       <div class="tt__bar">
         <div class="tt__tabs"></div>
         <div class="tt__tools">
-          <a href="#" data-tracklist title="Show or hide tracks">Tracks</a>
+          <a href="#" data-tracklist data-tip="Tracks" data-tip-text="Shows or hides single tracks." data-tip-place="top">Tracks</a>
         </div>
       </div>
       <div class="tt__body">
@@ -162,13 +162,15 @@ class TrackTimeline {
     // Magnet on = playhead snaps to the board start, durations in 0.1 s; off = stays in place, durations in frames
     this.magnet = true
     try { this.magnet = localStorage.getItem('sb.tt.magnet') !== 'off' } catch (e) {}
-    this.zoomEl.innerHTML = '<span class="tt-th" title="Track height: camera, dialogue, drawing and audio tracks (double-click: default)">' +
+    this.zoomEl.innerHTML = '<span class="tt-th" data-tip="Track height" data-tip-text="Height of the camera, dialogue, drawing and audio tracks. Double-click resets it." data-tip-place="top">' +
       '<svg viewBox="0 0 14 12" width="14" height="12"><path d="M2 2.5H12M2 5H12M2 7.5H12M2 10H12" stroke="currentColor" stroke-width="1"/></svg>' +
       `<input type="range" class="tt-th__r" data-th min="${TRACK_H.min * 100}" max="${TRACK_H.max * 100}" step="5" value="${Math.round(this.trackH * 100)}">` +
       '<svg viewBox="0 0 14 12" width="14" height="12"><rect x="2" y="1.5" width="10" height="3.5" rx="1" fill="currentColor"/><rect x="2" y="7" width="10" height="3.5" rx="1" fill="currentColor"/></svg></span>' +
-      '<a href="#" data-m class="tt-magnet' + (this.magnet ? ' on' : '') + '" title="Snap (magnet). On: the playhead jumps to the start of the board, durations snap to 0.1 s (Shift: 1 s). Off: the playhead stays where you let go, durations snap to single frames.">' +
+      '<a href="#" data-m class="tt-magnet' + (this.magnet ? ' on' : '') + '" data-tip="Snap" data-tip-text="On: the playhead jumps to the board start, durations snap to 0.1 s (Shift: 1 s). Off: durations snap to single frames." data-tip-place="top">' +
       '<svg viewBox="0 0 16 16" width="12" height="12"><path d="M3 2v6a5 5 0 0 0 10 0V2h-3v6a2 2 0 0 1-4 0V2z" fill="currentColor"/></svg></a>' +
-      '<a href="#" data-z="out">−</a><a href="#" data-z="fit" class="on">Fit</a><a href="#" data-z="in">+</a>'
+      '<a href="#" data-z="out" data-tip="Zoom out" data-tip-text="Shows more time in the timeline." data-tip-place="top">−</a>' +
+      '<a href="#" data-z="fit" class="on" data-tip="Fit" data-tip-text="Fits the whole scene into the timeline." data-tip-place="top">Fit</a>' +
+      '<a href="#" data-z="in" data-tip="Zoom in" data-tip-text="Shows less time, bigger." data-tip-place="top">+</a>'
     tr.appendChild(this.zoomEl)
     this.thEl = this.zoomEl.querySelector('[data-th]')
     this.thFill()
@@ -443,7 +445,7 @@ class TrackTimeline {
         `<div class="tt__handle" data-handle="${i}" title="Drag to change duration (magnet on: 0.1 s steps, Shift 1 s)"></div></div>`
     })
     const endLeft = Math.round(total * ppm) + 4
-    v1 += `<div class="tt__add" style="left:${endLeft}px" title="New board">+</div>`
+    v1 += `<div class="tt__add" style="left:${endLeft}px" data-tip="New board" data-tip-text="Adds an empty board at the end of the scene." data-tip-place="top">+</div>`
     // Transition boxes, centered on the cut, as wide as the (clamped) duration
     Transitions.windows(scene.boards, b => this.durationOf(b)).forEach(win => {
       const edge = win.type === 'fadeIn' ? 0 : win.a + 1
@@ -1293,7 +1295,7 @@ class TrackTimeline {
       const n = t.kinds ? this.trackCount(t.kinds[0], scene) : t.tracks.length
       h += `<a href="#" data-tab="${esc(t.id)}" class="${this.tab === t.id ? 'on' : ''}${this.freshTab === t.id ? ' fresh' : ''}" title="Right-click for options">${esc(t.title)}<span>${n}</span></a>`
     }
-    h += '<a href="#" data-tab-add title="New tab">+</a>'
+    h += '<a href="#" data-tab-add data-tip="New tab" data-tip-text="Adds a timeline tab, for example for another version of the edit." data-tip-place="top">+</a>'
     this.tabsEl.innerHTML = h
   }
 

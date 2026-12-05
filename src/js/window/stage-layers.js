@@ -35,10 +35,10 @@ class StageLayers {
     el.className = 'stage-layers'
     el.innerHTML = KEYS.map(([k, label]) => {
       if (k === 'guides') {
-        return `<span class="stage-layers__split"><a href="#" data-layer="guides" title="Show or hide guides">${opts.headEl ? ICONS.guides : ''}Guides</a>` +
-          `<a href="#" data-menu title="Choose guides">${CARET}</a></span>`
+        return `<span class="stage-layers__split"><a href="#" data-layer="guides" data-tip="Guides" data-tip-text="Shows or hides the drawing guides.">${opts.headEl ? ICONS.guides : ''}Guides</a>` +
+          `<a href="#" data-menu data-tip="Choose guides" data-tip-text="Pick which guides are shown.">${CARET}</a></span>`
       }
-      return `<a href="#" data-layer="${k}" title="Show or hide ${label.toLowerCase()}">${opts.headEl ? ICONS[k] : ''}${label}</a>`
+      return `<a href="#" data-layer="${k}" data-tip="${label}" data-tip-text="Shows or hides ${label.toLowerCase()} on the board.">${opts.headEl ? ICONS[k] : ''}${label}</a>`
     }).join('')
     // don't pass pointer events on to the drawing canvas
     el.addEventListener('pointerdown', e => e.stopPropagation())

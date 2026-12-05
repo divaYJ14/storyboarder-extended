@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8">
     <link rel="stylesheet" href="./css/tokens.css">
+    <link rel="stylesheet" href="./css/tip.css">
     <link rel="stylesheet" href="./css/fonts.css">
     <link rel="stylesheet" href="./css/mainwindow.css">
     <link rel="stylesheet" href="./css/storyboarder-sketch-pane.css">
@@ -26,40 +27,37 @@
            Above the inspector (#topbar-slots): Draw/Edit/Overview and + New board. -->
       <div id="kopf-stage">
         <div class="group group_undo_redo">
-          <div id="toolbar-undo" class="button" data-tooltip
-            data-tooltip-title="Undo"
-            data-tooltip-description="Made a mistake? No problem. You can undo!"
-            data-tooltip-keys="CmdOrCtrl+Z"
-            data-tooltip-position="bottom center">
+          <div id="toolbar-undo" class="button"
+            data-tip="Undo"
+            data-tip-text="Takes back the last change."
+            data-tip-keys="Ctrl+Z">
             <svg class="icon"><use xlink:href="./img/symbol-defs.svg#icon-undo"></use></svg>
           </div>
-          <div id="toolbar-redo" class="button" data-tooltip
-            data-tooltip-title="Redo"
-            data-tooltip-description="Undo too much? You can redo what you've undone."
-            data-tooltip-keys="Shift+CmdOrCtrl+Z"
-            data-tooltip-position="bottom center">
+          <div id="toolbar-redo" class="button"
+            data-tip="Redo"
+            data-tip-text="Brings back what you just undid."
+            data-tip-keys="Shift+Ctrl+Z">
             <svg class="icon"><use xlink:href="./img/symbol-defs.svg#icon-redo"></use></svg>
           </div>
         </div>
         <span class="kopf-sep"></span>
         <div id="stage-head-layers"></div>
-        <div id="toolbar-onion-skin" class="button button-text" data-tooltip
-          data-tooltip-title="Onion skin"
-          data-tooltip-description="Show the previous and next board faintly behind the drawing."
-          data-tooltip-keys="o"
-          data-tooltip-position="bottom center">
+        <div id="toolbar-onion-skin" class="button button-text"
+          data-tip="Onion skin"
+          data-tip-text="Shows the previous and next board faintly behind your drawing."
+          data-tip-keys="O">
           <svg class="icon"><use xlink:href="./img/symbol-defs.svg#icon-onion"></use></svg><span>Onion skin</span>
         </div>
         <span class="kopf-sp"></span>
         <div id="stage-head-mid"></div>
         <span class="kopf-sep kopf-sep--zoom"></span>
         <div id="stage-zoom">
-          <span id="stage-zoom-pct" class="stage-zoom-pct" title="Board zoom">100%</span>
-          <button id="stage-zoom-out" class="stage-zoom-btn" title="Zoom board out (Ctrl+−)">−</button>
-          <button id="stage-zoom-fit" class="stage-zoom-btn stage-zoom-fit" title="Fit the board into the stage (Ctrl+0)">Fit</button>
-          <button id="stage-zoom-in" class="stage-zoom-btn" title="Zoom board in (Ctrl++)">+</button>
+          <span id="stage-zoom-pct" class="stage-zoom-pct" data-tip="Board zoom" data-tip-text="Current zoom of the board.">100%</span>
+          <button id="stage-zoom-out" class="stage-zoom-btn" data-tip="Zoom out" data-tip-text="Shows the board smaller." data-tip-keys="Ctrl+-">−</button>
+          <button id="stage-zoom-fit" class="stage-zoom-btn stage-zoom-fit" data-tip="Fit" data-tip-text="Fits the whole board into the stage." data-tip-keys="Ctrl+0">Fit</button>
+          <button id="stage-zoom-in" class="stage-zoom-btn" data-tip="Zoom in" data-tip-text="Shows the board bigger." data-tip-keys="Ctrl+Plus">+</button>
         </div>
-        <button id="stage-maximize" class="stage-head-btn" title="Maximize the stage (hide list, inspector and timeline)">⤢</button>
+        <button id="stage-maximize" class="stage-head-btn" data-tip="Maximize stage" data-tip-text="Hides list, inspector and timeline so the board gets all the space. Click again to bring them back.">⤢</button>
       </div>
       <div id="topbar-slots">
         <!-- Room for layout presets (Draw/Edit/Grid) and the primary button -->
@@ -73,16 +71,14 @@
             <div class="toolbar-colors_column">
 
               <div class="toolbar-brush-modifier-controls">
-                <div class="toolbar-brush-modifier-controls_size" data-tooltip
-                  data-tooltip-title="Brush Size"
-                  data-tooltip-description="Drag value to increase or decrease the brush size … or just use the key commands like real pros!"
-                  data-tooltip-keys="[|]"
-                  data-tooltip-position="bottom center">
+                <div class="toolbar-brush-modifier-controls_size"
+                  data-tip="Brush size"
+                  data-tip-text="Drag to change the size of the active pen."
+                  data-tip-keys="[ / ]">
                 </div>
-                <div class="toolbar-brush-modifier-controls_stroke-opacity" data-tooltip
-                  data-tooltip-title="Stroke Opacity"
-                  data-tooltip-description="Drag value to adjust the overall opacity of new strokes."
-                  data-tooltip-position="bottom center">
+                <div class="toolbar-brush-modifier-controls_stroke-opacity"
+                  data-tip="Stroke opacity"
+                  data-tip-text="Drag to change how opaque new strokes are.">
                 </div>
               </div>
             </div>
@@ -91,48 +87,42 @@
           </div>
         </div>
         <div class="group group_view">
-          <div id="toolbar-guides-menu" class="button button-text" data-tooltip
-            data-tooltip-title="Guides"
-            data-tooltip-description="Thirds, center, grid and the other drawing guides."
-            data-tooltip-position="bottom center">
+          <div id="toolbar-guides-menu" class="button button-text"
+            data-tip="Guides"
+            data-tip-text="Shows thirds, center, grid and other drawing guides over the board.">
             <svg class="icon"><use xlink:href="./img/symbol-defs.svg#icon-grid"></use></svg><span>Guides</span><span class="caret">▾</span>
           </div>
-          <div id="toolbar-lightbox" class="button button-text disabled" style="display: none;" data-tooltip
-            data-tooltip-title="Light box"
-            data-tooltip-description="Coming later."
-            data-tooltip-position="bottom center">
+          <div id="toolbar-lightbox" class="button button-text disabled" style="display: none;"
+            data-tip="Light box"
+            data-tip-text="Coming later.">
             <svg class="icon"><use xlink:href="./img/symbol-defs.svg#icon-lightbox"></use></svg><span>Light box</span>
           </div>
         </div>
         <div class="group" style="display: none;">
-          <div id="toolbar-captions" style="display:none" class="button" data-tooltip
-            data-tooltip-title="Captions"
-            data-tooltip-description="Toggle dialogue caption overlays on and off."
-            data-tooltip-keys="c"
-            data-tooltip-position="bottom center">
+          <div id="toolbar-captions" style="display:none" class="button"
+            data-tip="Captions"
+            data-tip-text="Shows the dialogue as a caption over the board."
+            data-tip-keys="C">
             <svg class="icon"><use xlink:href="./img/symbol-defs.svg#icon-caption"></use></svg>
           </div>
         </div>
         <div class="group group_editor">
-          <div id="toolbar-open-in-editor" class="button" data-tooltip
-            data-tooltip-title="Edit in Photoshop"
-            data-tooltip-description="Click here to edit the board in Photoshop. When you're done editing, just save the file in Photoshop. It will update in Storyboarder Extended automatically."
-            data-tooltip-keys="CmdOrCtrl+."
-            data-tooltip-position="bottom center">
+          <div id="toolbar-open-in-editor" class="button"
+            data-tip="Edit in Photoshop"
+            data-tip-text="Opens the board in Photoshop. Save there and it updates here."
+            data-tip-keys="Ctrl+.">
             <svg class="icon"><use xlink:href="./img/symbol-defs.svg#icon-photoshop"></use></svg>
           </div>
         </div>
         <div class="group" style="display: none;">
-          <div id="toolbar-pomodoro-rest" class="button toolbar-pomodoro-rest" data-tooltip
-              data-tooltip-title="Sketch Sprint"
-              data-tooltip-description="Set a timer and record a timelapse of your work."
-              data-tooltip-position="bottom center">
+          <div id="toolbar-pomodoro-rest" class="button toolbar-pomodoro-rest"
+              data-tip="Sketch Sprint"
+              data-tip-text="Starts a timer and records a timelapse of your drawing.">
               <svg id="toolbar-pomodoro-rest-icon" class="icon"><use xlink:href="./img/symbol-defs.svg#icon-sprint"></use></svg>
           </div>
-          <div id="toolbar-pomodoro-running" class="button toolbar-pomodoro-running" data-tooltip
-              data-tooltip-title="Sketch Sprint"
-              data-tooltip-description="Set a timer and record a timelapse of your work."
-              data-tooltip-position="bottom center"
+          <div id="toolbar-pomodoro-running" class="button toolbar-pomodoro-running"
+              data-tip="Sketch Sprint"
+              data-tip-text="Starts a timer and records a timelapse of your drawing."
               style="display: none;">
               <svg id="toolbar-pomodoro-running-icon" class="icon"><use xlink:href="./img/symbol-defs.svg#icon-sprint"></use></svg>
               <div id="toolbar-pomodoro-running-status" class="toolbar-pomodoro-running-status"></div>
@@ -146,7 +136,7 @@
       <div id="scenes"></div>
       <div id="script-head" class="list-group-head"><span>Script</span><span id="script-file"></span></div>
       <div id="script"></div>
-      <div id="script-empty">No script yet. <a href="#" id="script-import-link" title="Import a screenplay (.fountain or .fdx). It opens as a project with one entry per scene, and the script text appears here.">Import Script…</a><br><span>Fountain or Final Draft · also in File › Import Script…</span></div>
+      <div id="script-empty">No script yet. <a href="#" id="script-import-link" data-tip="Import script" data-tip-text="Opens a screenplay (.fountain or .fdx) as a project with one entry per scene.">Import Script…</a><br><span>Fountain or Final Draft · also in File › Import Script…</span></div>
       <div id="project-line"></div>
     </div>
     <div id="storyboarder-main">
@@ -159,150 +149,138 @@
           </div>
           <div id="tool-dock">
             <div class="tool-dock_sel">
-              <div id="toolbar-pointer" class="button" data-tooltip
-                data-tooltip-title="Pointer"
-                data-tooltip-description="Normal mouse pointer. Clicking the board draws nothing. Pick a pen (click or keys 1–6) to draw."
-                data-tooltip-keys="V"
-                data-tooltip-position="right middle">
+              <div id="toolbar-pointer" class="button"
+                data-tip="Pointer"
+                data-tip-text="Normal mouse pointer. Clicking the board draws nothing."
+                data-tip-keys="V"
+                data-tip-place="right">
                 <svg class="sel-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2 L4 13 L6.8 10.4 L8.8 14.4 L10.6 13.5 L8.6 9.6 L12.4 9.4 Z"/></svg>
               </div>
-              <div id="toolbar-hand" class="button" data-tooltip
-                data-tooltip-title="Hand"
-                data-tooltip-description="Drag to move a zoomed-in board around. Space does the same while held."
-                data-tooltip-keys="H"
-                data-tooltip-position="right middle">
+              <div id="toolbar-hand" class="button"
+                data-tip="Hand"
+                data-tip-text="Drag to move a zoomed-in board. Holding Space does the same."
+                data-tip-keys="H"
+                data-tip-place="right">
                 <svg class="sel-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.2 8.2V3.6a1 1 0 0 1 2 0v3.6V2.6a1 1 0 0 1 2 0v4.6V3.2a1 1 0 0 1 2 0v4.4V5a1 1 0 0 1 2 0v4.6c0 2.8-1.9 4.9-4.6 4.9-1.8 0-2.9-.8-3.9-2.2L2.6 9.4a1 1 0 0 1 1.5-1.3z"/></svg>
               </div>
             </div>
             <div class="tool-dock_pens">
               <div class="tool-dock_pens-rot">
-              <div id="toolbar-light-pencil" data-group="brushes" class="button" data-tooltip
-                data-tooltip-title="Light Pencil"
-                data-tooltip-description="Draw rough ideas with this tool. Feel free to make mistakes. This tool draws on the reference layer, so you can easily erase these lines."
-                data-tooltip-keys="1"
-                data-tooltip-position="right middle">
+              <div id="toolbar-light-pencil" data-group="brushes" class="button"
+                data-tip="Light Pencil"
+                data-tip-text="Rough sketch lines on the reference layer, easy to erase later."
+                data-tip-keys="1"
+                data-tip-place="right">
                 <span class="pen-ink"></span><div class="icon icon-toolbar-tool icon-toolbar-tool_light-pencil"></div>
               </div>
-              <div id="toolbar-brush" data-group="brushes" class="button" data-tooltip
-                data-tooltip-title="Fill Brush Pen"
-                data-tooltip-description="Paint and fill with this tool. The brush pen is a steady stream of ink. This tool draws on the fill layer."
-                data-tooltip-keys="2"
-                data-tooltip-position="right middle">
+              <div id="toolbar-brush" data-group="brushes" class="button"
+                data-tip="Fill Brush Pen"
+                data-tip-text="Paints solid areas on the fill layer."
+                data-tip-keys="2"
+                data-tip-place="right">
                 <span class="pen-ink"></span><div class="icon icon-toolbar-tool icon-toolbar-tool_brush"></div>
               </div>
-              <div id="toolbar-tone" data-group="brushes" class="button" data-tooltip
-                data-tooltip-title="Tone Pastel"
-                data-tooltip-description="Tone and shade with this tool. This tool draws on the tone layer."
-                data-tooltip-keys="3"
-                data-tooltip-position="right middle">
+              <div id="toolbar-tone" data-group="brushes" class="button"
+                data-tip="Tone Pastel"
+                data-tip-text="Soft shading on the tone layer."
+                data-tip-keys="3"
+                data-tip-place="right">
                 <span class="pen-ink"></span><div class="icon icon-toolbar-tool icon-toolbar-tool_tone"></div>
               </div>
-              <div id="toolbar-pencil" data-group="brushes" class="button" data-tooltip
-                data-tooltip-title="Pencil"
-                data-tooltip-description="Draw and shade details with this tool. It's lighter and softer than the pen. This tool draws on the pencil layer."
-                data-tooltip-keys="4"
-                data-tooltip-position="right middle">
+              <div id="toolbar-pencil" data-group="brushes" class="button"
+                data-tip="Pencil"
+                data-tip-text="Soft detail lines on the pencil layer."
+                data-tip-keys="4"
+                data-tip-place="right">
                 <span class="pen-ink"></span><div class="icon icon-toolbar-tool icon-toolbar-tool_pencil"></div>
               </div>
-              <div id="toolbar-pen" data-group="brushes" class="button" data-tooltip
-                data-tooltip-title="Ink Marker"
-                data-tooltip-description="This tool is for hard thicker lines. Use this tool for final inking and outlining. This tool draws on the ink layer."
-                data-tooltip-keys="5"
-                data-tooltip-position="right middle">
+              <div id="toolbar-pen" data-group="brushes" class="button"
+                data-tip="Ink Marker"
+                data-tip-text="Hard, clean final lines on the ink layer."
+                data-tip-keys="5"
+                data-tip-place="right">
                 <span class="pen-ink"></span><div class="icon icon-toolbar-tool icon-toolbar-tool_pen"></div>
               </div>
-              <div id="toolbar-note-pen" data-group="brushes" class="button" data-tooltip
-                data-tooltip-title="Note Pen"
-                data-tooltip-description="Revise boards with this tool. Have a note? Draw right on top of the board. This tool draws on the notes layer, so it is easy to erase. This tool draws on the notes layer."
-                data-tooltip-keys="6"
-                data-tooltip-position="right middle">
+              <div id="toolbar-note-pen" data-group="brushes" class="button"
+                data-tip="Note Pen"
+                data-tip-text="Draws notes on top of the board, on their own layer."
+                data-tip-keys="6"
+                data-tip-place="right">
                 <span class="pen-ink"></span><div class="icon icon-toolbar-tool icon-toolbar-tool_note-pen"></div>
               </div>
               </div>
             </div>
             <div class="tool-dock_grid">
-              <div id="toolbar-move" class="button" data-tooltip
-                data-tooltip-title="Move Mode"
-                data-tooltip-description="Drag the image to move."
-                data-tooltip-keys="CmdOrCtrl"
-                data-tooltip-position="right middle">
+              <div id="toolbar-move" class="button"
+                data-tip="Move"
+                data-tip-text="Drag to move the drawing on the board."
+                data-tip-keys="Ctrl"
+                data-tip-place="right">
                 <svg class="icon"><use xlink:href="./img/symbol-defs.svg#icon-move"></use></svg>
               </div>
-              <div id="toolbar-scale" class="button" data-tooltip
-                data-tooltip-title="Scale Mode"
-                data-tooltip-description="Drag the image to scale."
-                data-tooltip-keys="Option+CmdOrCtrl"
-                data-tooltip-position="right middle">
+              <div id="toolbar-scale" class="button"
+                data-tip="Scale"
+                data-tip-text="Drag to make the drawing bigger or smaller."
+                data-tip-keys="Ctrl+Alt"
+                data-tip-place="right">
                 <svg class="icon"><use xlink:href="./img/symbol-defs.svg#icon-scale"></use></svg>
               </div>
-              <div id="toolbar-marquee" class="button" data-tooltip
-                data-tooltip-title="Lasso Tool"
-                data-tooltip-description="Lasso an area of art to manipulate.
-                <p>
-                  Draw to lasso an area. Add to area with SHIFT + draw. Subtract with ALT/OPTION + draw.
-                  Press 'f' to fill area with current brush color and opacity. Press DELETE/BACKSPACE to erase area.
-                </p>
-                <p>
-                  Press and hold inside lasso’d area to begin moving, then drag. Fill and erase work after move also.
-                </p>
-                <p>
-                  ENTER to commit. ESCAPE to cancel.
-                </p>
-                "
-                data-tooltip-keys="l"
-                data-tooltip-position="right middle">
+              <div id="toolbar-marquee" class="button"
+                data-tip="Lasso"
+                data-tip-text="Draw around part of the drawing to select it, then move, fill or delete it. Enter applies, Esc cancels."
+                data-tip-keys="L"
+                data-tip-place="right">
                 <svg class="icon"><use xlink:href="./img/symbol-defs.svg#icon-marquee"></use></svg>
               </div>
-              <div id="toolbar-fill" class="button" data-tooltip
-                data-tooltip-title="Fill"
-                data-tooltip-description="Fills the lasso selection with the current color and opacity. Without a selection it switches to the lasso first."
-                data-tooltip-keys="f"
-                data-tooltip-position="right middle">
+              <div id="toolbar-fill" class="button"
+                data-tip="Fill"
+                data-tip-text="Fills the lasso selection with the current color. Without a selection it starts the lasso."
+                data-tip-keys="F"
+                data-tip-place="right">
                 <svg class="icon"><use xlink:href="./img/symbol-defs.svg#icon-fill"></use></svg>
               </div>
-              <div id="toolbar-eraser" data-group="brushes" class="button" data-tooltip
-                data-tooltip-title="Eraser"
-                data-tooltip-description="Made a mistake? Use the eraser. When holding option (or alt), it will only erase the tool’s layer you’re on. Otherwise, will erase all layers."
-                data-tooltip-keys="7|Option"
-                data-tooltip-position="right middle">
+              <div id="toolbar-eraser" data-group="brushes" class="button"
+                data-tip="Eraser"
+                data-tip-text="Erases on all layers. Hold Alt to erase only the layer of the last pen."
+                data-tip-keys="7"
+                data-tip-place="right">
                 <svg class="icon"><use xlink:href="./img/symbol-defs.svg#icon-eraser"></use></svg>
               </div>
-              <div id="toolbar-trash" class="button" data-tooltip
-                data-tooltip-title="Clear Canvas"
-                data-tooltip-description="Press this to clear the whole drawing! Don't worry! You can always undo."
-                data-tooltip-keys="Backspace"
-                data-tooltip-position="right middle">
+              <div id="toolbar-trash" class="button"
+                data-tip="Clear drawing"
+                data-tip-text="Clears the whole drawing of this board. Undo brings it back."
+                data-tip-keys="Backspace"
+                data-tip-place="right">
                 <svg class="icon"><use xlink:href="./img/symbol-defs.svg#icon-trash"></use></svg>
               </div>
             </div>
             <div class="tool-dock_colors">
-              <div id="toolbar-current-color" class="button" data-tooltip
-                data-tooltip-title="Current Color"
-                data-tooltip-description="Click to change the current color."
-                data-tooltip-keys=""
-                data-tooltip-position="right middle">
+              <div id="toolbar-current-color" class="button"
+                data-tip="Current color"
+                data-tip-text="Click to pick the drawing color."
+                data-tip-place="right">
                 <div class="icon icon-toolbar-color_current"></div>
               </div>
               <div class="tool-dock_palette">
-              <div id="toolbar-palette-colorA" class="button" data-tooltip
-                data-tooltip-title="Palette Color 1"
-                data-tooltip-description="Click to set the current color to this. Hold down to set this color to another."
-                data-tooltip-keys="8"
-                data-tooltip-position="right middle">
+              <div id="toolbar-palette-colorA" class="button"
+                data-tip="Palette color 1"
+                data-tip-text="Click to draw with this color. Hold to change it."
+                data-tip-keys="8"
+                data-tip-place="right">
                 <div class="icon icon-toolbar-color_palette"></div>
               </div>
-              <div id="toolbar-palette-colorB" class="button" data-tooltip
-                data-tooltip-title="Palette Color 2"
-                data-tooltip-description="Click to set the current color to this. Hold down to set this color to another."
-                data-tooltip-keys="9"
-                data-tooltip-position="right middle">
+              <div id="toolbar-palette-colorB" class="button"
+                data-tip="Palette color 2"
+                data-tip-text="Click to draw with this color. Hold to change it."
+                data-tip-keys="9"
+                data-tip-place="right">
                 <div class="icon icon-toolbar-color_palette"></div>
               </div>
-              <div id="toolbar-palette-colorC" class="button" data-tooltip
-                data-tooltip-title="Palette Color 3"
-                data-tooltip-description="Click to set the current color to this. Hold down to set this color to another."
-                data-tooltip-keys="0"
-                data-tooltip-position="right middle">
+              <div id="toolbar-palette-colorC" class="button"
+                data-tip="Palette color 3"
+                data-tip-text="Click to draw with this color. Hold to change it."
+                data-tip-keys="0"
+                data-tip-place="right">
                 <div class="icon icon-toolbar-color_palette"></div>
               </div>
               </div>
@@ -310,19 +288,19 @@
             <!-- Pen settings (Paket 1, 29.11.2026): flyout next to the dock, opens with a click on the pen -->
             <div id="pen-settings" class="tool-dock_pen-settings" role="dialog" aria-label="Pen settings">
               <div class="pen-settings_head"><span class="pen-settings_tool"></span><span class="sp"></span><button type="button" class="pen-settings_default">Reset</button></div>
-              <div class="pen-settings_row" title="Brush size of the active pen (also [ and ])">
+              <div class="pen-settings_row" data-tip="Size" data-tip-text="Size of the active pen." data-tip-keys="[ / ]">
                 <span class="pen-settings_label">Size</span><input type="number" class="pen-settings_num" data-k="size" min="1" max="256" step="1"><span class="pen-settings_unit">px</span>
               </div>
               <input type="range" class="pen-settings_range" data-k="size" min="0" max="1000" step="1">
-              <div class="pen-settings_row" title="How dark each dab of the pen is. Low flow = soft, light line that builds up">
+              <div class="pen-settings_row" data-tip="Flow" data-tip-text="How dark each dab of the pen is. Low flow gives soft lines that build up.">
                 <span class="pen-settings_label">Flow</span><input type="number" class="pen-settings_num" data-k="nodeOpacity" min="5" max="100" step="1"><span class="pen-settings_unit">%</span>
               </div>
               <input type="range" class="pen-settings_range" data-k="nodeOpacity" min="5" max="100" step="1">
-              <div class="pen-settings_row" title="Overall opacity of new strokes">
+              <div class="pen-settings_row" data-tip="Opacity" data-tip-text="Overall opacity of new strokes.">
                 <span class="pen-settings_label">Opacity</span><input type="number" class="pen-settings_num" data-k="strokeOpacity" min="5" max="100" step="1"><span class="pen-settings_unit">%</span>
               </div>
               <input type="range" class="pen-settings_range" data-k="strokeOpacity" min="5" max="100" step="1">
-              <button type="button" class="pen-settings_reset-all" title="Set every pen back to its original values">Reset all pens</button>
+              <button type="button" class="pen-settings_reset-all" data-tip="Reset all pens" data-tip-text="Sets every pen back to its original size, opacity and flow.">Reset all pens</button>
             </div>
           </div>
         </div>
@@ -349,72 +327,70 @@
         <div id="timeline-mode-control-view"></div>
         <div id="icons">
           <!--
-          <div class="transport-control transport-control-toggle-sound" data-action="toggleSound" data-tooltip
-              data-tooltip-title="Sound On/Off"
-              data-tooltip-description=""
-              data-tooltip-keys=""
-              data-tooltip-position="top center">
+          <div class="transport-control transport-control-toggle-sound" data-action="toggleSound"
+              data-tip="Sound"
+              data-tip-text="Turns sound on or off."
+              data-tip-place="top">
             <svg aria-hidden="true">
               <use xlink:href="./img/button-speaker.svg#Layer_9"></use>
             </svg>
           </div>
           -->
-          <div class="transport-control transport-control-prev-scene" data-action="previousScene" data-tooltip
+          <div class="transport-control transport-control-prev-scene" data-action="previousScene"
             id="prev-scene-tooltip"
-            data-tooltip-title="Previous Scene"
-            data-tooltip-description="If current board is at the start or end of the scene, this will jump backward one scene. Otherwise this will jump to the start of the current scene."
-            data-tooltip-keys="CmdOrCtrl+Left"
-            data-tooltip-position="top center">
+            data-tip="Previous scene"
+            data-tip-text="Jumps to the start of this scene, or to the scene before."
+            data-tip-keys="Ctrl+Left"
+            data-tip-place="top">
             <svg aria-hidden="true">
               <use xlink:href="./img/button-prevscene.svg#Layer_6"></use>
             </svg>
           </div>
-          <div class="transport-control transport-control-prev-board" data-action="prevBoard" data-tooltip
+          <div class="transport-control transport-control-prev-board" data-action="prevBoard"
             id="prev-board-tooltip"
-            data-tooltip-title="Previous Board"
-            data-tooltip-description="Use the arrow keys to flip between boards quickly to see how the story is flowing."
-            data-tooltip-keys="Left"
-            data-tooltip-position="top center">
+            data-tip="Previous board"
+            data-tip-text="Shows the board before this one."
+            data-tip-keys="Left"
+            data-tip-place="top">
             <svg aria-hidden="true">
               <use xlink:href="./img/button-prev.svg#Layer_2"></use>
             </svg>
           </div>
-          <div class="transport-control transport-control-play" data-action="togglePlayback" data-tooltip
+          <div class="transport-control transport-control-play" data-action="togglePlayback"
             id="play-tooltip"
-            data-tooltip-title="Play / Pause (Space)"
-            data-tooltip-description="This will toggle between playing automatically and not. The playback timing is default 2 seconds per board, or whatever is set as the board duration."
-            data-tooltip-keys=""
-            data-tooltip-position="top center">
+            data-tip="Play / Pause"
+            data-tip-text="Plays the boards one after another with their durations."
+            data-tip-keys="Space"
+            data-tip-place="top">
             <svg aria-hidden="true">
               <use xlink:href="./img/button-play-pause.svg#icon-play"></use>
             </svg>
           </div>
-          <div class="transport-control transport-control-next-board" data-action="nextBoard" data-tooltip
+          <div class="transport-control transport-control-next-board" data-action="nextBoard"
             id="next-board-tooltip"
-            data-tooltip-title="Next Board"
-            data-tooltip-description="Use the arrow keys to flip between boards quickly to see how the story is flowing."
-            data-tooltip-keys="Right"
-            data-tooltip-position="top center">
+            data-tip="Next board"
+            data-tip-text="Shows the board after this one."
+            data-tip-keys="Right"
+            data-tip-place="top">
             <svg aria-hidden="true">
               <use xlink:href="./img/button-next.svg#Layer_3"></use>
             </svg>
           </div>
-          <div class="transport-control transport-control-next-scene" data-action="nextScene" data-tooltip
+          <div class="transport-control transport-control-next-scene" data-action="nextScene"
             id="next-scene-tooltip"
-            data-tooltip-title="Next Scene"
-            data-tooltip-description="If current board is at the start or end of the scene, this will jump forward one scene. Otherwise this will jump to the end of the current scene."
-            data-tooltip-keys="CmdOrCtrl+Right"
-            data-tooltip-position="top center">
+            data-tip="Next scene"
+            data-tip-text="Jumps to the end of this scene, or to the next scene."
+            data-tip-keys="Ctrl+Right"
+            data-tip-place="top">
             <svg aria-hidden="true">
               <use xlink:href="./img/button-nextscene.svg#Layer_5"></use>
             </svg>
           </div>
           <!--
-          <div class="transport-control transport-loop" data-action="loop" data-tooltip
-            data-tooltip-title="Loop On/Off"
-            data-tooltip-description=""
-            data-tooltip-keys=""
-            data-tooltip-position="top center">
+          <div class="transport-control transport-loop" data-action="loop"
+            data-tip="Loop"
+            data-tip-text="Plays the boards in a loop."
+            data-tip-place="top">
             <svg aria-hidden="true">
               <use xlink:href="./img/button-loop.svg#Layer_7"></use>
             </svg>
@@ -449,16 +425,14 @@
           <div class="bm-fold-body">
           <div class="bm-sg-grid">
           <div class="row" id="shot-generator-container"
-            data-tooltip
-            data-tooltip-title="Open"
-            data-tooltip-description="Open Shot Generator"
-            data-tooltip-keys=""
-            data-tooltip-position="left middle"
+            data-tip="Shot Generator"
+            data-tip-text="Opens this board in the Shot Generator."
+            data-tip-place="left"
           >
           </div>
           <div class="bm-sg-row">
             <div class="bm-lbl bm-sg-cap"><span id="sg-meta"></span><span id="sg-desc"></span></div>
-            <button type="button" id="sg-open-btn" class="bm-mini" title="Open this board in the Shot Generator (3D scene, camera, characters)">Open &#8599;</button>
+            <button type="button" id="sg-open-btn" class="bm-mini" data-tip="Shot Generator" data-tip-text="Opens this board in the Shot Generator: 3D scene, camera and characters.">Open &#8599;</button>
           </div>
           </div>
           </div>
@@ -479,30 +453,27 @@
           </div>
           <div class="bm-field">
             <div class="bm-fh"><span class="bm-fl" id="dialog-title">Dialogue</span><span class="sp"></span><span class="bm-dest">&rarr; timeline &middot; PDF</span></div>
-            <textarea name="dialogue" placeholder="Who says what, e.g. MARCUS: Hello?" data-tooltip
+            <textarea name="dialogue" placeholder="Who says what, e.g. MARCUS: Hello?"
             id="dialogue-tooltip"
-            data-tooltip-title="Dialogue for board"
-            data-tooltip-description="Write some really sweet dialogue, like, ''As you know, I am your father.'' It will show up as a caption if you have it toggled on."
-            data-tooltip-keys=""
-            data-tooltip-position="left middle"></textarea>
+            data-tip="Dialogue"
+            data-tip-text="What is said in this board. Can show as a caption."
+            data-tip-place="left"></textarea>
           </div>
           <div class="bm-field">
             <div class="bm-fh"><span class="bm-fl" id="action-title">Action</span><span class="sp"></span><span class="bm-dest">&rarr; PDF</span></div>
-            <textarea name="action" placeholder="What happens, e.g. Jonah opens the crate" data-tooltip
+            <textarea name="action" placeholder="What happens, e.g. Jonah opens the crate"
             id="action-tooltip"
-            data-tooltip-title="Action for board"
-            data-tooltip-description="Describe what happens in this board, like an action line in a script. It is printed under the board in the PDF export and comes from the script when you import one."
-            data-tooltip-keys=""
-            data-tooltip-position="left middle"></textarea>
+            data-tip="Action"
+            data-tip-text="What happens in this board. Printed under the board in the PDF."
+            data-tip-place="left"></textarea>
           </div>
           <div class="bm-field">
             <div class="bm-fh"><span class="bm-fl" id="note-title">Notes</span><span class="sp"></span><span class="bm-dest">&rarr; only you</span></div>
-            <textarea name="notes" data-tooltip
+            <textarea name="notes"
             id="note-tooltip"
-            data-tooltip-title="Notes for the board"
-            data-tooltip-description="Write some notes. Could be board notes for changes, or just some notes for the shot."
-            data-tooltip-keys=""
-            data-tooltip-position="left middle"></textarea>
+            data-tip="Notes"
+            data-tip-text="Your notes for this board, for example changes to make."
+            data-tip-place="left"></textarea>
           </div>
           </div>
         </div>
@@ -513,24 +484,22 @@
           <div class="bm-row">
             <span class="bm-k">Duration</span>
             <div class="bm-dur">
-              <label class="bm-num"><input type="text" name="duration" placeholder="s" data-tooltip
+              <label class="bm-num"><input type="text" name="duration" placeholder="s"
                 id="duration-ms"
-                data-tooltip-title="Set the board duration"
-                data-tooltip-description="Enter the duration of the board in seconds, for example 2.5. 2 seconds is the default."
-                data-tooltip-keys=""
-                data-tooltip-position="left middle"><em>s</em></label>
+                data-tip="Duration"
+                data-tip-text="How long the board is shown, in seconds."
+                data-tip-place="left"><em>s</em></label>
               <span class="bm-dot">&middot;</span>
-              <label class="bm-num"><input type="text" name="frames" placeholder="fr" data-tooltip
+              <label class="bm-num"><input type="text" name="frames" placeholder="fr"
                 id="duration-fps"
-                data-tooltip-title="Set the board duration"
-                data-tooltip-description="Enter the number of frames for a board."
-                data-tooltip-keys=""
-                data-tooltip-position="left middle"><em>fr</em></label>
+                data-tip="Duration in frames"
+                data-tip-text="How long the board is shown, in frames."
+                data-tip-place="left"><em>fr</em></label>
             </div>
           </div>
           <div class="bm-row bm-fps-row">
             <span class="bm-k"></span>
-            <span class="bm-fps">at <select class="sidebar-scene-settings_fps" title="Scene frame rate (applies to the whole project)">
+            <span class="bm-fps">at <select class="sidebar-scene-settings_fps" data-tip="Frame rate" data-tip-text="Frames per second, for the whole project.">
               <option value="12">12 fps</option>
               <option value="15">15 fps</option>
               <option value="24">24 fps</option>
@@ -543,30 +512,28 @@
               <option value="60">60 fps</option>
             </select></span>
             <span class="sp"></span>
-            <button type="button" id="suggested-dialogue-duration" class="bm-mini" data-tooltip
-            data-tooltip-title="Suggested board duration"
-            data-tooltip-description="Click to set the duration based on the dialogue text."
-            data-tooltip-keys=""
-            data-tooltip-position="left middle"></button>
+            <button type="button" id="suggested-dialogue-duration" class="bm-mini"
+            data-tip="Suggested duration"
+            data-tip-text="Click to set the duration from the length of the dialogue."
+            data-tip-place="left"></button>
           </div>
           <div class="bm-row bm-tr-row" id="transition-out-row" hidden>
-            <span class="bm-k" title="Transition after this board (into the next one)">Out</span>
-            <select id="transition-out-type" class="bm-tr-sel" title="Transition after this board"></select>
-            <select id="transition-out-dur" class="bm-tr-sel bm-tr-dur" title="Transition duration, centered on the cut"></select>
+            <span class="bm-k" data-tip="Transition out" data-tip-text="The transition after this board, into the next one.">Out</span>
+            <select id="transition-out-type" class="bm-tr-sel" data-tip="Transition" data-tip-text="How this board changes into the next one."></select>
+            <select id="transition-out-dur" class="bm-tr-sel bm-tr-dur" data-tip="Transition length" data-tip-text="Duration of the transition, centered on the cut."></select>
           </div>
           <div class="bm-row bm-move-row" id="camera-move-row" style="display:none">
-            <span id="camera-move-stale" class="bm-move-stale" title="The camera move was precomputed for other key times. It is updated the next time the Shot Generator opens this board or saves it.">Move outdated</span>
+            <span id="camera-move-stale" class="bm-move-stale" data-tip="Move outdated" data-tip-text="The camera move was computed for other timing. It updates when the Shot Generator opens or saves this board.">Move outdated</span>
             <span class="sp"></span>
-            <button type="button" id="camera-move-retime" class="bm-mini" title="Fit the keyframed camera move to the board duration">Retime movement</button>
+            <button type="button" id="camera-move-retime" class="bm-mini" data-tip="Retime movement" data-tip-text="Fits the keyframed camera move to the board duration.">Retime movement</button>
           </div>
           <div class="bm-row">
             <label class="bm-k" for="newShot">New shot</label>
             <span id="new-shot"
-              data-tooltip
-              data-tooltip-title="Is this board a new shot?"
-              data-tooltip-description="Check this box if the board is a new shot. You can have multiple boards per shot. This way you can animate or make a transition in a shot."
-              data-tooltip-keys="/"
-              data-tooltip-position="left middle"><input type="checkbox" name="newShot" id="newShot" /><label for="newShot" id="new-shot-label" class="bm-switch"><span></span></label></span>
+              data-tip="New shot"
+              data-tip-text="Marks this board as the start of a new shot. The boards after it belong to that shot."
+              data-tip-keys="/"
+              data-tip-place="left"><input type="checkbox" name="newShot" id="newShot" /><label for="newShot" id="new-shot-label" class="bm-switch"><span></span></label></span>
           </div>
           </div>
         </div>
@@ -575,46 +542,41 @@
           <div class="bm-fold-body">
             <div class="row bm-layer-notes">
               <div class="inline"><svg class="smallicon"><use xlink:href="./img/symbol-defs.svg#icon-pencil"></use></svg><span>Notes Layer</span></div>
-              <div class="layers-ui-notes-clear flatbutton small" data-tooltip
+              <div class="layers-ui-notes-clear flatbutton small"
             id="clear-note-tooltip"
-            data-tooltip-title="Clear notes drawing layer"
-            data-tooltip-description="Clear the notes layer for this board. You can also clear it when you are on the notes drawing tool and you press:"
-            data-tooltip-keys="Alt+Backspace"
-            data-tooltip-position="left middle"> <svg class="smallericon"><use xlink:href="./img/symbol-defs.svg#icon-trash"></use></svg><span id="clear-note-title">Clear Notes Layer</span></div>
+            data-tip="Clear notes layer"
+            data-tip-text="Deletes the notes drawing of this board. With the Note Pen active, Alt+Backspace does the same."
+            data-tip-place="left"> <svg class="smallericon"><use xlink:href="./img/symbol-defs.svg#icon-trash"></use></svg><span id="clear-note-title">Clear Notes Layer</span></div>
             </div>
             <div class="row">
               <div class="inline"><svg class="smallicon"><use xlink:href="./img/symbol-defs.svg#icon-lightbox"></use></svg><span id="reference-layer-title">Reference Layer</span></div>
-              <div class="layers-ui-reference-clear flatbutton small" data-tooltip
+              <div class="layers-ui-reference-clear flatbutton small"
               id="reference-layer-tooltip"
-              data-tooltip-title="Clear reference drawing layer"
-              data-tooltip-description="Clear the reference layer for this board. You can also clear it when you are on the light pencil drawing tool and you press:"
-              data-tooltip-keys="Alt+Backspace"
-              data-tooltip-position="left middle"> <svg class="smallericon"><use xlink:href="./img/symbol-defs.svg#icon-trash"></use></svg><span id="clear-title">Clear</span></div>
+              data-tip="Clear reference layer"
+              data-tip-text="Deletes the reference drawing of this board. With the Light Pencil active, Alt+Backspace does the same."
+              data-tip-place="left"> <svg class="smallericon"><use xlink:href="./img/symbol-defs.svg#icon-trash"></use></svg><span id="clear-title">Clear</span></div>
               <div>
                 <div class="col">
-                  <div class="layers-ui-fill-merge flatbutton" data-tooltip
+                  <div class="layers-ui-fill-merge flatbutton"
                   id="merge-down-tooltip"
-                  data-tooltip-title="Merge the fill layer down to the reference layer"
-                  data-tooltip-description="This is useful if you want to take your existing fill layer and redraw for cleanup. This will combine both layers to the reference layer. The fill layer will be blank."
-                  data-tooltip-keys=""
-                  data-tooltip-position="left middle"><svg class="smallicon"><use xlink:href="./img/symbol-defs.svg#icon-mergedown"></use></svg><span id="merge-down-title">Merge Down</span></div>
+                  data-tip="Merge fill into reference"
+                  data-tip-text="Combines the fill layer into the reference layer, for example to redraw over it."
+                  data-tip-place="left"><svg class="smallicon"><use xlink:href="./img/symbol-defs.svg#icon-mergedown"></use></svg><span id="merge-down-title">Merge Down</span></div>
                 </div>
                 <div class="col">
-                  <div class="layers-ui-reference-merge flatbutton" data-tooltip
+                  <div class="layers-ui-reference-merge flatbutton"
                   id="merge-up-tooltip"
-                  data-tooltip-title="Merge the reference layer up to the fill layer"
-                  data-tooltip-description="This is useful if you draw on the reference layer and you want to keep it in your drawing. This will combine both layers to the fill layer. The reference layer will be blank."
-                  data-tooltip-keys=""
-                  data-tooltip-position="left middle"><svg class="smallicon"><use xlink:href="./img/symbol-defs.svg#icon-mergeup"></use></svg><span id="merge-up-title">Merge Up</span></div>
+                  data-tip="Merge reference into fill"
+                  data-tip-text="Combines the reference layer into the fill layer to keep the sketch."
+                  data-tip-place="left"><svg class="smallicon"><use xlink:href="./img/symbol-defs.svg#icon-mergeup"></use></svg><span id="merge-up-title">Merge Up</span></div>
                 </div>
               </div>
               <div>
-                <input class="layers-ui-reference-opacity" data-tooltip
+                <input class="layers-ui-reference-opacity"
                   id="layer-opacity-tooltip"
-                  data-tooltip-title="Change Reference and Shot Generator Layer Opacity"
-                  data-tooltip-description="Change the opacity of the reference layer and Shot Generator layer. You will only be able to see the change if there is a saved Shot Generator shot, or something on the reference layer."
-                  data-tooltip-keys=""
-                  data-tooltip-position="left middle" type="range" min="0" max="100" step="25" value="100">
+                  data-tip="Reference opacity"
+                  data-tip-text="Opacity of the reference layer and the Shot Generator image."
+                  data-tip-place="left" type="range" min="0" max="100" step="25" value="100">
               </div>
             </div>
           </div>
@@ -656,12 +618,10 @@
 
                 <div class="audiofile_clear">
                   <div class="flatbutton"
-                       data-tooltip
                        id="remove-audio"
-                       data-tooltip-title="Remove audio"
-                       data-tooltip-description="Remove audio reference from this board. The file will remain on disk unless Clean Up Scene is used."
-                       data-tooltip-keys=""
-                       data-tooltip-position="left middle">
+                       data-tip="Remove audio"
+                       data-tip-text="Removes the sound from this board. The file stays on disk."
+                       data-tip-place="left">
                     <svg class="smallicon">
                       <use xlink:href="./img/symbol-defs.svg#icon-trash"></use>
                     </svg>
@@ -680,27 +640,23 @@
 
         <div class="row" id="shot-generator-container" style="display:none">
           <div class="inline"><svg class="smallicon"><use xlink:href="./img/symbol-defs.svg#icon-camera"></use></svg>Shot Generator</div>
-          <div id="sts-random" class="flatbutton small" data-tooltip
-          data-tooltip-title="Generate Random Shot Image"
-          data-tooltip-description="Randomize shot image generator settings"
-          data-tooltip-keys=""
-          data-tooltip-position="left middle"> <svg class="smallericon"><use xlink:href="./img/symbol-defs.svg#icon-cycle"></use></svg>Random</div>
+          <div id="sts-random" class="flatbutton small"
+          data-tip="Random shot image"
+          data-tip-text="Fills the shot settings with random values."
+          data-tip-place="left"> <svg class="smallericon"><use xlink:href="./img/symbol-defs.svg#icon-cycle"></use></svg>Random</div>
           <div id="sts-sidebar">
-            <input id="sts-input1" type="text" placeholder="Describe the shot: for example, medium shot" data-tooltip
-              data-tooltip-title="Shot Description"
-              data-tooltip-description="Describe the shot: for example, medium shot. Press enter to generate a shot image."
-              data-tooltip-keys=""
-              data-tooltip-position="left middle" />
-            <div id="sts-select" data-tooltip
-              data-tooltip-title="Shot Description Data"
-              data-tooltip-description="Refine data used to generate shot images."
-              data-tooltip-keys=""
-              data-tooltip-position="left middle"></div>
-            <div id="sts-shots" data-tooltip
-              data-tooltip-title="Generated Shot Images"
-              data-tooltip-description="Click to refine data for generated shot image. Double-click to use generated shot image as reference layer."
-              data-tooltip-keys=""
-              data-tooltip-position="left middle"></div>
+            <input id="sts-input1" type="text" placeholder="Describe the shot: for example, medium shot"
+              data-tip="Shot description"
+              data-tip-text="Describe the shot, for example medium shot. Enter makes a shot image."
+              data-tip-place="left" />
+            <div id="sts-select"
+              data-tip="Shot settings"
+              data-tip-text="Refine the values the shot image is made from."
+              data-tip-place="left"></div>
+            <div id="sts-shots"
+              data-tip="Shot images"
+              data-tip-text="Click to refine. Double-click to use one as the reference layer."
+              data-tip-place="left"></div>
           </div>
         </div>
       </div>

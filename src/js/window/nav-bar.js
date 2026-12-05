@@ -12,11 +12,11 @@ class NavBar {
     this.el.innerHTML = `
       <div class="nav-bar__file"><span class="nav-bar__name"></span> <span class="nav-bar__saved"></span></div>
       <div class="nav-bar__stations">
-        <a href="#" class="nav-bar__station" data-station="board">${ICON('icon-brush')}<span>Board</span></a>
+        <a href="#" class="nav-bar__station" data-station="board" data-tip="Board" data-tip-text="Drawing and timing of the boards." data-tip-place="top">${ICON('icon-brush')}<span>Board</span></a>
         <span class="nav-bar__sep">›</span>
-        <a href="#" class="nav-bar__station" data-station="shot">${ICON('icon-camera')}<span>Shot</span></a>
+        <a href="#" class="nav-bar__station" data-station="shot" data-tip="Shot" data-tip-text="Opens the Shot Generator for the current board." data-tip-place="top">${ICON('icon-camera')}<span>Shot</span></a>
         <span class="nav-bar__sep">›</span>
-        <a href="#" class="nav-bar__station" data-station="export">${ICON('icon-print')}<span>Export</span></a>
+        <a href="#" class="nav-bar__station" data-station="export" data-tip="Export" data-tip-text="PDF, video, images and other exports." data-tip-place="top">${ICON('icon-print')}<span>Export</span></a>
       </div>
       <div class="nav-bar__meta"></div>`
     this.el.querySelector('.nav-bar__name').addEventListener('click', e => {

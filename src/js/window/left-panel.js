@@ -9,10 +9,10 @@ const Transitions = require('../shared/transitions')
 const AudioPlan = require('../shared/audio-plan')
 
 const TABS = [
-  ['pool', 'Board pool', 'All boards of this scene'],
-  ['script', 'Script', 'Scenes and script text'],
-  ['bits', 'Storybits', 'Your saved storybits (reusable board groups)'],
-  ['fx', 'Effects', 'Transitions: drag a tile onto a cut in the timeline']
+  ['pool', 'Board pool', 'Lists all boards of this scene.'],
+  ['script', 'Script', 'Shows the scenes and the script text.'],
+  ['bits', 'Storybits', 'Your saved groups of boards, ready to insert again.'],
+  ['fx', 'Effects', 'Transitions to drag onto a cut in the timeline.']
 ]
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
@@ -56,7 +56,7 @@ class LeftPanel {
     const col = this.col
     const bar = document.createElement('div')
     bar.id = 'lp-tabs'
-    bar.innerHTML = TABS.map(([k, t, tip]) => `<button data-tab="${k}" title="${esc(tip)}">${t}</button>`).join('')
+    bar.innerHTML = TABS.map(([k, t, tip]) => `<button data-tab="${k}" data-tip="${t}" data-tip-text="${esc(tip)}">${t}</button>`).join('')
     // the existing content of the column becomes the Script pane; the project line stays at the bottom of the column
     const script = document.createElement('div')
     script.className = 'lp-pane'
@@ -182,7 +182,7 @@ class LeftPanel {
   renderFx () {
     const f = this.fx
     const tile = (fx, pic, label, tip, extra = '') =>
-      `<div class="lp-tile" data-fx='${JSON.stringify(fx)}' title="${esc(tip)}"><svg viewBox="0 0 64 28">${pic}</svg><span class="lp-tile__l">${label}</span>${extra}</div>`
+      `<div class="lp-tile" data-fx='${JSON.stringify(fx)}' data-tip="${esc(label)}" data-tip-text="${esc(tip)}"><svg viewBox="0 0 64 28">${pic}</svg><span class="lp-tile__l">${label}</span>${extra}</div>`
     const fadeChips = '<span class="lp-chips">' + ['black', 'white'].map(c =>
       `<a href="#" data-fade="${c}" class="${f.fadeColor === c ? 'on' : ''}" title="Fade ${c === 'white' ? 'through white' : 'through black'}"><i class="sw ${c}"></i></a>`).join('') + '</span>'
     const wipeChips = '<span class="lp-chips">' + Transitions.DIRS.map(d =>
@@ -257,7 +257,7 @@ class LeftPanel {
           }
         }
       } else if (ev) {
-        tileEl.title = `${label}: drag the tile onto a cut (◆) in the timeline`
+        tileEl.dataset.tipText = 'Drag the tile onto a cut (◆) in the timeline.'
       }
     }
     const key = ev => { if (ev.key === 'Escape') { edge = -1; up(null) } }

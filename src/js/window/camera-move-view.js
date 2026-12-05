@@ -305,31 +305,31 @@ class CameraMoveView {
     const el = document.createElement('div')
     el.className = 'camera-move-panel'
     const tip = key => key === 'static' ? 'Static – no camera move' : ((CameraMove.MOVES.find(m => m.key === key) || {}).text || '')
-    const tile = ([key, label, types]) => `<a href="#" class="cm-tile" data-tile="${key}" title="${types.length > 1 ? label + ' – direction below' : tip(key)}">${icon(key)}<span>${label}</span></a>`
+    const tile = ([key, label, types]) => `<a href="#" class="cm-tile" data-tile="${key}" data-tip="${label}" data-tip-text="${types.length > 1 ? 'Pick the direction below.' : tip(key)}">${icon(key)}<span>${label}</span></a>`
     const dirs = FAMILIES.filter(f => f[2].length > 1).map(([key, , types]) =>
-      `<span class="cm-seg" data-dir-of="${key}">${types.map(([t, l]) => `<a href="#" class="chip" data-move="${t}" title="${tip(t)}">${l}</a>`).join('')}</span>`).join('')
+      `<span class="cm-seg" data-dir-of="${key}">${types.map(([t, l]) => `<a href="#" class="chip" data-move="${t}" data-tip="${l}" data-tip-text="${tip(t)}">${l}</a>`).join('')}</span>`).join('')
     el.innerHTML = `
       <div class="cm-tiles">${FAMILIES.map(tile).join('')}</div>
       <div class="cm-dir"><span class="bm-k">Direction</span>${dirs}</div>
-      <div class="camera-move-panel__suggest" style="display:none">Suggested: <b data-sug-name></b><a href="#" class="bm-mini" data-use title="Use the camera move the Shot Generator suggests">Use</a></div>
+      <div class="camera-move-panel__suggest" style="display:none">Suggested: <b data-sug-name></b><a href="#" class="bm-mini" data-use data-tip="Use suggestion" data-tip-text="Takes the camera move the Shot Generator suggests.">Use</a></div>
       <div class="camera-move-panel__opts">
         <span class="bm-k">Arrow</span>
         <span class="camera-move-panel__colors">
           ${Object.keys(CameraMove.COLORS).map(k => `<a href="#" data-color="${k}" style="background:${CameraMove.COLORS[k].fill}" title="${k}"></a>`).join('')}
         </span>
         <span class="sp"></span>
-        <span class="camera-move-panel__tgt"><span class="bm-k">Target frame</span><a href="#" class="bm-sw" data-target-toggle title="Show or hide the marked area. The arrows stay."><span></span></a></span>
+        <span class="camera-move-panel__tgt"><span class="bm-k">Target frame</span><a href="#" class="bm-sw" data-target-toggle data-tip="Target frame" data-tip-text="Shows or hides the marked target area. The arrows stay."><span></span></a></span>
       </div>
       <div class="camera-move-panel__opts camera-move-panel__ov">
-        <span class="bm-k" title="How far the push/pull arrows reach out of the image (part of the arrow length). Default comes from the preferences.">Overhang</span>
+        <span class="bm-k" data-tip="Overhang" data-tip-text="How far the push/pull arrows reach out of the image. The default comes from the preferences.">Overhang</span>
         <span class="camera-move-panel__chips">
-          <a href="#" class="chip" data-ov="default" title="Use the default from the preferences"></a>
+          <a href="#" class="chip" data-ov="default" data-tip="Default" data-tip-text="Uses the overhang set in the preferences."></a>
           ${CameraMove.OVERHANG_LABELS.map(([k, l]) => `<a href="#" class="chip" data-ov="${k}">${l}</a>`).join('')}
         </span>
       </div>
       <div class="camera-move-panel__textrow">
-        <textarea class="camera-move-panel__text" rows="2" spellcheck="false" title="Description under the board and in the PDF. Leave empty to use the automatic text."></textarea>
-        <a href="#" class="camera-move-panel__auto" data-auto title="Back to the automatic text">↺ Auto</a>
+        <textarea class="camera-move-panel__text" rows="2" spellcheck="false" data-tip="Move text" data-tip-text="Text under the board and in the PDF. Leave empty for the automatic text." data-tip-place="top"></textarea>
+        <a href="#" class="camera-move-panel__auto" data-auto data-tip="Auto text" data-tip-text="Goes back to the automatic text.">↺ Auto</a>
       </div>`
     // custom caption text: optionally sits in its own section (inspector "Caption")
     this.textRow = el.querySelector('.camera-move-panel__textrow')
@@ -508,9 +508,9 @@ class CameraMoveView {
       a.classList.toggle('on', !!fam && fam[0] === a.dataset.tile)
       a.classList.toggle('suggested', !!sugFam && sugFam[0] === a.dataset.tile)
       if (a.dataset.tile === 'pan-next') {
-        if (!a.dataset.tip) a.dataset.tip = a.title
+        if (!a.dataset.tipAvail) a.dataset.tipAvail = a.dataset.tipText || ''
         a.classList.toggle('unavailable', noNext)
-        a.title = noNext ? 'Not available: this is the last board of the scene' : a.dataset.tip
+        a.dataset.tipText = noNext ? 'Not available: this is the last board of the scene.' : a.dataset.tipAvail
       }
     })
     // direction segment only for families with two directions
