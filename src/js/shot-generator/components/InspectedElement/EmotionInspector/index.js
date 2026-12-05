@@ -53,6 +53,7 @@ import HelpButton from '../../HelpButton'
 import FilepathsContext from '../../../contexts/filepaths'
 
 import systemEmotions from '../../../../shared/reducers/shot-generator-presets/emotions.json'
+import { tipProps } from '../../Tip'
 
 const HELP_URI = 'https://github.com/wonderunit/storyboarder/wiki/Creating-Emotions-for-Characters-in-Shot-Generator'
 
@@ -457,7 +458,7 @@ const EmotionInspector = connect(mapStateToProps)(
             <div className="column" style={{ marginLeft: 5 }}> 
               <a className="button_add" href="#"
                 style={{ width: 30, height: 34 }}
-                title="Add own emotion"
+                {...tipProps('Add custom emotion', 'Paint your own face as a PNG and add it here.')}
                 onPointerDown={e => { e.preventDefault(); setAddOpen(true) }}
               >+</a>
             </div>
@@ -477,7 +478,7 @@ const EmotionInspector = connect(mapStateToProps)(
             </div>
           </div>
           {big ? <div className="emo-pop__grid">
-            <div className="emo-pop__tile emo-pop__tile--add" title="Add own emotion" onClick={() => setAddOpen(true)}>
+            <div className="emo-pop__tile emo-pop__tile--add" {...tipProps('Add custom emotion', 'Paint your own face as a PNG and add it here.')} onClick={() => setAddOpen(true)}>
               <div className="emo-pop__img"><span className="emo-pop__plus">+</span></div>
               <div className="emo-pop__name">Add custom</div>
             </div>
@@ -487,7 +488,7 @@ const EmotionInspector = connect(mapStateToProps)(
                 onClick={() => send({ type: 'SELECT_ITEM', sceneObjectId: sceneObject.id, emotionPresetId: el.id })}>
                 <div className="emo-pop__img">
                   {el.src && fs.existsSync(el.src) ? <img src={'file:///' + el.src.replace(/\\/g, '/')}/> : <span>–</span>}
-                  {el.onDelete && <a href="#" className="emo-pop__del" title="Delete this own emotion"
+                  {el.onDelete && <a href="#" className="emo-pop__del" {...tipProps('Delete', 'Removes this own emotion.')}
                     onClick={e => { e.preventDefault(); e.stopPropagation(); el.onDelete(el) }}>✕</a>}
                 </div>
                 <div className="emo-pop__name">{el.title}</div>

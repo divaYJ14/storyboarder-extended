@@ -19,9 +19,10 @@ const LightInspector = React.memo(({updateObject, sceneObject}) => {
   return (
     <React.Fragment>
       <Section title="Light" value={`Intensity ${props.intensity.toFixed(2)}`}>
-        <NumberSlider label={t("shot-generator.inspector.common.intensity")} value={props.intensity} min={0.025} max={1} onSetValue={setIntensity}/>
+        <NumberSlider label={t("shot-generator.inspector.common.intensity")} tip="How bright the light is." value={props.intensity} min={0.025} max={1} onSetValue={setIntensity}/>
         <NumberSlider
           label={t("shot-generator.inspector.light.angle")}
+          tip="How wide the cone of light is."
           value={_Math.radToDeg(props.angle)}
           min={1}
           max={90}
@@ -30,9 +31,9 @@ const LightInspector = React.memo(({updateObject, sceneObject}) => {
           transform={transforms.degrees}
           formatter={formatters.degrees}
         />
-        <NumberSlider label={t("shot-generator.inspector.common.distance")} value={props.distance} min={0.025} max={100} onSetValue={setDistance}/>
-        <NumberSlider label={t("shot-generator.inspector.light.penumbra")} value={props.penumbra} min={0} max={1} onSetValue={setPenumbra}/>
-        <NumberSlider label={t("shot-generator.inspector.light.decay")} value={props.decay} min={1} max={2} onSetValue={setDecay}/>
+        <NumberSlider label={t("shot-generator.inspector.common.distance")} tip="How far the light reaches." value={props.distance} min={0.025} max={100} onSetValue={setDistance}/>
+        <NumberSlider label={t("shot-generator.inspector.light.penumbra")} tip="How soft the edge of the light cone is." value={props.penumbra} min={0} max={1} onSetValue={setPenumbra}/>
+        <NumberSlider label={t("shot-generator.inspector.light.decay")} tip="How fast the light gets weaker with distance." value={props.decay} min={1} max={2} onSetValue={setDecay}/>
       </Section>
 
       <Fold title="Position / Rotation" value={`${posValue(props)} · ${Math.round(_Math.radToDeg(props.rotation))}°, ${Math.round(_Math.radToDeg(props.tilt))}°`}>

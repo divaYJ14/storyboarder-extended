@@ -8,6 +8,10 @@ import LineIcon from '../LineIcon'
 //
 // Usage: <a {...tipProps('Open in VR', 'Walk through this scene …', 'Ctrl+J', 'vr')}>
 // One <TipLayer/> (mounted in the Editor) handles every element with data-tip, so no per-button state.
+// Same look and behaviour in the windows without React: js/window/tooltips.js, CSS in css/tip.css.
+// Fallback: a remaining native title="" is turned into a tip when the mouse comes over it (short label
+// -> tip title, sentence -> tip with text only), so there is never a second, native hint.
+// Preference "Show tooltips" (enableTooltips) off -> no tips at all.
 
 const DELAY = 600
 const CHAIN = 400 // ms after hiding in which the next tip shows without delay
@@ -19,6 +23,36 @@ export const tipProps = (title, text, keys, icon, placement) => {
   if (icon) p['data-tip-icon'] = icon
   if (placement) p['data-tip-place'] = placement
   return p
+}
+
+let enabledPref = null
+const tipsEnabled = () => {
+  if (enabledPref !== null) return enabledPref
+  try {
+    enabledPref = require('@electron/remote').require('./prefs').getPrefs('tips').enableTooltips !== false
+  } catch (e) {
+    enabledPref = true
+  }
+  return enabledPref
+}
+
+const isSentence = t => t.length > 40 || /[.:!?]\s|[.!?]$/.test(t)
+const adoptTitle = el => {
+  const t = (el.getAttribute('title') || '').trim()
+  el.removeAttribute('title')
+  if (!t) return
+  if (el.getAttribute('data-tip') && !el.dataset.tipAuto) return // a written tip wins
+  el.dataset.tipAuto = '1'
+  if (isSentence(t)) { el.setAttribute('data-tip', ''); el.setAttribute('data-tip-text', t) } else { el.setAttribute('data-tip', t); el.removeAttribute('data-tip-text') }
+}
+const findTip = target => {
+  if (!target || !target.closest) return null
+  // every native title on the way up becomes a tip (else the browser shows an ancestor's title as a
+  // second hint); SVG <title> children are not attributes and stay. The nearest tip is shown.
+  for (let a = target.closest('[title]'); a; a = a.parentElement && a.parentElement.closest('[title]')) adoptTitle(a)
+  const el = target.closest('[data-tip]')
+  if (!el || !(el.getAttribute('data-tip') || el.getAttribute('data-tip-text'))) return null
+  return el
 }
 
 const read = el => ({
@@ -66,12 +100,12 @@ const Tip = ({ tip }) => {
   return ReactDOM.createPortal(
     <div ref={ref} className={'sg-tip' + (pos ? ' sg-tip--' + pos.place : '')}
       style={pos ? { left: pos.left, top: pos.top, '--ax': pos.ax != null ? pos.ax + 'px' : undefined } : { left: -9999, top: -9999 }}>
-      <div className="sg-tip__title">
+      {tip.title && <div className="sg-tip__title">
         {tip.icon && <LineIcon name={tip.icon}/>}
         <span>{tip.title}</span>
         {tip.keys && <kbd className="sg-tip__keys">{tip.keys}</kbd>}
-      </div>
-      {tip.text && <div className="sg-tip__text">{tip.text}</div>}
+      </div>}
+      {tip.text && <div className={'sg-tip__text' + (tip.title ? '' : ' sg-tip__text--only')}>{tip.text}</div>}
     </div>,
     document.body
   )
@@ -80,6 +114,12 @@ const Tip = ({ tip }) => {
 export const TipLayer = () => {
   const [tip, setTip] = useState(null)
   useEffect(() => {
+    if (!tipsEnabled()) {
+      // no tips, but no native titles either (they would come back as the old grey hints)
+      const strip = e => { const t = e.target && e.target.closest ? e.target.closest('[title]') : null; if (t) t.removeAttribute('title') }
+      document.addEventListener('mouseover', strip, true)
+      return () => document.removeEventListener('mouseover', strip, true)
+    }
     let timer = null
     let current = null // element under the mouse with data-tip
     let shown = false
@@ -97,7 +137,7 @@ export const TipLayer = () => {
       setTip(read(el))
     }
     const onOver = e => {
-      const el = e.target && e.target.closest ? e.target.closest('[data-tip]') : null
+      const el = findTip(e.target)
       if (el === current) return
       if (current && el !== current) blocked = null
       current = el
@@ -110,8 +150,7 @@ export const TipLayer = () => {
       }
     }
     const onDown = e => {
-      const el = e.target && e.target.closest ? e.target.closest('[data-tip]') : null
-      blocked = el
+      blocked = findTip(e.target)
       clearTimeout(timer)
       shown = false
       hiddenAt = 0

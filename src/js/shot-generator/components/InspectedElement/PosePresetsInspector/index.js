@@ -31,6 +31,7 @@ import Grid from '../../Grid'
 import Scrollable from '../../Scrollable';
 import { currentPoseId } from '../../../utils/currentPose'
 import { useAsset } from '../../../hooks/use-assets-manager'
+import { tipProps } from '../../Tip'
 
 // width of the category column in the pop-up (see .pose-library--popup in shot-generator.css)
 const POPUP_SIDEBAR = 184
@@ -388,7 +389,7 @@ React.memo(({
         { !popup && <div className="column" style={{ marginLeft: 5 }}> 
           <a className="button_add" href="#"
             style={{ width: 30, height: 34 }}
-            title={t("shot-generator.inspector.pose-preset.add", "Save current pose as preset")}
+            {...tipProps('Save pose', 'Saves the current pose as your own preset.')}
             onPointerDown={ onCreatePosePreset }
           >+</a>
         </div> }
@@ -406,8 +407,8 @@ React.memo(({
         )) }
       </div>
       <div className="pose-library__tools">
-        <div className="mirror_button" onPointerDown={ mirrorSkeleton }>{t('shot-generator.inspector.pose-preset.mirror-pose')}</div>
-        <label className="pose-library__zoom" title={t("shot-generator.inspector.pose-preset.preview-size", "Preview size")}>
+        <div className="mirror_button" onPointerDown={ mirrorSkeleton } {...tipProps(t('shot-generator.inspector.pose-preset.mirror-pose'), 'Swaps the left and right side of the pose.')}>{t('shot-generator.inspector.pose-preset.mirror-pose')}</div>
+        <label className="pose-library__zoom" {...tipProps('Preview size', 'Makes the pose previews bigger or smaller.')}>
           <span className="pose-library__zoom-s">▪</span>
           <input type="range" min={ 0 } max={ colRange[1] - colRange[0] } step={ 1 }
             value={ colRange[1] - Math.min(colRange[1], Math.max(colRange[0], cols)) }

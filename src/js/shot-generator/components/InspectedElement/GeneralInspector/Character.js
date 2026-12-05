@@ -22,6 +22,7 @@ import { currentPoseId } from '../../../utils/currentPose'
 import { categoryOf } from '../../../utils/poseLibrary'
 import { FoldRow, Popup, Btn, Row, posValue } from '../../InspectorKit'
 import Icon from '../../Icon'
+import { tipProps } from '../../Tip'
 import ModelLoader from '../../../../services/model-loader'
 import { useTranslation } from 'react-i18next'
 const remote = require('@electron/remote')
@@ -69,7 +70,7 @@ const PoseCard = ({ pose, onOpen }) => {
   const hasThumb = !!src && fs.existsSync(src)
   const category = pose ? categoryOf(pose, !defaultPosePresets[pose.id]).label : ''
   return (
-    <div className="insp-pose__card" onClick={onOpen} title="Open the pose library">
+    <div className="insp-pose__card" onClick={onOpen} {...tipProps('Pose', 'Opens the pose library to pick a body pose.')}>
       <div className={'insp-pose__thumb' + (hasThumb ? '' : ' insp-pose__thumb--none')}>
         {hasThumb ? <img src={toFileUrl(src)}/> : <Icon src="icon-toolbar-character"/>}
       </div>
@@ -88,7 +89,7 @@ const EmotionCard = ({ emotion, onOpen }) => {
     ? getAssetPath('emotion', `${emotion.id}-thumbnail.jpg`)
     : getUserPresetPath('emotions', `${emotion.id}-thumbnail.jpg`))
   return (
-    <div className="insp-pose__card insp-emo__card" onClick={onOpen} title="Open the emotions">
+    <div className="insp-pose__card insp-emo__card" onClick={onOpen} {...tipProps('Emotion', 'Opens the faces to pick an emotion.')}>
       <div className="insp-pose__thumb insp-emo__thumb">
         {src && fs.existsSync(src) ? <img src={toFileUrl(src)}/> : <span>–</span>}
       </div>
@@ -240,7 +241,7 @@ const CharacterInspector = React.memo(({updateObject, sceneObject, selectedBone,
               textFormatter={ textFormatters.imperialToMetric }
             />
         }
-        {buildsAvailable && <Row label="Build" className="insp-row--build">
+        {buildsAvailable && <Row label="Build" tip="Quick body shapes. They set the proportions below." className="insp-row--build">
           <div className="cam-chips">
             {BUILDS.map(b => (
               <div key={b.key} className={'sg-chip' + (activeBuild === b ? ' sg-chip--active' : '')} onClick={() => setBuild(b)}>{b.label}</div>
@@ -275,12 +276,12 @@ const CharacterInspector = React.memo(({updateObject, sceneObject, selectedBone,
         <div className="insp-sub">Hair</div>
         <Lib tall><HairInspector/></Lib>
       </FoldRow>
-      <FoldRow key={selectedBone ? 'bone' : 'nobone'} defaultOpen={!!selectedBone} title="Joints" value={selectedBone ? (boneName || 'Selected') : 'None selected'}>
+      <FoldRow key={selectedBone ? 'bone' : 'nobone'} defaultOpen={!!selectedBone} title="Joints" tip="Rotate single joints of the figure by hand." value={selectedBone ? (boneName || 'Selected') : 'None selected'}>
         {selectedBone
           ? <BoneInspector selectedBone={ selectedBone } sceneObject={ sceneObject } updateCharacterSkeleton={ updateCharacterSkeleton }/>
           : <div className="cam-hint">Click a joint on the figure in the viewport to edit its rotation.</div>}
       </FoldRow>
-      <FoldRow title="Character presets" storageKey="char.presets" value="Save · load">
+      <FoldRow title="Character presets" tip="Save this character with its look and load it again later." storageKey="char.presets" value="Save · load">
         <CharacterPresetEditor t={t}/>
       </FoldRow>
 

@@ -72,7 +72,7 @@ const ArrowInspector = React.memo(({updateObject, sceneObject}) => {
 
       <Fold title="Shape" value={`Width ${props.width.toFixed(2)} \u00b7 ${props.points.length} points`}>
         <NumberSlider label={t("shot-generator.inspector.arrow.width", "Width")} value={props.width} min={0.05} max={1.5} onSetValue={setWidth}/>
-        <NumberSlider label={t("shot-generator.inspector.arrow.facing", "Face camera")} value={props.facing} min={0} max={1} onSetValue={setFacing}/>
+        <NumberSlider label={t("shot-generator.inspector.arrow.facing", "Face camera")} tip="How much the arrow turns its flat side to the camera." value={props.facing} min={0} max={1} onSetValue={setFacing}/>
         <NumberSlider label={t("shot-generator.inspector.arrow.head-length", "Head length")} value={props.headLength} min={0.1} max={2} onSetValue={setHeadLength}/>
         <div className="insp-sub">{t("shot-generator.inspector.arrow.points", "Points")} ({props.points.length})</div>
         <div className="insp-btns">

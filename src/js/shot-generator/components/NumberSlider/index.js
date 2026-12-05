@@ -1,4 +1,5 @@
 import React, {useState, useRef, useCallback, useEffect, useMemo} from 'react'
+import { tipProps } from '../Tip'
 import {connect} from 'react-redux'
 import { useDrag } from 'react-use-gesture'
 import {Math as _Math} from 'three'
@@ -100,7 +101,8 @@ const NumberSliderComponent = React.memo(({
   onSetValue = defaultOnSetValue,
   transform = transforms.clamp,
   onDragStart,
-  onDragEnd
+  onDragEnd,
+  tip // optional explanation pop-up on the label (one sentence), see components/Tip
 }) => {
   const inputRef = useRef(null)
   const [isTextInput, setTextInput] = useState(false)
@@ -203,7 +205,7 @@ const NumberSliderComponent = React.memo(({
   
   return (
       <div className="number-slider">
-        {label ? <div className="number-slider__label">{label}</div> : null}
+        {label ? <div className="number-slider__label" {...(tip ? tipProps(label, tip) : {})}>{label}</div> : null}
         <div
             className="number-slider__control"
         >

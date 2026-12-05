@@ -134,9 +134,9 @@ const VolumeInspector = React.memo(({updateObject, sceneObject, storyboarderFile
               />
           </div>
         </div>
-        <NumberSlider label={t("shot-generator.inspector.volume.layers")} value={props.numberOfLayers} min={1} max={10} step={1} onSetValue={setLayers} formatter={v => String(Math.round(v))}/>
+        <NumberSlider label={t("shot-generator.inspector.volume.layers")} tip="How many image layers make up the volume, for example fog or smoke." value={props.numberOfLayers} min={1} max={10} step={1} onSetValue={setLayers} formatter={v => String(Math.round(v))}/>
         <NumberSlider label={t("shot-generator.inspector.common.opacity")} value={props.opacity} min={0} max={1} onSetValue={setOpacity}/>
-        <NumberSlider label={t("shot-generator.inspector.volume.color")} value={props.color/0xFFFFFF} min={0} max={1} onSetValue={setColor}/>
+        <NumberSlider label={t("shot-generator.inspector.volume.color")} tip="From black to white." value={props.color/0xFFFFFF} min={0} max={1} onSetValue={setColor}/>
       </Section>
 
       <Fold title="Size" value={`${dim(props.width)} x ${dim(props.height)} x ${dim(props.depth)} m`}>

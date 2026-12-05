@@ -2,9 +2,13 @@ import React, { useState, useEffect, useRef } from 'react'
 import ReactDOM from 'react-dom'
 import { NumberSlider, textFormatters } from '../NumberSlider'
 import LineIcon from '../LineIcon'
+import { tipProps } from '../Tip'
 
 // Shared building blocks of the inspectors (character, object, light, image, volume, arrow, world) – same look as the camera inspector.
 // Classes: .insp-* (see shot-generator.css, section "Inspectors"), number fields/toggles come from NumberSlider/Checkbox/ColorSelect, restyled under .insp.
+// Explanation pop-ups: FoldRow/Fold/Section/Row take tip="sentence" (shown with the title/label as heading),
+// Btn takes tip="sentence" (heading = button text) and keys="Ctrl+…". See components/Tip.
+const labelTip = (label, tip, keys) => (tip ? tipProps(typeof label === 'string' ? label.replace(/…$/, '') : '', tip, keys) : {})
 
 const readOpen = (key, fallback) => {
   if (!key) return fallback
@@ -20,7 +24,7 @@ export const InspHead = ({ name, type, sub, icon, onRename }) => (
   <div className="cam-head insp-head">
     {icon && <span className="cam-head__avatar"><LineIcon name={icon}/></span>}
     <span className="cam-head__text">
-      <span className={'cam-head__name' + (onRename ? ' insp-head__name--link' : '')} title={onRename ? 'Rename' : undefined} onClick={onRename}>{name}</span>
+      <span className={'cam-head__name' + (onRename ? ' insp-head__name--link' : '')} {...(onRename ? tipProps('Rename', 'Click to give it a new name.') : {})} onClick={onRename}>{name}</span>
       <span className="cam-head__sub">{sub || type}</span>
     </span>
   </div>
@@ -28,14 +32,14 @@ export const InspHead = ({ name, type, sub, icon, onRename }) => (
 
 // Fold group in the camera inspector style: caret, bold title, optional extra (e.g. key diamond), current value on the right.
 // Open state is kept per group (localStorage sg.fold.<storageKey>). Clicks on "extra" don't toggle the group.
-export const FoldRow = ({ title, value, extra, children, defaultOpen = false, storageKey }) => {
+export const FoldRow = ({ title, value, extra, children, defaultOpen = false, storageKey, tip }) => {
   const [open, setOpenState] = useState(() => readOpen(storageKey, defaultOpen))
   const setOpen = v => { setOpenState(v); writeOpen(storageKey, v) }
   return (
     <div className={'cam-fold cam-fold--row' + (open ? ' cam-fold--open' : '')} data-fold={storageKey}>
       <div className="cam-fold__head" onClick={() => setOpen(!open)}>
         <i className="cam-fold__caret"/>
-        <span className="cam-fold__title">{title}</span>
+        <span className="cam-fold__title" {...labelTip(title, tip)}>{title}</span>
         {extra && <span className="cam-fold__extra" onClick={e => e.stopPropagation()} onContextMenu={e => e.stopPropagation()}>{extra}</span>}
         <span className="cam-fold__value">{value}</span>
       </div>
@@ -74,7 +78,7 @@ export const Popup = ({ title, sub, tools, onClose, children, className, escapeA
           {sub && <span className="sg-popup__sub">{sub}</span>}
           <span className="sg-popup__spacer"/>
           {tools}
-          <a href="#" className="sg-popup__close" title="Close (Esc)" onClick={e => { e.preventDefault(); closeRef.current() }}>{'✕'}</a>
+          <a href="#" className="sg-popup__close" {...tipProps('Close', null, 'Esc', null, 'left')} onClick={e => { e.preventDefault(); closeRef.current() }}>{'✕'}</a>
         </div>
         <div className="sg-popup__body">{children}</div>
       </div>
@@ -97,10 +101,10 @@ export const FormPopup = ({ title, onClose, onSubmit, submitLabel = 'Save', chil
 )
 
 // Open section with title (12 bold) and optionally the current value on the right
-export const Section = ({ title, value, children, className }) => (
+export const Section = ({ title, value, children, className, tip }) => (
   <div className={'cam-section' + (className ? ' ' + className : '')}>
     <div className="cam-section-title">
-      {title}
+      {tip ? <span {...labelTip(title, tip)}>{title}</span> : title}
       {value != null && value !== '' && <span className="cam-section-value">{value}</span>}
     </div>
     {children}
@@ -108,13 +112,13 @@ export const Section = ({ title, value, children, className }) => (
 )
 
 // Collapsible row with the current value on the right (content is only created when expanded). storageKey remembers the state.
-export const Fold = ({ title, value, children, defaultOpen = false, storageKey, strong }) => {
+export const Fold = ({ title, value, children, defaultOpen = false, storageKey, strong, tip }) => {
   const [open, setOpenState] = useState(() => readOpen(storageKey, defaultOpen))
   const setOpen = o => { setOpenState(o); writeOpen(storageKey, o) }
   return (
     <div className={'cam-fold' + (open ? ' cam-fold--open' : '') + (strong ? ' insp-fold--strong' : '')}>
       <div className="cam-fold__head" onClick={() => setOpen(!open)}>
-        <span className="cam-fold__title">{title}</span>
+        <span className="cam-fold__title" {...labelTip(title, tip)}>{title}</span>
         <span className="cam-fold__value">{value}</span>
         <span className="cam-fold__arrow">{open ? '\u25be' : '\u25b8'}</span>
       </div>
@@ -124,16 +128,17 @@ export const Fold = ({ title, value, children, defaultOpen = false, storageKey, 
 }
 
 // Row with label on the left (11, dimmed) and any content on the right
-export const Row = ({ label, children, className }) => (
+export const Row = ({ label, children, className, tip }) => (
   <div className={'insp-row' + (className ? ' ' + className : '')}>
-    <div className="insp-row__label">{label}</div>
+    <div className="insp-row__label" {...labelTip(label, tip)}>{label}</div>
     <div className="insp-row__field">{children}</div>
   </div>
 )
 
 // Button in token style (24 px)
-export const Btn = ({ children, onClick, disabled, title }) => (
-  <a href="#" className={'insp-btn' + (disabled ? ' insp-btn--disabled' : '')} title={title}
+// tip: one sentence; the button text is the heading (title = old name of the same prop, still accepted)
+export const Btn = ({ children, onClick, disabled, title, tip, keys }) => (
+  <a href="#" className={'insp-btn' + (disabled ? ' insp-btn--disabled' : '')} {...labelTip(children, tip || title, keys)}
      onClick={e => { e.preventDefault(); if (!disabled && onClick) onClick(e) }}>{children}</a>
 )
 
