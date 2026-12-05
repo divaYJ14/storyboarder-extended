@@ -255,6 +255,20 @@ const ItemList = React.memo(({sceneObjects, selections, activeCamera, world, sel
     setMenu({ x: event.clientX, y: event.clientY, props, ids })
   }, [selections])
 
+  // one undo step for the merge; the name field of the merged group opens right after (own step)
+  const mergeAndName = (sceneObjectsFull, groupAction) => {
+    const groupIds = groupAction.groupsIds
+    const dest = groupIds[0]
+    const members = [...new Set([].concat(...groupIds.map(g => (sceneObjectsFull[g] && sceneObjectsFull[g].children) || []), groupAction.objectsIds))]
+    if (!members.length) return
+    undoGroupStart()
+    selectObject(null)
+    mergeGroups(groupIds, members)
+    selectObject([dest, ...members])
+    undoGroupEnd()
+    setRenaming(dest)
+  }
+
   const menuEntries = () => {
     const { props, ids } = menu
     const isCamera = props.type === 'camera'
@@ -286,6 +300,15 @@ const ItemList = React.memo(({sceneObjects, selections, activeCamera, world, sel
       selectObject(members)
       ungroupObjects(groupId, members)
     } })
+    // fork: several groups (or a group plus loose objects) become one group, then its name field opens
+    else if (groupAction.shouldMerge && groupAction.groupsIds.length && !ids.some(id => sceneObjectsFull[id] && sceneObjectsFull[id].type === 'camera')) {
+      const several = groupAction.groupsIds.length > 1
+      entries.push({
+        label: several ? 'Merge groups' : 'Add to group', keys: 'Ctrl+G',
+        title: several ? 'Puts the selected groups into one group. Type the shared name right after.' : 'Puts the selected objects into the selected group.',
+        onClick: () => mergeAndName(sceneObjectsFull, groupAction)
+      })
+    }
     entries.push('-')
     entries.push({ label: 'Delete', keys: 'Del', danger: true, disabled: !allowDelete, title: allowDelete ? undefined : 'The live camera cannot be deleted', onClick: () => onDeleteItem(null, props) })
     return entries

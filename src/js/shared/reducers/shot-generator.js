@@ -337,6 +337,15 @@ const updateObject = (draft, state, props, { models }) => {
     }
     delete props["pinned"]
   }
+  // fork: own color of the object's track in the keyframe timeline (view only, also on locked objects)
+  if (props.hasOwnProperty('trackColor')) {
+    if (props.trackColor) {
+      draft.trackColor = props.trackColor
+    } else {
+      delete draft.trackColor
+    }
+    delete props["trackColor"]
+  }
   
   if (draft.locked || draft.blocked) {
     return
@@ -1497,7 +1506,9 @@ const worldReducer = (state = initialState.undoable.world, action) => {
             migrateWorldWeather({}),
             migrateWorldEnvironmentGrayscale
           )(action.payload),
-          shadingMode: state.shadingMode
+          shadingMode: state.shadingMode,
+          // own timeline tabs belong to the scene, not to the set
+          ...(state.timelineTabs ? { timelineTabs: state.timelineTabs } : {})
         }
 
       case 'UPDATE_WORLD':
@@ -1509,6 +1520,14 @@ const worldReducer = (state = initialState.undoable.world, action) => {
         }
         if (action.payload.hasOwnProperty('shadingMode')) {
           draft.shadingMode = action.payload.shadingMode
+        }
+        // fork: own timeline tabs of the keyframe timeline [{ id, name, ids }] (saved with the scene)
+        if (action.payload.hasOwnProperty('timelineTabs')) {
+          if (action.payload.timelineTabs && action.payload.timelineTabs.length) {
+            draft.timelineTabs = action.payload.timelineTabs
+          } else {
+            delete draft.timelineTabs
+          }
         }
         return
 

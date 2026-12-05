@@ -3463,6 +3463,12 @@ body.is-col-resizing, body.is-col-resizing * { cursor: col-resize !important; us
 .kf-menu-title { padding: 3px 12px; font-size: 11px; color: var(--text-3); text-transform: uppercase; letter-spacing: .05em; }
 .kf-menu-row { display: flex; gap: 3px; padding: 3px 12px 6px; }
 .kf-menu-row button { padding: 0 7px; }
+/* fork: own timeline tabs, track colors, marked tracks */
+.kf-label.marked { background: rgba(124,106,239,.14); color: var(--text); }
+.kf-menu-swatches { flex-wrap: wrap; max-width: 200px; }
+.kf-menu-row button.kf-color { width: 18px; height: 18px; padding: 0; border-color: var(--line); }
+.kf-menu-row button.kf-color.on { background-clip: padding-box; box-shadow: 0 0 0 2px var(--accent); border-color: var(--bg-2, #232327); }
+.kf-tab-name { width: 110px; margin: 2px 4px; padding: 0 6px; border: 1px solid var(--accent); border-radius: var(--r); background: var(--bg-1, #1b1b1e); color: var(--text); font-size: 12px; cursor: text; }
 
 /* fork: pose library – scalable previews, wrapped names, calm placeholders, families, suggestions */
 .pose-library .thumbnail-search__item { box-sizing: border-box; padding: 0 3px; overflow: hidden; }

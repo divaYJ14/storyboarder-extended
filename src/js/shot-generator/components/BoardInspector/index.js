@@ -8,6 +8,9 @@
 // updates that key (reducer). Board image = pose at the playhead.
 // Groups (Cameras / Characters / Objects) move to their own tab once they have `threshold` tracks
 // (same rules as the main window's track timeline: "never", moved back = not again, pop-up once).
+// Own tabs: right-click a track → "New tab from selection" (selected tracks; Ctrl+click on the names
+// adds to the selection). Saved with the scene in world.timelineTabs = [{ id, name, ids }]; a track's
+// own color in sceneObject.trackColor (palette = the main window's track colors).
 import React, { useState, useCallback, useEffect, useRef, useMemo } from 'react'
 import { connect } from 'react-redux'
 import classNames from 'classnames'
@@ -18,6 +21,8 @@ import {
   getActiveCamera,
   getSceneObjects,
   getSelections,
+  getWorld,
+  updateWorld,
   undoGroupStart,
   undoGroupEnd,
   updateObject,
@@ -43,6 +48,11 @@ const TAB_TYPES = ['character', 'object']   // groups that may move to their own
 const DEFAULT_THRESHOLD = 4
 const THRESHOLDS = [2, 3, 4, 6, 8, 12]
 const MIN_BODY = 60, MAX_BODY = 600         // height handle (px of the track area)
+// same palette as the main window's track timeline (LANE_COLORS in window/track-timeline.js)
+const TRACK_COLORS = ['#574b3e', '#4b5a45', '#5a4552', '#3f5560', '#5f5a3c', '#4a4a62', '#604640', '#3e5a55']
+const OWN = 'own:'                          // tab value of an own tab: OWN + id
+const ownTabsOf = world => (world && Array.isArray(world.timelineTabs) ? world.timelineTabs : [])
+const trackStyle = o => (o && o.trackColor ? { '--tr': o.trackColor } : undefined)
 
 // pose without history: shown live (shot, free view, top view, inspector), not an undo step
 const applyPose = (id, pose) => ({ type: 'UPDATE_OBJECT', payload: { id, ...pose }, meta: { noHistory: true } })
@@ -83,12 +93,31 @@ const rulerLabel = t => {
   return `:${String(Math.round((t % 1) * FPS)).padStart(2, '0')}`
 }
 
+const THREE_ID = () => 'tab-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
+
+// name field of an own tab: Enter/blur = keep, Esc = cancel (keys stay in the field)
+const TabNameField = ({ name, onDone }) => {
+  const done = useRef(false)
+  const finish = v => { if (done.current) return; done.current = true; onDone(v) }
+  return (
+    <input className="kf-tab kf-tab-name" defaultValue={name} autoFocus spellCheck={false}
+      onFocus={e => e.currentTarget.select()}
+      onKeyDown={e => {
+        e.stopPropagation()
+        if (e.key === 'Enter') finish(e.currentTarget.value)
+        else if (e.key === 'Escape') finish(null)
+      }}
+      onBlur={e => finish(e.currentTarget.value)}/>
+  )
+}
+
 const KeyframeTimeline = connect(
   state => ({
     board: state.board,
     activeCamera: getActiveCamera(state),
     sceneObjects: getSceneObjects(state),
-    selections: getSelections(state)
+    selections: getSelections(state),
+    world: getWorld(state)
   }),
   {
     selectObject,
@@ -96,13 +125,14 @@ const KeyframeTimeline = connect(
     undoGroupStart,
     undoGroupEnd,
     updateObject,
+    updateWorld,
     setBoardDuration,
     setShotDurationBase,
     applyPose,
     applyAnimPoses
   }
 )(
-({ board, activeCamera, sceneObjects, selections, selectObject, setActiveCamera, undoGroupStart, undoGroupEnd, updateObject, setBoardDuration, setShotDurationBase, applyPose, applyAnimPoses }) => {
+({ board, activeCamera, sceneObjects, selections, world, selectObject, setActiveCamera, undoGroupStart, undoGroupEnd, updateObject, updateWorld, setBoardDuration, setShotDurationBase, applyPose, applyAnimPoses }) => {
 
   const cameras = Object.values(sceneObjects).filter(o => o.type === 'camera')
   const cam = sceneObjects[activeCamera]
@@ -124,9 +154,10 @@ const KeyframeTimeline = connect(
   const [frozenRange, setFrozenRange] = useState(null) // visible range stays fixed while dragging
   const [open, setOpenState] = useState(() => readLS(OPEN_KEY, {}))
   const [tabState, setTabState] = useState(readTabs)
-  const [tab, setTab] = useState('main')           // 'main' or a group type
+  const [tab, setTab] = useState('main')           // 'main', a group type or OWN + id of an own tab
+  const [renamingTab, setRenamingTab] = useState(null) // id of the own tab whose name field is open
   const [popup, setPopup] = useState(null)         // { type, n } first time a group moved out
-  const [menu, setMenu] = useState(null)           // { type, x, y } context menu of a group / "+"
+  const [menu, setMenu] = useState(null)           // { type, x, y } context menu of a group / "+" / 'track' (+ id) / 'own' (+ tabId)
   const [flash, setFlash] = useState(null)         // short message in the header
   const [bodyH, setBodyH] = useState(() => readLS(HEIGHT_KEY, null))
   const [rowH, setRowH] = useState(() => readLS(ROW_KEY, 26))
@@ -163,7 +194,7 @@ const KeyframeTimeline = connect(
 
   // latest values for listeners / rAF
   const live = useRef({})
-  live.current = { t, cam, target, shotLen, selected, playing, board, sceneObjects }
+  live.current = { t, cam, target, shotLen, selected, playing, board, sceneObjects, selections, world }
 
   const allKeyTimes = GROUPS.reduce((acc, g) => acc.concat(...tracks[g].map(o => keyframesOf(o).map(k => k.t))), [])
   const shownLen = endDrag != null ? endDrag : shotLen
@@ -172,6 +203,7 @@ const KeyframeTimeline = connect(
   const pxPerSec = Math.max(1, (width - 2 * PAD) / range)
   const xOf = time => PAD + time * pxPerSec
   live.current.range = range
+  live.current.tab = tab
   live.current.pxPerSec = pxPerSec
   // max: upper limit (playhead and keys stay inside the shot; only the end handle may go past it)
   const timeOf = (clientX, max) => {
@@ -448,6 +480,65 @@ const KeyframeTimeline = connect(
     undoGroupEnd()
   }, [])
   const onObjectClick = (id, e) => { e.preventDefault(); selectObject(id) }
+  // Ctrl/Shift+click on a track name: add to / remove from the selection (for "New tab from selection")
+  const onLabelClick = (o, e) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey) {
+      e.preventDefault()
+      const sel = live.current.selections || []
+      selectObject(sel.includes(o.id) ? sel.filter(id => id !== o.id) : [...sel, o.id])
+      return
+    }
+    return o.type === 'camera' ? onCameraClick(o.id, e) : onObjectClick(o.id, e)
+  }
+
+  // ---- own tabs (saved with the scene) and track colors ----
+  const saveOwnTabs = list => updateWorld({ timelineTabs: list })
+  const newTabFromSelection = ids => {
+    const list = ownTabsOf(live.current.world)
+    let n = list.length + 1
+    while (list.some(x => x.name === `Tab ${n}`)) n++
+    const tabNew = { id: THREE_ID(), name: `Tab ${n}`, ids }
+    saveOwnTabs([...list, tabNew])
+    setMenu(null)
+    setTab(OWN + tabNew.id)
+    setRenamingTab(tabNew.id)
+  }
+  const renameOwnTab = (id, name) => {
+    setRenamingTab(null)
+    if (name == null) return
+    name = name.trim()
+    const list = ownTabsOf(live.current.world)
+    const cur = list.find(x => x.id === id)
+    if (!cur || !name || name === cur.name) return
+    saveOwnTabs(list.map(x => (x.id === id ? { ...x, name } : x)))
+  }
+  const deleteOwnTab = id => {
+    saveOwnTabs(ownTabsOf(live.current.world).filter(x => x.id !== id))
+    setMenu(null)
+    if (tab === OWN + id) setTab('main')
+  }
+  const removeFromOwnTab = (tabId, objId) => {
+    saveOwnTabs(ownTabsOf(live.current.world).map(x => (x.id === tabId ? { ...x, ids: x.ids.filter(i => i !== objId) } : x)))
+    setMenu(null)
+  }
+  const setTrackColor = (id, color) => {
+    undoGroupStart()
+    updateObject(id, { trackColor: color || null })
+    undoGroupEnd()
+    setMenu(null)
+  }
+  const onTrackMenu = (o, e) => {
+    e.preventDefault()
+    e.stopPropagation()
+    const rect = barRef.current.getBoundingClientRect()
+    setMenu({ type: 'track', id: o.id, x: e.clientX - rect.left, y: e.clientY - rect.top })
+  }
+  const onOwnTabMenu = (id, e) => {
+    e.preventDefault()
+    e.stopPropagation()
+    const rect = barRef.current.getBoundingClientRect()
+    setMenu({ type: 'own', tabId: id, x: e.clientX - rect.left, y: e.clientY - rect.top })
+  }
 
   // ---- tabs: a group with `threshold` tracks moves to its own tab (once; "never" / moved back = stays) ----
   const counts = { camera: tracks.camera.length, character: tracks.character.length, object: tracks.object.length }
@@ -462,7 +553,12 @@ const KeyframeTimeline = connect(
     if (next !== tabState) saveTabs(next)
     if (first) setPopup(first)
   }, [counts.character, counts.object, tabState.threshold])
-  useEffect(() => { if (tab !== 'main' && !tabState.tabs.includes(tab)) setTab('main') }, [tabState.tabs])
+  const ownTabs = ownTabsOf(world)
+  const ownTab = tab.startsWith(OWN) ? ownTabs.find(x => OWN + x.id === tab) : null
+  useEffect(() => {
+    if (tab === 'main') return
+    if (tab.startsWith(OWN) ? !ownTab : !tabState.tabs.includes(tab)) setTab('main')
+  }, [tabState.tabs, ownTabs])
 
   const moveToTab = type => { saveTabs({ ...tabState, tabs: [...without(tabState.tabs, type), type], movedBack: without(tabState.movedBack, type) }); setMenu(null) }
   const moveBack = type => { saveTabs({ ...tabState, tabs: without(tabState.tabs, type), movedBack: [...without(tabState.movedBack, type), type] }); setMenu(null); setPopup(null); if (tab === type) setTab('main') }
@@ -493,6 +589,8 @@ const KeyframeTimeline = connect(
       target: () => live.current.target && live.current.target.id,
       keys: id => (id ? keysOf(id) : keyframesOf(live.current.target)),
       tabs: () => readTabs(),
+      ownTabs: () => ownTabsOf(live.current.world),
+      get tab () { return live.current.tab },
       shotLength: () => live.current.shotLen,
       setTime: time => { pause(); goTo(snap(time)) },
       setKey: setKeyHere,
@@ -527,16 +625,18 @@ const KeyframeTimeline = connect(
 
   // rows (labels and tracks share them, so they line up)
   const rows = []
+  // own tab: exactly its tracks (also without keys, so they can be keyed there)
+  const ownList = type => ownTab.ids.map(id => sceneObjects[id]).filter(o => o && o.type === type && profileOf(o))
   GROUPS.forEach(type => {
-    const list = tracks[type]
+    const list = ownTab ? ownList(type) : tracks[type]
     if (!list.length) return
     if (tab === 'main' && tabState.tabs.includes(type)) { rows.push({ kind: 'summary', type, n: list.length }); return }
-    if (tab !== 'main' && tab !== type) return
+    if (tab !== 'main' && !ownTab && tab !== type) return
     const folded = !!open['group:' + type]
     rows.push({ kind: 'group', type, n: list.length, folded })
     if (folded) return
     list.forEach((o, i) => {
-      rows.push({ kind: 'obj', o, i })
+      rows.push({ kind: 'obj', o, i: type === 'camera' ? cameras.indexOf(o) : i })
       if (open[o.id]) PROFILES[type].channels.forEach(ch => rows.push({ kind: 'sub', o, ch }))
     })
   })
@@ -573,13 +673,14 @@ const KeyframeTimeline = connect(
     const { o } = row
     const isCam = o.type === 'camera'
     if (row.kind === 'sub') {
-      return <div key={ri} className={classNames('kf-label', 'kf-label--sub', 'kf-type-' + o.type, { active: isCam ? o.id === activeCamera : o.id === (target && target.id) })}>{row.ch.label}</div>
+      return <div key={ri} className={classNames('kf-label', 'kf-label--sub', 'kf-type-' + o.type, { active: isCam ? o.id === activeCamera : o.id === (target && target.id) })} style={trackStyle(o)}>{row.ch.label}</div>
     }
     const active = isCam ? o.id === activeCamera : o.id === (target && target.id)
+    const marked = selections && selections.length > 1 && selections.includes(o.id)
     return (
-      <div key={ri} className={classNames('kf-label', 'kf-type-' + o.type, { active })}
-        title={isCam ? 'Make this the shot camera' : 'Select (K then keys it)'}
-        onClick={e => (isCam ? onCameraClick(o.id, e) : onObjectClick(o.id, e))}>
+      <div key={ri} className={classNames('kf-label', 'kf-type-' + o.type, { active, marked })} style={trackStyle(o)}
+        {...tipProps(isCam ? 'Camera track' : 'Track', (isCam ? 'Click makes this the shot camera.' : 'Click selects it, K then keys it.') + ' Ctrl+click marks several tracks. Right-click for track color and own tabs.', null, null, 'top')}
+        onClick={e => onLabelClick(o, e)} onContextMenu={e => onTrackMenu(o, e)}>
         <span className={classNames('kf-label-tri', { open: open[o.id] })} title="Show the channels separately"
           onClick={e => toggleOpen(o.id, e)}>▸</span>
         <span className="kf-tag">{TAGS[o.type] || o.type.slice(0, 3).toUpperCase()}</span>
@@ -605,13 +706,13 @@ const KeyframeTimeline = connect(
     const active = o.type === 'camera' ? o.id === activeCamera : o.id === (target && target.id)
     if (row.kind === 'sub') {
       return (
-        <div key={ri} className={classNames('kf-track', 'kf-track--sub', 'kf-type-' + o.type, { active })}>
+        <div key={ri} className={classNames('kf-track', 'kf-track--sub', 'kf-type-' + o.type, { active })} style={trackStyle(o)}>
           {channelKeyIndices(list, row.ch).map(i => diamond(o, list[i], i, 'kf-key--sub', `${row.ch.label} changes · ${timecode(list[i].t)}`))}
         </div>
       )
     }
     return (
-      <div key={ri} className={classNames('kf-track', 'kf-type-' + o.type, { active })}>
+      <div key={ri} className={classNames('kf-track', 'kf-type-' + o.type, { active })} style={trackStyle(o)}>
         {list.length >= 2 && (
           <div className="kf-span" style={{ left: xOf(list[0].t), width: xOf(list[list.length - 1].t) - xOf(list[0].t) }}/>
         )}
@@ -624,6 +725,29 @@ const KeyframeTimeline = connect(
   }
 
   const menuType = menu && menu.type
+  // right-click on a track name: own tabs and track color
+  const trackMenu = id => {
+    const o = sceneObjects[id]
+    if (!o) return null
+    const shown = new Set(rows.filter(r => r.kind === 'obj').map(r => r.o.id))
+    const sel = (selections || []).filter(s => shown.has(s))
+    const ids = sel.includes(id) ? sel : [id]
+    return (
+      <React.Fragment>
+        <div className="kf-menu-item" onClick={() => newTabFromSelection(ids)}>{ids.length > 1 ? `New tab from selection (${ids.length})` : 'New tab from selection'}</div>
+        {ownTab && <div className="kf-menu-item" onClick={() => removeFromOwnTab(ownTab.id, id)}>Remove from this tab</div>}
+        <div className="kf-menu-sep"/>
+        <div className="kf-menu-title">Track color</div>
+        <div className="kf-menu-row kf-menu-swatches">
+          {TRACK_COLORS.map(c => (
+            <button key={c} className={classNames('kf-color', { on: o.trackColor === c })} style={{ background: c }} title={c}
+              onClick={() => setTrackColor(id, c)}/>
+          ))}
+          <button className={classNames({ on: !o.trackColor })} onClick={() => setTrackColor(id, null)}>Default</button>
+        </div>
+      </React.Fragment>
+    )
+  }
   const tabbable = TAB_TYPES.filter(type => !tabState.tabs.includes(type))
 
   return (
@@ -675,13 +799,21 @@ const KeyframeTimeline = connect(
         </div>
       </div>
 
-      {(tabState.tabs.length > 0 || tracks.character.length + tracks.object.length > 0) && (
+      {(tabState.tabs.length > 0 || ownTabs.length > 0 || tracks.character.length + tracks.object.length > 0) && (
         <div className="kf-tabs">
           <button className={classNames('kf-tab', { on: tab === 'main' })} onClick={() => setTab('main')}>Timeline</button>
           {tabState.tabs.map(type => (
             <button key={type} className={classNames('kf-tab', 'kf-type-' + type, { on: tab === type })}
               onClick={() => setTab(type)} onContextMenu={e => onGroupMenu(type, e)}>
               <i className="kf-swatch"/>{PROFILES[type].label} <span>{counts[type]}</span>
+            </button>
+          ))}
+          {ownTabs.map(x => (renamingTab === x.id
+            ? <TabNameField key={x.id} name={x.name} onDone={v => renameOwnTab(x.id, v)}/>
+            : <button key={x.id} className={classNames('kf-tab', 'kf-tab--own', { on: tab === OWN + x.id })}
+              {...tipProps('Own tab', 'Shows only the tracks you put in it. Double-click renames it, right-click for more.', null, null, 'top')}
+              onClick={() => setTab(OWN + x.id)} onDoubleClick={() => setRenamingTab(x.id)} onContextMenu={e => onOwnTabMenu(x.id, e)}>
+              {x.name} <span>{x.ids.filter(id => sceneObjects[id]).length}</span>
             </button>
           ))}
           {tabbable.length > 0 && (
@@ -730,7 +862,12 @@ const KeyframeTimeline = connect(
       {menu && (
         <div className="kf-menu" style={{ left: menu.x, bottom: Math.max(4, (barRef.current ? barRef.current.clientHeight : 200) - menu.y) }}
           onMouseDown={e => e.stopPropagation()}>
-          {menuType === '+' ? tabbable.map(type => (
+          {menuType === 'track' ? trackMenu(menu.id) : menuType === 'own' ? (
+            <React.Fragment>
+              <div className="kf-menu-item" onClick={() => { setMenu(null); setRenamingTab(menu.tabId) }}>Rename tab</div>
+              <div className="kf-menu-item" onClick={() => deleteOwnTab(menu.tabId)}>Delete tab</div>
+            </React.Fragment>
+          ) : menuType === '+' ? tabbable.map(type => (
             <div key={type} className="kf-menu-item" onClick={() => moveToTab(type)}>Move {PROFILES[type].label} to own tab</div>
           )) : menuType === 'camera' ? (
             <div className="kf-menu-item disabled">Cameras stay in the timeline</div>

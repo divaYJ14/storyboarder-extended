@@ -1650,6 +1650,20 @@
 		"Replace with the selected board": "Replace with the selected board",
 		"Storybit": "Storybit",
 		"Insert storybit": "Insert storybit",
-		"Double-click inserts it after the current board. Drag it into the timeline to insert it there, or up and down to reorder. Right-click to rename it or change its boards.": "Double-click inserts it after the current board. Drag it into the timeline to insert it there, or up and down to reorder. Right-click to rename it or change its boards."
+		"Double-click inserts it after the current board. Drag it into the timeline to insert it there, or up and down to reorder. Right-click to rename it or change its boards.": "Double-click inserts it after the current board. Drag it into the timeline to insert it there, or up and down to reorder. Right-click to rename it or change its boards.",
+		"Merge groups": "Merge groups",
+		"Add to group": "Add to group",
+		"Puts the selected groups into one group. Type the shared name right after.": "Puts the selected groups into one group. Type the shared name right after.",
+		"Puts the selected objects into the selected group.": "Puts the selected objects into the selected group.",
+		"New tab from selection": "New tab from selection",
+		"Remove from this tab": "Remove from this tab",
+		"Track color": "Track color",
+		"Rename tab": "Rename tab",
+		"Delete tab": "Delete tab",
+		"Own tab": "Own tab",
+		"Shows only the tracks you put in it. Double-click renames it, right-click for more.": "Shows only the tracks you put in it. Double-click renames it, right-click for more.",
+		"Camera track": "Camera track",
+		"Click makes this the shot camera. Ctrl+click marks several tracks. Right-click for track color and own tabs.": "Click makes this the shot camera. Ctrl+click marks several tracks. Right-click for track color and own tabs.",
+		"Click selects it, K then keys it. Ctrl+click marks several tracks. Right-click for track color and own tabs.": "Click selects it, K then keys it. Ctrl+click marks several tracks. Right-click for track color and own tabs."
 	}
 }
