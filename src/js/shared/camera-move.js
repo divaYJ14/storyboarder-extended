@@ -34,7 +34,7 @@ const MOVES = [
   { group: 'Camera moves', key: 'dolly-zoom-in', label: 'Dolly zoom (push in)', text: 'DOLLY ZOOM – camera pushes in while the lens zooms out. The subject keeps its size, the background shrinks.' },
   { group: 'Camera turns', key: 'pan', label: 'Pan', text: 'PAN – camera pans from the first to the second framing.' },
   { group: 'Camera turns', key: 'tilt', label: 'Tilt', text: 'TILT – camera tilts from the first to the second framing.' },
-  { group: 'Between boards', key: 'pan-next', label: 'Pan to next board', text: 'PAN – continues without a cut into the next board.' }
+  { group: 'Between boards', key: 'pan-next', label: 'Pan into next', text: 'PAN INTO NEXT – continues without a cut into the next board.' }
 ]
 
 const TWO_FRAMES = ['pan', 'tilt', 'pan-next']

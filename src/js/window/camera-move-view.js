@@ -41,7 +41,7 @@ const FAMILIES = [
   ['zoom-in', 'Zoom', [['zoom-in', 'In'], ['zoom-out', 'Out']]],
   ['arc-right', 'Arc', [['arc-left', 'Left'], ['arc-right', 'Right']]],
   ['dolly-zoom-out', 'Dolly zoom', [['dolly-zoom-in', 'Push in'], ['dolly-zoom-out', 'Pull out']]],
-  ['pan-next', 'Into next', [['pan-next']]]
+  ['pan-next', 'Pan into next', [['pan-next']]]
 ]
 const familyOf = type => FAMILIES.find(f => f[2].some(t => t[0] === type))
 
@@ -502,7 +502,7 @@ class CameraMoveView {
     this.panel.querySelectorAll('[data-move]').forEach(a => a.classList.toggle('suggested', a.dataset.move === sug))
     const fam = familyOf(type)
     const sugFam = sug ? familyOf(sug) : null
-    // "Into next" needs a next board in the same scene; greyed out on the last board (unless already set)
+    // "Pan into next" needs a next board in the same scene; greyed out on the last board (unless already set)
     const noNext = !this.opts.getNextBoard() && type !== 'pan-next'
     this.panel.querySelectorAll('[data-tile]').forEach(a => {
       a.classList.toggle('on', !!fam && fam[0] === a.dataset.tile)
@@ -570,7 +570,7 @@ CameraMoveView.iconHtml = key => icon(key)
 CameraMoveView.linkHtml = (board, index, isLast) => {
   if (isLast) return ''
   const on = !!(board.cameraMove && board.cameraMove.type === 'pan-next')
-  const title = on ? 'Connected: the camera pans into the next board without a cut (click to cut)' : 'Cut. Click to connect: camera pans into the next board'
+  const title = on ? 'Pan into next: the camera pans into the next board without a cut (click to cut)' : 'Cut. Click for Pan into next: the camera pans into the next board'
   return `<div class="camera-move-link${on ? ' on' : ''}" data-link="${index}" title="${title}"><svg viewBox="0 0 22 12"><path d="M2 6 L16 6" stroke-width="2.4"${on ? '' : ' stroke-dasharray="3 3"'}/><path d="M14 2 L20 6 L14 10" class="head"/></svg></div>`
 }
 

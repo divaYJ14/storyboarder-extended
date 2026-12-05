@@ -420,7 +420,7 @@ class TrackTimeline {
       const x = k < scene.boards.length ? (scene.boards[k].time || 0) * ppm : total * ppm
       const t = this.transitionAtEdge(scene.boards, k)
       const chain = k > 0 && k < scene.boards.length && Transitions.isChainCut(scene.boards, k - 1)
-      const title = chain ? 'Camera chain without a cut – no transition here' : (t ? Transitions.listLabel(t) + ' – click to change' : 'Cut – click to set a transition')
+      const title = chain ? 'Pan into next – no cut, no transition here' : (t ? Transitions.listLabel(t) + ' – click to change' : 'Cut – click to set a transition')
       ticks += `<div class="tt__dmd${t ? ' on' : ''}${chain ? ' chain' : ''}${this.trEdge === k && this.menuEl ? ' sel' : ''}" data-edge="${k}" style="left:${Math.round(x)}px" title="${esc(title)}"></div>`
     }
     this.rows.ruler.innerHTML = ticks
@@ -466,8 +466,8 @@ class TrackTimeline {
       if (mv.type === 'pan-next') {
         const { end } = this.chainFrom(i)
         const text = end === i
-          ? `Pan · no cut ${boards[i].shot}`
-          : `Pan · no cut ${boards[i].shot} → ${boards[end].shot}`
+          ? `Pan into next ${boards[i].shot}`
+          : `Pan into next ${boards[i].shot} → ${boards[end].shot}`
         cam += this.clip('cam', boards[i].time, boards[end].time + this.durationOf(boards[end]), text, i, 'tt__clip--chain')
         i = end // the chain is consumed
         continue
@@ -933,7 +933,7 @@ class TrackTimeline {
       if (m.group !== last) { groups.push([]); last = m.group }
       groups[groups.length - 1].push(m)
     }
-    // "Pan to next board" needs a next board in the scene: greyed out on the last board
+    // "Pan into next" needs a next board in the scene: greyed out on the last board
     const noNext = index >= boards.length - 1 && active !== 'pan-next'
     const item = (key, label, title) => {
       const dis = key === 'pan-next' && noNext

@@ -8960,7 +8960,7 @@ const renderTransitionRow = () => {
   const cur = chain ? null : Transitions.outAt(boards, currentBoard)
   const keys = last ? ['cut', 'fadeOut'] : ['cut', 'dissolve', 'fadeBlack', 'fadeWhite', 'wipe', 'smash', 'match']
   typeSel.innerHTML = chain
-    ? '<option value="cut">– pan, no cut</option>'
+    ? '<option value="cut">– pan into next</option>'
     : keys.map(k => `<option value="${k}">${Transitions.typeInfo(k).label}${k === 'wipe' && cur && cur.type === 'wipe' ? ' ' + cur.dir : ''}</option>`).join('')
   typeSel.value = cur ? cur.type : 'cut'
   typeSel.disabled = chain || selections.size > 1
