@@ -60,11 +60,32 @@ const getIsSceneDirty = state => getHash(state) !== state.meta.lastSavedHash
 
 // return only the stuff we want to save to JSON
 const getSerializedState = state => {
-  return {
+  const data = {
     world: getWorld(state),
     sceneObjects: R.map(serializeSceneObject, getSceneObjects(state)),
     activeCamera: getActiveCamera(state)
   }
+  // Camera inspector chips (size/angle/framing/"on") are saved with the scene, so they come back
+  // after reopening or switching boards. Left out when nothing is chosen: old scenes keep their data/hash.
+  const cameraShots = serializeCameraShots(state.cameraShots, data.sceneObjects)
+  if (cameraShots) data.cameraShots = cameraShots
+  return data
+}
+
+// Only the choice itself, no `stamp` (a stamp makes SceneManagerR3fLarge move the camera again)
+const CAMERA_SHOT_FIELDS = ['size', 'angle', 'framing', 'character']
+const serializeCameraShots = (cameraShots, sceneObjects) => {
+  let out = null
+  Object.keys(cameraShots || {}).forEach(id => {
+    const shot = cameraShots[id]
+    if (!shot || !sceneObjects[id] || sceneObjects[id].type !== 'camera') return
+    const entry = {}
+    CAMERA_SHOT_FIELDS.forEach(k => { if (shot[k] != null) entry[k] = shot[k] })
+    if (!entry.size && !entry.angle && !entry.framing) return
+    out = out || {}
+    out[id] = { cameraId: id, ...entry }
+  })
+  return out
 }
 
 //
@@ -853,8 +874,12 @@ const initialState = {
 }
 
 const cameraShotsReducer = (state = {}, action) => {
-  // another scene/board loaded: the selected chips (intent) no longer belong to the new cameras
-  if (action.type === 'LOAD_SCENE') return Object.keys(state).length ? {} : state
+  // another scene/board loaded: take the chips saved with that scene (none saved = empty)
+  if (action.type === 'LOAD_SCENE' || (action.type === 'UPDATE_SCENE_FROM_XR' && action.payload && action.payload.cameraShots)) {
+    const saved = action.payload && action.payload.cameraShots
+    if (saved && typeof saved === 'object' && Object.keys(saved).length) return JSON.parse(JSON.stringify(saved))
+    return Object.keys(state).length ? {} : state
+  }
   return produce(state, draft => {
     switch (action.type) {
       case 'SET_CAMERA_SHOT':

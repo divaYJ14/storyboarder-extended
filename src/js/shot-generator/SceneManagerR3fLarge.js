@@ -284,7 +284,8 @@ const SceneManagerR3fLarge = connect(
       let keys = Object.keys(cameraShots)
       for(let i = 0; i < keys.length; i++ ) {
         let shot = cameraShots[keys[i]]
-        if((!shot.size && !shot.angle && !shot.framing) || camera.userData.id !== shot.cameraId ) continue
+        // no stamp = chips restored with a loaded scene: the camera is already where it was saved
+        if((!shot.size && !shot.angle && !shot.framing) || !shot.stamp || camera.userData.id !== shot.cameraId ) continue
         let result = computeShotForCamera({ scene, camera, shot, selections: selectedCharacters.current })
         if (!result) continue
         shotBridge.applied[shot.cameraId] = result.pose
