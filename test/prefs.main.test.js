@@ -25,6 +25,14 @@ describe('prefs (main)', () => {
 
       assert.equal(prefsModule.versionCanBeMigrated('1.1.0', '1.0.1'), false)
     })
+    it('treats a missing or unreadable version as old (no crash)', () => {
+      assert.equal(prefsModule.versionCanBeMigrated(undefined, '3.0.0'), true)
+      assert.equal(prefsModule.versionCanBeMigrated(null, '3.0.0'), true)
+      assert.equal(prefsModule.versionCanBeMigrated(3, '3.0.0'), true)
+      assert.equal(prefsModule.versionCanBeMigrated('', '3.0.0'), true)
+      assert.equal(prefsModule.versionCanBeMigrated('x.y', '3.0.0'), true)
+      assert.equal(prefsModule.versionCanBeMigrated('3.0.0', undefined), false)
+    })
   })
   describe('init', () => {
     const pathToPrefsFile = path.join(app.getPath('userData'), 'pref.json')

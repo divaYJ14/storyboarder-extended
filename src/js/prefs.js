@@ -196,10 +196,23 @@ const compareVersions = (v1, v2) => {
   return 0
 }
 
-// naive check, assumes lengths are equal and format is simply `major.minor.patch`
+// `major.minor.patch` → [major, minor, patch]; null when missing or not a version string
+// (Storyboarder Extended: a pref.json without "version" crashed the main process here)
+const parseVersion = v => {
+  if (typeof v !== 'string' || !v.trim()) return null
+  const parts = v.trim().split('.').map(n => parseInt(n, 10))
+  if (parts.some(n => !Number.isFinite(n))) return null
+  while (parts.length < 3) parts.push(0)
+  return parts
+}
+
+// naive check, format is simply `major.minor.patch`.
+// A missing or unreadable `from` counts as an old/unknown version → migrate (fills in the defaults).
 const versionCanBeMigrated = (from, to) => {
-  let v1 = from.split('.').map(n => parseInt(n, 10))
-  let v2 = to.split('.').map(n => parseInt(n, 10))
+  let v2 = parseVersion(to)
+  if (!v2) return false
+  let v1 = parseVersion(from)
+  if (!v1) return true
   return compareVersions(v1, v2) === -1
 }
 
