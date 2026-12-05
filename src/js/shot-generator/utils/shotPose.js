@@ -26,6 +26,35 @@ const sideOf = (axis, origin, point) => {
 
 const headPoint = character => getHeadPosition(character)
 
+// Visible room (World › Room): the computed camera stays inside it. A wide shot with a long lens
+// would otherwise put the camera far outside the walls (85 mm WS: about 35 m) and show the room
+// from outside. The camera moves towards the target along its line of sight, so framing direction and
+// angle stay; the subject just fills more of the frame. Without a visible room nothing changes.
+const ROOM_MARGIN = 0.3
+const findVisibleRoom = scene => {
+  let room = null
+  scene.traverse(o => { if (!room && o.isMesh && o.userData && o.userData.type === 'room') room = o })
+  return room && room.visible ? room : null
+}
+const keepInRoom = (scene, position, target) => {
+  const room = scene && findVisibleRoom(scene)
+  if (!room) return position
+  const box = new THREE.Box3().setFromObject(room)
+  if (box.isEmpty()) return position
+  box.min.x += ROOM_MARGIN; box.max.x -= ROOM_MARGIN
+  box.min.z += ROOM_MARGIN; box.max.z -= ROOM_MARGIN
+  box.max.y -= ROOM_MARGIN
+  if (box.min.x > box.max.x || box.min.z > box.max.z || box.containsPoint(position) || !box.containsPoint(target)) return position
+  // largest t in [0, 1] with target + t * (position - target) inside the box
+  const d = position.clone().sub(target)
+  let t = 1
+  for (const k of ['x', 'y', 'z']) {
+    if (d[k] > 1e-9) t = Math.min(t, (box.max[k] - target[k]) / d[k])
+    else if (d[k] < -1e-9) t = Math.min(t, (box.min[k] - target[k]) / d[k])
+  }
+  return target.clone().addScaledVector(d, Math.max(0, t))
+}
+
 const nearestOther = (characters, subject) => {
   const others = characters.filter(c => c.userData.id !== subject.userData.id)
   if (!others.length) return null
@@ -42,7 +71,7 @@ const orbit = (center, horizontal, dist, angle) => {
   return p
 }
 
-const twoShot = ({ camera, subject, other, size, angle, fov, aspect }) => {
+const twoShot = ({ scene, camera, subject, other, size, angle, fov, aspect }) => {
   if (!TWO_SHOT_SIZES.includes(size)) size = ShotSizes.MEDIUM
   const boxA = getShotBox(subject, size)
   const boxB = getShotBox(other, size)
@@ -66,11 +95,11 @@ const twoShot = ({ camera, subject, other, size, angle, fov, aspect }) => {
   const dist = Math.max((height * 1.12) / 2 / t, (width * 1.12) / 2 / (t * aspect)) + 0.35
 
   const center = box.getCenter(new THREE.Vector3())
-  const position = orbit(center, toCamera, dist, angle)
+  const position = keepInRoom(scene, orbit(center, toCamera, dist, angle), center)
   return { pose: poseFromLookAt(position, center), subject, other }
 }
 
-const ots = ({ camera, subject, foreground, angle, fov }) => {
+const ots = ({ scene, camera, subject, foreground, angle, fov }) => {
   const pS = headPoint(subject)
   const axisProbe = new THREE.Vector3(subject.position.x - foreground.position.x, 0, subject.position.z - foreground.position.z)
   if (axisProbe.length() < 0.05) return null
@@ -85,7 +114,7 @@ const ots = ({ camera, subject, foreground, angle, fov }) => {
   const a = new THREE.Vector3(pS.x - pF.x, 0, pS.z - pF.z).normalize()
   const n = new THREE.Vector3(-a.z, 0, a.x)
   const base = pF.clone().addScaledVector(n, s * 0.35)
-  const position = orbit(base, a.clone().negate(), dist, angle)
+  const position = keepInRoom(scene, orbit(base, a.clone().negate(), dist, angle), pS)
   return { pose: poseFromLookAt(position, pS), subject, other: foreground }
 }
 
@@ -120,11 +149,11 @@ export const computeShotForCamera = ({ scene, camera, shot, selections = [] }) =
 
     if (framing === 'ots' || framing === 'two' || framing === 'pov') {
       if (!other) return null
-      const args = { camera, subject, other, foreground: other, size: shot.size, angle: shot.angle, fov, aspect }
+      const args = { scene, camera, subject, other, foreground: other, size: shot.size, angle: shot.angle, fov, aspect }
       return framing === 'ots' ? ots(args) : framing === 'two' ? twoShot(args) : pov(args)
     }
     const { position, target } = computeShot({ camera, characters, selected: subject, shotAngle: shot.angle, shotSize: shot.size })
-    return { pose: poseFromLookAt(position, target), subject, other: null }
+    return { pose: poseFromLookAt(keepInRoom(scene, position, target), target), subject, other: null }
   } catch (e) {
     console.warn('computeShotForCamera', e)
     return null
@@ -132,4 +161,4 @@ export const computeShotForCamera = ({ scene, camera, shot, selections = [] }) =
 }
 
 export const poseEquals = (a, b, eps = 1e-6) =>
-  !!a && !!b && ['x', 'y', 'z', 'rotation', 'tilt', 'roll'].every(k => Math.abs(a[k] - b[k]) < eps)
+  !!a && !!b && ['x', 'y', 'z', 'rotation', 'tilt', 'roll'].every(k => Math.abs((a[k] || 0) - (b[k] || 0)) < eps)
