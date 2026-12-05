@@ -246,12 +246,15 @@ const sceneStateContextsEqual = (a, b) =>
   a.type === 'scene' && b.type === 'scene' &&
   a.sceneId === b.sceneId
 
-const addSceneData = (isBefore, state) => {
+// passThrough: an in-between state that shows nothing of its own (e.g. a new drawing layer right
+// before the first stroke on it) – undo/redo step over it, so one Ctrl+Z is one visible step
+const addSceneData = (isBefore, state, { passThrough = false } = {}) => {
   const newState = {
     type: 'scene',
     sceneId: state.sceneId,
     sceneData: state.boardData
   }
+  if (passThrough) newState.passThrough = true
 
   // are we being asked to take a before snapshot?
   if (isBefore) {
@@ -274,6 +277,10 @@ const cloneState = state =>
 
 const undo = () => {
   undoList.undo()
+  // step over in-between states; the earlier state applied last already covers them
+  while (undoList.state.present && undoList.state.present.passThrough && undoList.state.past.length) {
+    undoList.undo()
+  }
   if (undoList.state.present) {
     module.exports.emit('undo', cloneState(undoList.state.present))
   }
@@ -281,6 +288,11 @@ const undo = () => {
 
 const redo = () => {
   undoList.redo()
+  // in-between states are applied too (e.g. the new layer entry), then the next state
+  while (undoList.state.present && undoList.state.present.passThrough && undoList.state.future.length) {
+    module.exports.emit('redo', cloneState(undoList.state.present))
+    undoList.redo()
+  }
   if (undoList.state.present) {
     module.exports.emit('redo', cloneState(undoList.state.present))
   }

@@ -2262,7 +2262,7 @@ const loadBoardUI = async () => {
       let startHere = trackTimeline ? trackTimeline.takeStartHere(currentBoard) : null
       let active = activeDrawLayerOf(board)
       if (startHere == null && active) return
-      createDrawLayer(currentBoard, startHere)
+      createDrawLayer(currentBoard, startHere, { beforeStroke: true })
     } catch (err) {
       log.error('drawing layer', err)
     }
@@ -7760,7 +7760,9 @@ const syncDrawLayerTarget = () => {
   storyboarderSketchPane.setDrawLayerTarget(dl ? dl.layer : null)
 }
 
-const createDrawLayer = (index, startMs = null) => {
+// beforeStroke: the stroke that follows stores its own undo states; the "layer added" state is only
+// an in-between step then (otherwise one Ctrl+Z after the first stroke changes nothing visible)
+const createDrawLayer = (index, startMs = null, { beforeStroke = false } = {}) => {
   let board = boardData.boards[index]
   let name = DrawLayers.freeLayerName(board)
   if (!name) {
@@ -7771,7 +7773,7 @@ const createDrawLayer = (index, startMs = null) => {
   if (startMs != null && startMs > 0) entry.start = Math.round(startMs)
   storeUndoStateForScene(true)
   board.drawLayers = [...DrawLayers.drawLayersOf(board), entry]
-  storeUndoStateForScene(false)
+  storeUndoStateForScene(false, { passThrough: beforeStroke })
   activeDrawLayer = { uid: board.uid, layer: name }
   if (index === currentBoard) syncDrawLayerTarget()
   markBoardFileDirty()
@@ -7815,11 +7817,11 @@ const updateDrawLayers = board => {
   drawLayerVisSig = sig.join(',')
 }
 
-const storeUndoStateForScene = (isBefore) => {
+const storeUndoStateForScene = (isBefore, opts) => {
   let scene = getSceneObjectByIndex(currentScene)
   // sceneId is allowed to be null (for a single storyboard with no script)
   let sceneId = scene && scene.scene_id
-  undoStack.addSceneData(isBefore, { sceneId: sceneId, boardData: util.stringifyClone(boardData) })
+  undoStack.addSceneData(isBefore, { sceneId: sceneId, boardData: util.stringifyClone(boardData) }, opts)
 }
 const applyUndoStateForScene = async (state) => {
   await saveImageFile() // needed for redo
