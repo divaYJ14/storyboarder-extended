@@ -4201,6 +4201,20 @@ let goNextBoard = async (direction, shouldPreserveSelections = false) => {
   }
 }
 
+// Board change here -> the open Shot Generator loads that board too. Debounced (arrow key held,
+// scrubbing), not during playback, and paused while "Insert as new board" creates the board.
+let sgFollowTimer = null
+let sgFollowPaused = 0
+const followInShotGenerator = board => {
+  clearTimeout(sgFollowTimer)
+  if (!board || playbackMode || sgFollowPaused) return
+  const uid = board.uid
+  sgFollowTimer = setTimeout(() => {
+    if (playbackMode || sgFollowPaused) return
+    ipcRenderer.send('shot-generator:follow-board', uid)
+  }, 250)
+}
+
 let gotoBoard = (boardNumber, shouldPreserveSelections = false) => {
   if(isRecording && isRecordingStarted) {
     // make sure we capture the last frame
@@ -4295,6 +4309,8 @@ let gotoBoard = (boardNumber, shouldPreserveSelections = false) => {
 
     renderShotGeneratorPanel()
 
+    // an open Shot Generator shows the same board (it keeps its own board while its scene is unsaved)
+    followInShotGenerator(board)
 
     // guides && guides.setPerspectiveParams({
     //   cameraParams: board.sts && board.sts.camera,
@@ -6032,6 +6048,8 @@ const stopPlaying = () => {
 
   if (transport) transport.setState({ playbackMode })
   ipcRenderer.send('resumeSleep')
+  // playback ended on another board: the open Shot Generator catches up now
+  if (boardData && boardData.boards[currentBoard]) followInShotGenerator(boardData.boards[currentBoard])
 }
 
 const playSpeech = () => {
@@ -9065,18 +9083,25 @@ ipcRenderer.on('saveShot', async (event, { uid, data, images }) => {
 })
 ipcRenderer.on('insertShot', async (event, { data, images, currentBoard }) => {
   let position = boardData.boards.map(board => board.uid).indexOf(currentBoard.uid);
-  let index = await newBoard(position + 1)
-  await gotoBoard(index)
+  // the Shot Generator gets the new board via 'update' below, it must not load the still empty one
+  sgFollowPaused++
+  let index, uid
+  try {
+    index = await newBoard(position + 1)
+    await gotoBoard(index)
 
-  let uid = boardData.boards[index].uid
-  // camera move: the new board gets the shot length the move was rendered for
-  if (images.cameraMove && images.cameraMove.duration > 0) {
-    boardData.boards[index].duration = images.cameraMove.duration
+    uid = boardData.boards[index].uid
+    // camera move: the new board gets the shot length the move was rendered for
+    if (images.cameraMove && images.cameraMove.duration > 0) {
+      boardData.boards[index].duration = images.cameraMove.duration
+    }
+
+    storeUndoStateForScene(true)
+    await saveToBoardFromShotGenerator({ uid, data, images })
+    storeUndoStateForScene()
+  } finally {
+    sgFollowPaused--
   }
-
-  storeUndoStateForScene(true)
-  await saveToBoardFromShotGenerator({ uid, data, images })
-  storeUndoStateForScene()
 
   ipcRenderer.send('shot-generator:update', {
     board: boardForShotGenerator(boardData.boards[index])

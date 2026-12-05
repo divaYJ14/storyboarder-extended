@@ -2250,6 +2250,13 @@ ipcMain.on('shot-generator:update', (event, { board }) => {
     win.webContents.send('update', { board })
   }
 })
+// main window went to another board -> an open (visible) Shot Generator follows
+ipcMain.on('shot-generator:follow-board', (event, uid) => {
+  let win = shotGeneratorWindow.getWindow()
+  if (win && !win.isDestroyed() && win.isVisible()) {
+    win.webContents.send('shot-generator:follow-board', uid)
+  }
+})
 ipcMain.on('shot-generator:loadBoardByUid', (event, uid) => {
   let win = shotGeneratorWindow.getWindow()
   if (win) {

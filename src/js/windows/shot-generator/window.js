@@ -319,6 +319,23 @@ ipcRenderer.on('shot-generator:render-moves', async (event, { requestId, uids, w
   }
 })
 
+// The main window went to another board: load it here too, like a click in the shot strip.
+// Unsaved changes win: then this window keeps its board (the strip still offers the switch with a question).
+let followSeq = 0
+ipcRenderer.on('shot-generator:follow-board', async (event, uid) => {
+  const seq = ++followSeq
+  const state = store.getState()
+  if (renderingMoves || !uid || (state.board && state.board.uid === uid)) return
+  if (getIsSceneDirty(state)) return
+  const board = await service.getBoard(uid)
+  // a newer request came in meanwhile, or the scene changed while waiting
+  if (seq !== followSeq || !board || board.uid !== uid || getIsSceneDirty(store.getState())) return
+  cleanUpCache()
+  await preloadData()
+  if (seq !== followSeq) return
+  await loadBoard(board)
+})
+
 // Ctrl+Z / Ctrl+Shift+Z arrive as menu accelerators, also while a text field has the focus:
 // there they are the field's own text undo, everywhere else (viewport, timeline, panels) scene undo
 const isTextField = el => !!el && (el.isContentEditable ||
