@@ -8,6 +8,7 @@ const log = require('../shared/storyboarder-electron-log')
 
 const cameraMoveSheet = require('../shared/camera-move-sheet')
 const { boardDuration } = require('../models/board')
+const Transitions = require('../shared/transitions')
 
 // Camera moves in the storyboard PDF: [key, label]; mini pictures in CSS (.ex__mv--b1 ...)
 const MOVE_STYLES = [['b1', 'Whole row'], ['b2', 'Large + small'], ['b3', 'With end frame'], ['start', 'Start only']]
@@ -52,9 +53,27 @@ const VIDEO_FPS = [['default', 'Project'], ['24', '24'], ['25', '25'], ['30', '3
 const GIF_WIDTHS = [['480', '480'], ['640', '640'], ['888', '888'], ['1280', '1280'], ['1920', '1920']]
 const GIF_FPS = [['8', '8'], ['12', '12'], ['15', '15'], ['24', '24']]
 
-const GIF_BYTES_PER_PX = 0.1 // measured 0.012 (simple 3D move) to 0.45 (drawn boards), strongly content dependent
-const MP4_STILL_BYTES_PER_PX_S = 0.004
+// size estimate, calibrated 05.12.2026 with real exports (video-demo scene 1: 7 boards, 18.5 s, fade in,
+// dissolve, 2 boards with audio): mp4 1600x900 1.14 MB, 720p 1.20 MB, 1080p 2.13 MB,
+// GIF 888 px (25 frames) 2.96 MB, GIF 480 px 1.12 MB.
+// Bytes grow slower than the pixel count (smaller pictures are denser): constants are per pixel at
+// the reference size, other sizes scale with (px / ref) ^ 0.8.
+const SIZE_EXP = 0.8
+const scaledPx = (px, ref) => ref * Math.pow(px / ref, SIZE_EXP)
+// Every GIF frame is a full picture (256 colors, LZW): ~0.27 byte per pixel at 888 px for 3D/drawn boards.
+const GIF_REF_PX = 888 * 499
+const GIF_BYTES_PER_PX = 0.27
+const MP4_REF_PX = 1600 * 900
+// MP4 (x264 stillimage): every cut starts a new keyframe, so each still board costs about one
+// compressed picture; the frames that repeat it are almost free (~0.09 byte per pixel per board).
+const MP4_BOARD_BYTES_PER_PX = 0.09
+// blend frames of transitions (fades / dissolves) change every frame
+const MP4_BLEND_BYTES_PER_PX = 0.0025
 const MP4_MOVE_BYTES_PER_PX = 0.012
+// chosen size: crf 18 instead of 23
+const MP4_CRF18_FACTOR = 1.45
+// AAC as ffmpeg writes it by default (~44 kbit/s), only when a board has sound
+const MP4_AUDIO_BYTES_PER_S = 5.5e3
 
 const even = n => Math.max(2, 2 * Math.round(n / 2))
 const fitBox = ([bw, bh], ar) => {
@@ -204,15 +223,22 @@ const ExportPage = {
       durationMs += d
       if (cameraMoveSheet.hasCameraMove(b)) moveMs += d
     }
-    // rough size estimate (calibrated with test exports, see PROJEKT-STATUS "Exporteinstellungen")
+    // rough size estimate (constants above, calibrated with real exports)
     const px = size[0] * size[1]
+    let blendMs = 0
+    try {
+      for (const w of Transitions.windows(boards, b => boardDuration(sc, b))) blendMs += w.to - w.from
+    } catch (e) { blendMs = 0 }
+    const blendFrames = Math.round(blendMs / 1000 * fps)
+    const moveFrames = Math.round(moveMs / 1000 * fps)
+    const stills = boards.length - moves.length
     let sizeBytes
     if (isGif) {
-      const frames = (boards.length - moves.length) + Math.round(moveMs / 1000 * fps)
-      sizeBytes = frames * px * GIF_BYTES_PER_PX
+      sizeBytes = (stills + moveFrames + blendFrames) * scaledPx(px, GIF_REF_PX) * GIF_BYTES_PER_PX
     } else {
-      // stills cost almost nothing per frame, moves cost like real footage
-      sizeBytes = ((durationMs - moveMs) / 1000) * px * MP4_STILL_BYTES_PER_PX_S + (moveMs / 1000) * px * fps * MP4_MOVE_BYTES_PER_PX + 100e3
+      const video = (stills * MP4_BOARD_BYTES_PER_PX + blendFrames * MP4_BLEND_BYTES_PER_PX + moveFrames * MP4_MOVE_BYTES_PER_PX) * scaledPx(px, MP4_REF_PX)
+      const audio = boards.some(b => b.audio && b.audio.filename) ? (durationMs / 1000) * MP4_AUDIO_BYTES_PER_S : 0
+      sizeBytes = video * (opts.size ? MP4_CRF18_FACTOR : 1) + audio + 20e3
     }
     return { size, fps, opts, moves, renders, durationMs, sizeBytes, isGif }
   },
