@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <link rel="stylesheet" href="./css/tokens.css">
     <link rel="stylesheet" href="./css/tip.css">
+    <link rel="stylesheet" href="./css/tutorial.css">
     <link rel="stylesheet" href="./css/fonts.css">
     <link rel="stylesheet" href="./css/mainwindow.css">
     <link rel="stylesheet" href="./css/storyboarder-sketch-pane.css">
@@ -673,6 +674,7 @@
       window.onerror = (message, source, lineno, colno, error) => require('electron').ipcRenderer.send('errorInWindow', message, source, lineno, colno, error)
       require('./js/window/app-titlebar').mount({ kind: 'main' })
       require('./js/window/main-window')
+      require('./js/tutorial').init({ window: 'main' })
     }
   </script>
   </body>

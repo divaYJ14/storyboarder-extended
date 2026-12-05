@@ -1,0 +1,100 @@
+/* Tutorial (js/tutorial): spotlight (overview), purple frame (detail), speech bubble, chapter list.
+   Bubble look = .sg-tip (tip.css), but interactive. */
+.tut { position: fixed; inset: 0; z-index: 9500; pointer-events: none; font-family: var(--font); }
+.tut__block { position: absolute; inset: 0; pointer-events: auto; cursor: default; }
+.tut__hole {
+  position: absolute; border-radius: var(--r, 3px); pointer-events: none;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.18), 0 0 0 9999px rgba(0,0,0,.62);
+  transition: left .18s ease, top .18s ease, width .18s ease, height .18s ease;
+}
+.tut__frame {
+  position: absolute; border: 2px solid var(--accent, #7c6aef); border-radius: var(--r, 3px); pointer-events: none;
+  box-shadow: 0 0 0 3px rgba(124,106,239,.22), 0 0 14px rgba(124,106,239,.35);
+  box-sizing: border-box;
+}
+
+.tut-bubble {
+  position: fixed; width: 320px; box-sizing: border-box; pointer-events: auto;
+  padding: 9px 12px 9px; background: #3d3d3d; border: 1px solid var(--line); border-radius: var(--r, 3px);
+  box-shadow: 0 6px 18px rgba(0,0,0,.5); color: var(--text); font: 12px/1.4 var(--font);
+}
+.tut-bubble::before {
+  content: ''; position: absolute; width: 10px; height: 10px; background: #3d3d3d; display: none;
+  border: 1px solid var(--line); transform: rotate(45deg); box-sizing: border-box;
+}
+.tut-bubble--right::before { display: block; left: -6px; top: var(--ay, 12px); border-top: 0; border-right: 0; }
+.tut-bubble--left::before { display: block; right: -6px; top: var(--ay, 12px); border-bottom: 0; border-left: 0; }
+.tut-bubble--bottom::before { display: block; top: -6px; left: var(--ax, 12px); border-right: 0; border-bottom: 0; }
+.tut-bubble--top::before { display: block; bottom: -6px; left: var(--ax, 12px); border-left: 0; border-top: 0; }
+
+.tut-bubble__head { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-3); }
+.tut-bubble__chapter { color: var(--accent-text); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.tut-bubble__count { margin-left: auto; font-variant-numeric: tabular-nums; }
+.tut-bubble__x {
+  width: 18px; height: 18px; padding: 0; border: 0; border-radius: 2px; background: transparent;
+  color: var(--text-2); font: 15px/18px var(--font); cursor: pointer;
+}
+.tut-bubble__x:hover { background: var(--bg-3); color: var(--text); }
+.tut-bubble__bar { display: flex; gap: 3px; margin: 6px 0 8px; }
+.tut-bubble__bar i { flex: 1; height: 2px; border-radius: 1px; background: var(--bg-3); }
+.tut-bubble__bar i.on { background: var(--accent); }
+.tut-bubble__title { font-size: 13px; font-weight: 700; line-height: 17px; }
+.tut-bubble__text { margin-top: 4px; color: var(--text-2); }
+.tut-bubble__foot { display: flex; align-items: center; gap: 6px; margin-top: 10px; }
+.tut-bubble__off { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line-2); font-size: 10.5px; color: var(--text-3); }
+.tut-sp { flex: 1; }
+
+.tut-btn {
+  height: 22px; padding: 0 9px; border: 1px solid var(--line); border-radius: var(--r, 3px);
+  background: var(--bg-2); color: var(--text); font: 11.5px var(--font); cursor: pointer; white-space: nowrap;
+}
+.tut-btn:hover { background: var(--bg-3); }
+.tut-btn--primary { background: var(--accent-fill); border-color: var(--accent-fill); color: #fff; }
+.tut-btn--primary:hover { background: var(--accent-fill-hover); }
+.tut-btn--ghost { background: transparent; border-color: transparent; color: var(--text-2); }
+.tut-btn--ghost:hover { background: var(--bg-3); color: var(--text); }
+.tut-btn:focus-visible, .tut-link:focus-visible, .tut-toggle:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+.tut-link {
+  padding: 0; border: 0; background: transparent; color: var(--text-3); font: 11px var(--font);
+  cursor: pointer; text-decoration: underline; text-underline-offset: 2px;
+}
+.tut-link:hover { color: var(--text); }
+
+.tut-toggle {
+  width: 26px; height: 14px; border-radius: 7px; background: var(--bg-3);
+  position: relative; flex: none; cursor: pointer; border: 0; padding: 0;
+}
+.tut-toggle::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px;
+  border-radius: 50%; background: var(--text-2);
+}
+.tut-toggle.on { background: var(--accent); }
+.tut-toggle.on::after { left: 14px; background: #fff; }
+
+/* chapter list (Help › Tutorials…) */
+.tut-list-wrap {
+  position: fixed; inset: 0; z-index: 9600; background: rgba(0,0,0,.35);
+  display: flex; align-items: center; justify-content: center; font-family: var(--font);
+}
+.tut-list {
+  width: 520px; max-height: calc(100vh - 80px); overflow: auto; box-sizing: border-box;
+  background: var(--bg-1); border: 1px solid var(--line); border-radius: var(--r, 3px);
+  box-shadow: 0 10px 30px rgba(0,0,0,.55); color: var(--text); font-size: 12px; padding: 0 0 4px;
+}
+.tut-list__head { display: flex; align-items: center; padding: 10px 12px 8px 16px; border-bottom: 1px solid var(--line); }
+.tut-list__title { font-size: 13px; font-weight: 700; }
+.tut-list__master { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line-2); }
+.tut-list__master > div { flex: 1; }
+.tut-list__group { padding: 12px 16px 4px; font-size: 10.5px; font-weight: 700; color: var(--text-3); text-transform: uppercase; letter-spacing: .05em; }
+.tut-list__row { display: flex; align-items: center; gap: 10px; padding: 7px 16px; }
+.tut-list__row:hover { background: rgba(255,255,255,.03); }
+.tut-list__row.dim .tut-list__info, .tut-list__row.dim .tut-list__status { opacity: .45; }
+.tut-list__info { flex: 1; min-width: 0; }
+.tut-list__name { font-weight: 700; display: flex; align-items: baseline; gap: 8px; }
+.tut-list__where { font-weight: 400; font-size: 10.5px; color: var(--text-3); }
+.tut-list__desc { color: var(--text-3); margin-top: 1px; }
+.tut-list__status { width: 74px; text-align: right; font-size: 11px; color: var(--text-3); white-space: nowrap; }
+.tut-st--done { color: var(--ok); }
+.tut-st--started { color: var(--text-2); }
+.tut-list__foot { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 10px 12px 6px 10px; border-top: 1px solid var(--line); }
+.tut-list__hint { font-size: 11px; color: var(--text-3); }
