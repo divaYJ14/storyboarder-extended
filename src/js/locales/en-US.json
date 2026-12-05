@@ -1645,6 +1645,11 @@
     "To end": "To end",
     "Walk through this scene …": "Walk through this scene …",
     "Z is the height above the ground. Drop puts the figure on the floor or on the object below it.": "Z is the height above the ground. Drop puts the figure on the floor or on the object below it.",
-    "Zoom to show all objects. Wheel zooms at the pointer, right or middle drag pans.": "Zoom to show all objects. Wheel zooms at the pointer, right or middle drag pans."
+    "Zoom to show all objects. Wheel zooms at the pointer, right or middle drag pans.": "Zoom to show all objects. Wheel zooms at the pointer, right or middle drag pans.",
+    "Insert after current board": "Insert after current board",
+    "Replace with the selected board": "Replace with the selected board",
+    "Storybit": "Storybit",
+    "Insert storybit": "Insert storybit",
+    "Double-click inserts it after the current board. Drag it into the timeline to insert it there, or up and down to reorder. Right-click to rename it or change its boards.": "Double-click inserts it after the current board. Drag it into the timeline to insert it there, or up and down to reorder. Right-click to rename it or change its boards."
   }
 }

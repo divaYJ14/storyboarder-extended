@@ -2,7 +2,9 @@
 // Board pool | Script | Storybits | Effects.
 // - Script: the existing scenes/script list (moved unchanged into its pane).
 // - Board pool: the boards of the scene as a list, click = go to the board.
-// - Storybits: the app library (shared/building-blocks), double-click or "Insert" = insert after the current board.
+// - Storybits: the app library (shared/building-blocks), double-click or "Insert" = insert after the current board;
+//   drag into the timeline = insert at that position, drag up/down in the list = reorder,
+//   right-click = rename, kind, replace with the selected boards (05.12.2026, each one undo step).
 // - Effects: transition tiles, dragged onto a cut in the timeline (TrackTimeline.dropEdgeAt/showDropTarget).
 //   The data written is the same as with the transition menu at the cut (board.transitionOut / transitionIn).
 const Transitions = require('../shared/transitions')
@@ -36,7 +38,8 @@ const DIR_ARROWS = { left: arrowSvg(0), right: arrowSvg(180), up: arrowSvg(90), 
 class LeftPanel {
   constructor (opts) {
     // opts: colEl, getBoards, getCurrent, gotoBoard, thumbSrc(board), boardDuration(board),
-    //       listBlocks(), blockThumb(block), insertBlock(id), getTimeline(), setTransition(edge, value),
+    //       listBlocks(), blockThumb(block), insertBlock(id, insertAt?), blockMenu(id) -> menu items,
+    //       reorderBlocks(ids), getTimeline(), setTransition(edge, value),
     //       onTabChange(tab)
     this.opts = opts
     this.col = opts.colEl
@@ -97,6 +100,15 @@ class LeftPanel {
       const btn = e.target.closest('[data-insert]')
       if (btn) { e.preventDefault(); this.opts.insertBlock(btn.dataset.insert) }
     })
+    bits.addEventListener('contextmenu', e => {
+      const row = e.target.closest('.lp-bit[data-id]')
+      const t = this.opts.getTimeline()
+      if (!row || !t || !this.opts.blockMenu) return
+      e.preventDefault()
+      const items = this.opts.blockMenu(row.dataset.id)
+      if (items && items.length) t.openMenu(items, { x: e.clientX, y: e.clientY })
+    })
+    bits.addEventListener('pointerdown', e => this.onBitDown(e))
 
     this.renderFx()
     fx.addEventListener('click', e => {
@@ -172,7 +184,7 @@ class LeftPanel {
       '<div class="lp-bits">' + blocks.map(b => {
         const thumb = this.opts.blockThumb(b)
         const n = (b.boards || []).length
-        return `<div class="lp-bit" data-id="${esc(b.id)}" title="Double-click to insert after the current board">` +
+        return `<div class="lp-bit" data-id="${esc(b.id)}" data-tip="Storybit" data-tip-text="Double-click inserts it after the current board. Drag it into the timeline to insert it there, or up and down to reorder. Right-click to rename it or change its boards.">` +
           (thumb ? `<img src="${esc(thumb)}" alt="" draggable="false">` : '<span class="lp-bit__ph"></span>') +
           `<span class="lp-bit__t">${esc(b.name)}</span>` +
           `<span class="lp-bit__m">${n} board${n === 1 ? '' : 's'}<a href="#" data-insert="${esc(b.id)}">Insert</a></span></div>`
@@ -207,6 +219,79 @@ class LeftPanel {
         // L-cut stays off: a board sound already runs past the cut to the end of its file; a real L-cut needs an out point / trimming, which the board model has no field for
         `<div class="lp-tile off" title="L-cut: not yet – a board sound already plays on past the cut until the file ends. Controlling how far needs an out point for sounds, which the project file does not have yet."><svg viewBox="0 0 64 28">${PIC.lcut}</svg><span class="lp-tile__l">L-cut</span></div>` +
       '</div>'
+  }
+
+  /* ---------- drag a storybit: into the timeline (insert there) or within the list (reorder) ---------- */
+  onBitDown (e) {
+    if (e.button !== 0 || e.target.closest('a')) return
+    const row = e.target.closest('.lp-bit[data-id]')
+    if (!row) return
+    const id = row.dataset.id
+    const list = row.parentNode
+    const x0 = e.clientX, y0 = e.clientY
+    let ghost = null, slot = -1, pos = -1
+    const tl = () => this.opts.getTimeline()
+    const rows = () => [...list.querySelectorAll('.lp-bit[data-id]')]
+    const clearMarks = () => rows().forEach(r => r.classList.remove('drop-before', 'drop-after'))
+    const move = ev => {
+      if (!ghost) {
+        if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 4) return
+        ghost = row.cloneNode(true)
+        ghost.removeAttribute('data-tip')
+        ghost.classList.add('lp-ghost', 'lp-bit--ghost')
+        ghost.style.width = row.offsetWidth + 'px'
+        document.body.appendChild(ghost)
+        document.body.classList.add('lp-dragging')
+        row.classList.add('dragging')
+      }
+      ghost.style.left = (ev.clientX + 10) + 'px'
+      ghost.style.top = (ev.clientY + 10) + 'px'
+      clearMarks()
+      pos = -1
+      slot = -1
+      const pane = this.panes.bits.getBoundingClientRect()
+      if (ev.clientX >= pane.left && ev.clientX <= pane.right && ev.clientY >= pane.top && ev.clientY <= pane.bottom) {
+        // position in the list: before the first row whose middle is below the pointer
+        const rs = rows()
+        pos = rs.findIndex(r => { const b = r.getBoundingClientRect(); return ev.clientY < b.top + b.height / 2 })
+        if (pos < 0) pos = rs.length
+        const from = rs.indexOf(row)
+        if (pos === from || pos === from + 1) pos = -1 // same place: no marker
+        else if (pos < rs.length) rs[pos].classList.add('drop-before')
+        else if (rs.length) rs[rs.length - 1].classList.add('drop-after')
+      }
+      const t = tl()
+      if (t) {
+        slot = pos >= 0 ? -1 : t.insertSlotAt(ev.clientX, ev.clientY)
+        t.showInsertTarget(slot, slot >= 0 ? 'Insert storybit' : '')
+      }
+      ghost.classList.toggle('ok', slot >= 0 || pos >= 0)
+    }
+    const up = ev => {
+      window.removeEventListener('pointermove', move, true)
+      window.removeEventListener('pointerup', up, true)
+      window.removeEventListener('keydown', key, true)
+      if (!ghost) return
+      ghost.remove()
+      document.body.classList.remove('lp-dragging')
+      row.classList.remove('dragging')
+      clearMarks()
+      const t = tl()
+      if (t) t.showInsertTarget(-1)
+      if (!ev) return
+      if (slot >= 0) this.opts.insertBlock(id, slot)
+      else if (pos >= 0 && this.opts.reorderBlocks) {
+        const ids = rows().map(r => r.dataset.id)
+        const from = ids.indexOf(id)
+        ids.splice(pos, 0, id)
+        ids.splice(from < pos ? from : from + 1, 1)
+        this.opts.reorderBlocks(ids)
+      }
+    }
+    const key = ev => { if (ev.key === 'Escape') { slot = -1; pos = -1; up(null) } }
+    window.addEventListener('pointermove', move, true)
+    window.addEventListener('pointerup', up, true)
+    window.addEventListener('keydown', key, true)
   }
 
   /* ---------- drag a tile onto a cut ---------- */

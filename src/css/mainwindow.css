@@ -2013,6 +2013,11 @@ body:not(.without-script) #script-col .lp-pane[data-pane="script"] #script { dis
 .lp-bit__m a { margin-left: auto; color: var(--accent-text); text-decoration: none; visibility: hidden; }
 .lp-bit:hover .lp-bit__m a { visibility: visible; }
 .lp-bit__m a:hover { text-decoration: underline; }
+.lp-bit.dragging { opacity: .45; }
+.lp-bit.drop-before { box-shadow: inset 0 2px 0 var(--accent); }
+.lp-bit.drop-after { box-shadow: inset 0 -2px 0 var(--accent); }
+.lp-bit--ghost { background: var(--bg-2); border: 1px solid var(--text-3); border-radius: var(--r); }
+.lp-bit--ghost .lp-bit__m a { display: none; }
 
 /* Effects tiles */
 .lp-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px 10px 8px 12px; }

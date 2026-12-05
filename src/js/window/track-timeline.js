@@ -1106,6 +1106,30 @@ class TrackTimeline {
     return best
   }
 
+  // Storybits tab (05.12.2026): insert position 0..n (between boards) under the pointer, -1 outside the timeline
+  insertSlotAt (clientX, clientY) {
+    if (!this.scrollEl || !this.contentEl) return -1
+    const r = this.scrollEl.getBoundingClientRect()
+    if (clientX < r.left || clientX > r.right || clientY < r.top - 24 || clientY > r.bottom) return -1
+    const scene = this.opts.getScene()
+    if (!scene || !scene.boards || !scene.boards.length) return 0
+    const x = clientX - this.contentEl.getBoundingClientRect().left
+    const xs = this.slots()
+    let best = 0
+    xs.forEach((sx, i) => { if (Math.abs(sx - x) < Math.abs(xs[best] - x)) best = i })
+    return best
+  }
+
+  // accent bar with a label at an insert position (same look as the effect drop target), -1 hides it
+  showInsertTarget (slot, label) {
+    this.showDropTarget(-1)
+    if (slot < 0) return
+    const xs = this.slots()
+    this.fxDropEl.style.display = 'block'
+    this.fxDropEl.style.left = Math.round(xs[Math.min(slot, xs.length - 1)] || 0) + 'px'
+    this.fxDropEl.querySelector('span').textContent = label || ''
+  }
+
   // highlight the target cut while dragging (diamond ring + accent bar over the tracks), edge -1 hides it
   showDropTarget (edge, label) {
     if (!this.fxDropEl) {
