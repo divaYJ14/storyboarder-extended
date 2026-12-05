@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <link rel="stylesheet" href="./css/fonts.css">
     <link rel="stylesheet" href="./css/tokens.css">
+    <link rel="stylesheet" href="./css/tip.css">
     <link rel="stylesheet" href="./css/dialog.css">
     <link rel="stylesheet" href="./css/blocks.css">
     <link rel="stylesheet" href="./css/welcome.css">
@@ -22,11 +23,11 @@
           <button type="button" class="btn primary" id="new-storyboard"><svg class="ico"><use href="#icon-add"/></svg><span data-i18n>New storyboard</span><em>Ctrl+N</em></button>
           <p>Starts untitled. Name it when you save.</p>
           <button type="button" class="btn" id="open-storyboard"><svg class="ico"><use href="#icon-boardfile"/></svg><span>Open…</span><em>Ctrl+O</em></button>
-          <button type="button" class="btn" id="from-script"><svg class="ico"><use href="#icon-scriptfile"/></svg><span>From script…</span></button>
+          <button type="button" class="btn" id="from-script" data-tip="From script" data-tip-text="Opens a screenplay (.fountain or .fdx) as a new storyboard with one entry per scene." data-tip-place="right"><svg class="ico"><use href="#icon-scriptfile"/></svg><span>From script…</span></button>
         </div>
         <div class="links">
           <a href="#" id="getting-started">Getting started</a>
-          <a href="#" id="new-aspect">New with aspect ratio…</a>
+          <a href="#" id="new-aspect" data-tip="New with aspect ratio" data-tip-text="Starts a new storyboard and asks for the image format first." data-tip-place="right">New with aspect ratio…</a>
           <a href="#" id="preferences-link">Preferences</a>
           <a href="#" id="about-link">About Storyboarder Extended</a>
         </div>
@@ -53,5 +54,6 @@
   <script>
     require('./js/window/app-titlebar').mountPlain({ kind: 'welcome' })
     require('./js/window/welcome-window')
+    require('./js/window/tooltips').init()
   </script>
 </html>

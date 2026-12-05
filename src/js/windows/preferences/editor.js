@@ -22,6 +22,7 @@ const store = configureStore()
 const { settings: languageSettings } = require('./js/services/language.config')
 const i18n = require('./js/services/i18next.config')
 require('./js/services/dom-translator').install(i18n)
+require('./js/window/tooltips').init()
 const onI18nChanged = lng => ipcRenderer.send('languageChanged', lng)
 i18n.on('loaded', () => {
   languageSettings._loadFile()
@@ -249,7 +250,8 @@ const control = (s, prefs) => {
     wrap.appendChild(sel)
     const b = el('button', 'pf-btn', 'Editor…')
     b.type = 'button'
-    b.title = 'Open language editor'
+    b.dataset.tip = 'Language editor'
+    b.dataset.tipText = 'Opens the editor to change or add translations.'
     b.addEventListener('click', () => ipcRenderer.send('openLanguagePreferences'))
     wrap.appendChild(b)
   }
