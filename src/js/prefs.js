@@ -12,6 +12,9 @@ let prefFile
 
 const defaultPrefs = {
   version: pkg.version,
+  // Storyboarder Extended: tutorials (js/tutorial). tutorials = { off, done, seen, pending }
+  tutorialsEnabled: true,
+  tutorials: {},
   enableDrawingSoundEffects: false,
   enableDrawingMelodySoundEffects: false,
   enableUISoundEffects: false,

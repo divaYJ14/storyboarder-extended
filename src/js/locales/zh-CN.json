@@ -132,6 +132,7 @@
       "edit": "语言编辑"
     },
     "fork": {
+      "tutorials": "Tutorials…",
       "report-bug": "报告错误…",
       "support": "支持 Storyboarder Extended (Ko-fi)…",
       "about": "关于 Storyboarder Extended",
@@ -1664,6 +1665,27 @@
     "Shows only the tracks you put in it. Double-click renames it, right-click for more.": "Shows only the tracks you put in it. Double-click renames it, right-click for more.",
     "Camera track": "Camera track",
     "Click makes this the shot camera. Ctrl+click marks several tracks. Right-click for track color and own tabs.": "Click makes this the shot camera. Ctrl+click marks several tracks. Right-click for track color and own tabs.",
-    "Click selects it, K then keys it. Ctrl+click marks several tracks. Right-click for track color and own tabs.": "Click selects it, K then keys it. Ctrl+click marks several tracks. Right-click for track color and own tabs."
+    "Click selects it, K then keys it. Ctrl+click marks several tracks. Right-click for track color and own tabs.": "Click selects it, K then keys it. Ctrl+click marks several tracks. Right-click for track color and own tabs.",
+    "Tutorials": "Tutorials",
+    "Show tutorials": "Show tutorials",
+    "Don't show again": "Don't show again",
+    "Skip": "Skip",
+    "Next": "Next",
+    "Done": "Done",
+    "✓ Done": "✓ Done",
+    "Again": "Again",
+    "End tour (Esc)": "End tour (Esc)",
+    "Started": "Started",
+    "Not started": "Not started",
+    "Reset progress": "Reset progress",
+    "Reset tutorials": "Reset tutorials",
+    "Main window": "Main window",
+    "Overview tours": "Overview tours",
+    "Show this chapter": "Show this chapter",
+    "Also in Preferences › Tutorials": "Also in Preferences › Tutorials",
+    "Turn off: Help › Tutorials… or Preferences › Tutorials": "Turn off: Help › Tutorials… or Preferences › Tutorials",
+    "Overview tours start by themselves the first time a window opens.": "Overview tours start by themselves the first time a window opens.",
+    "Overview tours start by themselves the first time a window opens. Detail chapters start from Help › Tutorials….": "Overview tours start by themselves the first time a window opens. Detail chapters start from Help › Tutorials….",
+    "Marks every chapter as not started, so the overview tours start again. The switches stay as they are.": "Marks every chapter as not started, so the overview tours start again. The switches stay as they are."
   }
 }

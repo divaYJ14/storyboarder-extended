@@ -42,9 +42,10 @@ const createMenu = ({ store, send }) => {
       label: i18n.t('menu.help.learn-more'),
       click () { shell.openExternal('https://wonderunit.com/storyboarder') }
     },
+    // Storyboarder Extended: in-app tutorials (chapter list) instead of the old "Getting Started" web page
     {
-      label: i18n.t('menu.help.getting-started'),
-      click () { shell.openExternal('https://wonderunit.com/storyboarder/faq/#How-do-I-get-started') }
+      label: i18n.t('menu.fork.tutorials'),
+      click () { send('tutorials:open') }
     },
     {
       label: i18n.t('menu.help.faq'),

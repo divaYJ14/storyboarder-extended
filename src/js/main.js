@@ -1902,6 +1902,44 @@ menuBus.on('preferences', (event, arg) => {
   analytics.screenView('preferences')
 })
 
+// Storyboarder Extended: tutorials (js/tutorial). Help › Tutorials… opens the chapter list in the
+// focused window (main window or Shot Generator); without one of them: Preferences › Tutorials.
+const tutorialWindows = () => [mainWindow, shotGeneratorWindow.getWindow()].filter(w => w && !w.isDestroyed())
+menuBus.on('tutorials:open', () => {
+  const wins = tutorialWindows()
+  const focused = BrowserWindow.getFocusedWindow()
+  const win = wins.find(w => w === focused) || (mainWindow && !mainWindow.isDestroyed() && mainWindow)
+  if (win) {
+    win.focus()
+    win.webContents.send('tutorials:open')
+  } else {
+    preferencesUI.show()
+  }
+})
+// start a chapter in its own window (from the chapter list of the other window or from the preferences)
+ipcMain.on('tutorials:start', (event, { id, window: kind }) => {
+  if (kind === 'shot-generator') {
+    const sg = shotGeneratorWindow.getWindow()
+    if (sg && !sg.isDestroyed() && sg.isVisible()) {
+      sg.focus()
+      sg.webContents.send('tutorials:start', id)
+    } else {
+      // the Shot Generator picks the chapter up as soon as it is open and laid out
+      prefModule.set('tutorials.pending', id, true)
+      ipcMain.emit('shot-generator:open', {})
+    }
+  } else if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.focus()
+    mainWindow.webContents.send('tutorials:start', id)
+  }
+})
+// switches/progress changed somewhere: every window re-reads (chapter lists, preferences page)
+ipcMain.on('tutorials:changed', event => {
+  BrowserWindow.getAllWindows().forEach(w => {
+    if (!w.isDestroyed() && w.webContents !== event.sender) w.webContents.send('tutorials:changed')
+  })
+})
+
 menuBus.on('toggleGuide', (event, arg) => {
   mainWindow.webContents.send('toggleGuide', arg)
 })

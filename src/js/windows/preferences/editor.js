@@ -41,10 +41,23 @@ ipcRenderer.on('languageAdded', (event, lng) => { refreshLanguages(); i18n.loadL
 ipcRenderer.on('languageRemoved', (event, lng) => { refreshLanguages(); i18n.changeLanguage(lng) })
 //#endregion
 
-const CATEGORIES = ['General', 'Drawing', 'Timeline', 'Camera arrows', 'Shot Generator', 'Export', 'Windows & monitors', 'Shortcuts']
+const CATEGORIES = ['General', 'Drawing', 'Timeline', 'Camera arrows', 'Shot Generator', 'Export', 'Tutorials', 'Windows & monitors', 'Shortcuts']
+
+const TUTORIAL_CHAPTERS = require('./js/tutorial/chapters')
+ipcRenderer.on('tutorials:changed', () => renderBody())
+const setTutorialPref = (keyPath, value) => {
+  prefsModule.set(keyPath, value, true)
+  ipcRenderer.send('tutorials:changed')
+  renderBody()
+}
 
 const isLicensed = () => !!store.getState().license.iss
-const getPrefs = () => prefsModule.getPrefs('prefs window')
+const getPrefs = () => {
+  const p = prefsModule.getPrefs('prefs window')
+  // new defaults only reach pref.json files on a version migration: treat "missing" as default
+  if (p.tutorialsEnabled === undefined) p.tutorialsEnabled = true
+  return p
+}
 
 // Change: save (to disk immediately) and notify all windows
 const setPref = (key, value) => {
@@ -117,6 +130,28 @@ const SETTINGS = [
   // Export
   { cat: 'Export', type: 'toggle', key: 'enableWatermark', name: 'Watermark on exports', hint: 'Adds the watermark to exported images and video.', when: () => isLicensed() },
   { cat: 'Export', type: 'watermark', key: 'userWatermark', name: 'Custom watermark image', hint: 'PNG, 500 × 232 px. Cancel the file prompt to use the default.', when: () => isLicensed() },
+
+  // Tutorials (content: js/tutorial/chapters.js; progress in prefs.tutorials = { off, done, seen })
+  { cat: 'Tutorials', type: 'toggle', key: 'tutorialsEnabled', name: 'Show tutorials', hint: 'Overview tours start by themselves the first time a window opens. Detail chapters start from Help › Tutorials….', words: 'help tour guide onboarding' },
+  ...TUTORIAL_CHAPTERS.map(ch => ({
+    cat: 'Tutorials',
+    type: 'tutorial',
+    chapter: ch,
+    name: ch.name,
+    needs: 'tutorialsEnabled',
+    words: 'tutorial tour help',
+    get hint () {
+      const t = getPrefs().tutorials || {}
+      const status = (t.done || {})[ch.id] ? 'Done' : (t.off || {})[ch.id] ? 'Off' : (t.seen || {})[ch.id] ? 'Started' : 'Not started'
+      return ch.description + ' ' + (ch.stage === 'detail' ? 'Detail' : 'Overview tour') + ' · ' + (ch.window === 'shot-generator' ? 'Shot Generator' : 'Main window') + ' · ' + status + '.'
+    }
+  })),
+  { cat: 'Tutorials', type: 'button', name: 'Reset tutorials', hint: 'Marks every chapter as not started, so the overview tours start again. The switches stay as they are.', label: 'Reset', run: () => {
+    prefsModule.set('tutorials.done', {}, true)
+    prefsModule.set('tutorials.seen', {}, true)
+    ipcRenderer.send('tutorials:changed')
+    renderBody()
+  }, words: 'tutorial tour restart' },
 
   // Shortcuts
   { cat: 'Shortcuts', type: 'button', name: 'Key commands', hint: 'Shows every shortcut in one overview.', label: 'Show key commands', run: () => ipcRenderer.send('prefs:show-key-commands'), words: 'keyboard keys' },
@@ -228,6 +263,20 @@ const control = (s, prefs) => {
       }).catch(err => console.error(err))
     })
     wrap.appendChild(b)
+  } else if (s.type === 'tutorial') {
+    // one chapter: Start (in its own window) + switch
+    const off = !!((prefs.tutorials || {}).off || {})[s.chapter.id]
+    const b = el('button', 'pf-btn', 'Start')
+    b.type = 'button'
+    b.addEventListener('click', () => ipcRenderer.send('tutorials:start', { id: s.chapter.id, window: s.chapter.window }))
+    wrap.appendChild(b)
+    const t = el('button', 'pf-toggle' + (off ? '' : ' on'))
+    t.type = 'button'
+    t.setAttribute('role', 'switch')
+    t.setAttribute('aria-checked', String(!off))
+    t.dataset.key = 'tutorials.off.' + s.chapter.id
+    t.addEventListener('click', () => setTutorialPref('tutorials.off.' + s.chapter.id, !off))
+    wrap.appendChild(t)
   } else if (s.type === 'button') {
     const b = el('button', 'pf-btn', s.label)
     b.type = 'button'
