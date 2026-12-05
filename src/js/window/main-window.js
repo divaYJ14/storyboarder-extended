@@ -2004,9 +2004,11 @@ const loadBoardUI = async () => {
       return file + '?' + getEtag(file)
     },
     boardDuration: board => boardModel.boardDuration(boardData, board),
-    listBlocks: () => buildingBlocks.list(app.getPath('userData')),
-    blockThumb: block => buildingBlocks.posterframes(app.getPath('userData'), block)[0] || null,
-    insertBlock: id => insertBuildingBlock(id).then(() => leftPanel.blocksChanged()),
+    listBlocks: () => buildingBlocks.listOrdered(app.getPath('userData')),
+    blockThumb: block => { const f = buildingBlocks.posterframes(app.getPath('userData'), block)[0]; return f ? f + '?' + (block.rev || 'r0') : null }, // rev: new picture after Replace
+    insertBlock: (id, insertAt) => insertBuildingBlock(id, insertAt != null ? { insertAt } : {}).then(() => leftPanel.blocksChanged()),
+    blockMenu: id => buildingBlockMenu(id),
+    reorderBlocks: ids => changeBlockLibrary(() => buildingBlocks.setOrder(app.getPath('userData'), ids)),
     getTimeline: () => trackTimeline,
     setTransition: (edge, value) => setTransitionAtEdge(edge, value),
     setAudioTransition: (edge, v) => setAudioCutAtEdge(edge, v.audio, v.duration)
@@ -2029,6 +2031,9 @@ const loadBoardUI = async () => {
     saveBuildingBlock: () => saveBuildingBlock(),
     insertBuildingBlock: (id, opts) => insertBuildingBlock(id, opts),
     insertBuildingBlockPicker: () => insertBuildingBlockPicker(),
+    renameBuildingBlock: id => renameBuildingBlock(id),
+    replaceBuildingBlock: id => replaceBuildingBlock(id),
+    buildingBlockMenu: id => buildingBlockMenu(id),
     setSelections: arr => { selections = new Set(arr); renderThumbnailDrawerSelections(); trackTimeline && trackTimeline.render && trackTimeline.render() },
     saveNow: () => { boardFileDirty = true; saveBoardFile({ force: true }) },
     // projects without a name (28.11.)
@@ -2356,6 +2361,8 @@ const loadBoardUI = async () => {
       await applyUndoStateForImage(state)
     } else if (state.type === 'scene') {
       await applyUndoStateForScene(state)
+    } else if (state.type === 'library') {
+      applyUndoStateForLibrary(state)
     }
   }
   undoStack.on('undo', onUndoStackAction)
@@ -7439,9 +7446,91 @@ const insertBuildingBlock = async (id, { insertAt, replaceEmpty = false } = {}) 
   }
 }
 
+// Storybits panel (05.12.2026): rename, kind, replace content, reorder – each one undo step.
+// The library lives in the app profile, not in the project: undo/redo restores it with
+// buildingBlocks.restore (snapshot of order, name, kind and content version).
+const changeBlockLibrary = fn => {
+  const userDataPath = app.getPath('userData')
+  try {
+    undoStack.addLibraryData(buildingBlocks.snapshot(userDataPath))
+    const result = fn()
+    undoStack.addLibraryData(buildingBlocks.snapshot(userDataPath))
+    ipcRenderer.send('buildingBlocksChanged')
+    leftPanel && leftPanel.blocksChanged()
+    return result
+  } catch (err) {
+    log.error(err)
+    notifications.notify({ message: 'Could not change the storybit. ' + err.message, timing: 8 })
+    sfx.error()
+    leftPanel && leftPanel.blocksChanged()
+    return null
+  }
+}
+
+const applyUndoStateForLibrary = state => {
+  try {
+    buildingBlocks.restore(app.getPath('userData'), state.snap)
+  } catch (err) {
+    log.error(err)
+    notifications.notify({ message: 'Could not undo the storybit change. ' + err.message, timing: 8 })
+  }
+  ipcRenderer.send('buildingBlocksChanged')
+  leftPanel && leftPanel.blocksChanged()
+}
+
+const renameBuildingBlock = async id => {
+  const userDataPath = app.getPath('userData')
+  let block
+  try { block = buildingBlocks.read(userDataPath, id) } catch (err) { return null }
+  const name = await blockDialogs.renameDialog({ name: block.name })
+  if (!name || name === block.name) return null
+  return changeBlockLibrary(() => buildingBlocks.update(userDataPath, id, { name }))
+}
+
+// the storybit gets the boards selected in the timeline (edit: insert it, change the boards, replace)
+const replaceBuildingBlock = async id => {
+  const indices = selectedBoardIndices()
+  if (!indices.length) return null
+  await saveImageFile()
+  const block = changeBlockLibrary(() => buildingBlocks.replaceBoards({
+    userDataPath: app.getPath('userData'),
+    id,
+    boards: indices.map(i => boardData.boards[i]),
+    imagesPath: path.join(boardPath, 'images'),
+    scene: boardData
+  }))
+  if (block) {
+    sfx.positive()
+    notifications.notify({ message: `Storybit “${block.name}” now has ${indices.length} board${indices.length === 1 ? '' : 's'}.`, timing: 5 })
+  }
+  return block
+}
+
+// right-click menu of a storybit in the left panel (same menu look as the timeline)
+const buildingBlockMenu = id => {
+  const userDataPath = app.getPath('userData')
+  let block
+  try { block = buildingBlocks.read(userDataPath, id) } catch (err) { return [] }
+  const n = selectedBoardIndices().length
+  return [
+    { title: block.name },
+    { label: 'Insert after current board', action: () => insertBuildingBlock(id).then(() => leftPanel.blocksChanged()) },
+    { label: 'Rename…', action: () => renameBuildingBlock(id) },
+    '-',
+    ...buildingBlocks.KINDS.map(k => ({
+      label: k.single,
+      check: true,
+      on: buildingBlocks.kindOf(block.kind).id === k.id,
+      action: () => changeBlockLibrary(() => buildingBlocks.update(userDataPath, id, { kind: k.id }))
+    })),
+    '-',
+    { label: n > 1 ? `Replace with the ${n} selected boards` : 'Replace with the selected board', action: () => replaceBuildingBlock(id) }
+  ]
+}
+
 const insertBuildingBlockPicker = async () => {
   const userDataPath = app.getPath('userData')
-  const blocks = buildingBlocks.list(userDataPath)
+  const blocks = buildingBlocks.listOrdered(userDataPath)
   const id = await blockDialogs.pickDialog({
     blocks,
     thumbOf: b => buildingBlocks.posterframes(userDataPath, b)[0] || null

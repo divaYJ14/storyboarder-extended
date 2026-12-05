@@ -123,9 +123,98 @@ const rename = (userDataPath, id, name) => {
 
 const remove = (userDataPath, id) => fs.removeSync(blockPath(userDataPath, id))
 
+/* ---------- editing in the main window (05.12.2026): order, name/kind, content, undo ---------- */
+// Order of the library list: <library>/order.json = [ids]. Blocks that are not in it (new ones)
+// come first, newest first, as before. order.json is a file, so list() skips it as a block.
+const orderFile = userDataPath => path.join(libraryPath(userDataPath), 'order.json')
+const readOrder = userDataPath => {
+  try { const o = JSON.parse(fs.readFileSync(orderFile(userDataPath), 'utf8')); return Array.isArray(o) ? o : [] } catch (e) { return [] }
+}
+const setOrder = (userDataPath, ids) => {
+  fs.ensureDirSync(libraryPath(userDataPath))
+  fs.writeFileSync(orderFile(userDataPath), JSON.stringify(ids))
+}
+const applyOrder = (userDataPath, blocks) => {
+  const order = readOrder(userDataPath)
+  const pos = new Map(order.map((id, i) => [id, i]))
+  const fresh = blocks.filter(b => !pos.has(b.id))
+  const known = blocks.filter(b => pos.has(b.id)).sort((a, b) => pos.get(a.id) - pos.get(b.id))
+  return [...fresh, ...known]
+}
+// list in the order the user set (main window, welcome window and insert dialog)
+const listOrdered = userDataPath => applyOrder(userDataPath, list(userDataPath))
+
+const writeBlock = (userDataPath, block) =>
+  fs.writeFileSync(path.join(blockPath(userDataPath, block.id), 'block.json'), JSON.stringify(block, null, 2))
+
+// name and/or kind
+const update = (userDataPath, id, { name, kind } = {}) => {
+  const block = read(userDataPath, id)
+  if (name != null) block.name = String(name).trim() || block.name
+  if (kind != null) block.kind = kindOf(kind).id
+  writeBlock(userDataPath, block)
+  return block
+}
+
+// Content versions: the folder of a block is replaced as a whole; the previous content is kept in
+// <userData>/blocks-history/<id>/<rev>/ so undo/redo can bring it back. block.rev names the content.
+const historyPath = (userDataPath, id, rev) => path.join(userDataPath, 'blocks-history', id, rev)
+const revOf = block => block.rev || 'r0'
+const archive = (userDataPath, block) => {
+  const to = historyPath(userDataPath, block.id, revOf(block))
+  if (!fs.existsSync(to)) fs.copySync(blockPath(userDataPath, block.id), to)
+}
+
+// the block gets the given boards (drawings, SG scene, timing, text); id, name, kind, created stay
+const replaceBoards = ({ userDataPath, id, boards, imagesPath: srcImages, scene }) => {
+  const old = read(userDataPath, id)
+  archive(userDataPath, old)
+  const tmpId = id + '.new'
+  fs.removeSync(blockPath(userDataPath, tmpId))
+  const fresh = save({ userDataPath, name: old.name, kind: old.kind, boards, imagesPath: srcImages, scene, source: old.source })
+  // save() made a new folder with a new id: move its content into the block's folder
+  fs.moveSync(blockPath(userDataPath, fresh.id), blockPath(userDataPath, tmpId))
+  fs.removeSync(blockPath(userDataPath, id))
+  fs.moveSync(blockPath(userDataPath, tmpId), blockPath(userDataPath, id))
+  const block = { ...fresh, id, name: old.name, kind: old.kind, created: old.created, source: old.source, rev: 'r' + Date.now().toString(36), edited: Date.now() }
+  writeBlock(userDataPath, block)
+  return block
+}
+
+// state of the library for the undo stack: order plus name, kind and content version per block
+const snapshot = userDataPath => {
+  const blocks = listOrdered(userDataPath)
+  return {
+    order: blocks.map(b => b.id),
+    entries: Object.fromEntries(blocks.map(b => [b.id, { name: b.name, kind: b.kind, rev: revOf(b) }]))
+  }
+}
+
+// bring the library back to a snapshot (blocks deleted meanwhile in the welcome window stay deleted)
+const restore = (userDataPath, snap) => {
+  for (const [id, e] of Object.entries(snap.entries || {})) {
+    let block
+    try { block = read(userDataPath, id) } catch (err) { continue }
+    if (revOf(block) !== e.rev) {
+      const from = historyPath(userDataPath, id, e.rev)
+      if (fs.existsSync(from)) {
+        archive(userDataPath, block)
+        fs.removeSync(blockPath(userDataPath, id))
+        fs.copySync(from, blockPath(userDataPath, id))
+        block = read(userDataPath, id)
+      }
+    }
+    block.name = e.name
+    block.kind = e.kind
+    writeBlock(userDataPath, block)
+  }
+  if (snap.order) setOrder(userDataPath, snap.order)
+}
+
 module.exports = {
   FORMAT, VERSION, KINDS, kindOf,
   libraryPath, blockPath, imagesPath,
   boardFiles, boardDuration,
-  save, read, list, posterframes, rename, remove
+  save, read, list, posterframes, rename, remove,
+  listOrdered, readOrder, setOrder, update, replaceBoards, snapshot, restore
 }

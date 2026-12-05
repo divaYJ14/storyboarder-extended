@@ -339,7 +339,7 @@ const applyFilter = q => {
 }
 
 const loadBlocks = () => {
-  try { blocks = buildingBlocks.list(userDataPath) } catch (err) { log.error(err); blocks = [] }
+  try { blocks = buildingBlocks.listOrdered(userDataPath) } catch (err) { log.error(err); blocks = [] }
   renderBlocks()
 }
 

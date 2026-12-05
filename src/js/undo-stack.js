@@ -269,7 +269,7 @@ const addSceneData = (isBefore, state, { passThrough = false } = {}) => {
 }
 
 const cloneState = state =>
-  state.type === 'scene'
+  state.type === 'scene' || state.type === 'library'
     // TODO do we still need this conversion from reference to value?
     //      could we stringifyClone in applyUndoStateForScene instead?
     ? util.stringifyClone(state)
@@ -298,7 +298,15 @@ const redo = () => {
   }
 }
 
+// Storybit library (05.12.2026): state = buildingBlocks.snapshot(); call before and after a change
+const addLibraryData = snap => {
+  const present = undoList.state.present
+  if (present && present.type === 'library' && JSON.stringify(present.snap) === JSON.stringify(snap)) return
+  undoList.insert({ type: 'library', snap })
+}
+
 module.exports.addImageData = addImageData
+module.exports.addLibraryData = addLibraryData
 module.exports.addSceneData = addSceneData
 module.exports.undo = undo
 module.exports.redo = redo
