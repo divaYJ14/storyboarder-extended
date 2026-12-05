@@ -341,6 +341,7 @@ class CameraMoveView {
       e.preventDefault()
       if (!this.opts.canEdit()) return
       if (a.dataset.tile) {
+        if (a.classList.contains('unavailable')) return
         // same family: keep the chosen direction
         const mv = this.move()
         if (familyOf(mv ? mv.type : 'static') !== familyOf(a.dataset.tile)) this.setType(a.dataset.tile)
@@ -501,9 +502,16 @@ class CameraMoveView {
     this.panel.querySelectorAll('[data-move]').forEach(a => a.classList.toggle('suggested', a.dataset.move === sug))
     const fam = familyOf(type)
     const sugFam = sug ? familyOf(sug) : null
+    // "Into next" needs a next board in the same scene; greyed out on the last board (unless already set)
+    const noNext = !this.opts.getNextBoard() && type !== 'pan-next'
     this.panel.querySelectorAll('[data-tile]').forEach(a => {
       a.classList.toggle('on', !!fam && fam[0] === a.dataset.tile)
       a.classList.toggle('suggested', !!sugFam && sugFam[0] === a.dataset.tile)
+      if (a.dataset.tile === 'pan-next') {
+        if (!a.dataset.tip) a.dataset.tip = a.title
+        a.classList.toggle('unavailable', noNext)
+        a.title = noNext ? 'Not available: this is the last board of the scene' : a.dataset.tip
+      }
     })
     // direction segment only for families with two directions
     const dirFam = fam && fam[2].length > 1 ? fam[0] : null

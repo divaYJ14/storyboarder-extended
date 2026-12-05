@@ -931,7 +931,12 @@ class TrackTimeline {
       if (m.group !== last) { groups.push([]); last = m.group }
       groups[groups.length - 1].push(m)
     }
-    const item = (key, label, title) => `<a href="#" data-move="${key}" class="${key === active ? 'on' : ''}" title="${esc(title)}">${CameraMoveView.iconHtml(key)}<span>${esc(label)}</span></a>`
+    // "Pan to next board" needs a next board in the scene: greyed out on the last board
+    const noNext = index >= boards.length - 1 && active !== 'pan-next'
+    const item = (key, label, title) => {
+      const dis = key === 'pan-next' && noNext
+      return `<a href="#" data-move="${key}" class="${key === active ? 'on' : ''}${dis ? ' dis' : ''}" title="${esc(dis ? 'Not available: last board of the scene' : title)}">${CameraMoveView.iconHtml(key)}<span>${esc(label)}</span></a>`
+    }
     const el = document.createElement('div')
     el.className = 'tt__menu'
     el.innerHTML = `<div class="tt__menu-title">Camera move · ${esc(boards[index].shot)}${pans.length > 1 ? ` → ${esc(boards[this.chainFrom(index).end].shot)}` : ''}</div>` +
@@ -946,7 +951,7 @@ class TrackTimeline {
     el.style.top = Math.max(4, anchor.top - h - 4) + 'px'
     el.addEventListener('pointerdown', ev => {
       const a = ev.target.closest('[data-move]')
-      if (!a) return
+      if (!a || a.classList.contains('dis')) return
       ev.preventDefault()
       ev.stopPropagation()
       const type = a.dataset.move

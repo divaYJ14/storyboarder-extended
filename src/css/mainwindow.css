@@ -1903,6 +1903,7 @@ body.layout-edit .tt { height: max(42vh, 272px); }
 .cm-tile.on svg { color: #fff; }
 .cm-tile.suggested:not(.on) { outline: 1px dashed var(--text-3); outline-offset: -2px; color: var(--text); }
 .camera-move-panel.disabled .cm-tile { cursor: default; }
+.cm-tile.unavailable, .cm-tile.unavailable:hover { opacity: .35; cursor: default; background: var(--bg-2); color: var(--text-2); }
 .camera-move-panel__opts > .bm-k:first-child { width: 64px; flex: none; }
 .cm-seg { display: inline-flex; gap: 2px; }
 .cm-seg .chip { min-width: 52px; text-align: center; }
