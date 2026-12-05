@@ -97,8 +97,9 @@ export const loadAsset = (path) => {
 
 // fetch without failing: a missing or broken file (e.g. an image object whose file is gone) only
 // logs a warning; the object then stays unloaded. Upstream left these promises unhandled (03.12.)
+// (loadAsset returns nothing for a path that is already cached or loading, hence Promise.resolve)
 export const preloadAsset = (path) =>
-  loadAsset(path).catch(err => {
+  Promise.resolve(loadAsset(path)).catch(err => {
     console.warn('Could not load asset', path, err && err.message)
     return null
   })
