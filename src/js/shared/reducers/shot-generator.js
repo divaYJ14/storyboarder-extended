@@ -164,9 +164,11 @@ const checkForSkeletonChanges = (state, draft, actionPayloadId) => {
     // finger bones the preset leaves out (29 vs 54), so the old bone-count check turned every
     // library pose into "Custom" right away. Tiny float noise from the IK sync is ignored.
     const EPS = 1e-4
+    // finger bones of an active hand pose belong to the hand pose, not to the body pose
+    const hand = object.handSkeleton && !Array.isArray(object.handSkeleton) ? object.handSkeleton : null
     for (let name in preset) {
       const a = preset[name] && preset[name].rotation, b = curr && curr[name] && curr[name].rotation
-      if (!a) continue
+      if (!a || (hand && hand[name])) continue
       if (!b ||
         Math.abs(a.x - b.x) > EPS ||
         Math.abs(a.y - b.y) > EPS ||
@@ -183,7 +185,9 @@ const checkForSkeletonChanges = (state, draft, actionPayloadId) => {
 const checkForHandSkeletonChanges = (state, draft, actionPayloadId) => {
   let handPosePresetId = getSceneObjects(draft)[actionPayloadId].handPosePresetId
   if (handPosePresetId) {
-    let statePreset = state.presets.poses[handPosePresetId]
+    // fork: hand presets live in presets.handPoses (upstream looked in presets.poses, found nothing
+    // and so dropped the hand pose on every other change to the character, e.g. a body pose)
+    let statePreset = state.presets.handPoses && state.presets.handPoses[handPosePresetId]
 
     // preset does not exist anymore
     if (!statePreset) {
@@ -192,21 +196,18 @@ const checkForHandSkeletonChanges = (state, draft, actionPayloadId) => {
       return true
     }
 
-    let draftSkeleton = getSceneObjects(draft)[actionPayloadId].handSkeleton
-
     let preset = statePreset.state.handSkeleton
-    let curr = draftSkeleton
+    let curr = getSceneObjects(draft)[actionPayloadId].handSkeleton || {}
 
-    if (Object.values(curr).length != Object.values(preset).length) {
-      // changed, no longer matches preset
-      getSceneObjects(draft)[actionPayloadId].handPosePresetId = undefined
-      return true
-    }
+    // compare only bones both have: "both hands" adds the mirrored hand, "other hand" holds only that
+    const EPS = 1e-4
     for (let name in preset) {
+      const a = preset[name] && preset[name].rotation, b = curr[name] && curr[name].rotation
+      if (!a || !b) continue
       if (
-        preset[name].rotation.x !== curr[name].rotation.x ||
-        preset[name].rotation.y !== curr[name].rotation.y ||
-        preset[name].rotation.z !== curr[name].rotation.z
+        Math.abs(a.x - b.x) > EPS ||
+        Math.abs(a.y - b.y) > EPS ||
+        Math.abs(a.z - b.z) > EPS
       ) {
         // changed, no longer matches preset
         getSceneObjects(draft)[actionPayloadId].handPosePresetId = undefined
@@ -379,11 +380,9 @@ const updateObject = (draft, state, props, { models }) => {
   }
   
   if (props.hasOwnProperty('posePresetId')) {
+    // fork: a chosen hand pose stays when the body pose changes (it only holds finger bones, which the
+    // Character re-applies over the body pose; checkForSkeletonChanges ignores those bones)
     draft.posePresetId = props.posePresetId
-    if( draft.handPosePresetId) {
-      draft.handPosePresetId = null
-      draft.handSkeleton = []
-    }
     delete props["posePresetId"]
   }
 

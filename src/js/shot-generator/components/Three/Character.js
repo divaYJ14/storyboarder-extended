@@ -246,7 +246,8 @@ const Character = React.memo(({ path, sceneObject, modelSettings, isSelected, se
           bone.rotation.z = handBone.rotation.z
         }
       }
-    }, [skeleton, sceneObject.posePresetId, sceneObject.handPosePresetId, ready])
+    // sceneObject.skeleton: a new body pose sets all bones above – the hand pose goes back on top
+    }, [skeleton, sceneObject.posePresetId, sceneObject.skeleton, sceneObject.handPosePresetId, ready])
 
     const bodyScale = useMemo(
       () => sceneObject.height / originalHeight,
