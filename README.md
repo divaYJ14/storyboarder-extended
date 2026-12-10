@@ -1,125 +1,177 @@
 # Storyboarder Extended
 
-Storyboarder Extended is a free storyboard and previs tool for people who want to get from a script to a planned film on their own or in a small team: draw boards, block shots in 3D, mark camera moves, cut an animatic in a timeline and export boards and shot lists.
+Storyboarder Extended builds on the incredible [Storyboarder](https://github.com/wonderunit/storyboarder) by Wonder Unit, with an overhauled UI, a keyframe & animatic system for camera moves, movement & camera arrows, diverse exports for all your needs, expanded scene-building in the Shot Generator, automated captions and much more. Visualize a story as fast as you can draw stick figures.
 
-**It is based on [Storyboarder](https://wonderunit.com/storyboarder) by [Wonder Unit](https://wonderunit.com).** Almost everything that makes it work — the drawing engine, the Shot Generator, the file format, the exporters — comes from Storyboarder. This fork reworks the interface and adds tools on top. Thank you to Wonder Unit for releasing Storyboarder for free and making its source available.
+![Main window: a board with push-in camera arrows, the script on the left, the inspector on the right and the timeline below](docs/readme/main-window.png)
 
-> Storyboarder Extended is an independent fork. It is **not affiliated with, endorsed by or supported by Wonder Unit.** Please don't report problems with this fork to Wonder Unit.
+> Storyboarder Extended is an independent fork. It is **not affiliated with, endorsed by or supported by Wonder Unit.** Please report problems with this fork here, not to Wonder Unit.
 
-**Status: early release.** This is the first public version of the source code. There is **no installer yet** — for now you run it from source (see below). Expect rough edges.
+## Download
 
-![Main window: board with camera move arrows, inspector and timeline](docs/screenshots/main-window.png)
+**[Get the latest release](https://github.com/divaYJ14/storyboarder-extended/releases)** – Windows, **alpha**.
 
-## What's new compared to Storyboarder
+- **Unsigned installer.** Windows SmartScreen shows a warning the first time. Click **More info**, then **Run anyway**.
+- **Runs next to the original.** It has its own settings folder, so an installed Storyboarder stays untouched. On first start you can take over your settings from it.
+- **Updates.** When a new version is out, the app tells you and asks before installing it.
+- **macOS and Linux.** No ready-made version yet. You can [build from source](#build-from-source); a Mac version is planned.
 
-### Main window
-- **New layout:** toolbar on top, scenes and script on the left, the board in the middle with the pens docked to it, an inspector on the right and the timeline at the bottom. Layout presets *Draw*, *Edit* and *Grid*; the choice is remembered.
-- **Camera move arrows on the board:** mark a push in, pull out, pan, tilt, track, zoom, arc or dolly zoom with arrows drawn on the edge of the frame, in their own layer, with an editable caption under the board. Panning across several boards without a cut is shown as one move in the timeline.
-- **Inspector:** one camera block (Shot Generator preview, camera move, target frame), one text block for caption, dialogue, action and notes (each shows where the text ends up), timing in seconds and frames.
-- **Timeline with tracks:** boards, camera moves, dialogue and audio as separate tracks with an audio waveform; scrub the playhead, drag boards to reorder (with undo), drag clip edges to change duration, zoom, scene markers.
-- **Script view:** scenes with board counts, a filter field, and clicking a line of the script jumps to its board.
-- **Transitions between shots:** a diamond on every cut in the timeline sets a dissolve, fade to black or white, wipe (left, right, up, down), or a notation-only smash cut or match cut, plus fade in and fade out at the ends of a scene. Transitions are notation first, like in a screenplay: *DISSOLVE TO:* appears under the board and in the PDF. The animatic, video and GIF play them with their timing, centred on the cut, without changing the length of the boards.
-- **Camera moves in the animatic:** a camera move keyframed in the Shot Generator plays as a moving picture in the animatic, video and GIF.
-- **Paint layers with a time range:** draw on a moving board; the layer shows up as its own track, with start, end and fade you can drag.
-- **Timeline tabs:** when there are many tracks of one kind, they move into a tab of their own.
-- **Automatic character arrows:** when a character moves with keyframes, the board gets a band arrow and a line of text (for example *walks left*).
+This is an early version. Please [report](#feedback--bugs) what you run into.
+
+## Highlights
+
+### Interface & main window
+
+Toolbar on top, scenes and script on the left, the board in the middle, inspector on the right, timeline at the bottom. Switch between the **Draw**, **Edit** and **Overview** layouts with one click. The inspector keeps everything about a board in one place: camera, camera move, the text under the board, and timing in seconds and frames.
+
+### Camera moves & arrows
+
+![Animatic playback: a keyframed camera move from the Shot Generator plays as a moving image, then wipes to the next shot](docs/readme/camera-move-animatic.gif)
+
+- **Camera arrows.** Mark Push in, Pull out, Pan, Tilt, Track, Zoom, Arc or Dolly zoom at the edge of the frame, with an optional target frame.
+- **Automatic captions.** The line under the board is written for you ("PUSH IN – camera dollies towards the marked area") and stays editable.
+- **Pan into next.** Show a pan that runs on into the next board without a cut.
+- **Moving camera in the animatic.** A camera move keyed in the Shot Generator plays as a moving image in the timeline and the video export.
+- **Character arrows.** When a character moves via keyframes, an arrow and a line like "walks left" appear on their own.
+
+### Timeline, animatic & transitions
+
+![Edit layout: the Effects tab with transitions, a "DISSOLVE TO:" note under the board, and the timeline with board, camera, dialogue and audio tracks](docs/readme/timeline-transitions.png)
+
+- **Timeline.** Tracks for boards, camera moves, dialogue and audio with waveform. Drag, trim and zoom.
+- **Transitions between shots.** Drag Dissolve, Fade to black, Fade to white or Wipe (left, right, up, down) from the **Effects** tab onto a cut. Fade in and Fade out work at scene starts and ends. Board lengths stay the same.
+- **Cut notation.** Smash cut and Match cut, written under the board in screenplay style ("DISSOLVE TO:", "SMASH CUT TO:").
+- **Audio across cuts.** Drop a Crossfade or a J-cut onto a cut; sounds get fade handles.
+- **Paint layers over time.** Draw on top of a moving board; the layer gets its own track with start, end and fade.
+
+### Storybits
+
+- **Reusable moments.** A Storybit is a short moment – a camera move, a bit of action, a line of dialogue – saved from a few boards with **Save as Storybit…**.
+- **Drag into any project.** The **Storybits** tab holds your library; drag one into the timeline or use **Insert Storybit…**.
+- **Sorted and shareable.** Camera Moves, Action, Dialogue, Other. Filter, reorder, rename, delete. Each Storybit is its own folder, so you can copy and share it.
 
 ### Shot Generator
-- **Free view:** a second viewport where you can walk around the set freely and move objects, characters (with IK), joints and 3D arrows, while the shot camera stays where it is. Dark or light ground; move / rotate / scale with W / E / R.
-- **Panel layouts:** *Build*, *Shoot*, *Compare* and *2 monitors*; each panel can show the free view, the shot camera, the top view or all cameras live. Views can be popped out into their own window, for example on a second monitor.
-- **Dark top view** with grid, zoom and pan, and labels that avoid overlapping.
-- **Shot chips:** set shot size, angle and framing (including two shot, POV and over-the-shoulder) with one click, with hint images.
-- **Shot Explorer** as a panel with filters (Ctrl+J).
-- **3D band arrows** to show movement inside the set.
-- **Character inspector:** pose card with a pose library (categories and search), emotions as a grid of faces, position and body build at a glance.
-- **More emotions:** 17 drawn facial expressions, plus a face template to draw your own (*Create own emotion – open template*).
-- **Keyframes** for the camera, characters (position, rotation, pose) and objects, with a timeline to scrub and play.
-- **Camera move presets:** push in, pull out, track, pan, tilt, arc, crane, pedestal, zoom and dolly zoom create the keyframes for you.
-- **Axis lock** (hold X, Y or Z while moving), arrow keys to nudge, End to drop an object to the floor; undo for poses and bones in one step.
-- **Bullet hits with smoke** (presets *Puff*, *Debris*, *Spray*) — *early / experimental*: it works, but may still change or be removed.
-- **Recovery** of the scene after closing or a crash; a set library.
 
-![Shot Generator: free view, shot camera, top view and character inspector](docs/screenshots/shot-generator.png)
+![Shot Generator: free view of a warehouse set, the shot camera, top view, the camera inspector with shot chips and the keyframe timeline](docs/readme/shot-generator.png)
+
+- **Free view.** Walk through the set and move things while the shot camera stays put.
+- **Panel layouts.** Build, Shoot, Compare and 2 monitors; drag views into their own window.
+- **Shot chips.** Shot size (WS to ECU), angle, single, two shot, over-the-shoulder and POV with one click.
+- **Wide shots that respect the room.** If a wall or object is in the way, a shorter lens is used instead.
+- **Keyframes.** Animate cameras, characters (position, rotation, pose) and objects; scrub and play.
+- **Camera move templates.** Push in, Pull out, Track, Pan, Tilt, Arc, Crane, Pedestal, Zoom and Dolly zoom set the keyframes for you.
+- **Emotions.** 17 drawn faces, plus a tip on how to add your own.
 
 ### Export
-- **One export page** with a live preview: storyboard PDF (templates Review, Notes, Shooting and a custom grid, arrows inside or outside the image, camera data, header and footer), shooting board, shot list (PDF and CSV), animatic video, images, Premiere / Final Cut XML and animated GIF.
-- **Camera moves in the PDF:** start, middle and end frame plus a line of text (*PUSH IN ⋅ 24 mm ⋅ 4.0 s*), in four layouts.
-- **Transitions in every export:** screenplay notation in the storyboard PDF, a band with the duration in the shooting board, a *Transition out* column in the shot list CSV, real transitions in the Premiere / Resolve and Final Cut Pro X XML (smash and match cuts as markers).
-- **Export settings:** video and GIF in the resolution and frame rate you choose (video up to 4K); camera moves are rendered again for it.
 
-![Export page with live PDF preview](docs/screenshots/export-page.png)
+![Export page: storyboard PDF preview with camera arrows and captions, templates and options on the right](docs/readme/export.png)
 
-### Privacy and housekeeping
-- **No analytics, no license check, no auto-updater.** The program does not send anything over the internet on its own; it only opens web pages when you click a link.
-- The hidden upload of saved poses to a Wonder Unit server is removed, and so is *Export to Web*.
-- **Own settings folder** (`Storyboarder Extended`), so it can be installed next to the original. On first start it offers to import your settings, presets and key map from Storyboarder; the original stays untouched.
-- **Log file** for bug reports (*Help › Show Log File*), including errors from crashes. After an unexpected error a small dialog offers to open the log folder or to report the bug.
-- Preferences reorganised into categories with search, changes apply immediately.
+- **One export page.** Every export with a live preview.
+- **Storyboard PDF.** Templates (Review, Notes, Shooting, custom grid), arrows in or next to the image, camera data, header and footer.
+- **Camera moves on paper.** Start / middle / end frames with a line like "PUSH IN · 24 mm · 4.0 s".
+- **Shooting board and shot list.** As PDF or CSV.
+- **Animatic video and GIF.** Up to 4K, resolution and frame rate of your choice, camera moves and transitions included.
+- **Images and editing timelines.** One PNG per board, or an XML timeline for Premiere / Final Cut.
 
-![Welcome window](docs/screenshots/welcome.png)
+## All new features
 
-Everything Storyboarder already did — drawing with pens and a tablet, Fountain scripts, onion skin, guides, editing in Photoshop, the Shot Generator's characters, poses and objects — is still there.
+What Storyboarder Extended adds on top of Storyboarder.
 
-## Run from source
+**Main window**
+- **New layout.** Script and scenes left, inspector right, timeline below; Draw / Edit / Overview.
+- **Script view.** Scenes with board count and a filter; click a line to jump to its board.
+- **Scene list.** Merge scene groups.
+- **Camera arrows and captions.** Eight camera moves plus Pan into next, with an automatic caption.
+- **Inspector.** One camera block, one text block that shows where each text ends up, duration in seconds and frames.
+- **Timeline.** Board, camera, dialogue and audio tracks; many tracks of one kind get their own tab.
+- **Moving animatic.** Shot Generator camera moves play as moving images.
+- **Paint layers with a time range.** Draw over a moving board.
+- **Character arrows.** Added automatically from keyframed movement.
+- **Transitions.** Dissolve, Fade to black / white, Wipe, Fade in / out; Smash cut and Match cut as notation.
+- **Audio transitions.** Crossfade and J-cut on a cut, fade handles on sounds.
+- **Storybits.** A library of reusable moments to drag into the timeline.
 
-You need **Node.js 18** (tested with 18.20.4) and npm. Newer Node versions don't work with the bundled webpack 4. Windows is what this fork has been tested on; macOS and Linux should work like the original but are untested (see *macOS* below).
+**Shot Generator**
+- **Free view.** A second view next to the shot camera.
+- **Panel layouts.** Build / Shoot / Compare / 2 monitors; views in their own window.
+- **Top view.** Dark, with a grid; all cameras live at once.
+- **Shot chips.** Size, angle, two shot, POV, over-the-shoulder.
+- **Room-aware wide shots.** A shorter lens before walls and objects.
+- **Shot Explorer panel.** Shot suggestions with filters (Ctrl+J).
+- **3D arrows.** Ribbon arrows for movement in the set.
+- **Character inspector.** Pose map, pose library with categories and search, your own categories, face grid.
+- **Emotions.** 17 drawn faces, a face template and a tip for your own.
+- **Keyframes.** For cameras, characters and objects; timeline with its own tabs and track colours.
+- **Camera move templates.** Keyframes created for you.
+- **Follows the main window.** Switch boards and the Shot Generator switches too.
+- **Precise moving.** Axis lock (X / Y / Z), arrow keys to nudge, End to drop to the floor.
+- **One-step undo.** For pose and bone changes.
+- **Scene recovery.** The scene comes back after closing or a crash; set library.
 
-```sh
-# 1. install dependencies (takes a few minutes)
-cd server
-npm install
-cd ..
-npm install
+**Export**
+- **Export page.** All formats with live preview.
+- **Storyboard PDF.** Templates, arrows, camera data, header and footer; camera moves in four layouts.
+- **Shooting board, shot list.** PDF and CSV.
+- **Video and GIF.** Resolution and frame rate of your choice, up to 4K.
 
-# 2. start (webpack watchers + Electron in one go)
-#    webpack 4 on Node 18 needs the legacy OpenSSL provider:
-#    Windows (cmd):        set NODE_OPTIONS=--openssl-legacy-provider
-#    Windows (PowerShell): $env:NODE_OPTIONS="--openssl-legacy-provider"
-#    macOS / Linux:        export NODE_OPTIONS=--openssl-legacy-provider
-npm start
-```
+**Other**
+- **Tutorials.** Short guided tours, in the **Help** menu and the welcome window.
+- **Languages.** English, Russian and Chinese (a few of the newest tips are still English only).
+- **Own settings folder.** Runs next to the original; take over settings on first start.
+- **Updates on request.** The app asks before installing an update.
+- **No tracking.** No analytics, no license check; hidden pose upload and "Export to Web" removed.
+- **Help when things go wrong.** Log file (**Help › Show Log File**), a notice after a crash, bug forms (**Help › Report a Bug**).
+- **Settings.** With categories and search.
 
-`npm start` runs all webpack watchers (Shot Generator, export page and others) and Electron in parallel. The first start takes a moment until the bundles are built; after a code change, reload the window with Ctrl+R.
+## What's the same as the original
 
-On Windows, `SETUP.bat` (install) and `START.bat` (start) in this folder do the same steps.
+Everything Storyboarder already did is still here: drawing with pens and a tablet, Fountain scripts, onion skin, guides, editing in Photoshop, the Shot Generator's characters, poses and objects, and the `.storyboarder` file format. Storyboarder projects open in Storyboarder Extended.
 
-Building an installer (`npm run dist:win`, `dist:mac`, `dist:linux`) uses electron-builder as in the original. For this fork the Windows installer (`npm run dist:win`, unsigned, NSIS, per-user, no publishing) has been built and smoke-tested; Windows SmartScreen will warn because it is not code-signed.
+## Credits & license
 
-## macOS
+**Storyboarder Extended is based on [Storyboarder](https://github.com/wonderunit/storyboarder) by [Wonder Unit](https://wonderunit.com).** The drawing engine, the Shot Generator, the file format and the exporters come from Storyboarder. This fork reworks the interface and adds tools on top. Thank you to Wonder Unit for releasing Storyboarder for free and with its source.
 
-There is **no ready-made Mac version yet** — for now, Mac users can run Storyboarder Extended from source as described above.
+Storyboarder Extended is an independent fork. It is not affiliated with, endorsed by or supported by Wonder Unit.
 
-A Mac version is planned. It will be built automatically on GitHub (on a macOS build machine), but only signed "ad hoc", not by Apple. Because of that, macOS will warn you the first time you open it. To open it anyway: try to open the app once, then go to **System Settings › Privacy & Security**, scroll down to the message about Storyboarder Extended and click **Open Anyway**.
+**License.** The same terms Wonder Unit gave for Storyboarder: MIT-style, with two exceptions – **it may not be sold**, and **credit to Wonder Unit with a link to <https://wonderunit.com/storyboarder> must be kept** wherever the program or its code is shared. Full text in [LICENSE](LICENSE) and [NOTICE](NOTICE); background in [Wonder Unit's notes on the license](https://wonderunit.com/thoughts-on-free-and-open-source/). The original repository has no separate license file; these terms follow Wonder Unit's own statement. Third-party components keep their own licenses.
 
-Opening without any warning needs an Apple Developer account (about $99 per year) so the app can be notarized by Apple. If enough support comes together (see *Support* below), that's what it will be used for. Help from Mac users with testing is very welcome.
+Wonder Unit is welcome to take any part of this fork back into Storyboarder, with credit. Commercial use of the Storyboarder Extended additions needs prior agreement with the author (see [NOTICE](NOTICE)).
 
-## Feedback & bug reports
+Changes by [divaYJ14](https://github.com/divaYJ14), built together with an AI coding assistant (Claude Opus 5.5): ideas, mockups and testing by hand, most of the code written and checked by the assistant.
 
-Feedback, ideas and bug reports are very welcome — please use the issue forms of this repository (in the program: *Help › Report a Bug…*): <https://github.com/divaYJ14/storyboarder-extended/issues/new/choose>
+## Feedback & bugs
 
-For a bug, please attach your log file: in the program, open **Help › Show Log File** and drag the file into the issue (or paste its contents). It contains the program version, your operating system and error messages. Have a quick look before posting: it can contain file paths from your computer.
+Ideas and bug reports are welcome in the [issues of this repository](https://github.com/divaYJ14/storyboarder-extended/issues/new/choose). In the app: **Help › Report a Bug…**
 
-## Support
-
-Storyboarder Extended is and stays free. If you'd like to support the work, you can make a voluntary donation via Ko-fi — use the **Sponsor** button at the top of this repository or go to [ko-fi.com/yannicjentzsch](https://ko-fi.com/yannicjentzsch/tip). Donations go for example towards the Apple Developer account needed for a Mac version without warnings.
+For a bug, please attach your log file (**Help › Show Log File**). It holds the version, your operating system and error messages. Have a quick look first: it can contain file paths from your computer.
 
 ## Roadmap
 
-What's planned next (a lighting system first) is in [ROADMAP.md](ROADMAP.md). Changes per version are in [CHANGELOG.md](CHANGELOG.md).
+Planned next, in no particular order:
 
-## How this was made
+- **Lights.** Place and shape lights in the Shot Generator, with ready-made looks.
+- **Effects.** Smoke trails, muzzle flashes, glowing blades and the like.
+- **Props and costumes.** More objects and clothing for characters.
+- **Mac version.** A ready-made build for macOS.
+- **Second monitor.** Spread the work across two screens.
+- **Shared library.** Share sets, poses and Storybits between projects and people.
 
-Storyboarder Extended was built by one person together with an AI coding assistant (Claude Opus 5.5, "vibe coding"): ideas, mockups and testing by hand, most of the code written and checked by the assistant with automated test runs. If you find something odd in the code, that's probably why — issues and pull requests are welcome.
+Details in [ROADMAP.md](ROADMAP.md), changes per version in [CHANGELOG.md](CHANGELOG.md).
 
-## License
+## Support
 
-Storyboarder Extended is shared under the same terms Wonder Unit gave for Storyboarder: MIT-style, with two exceptions — **it may not be sold**, and **credit to Wonder Unit with a link to <https://wonderunit.com/storyboarder> must be kept** wherever the program or its code is shared. See [NOTICE](NOTICE) for the full text and [Wonder Unit's notes on the license](https://wonderunit.com/thoughts-on-free-and-open-source/).
+Storyboarder Extended is free and stays free. If you'd like to support it, there's a voluntary tip jar on [Ko-fi](https://ko-fi.com/yannicjentzsch/tip) (also the **Sponsor** button at the top of this page).
 
-The original Storyboarder repository has no separate license file; these terms follow Wonder Unit's own statement. Third-party components keep their own licenses.
+## Build from source
 
-## Credits
+You need **Node.js 18** (tested with 18.20.4) and npm.
 
-- **Storyboarder** by [Wonder Unit](https://wonderunit.com) — the program this fork is built on.
-- **Storyboarder Extended** changes by [divaYJ14](https://github.com/divaYJ14), made with Claude Opus 5.5.
+```sh
+cd server && npm install && cd ..
+npm install
+# webpack 4 needs the legacy OpenSSL provider:
+# Windows (PowerShell): $env:NODE_OPTIONS="--openssl-legacy-provider"
+# macOS / Linux:        export NODE_OPTIONS=--openssl-legacy-provider
+npm start
+```
 
-Wonder Unit is welcome to take any part of this fork back into Storyboarder, as long as the work of this fork is credited. Commercial use of the Storyboarder Extended additions (for example in a paid or licensed version) needs prior agreement with the author — see [NOTICE](NOTICE).
+More in [DEVELOPERS.md](DEVELOPERS.md).
