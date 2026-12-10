@@ -38,16 +38,20 @@ Please [report](#feedback--bugs) what you run into.
 
 ### Storybits
 
-![The Storybits tab with saved moments such as "Arc around the standoff" and "The empty crate", next to the open board](docs/readme/storybits.png)
+A good shot often gets lost with a cut scene or an old script. Storybits keep such moments so you can use them again in the next project.
 
-- **Reusable moments.** Save a camera move, a bit of action or a line of dialogue from a few boards with **Save as Storybit…**.
-- **Your own library.** The **Storybits** tab keeps them across projects, and you drag one into the timeline to use it.
+![A Storybit with three boards is dragged from the Storybits tab into the timeline, then the new boards are shown one by one](docs/readme/storybits.gif)
+
+- **Save a moment.** Select a few boards and choose **Save as Storybit…**: a fight beat, a camera move, an exchange of lines.
+- **Your own library.** The **Storybits** tab and the welcome window keep them across projects.
+- **Drop it in.** Drag a Storybit into the timeline and its boards land there, with drawings, camera moves and sound.
 
 ### Shot Generator
 
 ![Shot Generator: free view of a warehouse set, the shot camera, top view, the camera inspector with shot chips and the keyframe timeline](docs/readme/shot-generator.png)
 
 - **Free view.** Walk through the set and move things while the shot camera stays where it is.
+- **Second monitor.** Put the free view or the all-cameras view in its own window with the **Own window** button in the panel header. The **2 monitors** layout opens all cameras on your other screen.
 - **Shot chips.** Pick shot size, angle, two shot, over-the-shoulder or POV with one click.
 - **Keyframes.** Animate cameras, characters and objects, or let a template such as Push in or Crane set the keys.
 - **Atmosphere.** Add haze or mist, and rain, snow or dust.
@@ -86,7 +90,7 @@ What Storyboarder Extended adds on top of Storyboarder.
 
 **Shot Generator**
 - **Free view.** A second view with its own camera next to the shot camera.
-- **Panel layouts.** Build, Shoot, Compare and 2 monitors. Views can move into their own window.
+- **Panel layouts.** Build, Shoot, Compare and 2 monitors. The free view and the all-cameras view can move into their own window, for example on a second screen.
 - **Top view.** Dark, with a grid. All cameras can be shown at once.
 - **Scene list.** Merge groups and pin items.
 - **Shot chips.** Size, angle, two shot, POV and over-the-shoulder.
@@ -163,7 +167,6 @@ Planned next, in no particular order:
 - **Effects.** Smoke trails, muzzle flashes, glowing blades and the like.
 - **Props and costumes.** More objects and clothing for characters.
 - **Mac version.** A ready-made build for macOS.
-- **Second monitor.** Spread the work across two screens.
 - **Shared library.** Share sets, poses and Storybits between projects and people.
 
 Details in [ROADMAP.md](ROADMAP.md), changes per version in [CHANGELOG.md](CHANGELOG.md).
