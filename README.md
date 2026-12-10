@@ -28,6 +28,20 @@ Please [report](#feedback--bugs) what you run into.
 - **Moving animatic.** A camera move keyed in the Shot Generator plays as a moving image in the timeline and in the video export.
 - **Character arrows.** When a character moves via keyframes, an arrow and a line like "walks left" appear by themselves.
 
+### Shot Generator
+
+Build the location in 3D, place characters and cameras, and keep what you made for the next scene. The whole interface was redone.
+
+![Shot Generator in six steps: the new interface and its layouts, grouping shelves in the scene list, saving a warehouse set and loading it on another board, saving a pose, adding a painted face, and orbiting the set in the free view](docs/readme/shot-generator.gif)
+
+- **Bigger scenes.** Group objects in the scene list, so a row of shelves moves as one.
+- **Set library.** Save a room or a whole location as a set and load it on any other board, with or without characters and cameras.
+- **Your own poses.** Pose a character, save the pose to the library and sort it into your own categories.
+- **Your own faces.** Paint a face as a PNG over the included template and put it on a character.
+- **Free view.** Walk around the set and move things while the shot camera stays where it is.
+- **Layouts.** Build, Shoot, Compare and 2 monitors arrange the views for each step. The free view can go to a second screen.
+- **Shot chips and keyframes.** Pick shot size, angle or over-the-shoulder with one click, and animate cameras, characters and objects.
+
 ### Timeline and transitions
 
 ![Edit layout: the Effects tab with transitions, a "DISSOLVE TO:" note under the board, and the timeline with board, camera, dialogue and audio tracks](docs/readme/timeline-transitions.png)
@@ -45,16 +59,6 @@ A good shot often gets lost with a cut scene or an old script. Storybits keep su
 - **Save a moment.** Select a few boards and choose **Save as Storybit…**: a fight beat, a camera move, an exchange of lines.
 - **Your own library.** The **Storybits** tab and the welcome window keep them across projects.
 - **Drop it in.** Drag a Storybit into the timeline and its boards land there, with drawings, camera moves and sound.
-
-### Shot Generator
-
-![Shot Generator: free view of a warehouse set, the shot camera, top view, the camera inspector with shot chips and the keyframe timeline](docs/readme/shot-generator.png)
-
-- **Free view.** Walk through the set and move things while the shot camera stays where it is.
-- **Second monitor.** Put the free view or the all-cameras view in its own window with the **Own window** button in the panel header. The **2 monitors** layout opens all cameras on your other screen.
-- **Shot chips.** Pick shot size, angle, two shot, over-the-shoulder or POV with one click.
-- **Keyframes.** Animate cameras, characters and objects, or let a template such as Push in or Crane set the keys.
-- **Atmosphere.** Add haze or mist, and rain, snow or dust.
 
 ### Export
 
