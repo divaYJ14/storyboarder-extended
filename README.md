@@ -10,10 +10,6 @@ Storyboarder Extended is a free storyboard app for directors, students and anyon
 
 **[Get the latest release](https://github.com/divaYJ14/storyboarder-extended/releases)** for Windows. This is an **alpha** version.
 
-Storyboarder Extended is free and stays free. If you'd like to support it and its development, you can do so on Ko-fi.
-
-[![Support Storyboarder Extended on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/yannicjentzsch/tip)
-
 - **Unsigned installer.** Windows SmartScreen shows a warning the first time. Click **More info**, then **Run anyway**.
 - **Runs next to the original.** It has its own settings folder, so an installed Storyboarder stays untouched. On first start you can take over your settings from it.
 - **Updates.** When a new version is out, the app tells you and asks before installing it.
@@ -178,6 +174,12 @@ Planned next, in no particular order:
 - **Shared library.** Share sets, poses and Storybits between projects and people.
 
 Details in [ROADMAP.md](ROADMAP.md), changes per version in [CHANGELOG.md](CHANGELOG.md).
+
+## Support
+
+Storyboarder Extended is free and stays free. If you'd like to support it and its development, you can do so on Ko-fi (also the **Sponsor** button at the top of this page).
+
+[![Support Storyboarder Extended on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/yannicjentzsch/tip)
 
 ## Build from source
 
