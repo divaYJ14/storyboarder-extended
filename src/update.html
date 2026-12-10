@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8">
+    <!-- the release notes come from GitHub: no scripts in the page at all (logic lives in the
+         isolated preload js/windows/update/preload.js), images and video only over https -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'unsafe-inline' file:; font-src file:; img-src https: data:; media-src https:">
+    <link rel="stylesheet" href="./css/fonts.css">
+    <title>Update available</title>
+    <style>
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        background: #2b2b33;
+        color: #d6d6de;
+        font-family: var(--default-font-stack);
+        font-size: 14px;
+        line-height: 1.55;
+        cursor: default;
+      }
+      header { padding: 24px 28px 12px; }
+      h1 { margin: 0; font-size: 20px; font-weight: 800; color: #fff; }
+      .sub { margin-top: 2px; font-size: 12px; opacity: 0.6; }
+      .notes {
+        flex: 1;
+        overflow-y: auto;
+        margin: 0 28px;
+        padding: 4px 16px 12px;
+        background: #24242b;
+        border-radius: 6px;
+        user-select: text;
+        -webkit-user-select: text;
+      }
+      .notes:empty::before { content: 'No release notes.'; display: block; padding-top: 12px; opacity: 0.5; }
+      .notes img, .notes video { max-width: 100%; height: auto; border-radius: 4px; }
+      .notes h1, .notes h2, .notes h3 { color: #fff; font-size: 15px; margin: 16px 0 6px; }
+      .notes ul { padding-left: 20px; }
+      .notes code { background: #33333d; padding: 1px 4px; border-radius: 3px; }
+      .notes hr { border: 0; border-top: 1px solid #3a3a44; }
+      a { color: #a99ff7; text-decoration: none; }
+      a:hover { text-decoration: underline; }
+      footer {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 14px 28px 20px;
+      }
+      .status { flex: 1; font-size: 12px; opacity: 0.75; }
+      .status.error { color: #ff9a8a; opacity: 1; }
+      button {
+        font: inherit;
+        font-size: 13px;
+        padding: 6px 16px;
+        border-radius: 5px;
+        border: 1px solid #44444f;
+        background: #36363f;
+        color: #e6e6ee;
+        cursor: pointer;
+      }
+      button:hover { background: #3f3f4a; }
+      button.primary { background: #7c6aef; border-color: #7c6aef; color: #fff; }
+      button.primary:hover { background: #8b7bf2; }
+      button:disabled { opacity: 0.5; cursor: default; }
+      [hidden] { display: none !important; }
+      a:not([href]) { color: inherit; }
+      ::-webkit-scrollbar { width: 10px; }
+      ::-webkit-scrollbar-track { background: transparent; }
+      ::-webkit-scrollbar-thumb { background: #4a4a56; border-radius: 5px; border: 2px solid #23232a; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1 id="title">Update available</h1>
+      <div class="sub"><span id="versions"></span> · <a href="#" id="release-link">View on GitHub</a></div>
+    </header>
+    <div class="notes" id="notes"></div>
+    <footer>
+      <div class="status" id="status"></div>
+      <button id="later">Later</button>
+      <button id="install" class="primary">Download and install</button>
+      <button id="restart" class="primary" hidden>Restart now</button>
+    </footer>
+  </body>
+</html>

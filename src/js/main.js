@@ -70,6 +70,7 @@ log.info(`OS: ${os.type()} ${os.release()} ${os.arch()} (${process.platform}) | 
 const { showErrorPopup } = require('./main/error-popup')
 // message boxes in the app look (falls back to native when no window can show it)
 const appDialog = require('./main/app-dialog')
+const updater = require('./main/updater')
 const firstLine = value => String(value && value.stack ? value.stack : value).split('\n')[0]
 process.on('uncaughtException', err => {
   log.error('uncaughtException (main):', err && err.stack ? err.stack : err)
@@ -471,6 +472,10 @@ app.on('ready', async () => {
 
   // open the welcome window when the app loads up first
   openWelcomeWindow()
+
+  // Storyboarder Extended: quiet update check a few seconds after start (installed app only),
+  // and the "first start after an update" hook (main/updater.js)
+  updater.init({ prefModule })
 
   // was a file passed on the command line?
   // Upstream only did this in dev mode, so a double click on a .storyboarder file
@@ -2339,5 +2344,8 @@ ipcMain.on('prefs:change', (event, changed) => {
 const aboutWindow = require('./windows/about/main')
 ipcMain.on('about:open', () => aboutWindow.show())
 menuBus.on('about:open', () => aboutWindow.show())
+
+// Updates (Help > Check for Updates…)
+menuBus.on('updater:check', () => updater.check({ manual: true }))
 
 

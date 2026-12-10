@@ -209,6 +209,12 @@ const parseVersion = v => {
 // naive check, format is simply `major.minor.patch`.
 // A missing or unreadable `from` counts as an old/unknown version → migrate (fills in the defaults).
 const versionCanBeMigrated = (from, to) => {
+  // Storyboarder Extended: pre-releases (3.0.0-alpha.1 → alpha.2 → 3.0.0) need semver order;
+  // the split below reads "3.0.0-alpha.2" as [3,0,0,2] and 3.0.0 as not newer than that
+  try {
+    const semver = require('semver')
+    if (semver.valid(to) && semver.valid(from)) return semver.lt(from, to)
+  } catch (err) {}
   let v2 = parseVersion(to)
   if (!v2) return false
   let v1 = parseVersion(from)

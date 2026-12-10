@@ -1,7 +1,7 @@
 {
   "name": "storyboarder-extended",
   "productName": "Storyboarder Extended",
-  "version": "3.0.0",
+  "version": "3.0.0-alpha.1",
   "description": "Storyboarder Extended - based on Storyboarder by Wonder Unit.",
   "main": "src/js/main.js",
   "scripts": {
@@ -59,7 +59,11 @@
     "appId": "com.storyboarder-extended.app",
     "npmRebuild": false,
     "compression": "maximum",
-    "publish": null,
+    "publish": {
+      "provider": "github",
+      "owner": "divaYJ14",
+      "repo": "storyboarder-extended"
+    },
     "files": [
       "!.claude",
       "!*.bat",
@@ -92,7 +96,8 @@
     "win": {
       "icon": "build/icon.ico",
       "target": "nsis",
-      "artifactName": "${productName}-Setup-${version}.${ext}"
+      "artifactName": "Storyboarder-Extended-Setup-${version}.${ext}",
+      "verifyUpdateCodeSignature": false
     },
     "dmg": {
       "sign": false,
@@ -222,6 +227,7 @@
     "electron-is-dev": "2.0.0",
     "electron-log": "4.3.0",
     "electron-redux": "^2.0.0-alpha.9",
+    "electron-updater": "4.6.5",
     "etch": "0.12.8",
     "events": "^3.2.0",
     "execa": "0.8.0",

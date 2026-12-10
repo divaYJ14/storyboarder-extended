@@ -68,6 +68,13 @@ const createMenu = ({ store, send }) => {
           click () { shell.openExternal(REPORT_BUG_URL) }
         }]
       : [],
+    // Storyboarder Extended: update check from GitHub Releases (main/updater.js, Windows only)
+    ...process.platform === 'win32'
+      ? [{
+          label: i18n.t('menu.fork.check-updates'),
+          click () { send('updater:check') }
+        }]
+      : [],
     // Storyboarder Extended: optional support, opens Ko-fi in the default browser
     {
       label: i18n.t('menu.fork.support'),
